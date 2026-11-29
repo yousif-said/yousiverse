@@ -15,7 +15,8 @@ test("makes a list, fills it from title pages, shares it, then hides and deletes
   page,
   browser,
 }) => {
-  await signIn(page);
+  const listMaker = `lists_${Date.now().toString(36)}`;
+  await signIn(page, undefined, { username: listMaker });
   await page.goto("/lists");
   await expect(page.getByText("You have no lists yet.")).toBeVisible();
 
@@ -43,7 +44,7 @@ test("makes a list, fills it from title pages, shares it, then hides and deletes
   // A public list can be opened by someone who is not signed in, but not changed.
   const visitor = await browser.newPage();
   await visitor.goto(listUrl);
-  await expect(visitor.getByText(/By\s*A Yousiverse member/)).toBeVisible();
+  await expect(visitor.getByText(new RegExp(`By\\s*${listMaker}`))).toBeVisible();
   await expect(visitor.getByRole("main").getByRole("listitem")).toHaveCount(2);
   await expect(visitor.getByRole("button", { name: "Edit list" })).toHaveCount(0);
   await expect(visitor.getByRole("button", { name: /Remove/ })).toHaveCount(0);

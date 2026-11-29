@@ -318,9 +318,40 @@
   body:has(.door) .foot {
     display: none;
   }
-  body:has(.door) .main {
+  body:has(.door) .main,
+  body:has(.welcome) .main {
     margin-left: 0;
     padding-bottom: 0;
+  }
+  /* Google's mark sits on white whatever the button's color, so its four colors stay true. */
+  .gmark {
+    display: inline-grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #fff;
+  }
+  .welcome {
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    padding: 32px 20px;
+  }
+  .welcome__card {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+    width: 100%;
+    max-width: 560px;
+    animation: rise 0.5s var(--ease, ease) both;
+  }
+  .welcome__out {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
   }
   .page--narrow {
     max-width: 920px;

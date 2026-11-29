@@ -559,18 +559,18 @@ describe("recommendations.companions and forTwo", () => {
     await db.insert(follows).values({ followerId: ada.user.id, followedId: nameless.user.id });
 
     expect(await ada.caller.recommendations.companions()).toEqual([
-      { username: "edsger" },
-      { username: "alan" },
-      { username: "grace" },
+      { username: "edsger", name: "Edsger" },
+      { username: "alan", name: "Alan" },
+      { username: "grace", name: "Grace" },
     ]);
 
     // Grace follows back, which makes her a friend. Someone who only follows Ada is not listed.
     await grace.caller.follows.follow({ username: "ada" });
     await nameless.caller.follows.follow({ username: "ada" });
     expect(await ada.caller.recommendations.companions()).toEqual([
-      { username: "grace" },
-      { username: "edsger" },
-      { username: "alan" },
+      { username: "grace", name: "Grace" },
+      { username: "edsger", name: "Edsger" },
+      { username: "alan", name: "Alan" },
     ]);
     expect(await alan.caller.recommendations.companions()).toEqual([]);
     await expect(anonymous.recommendations.companions()).rejects.toMatchObject({

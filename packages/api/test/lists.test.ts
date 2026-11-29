@@ -65,6 +65,7 @@ describe("lists", () => {
       description: null,
       visibility: "public",
       owner: "ada",
+      ownerName: "Ada",
       isOwner: false,
       items: [],
     });

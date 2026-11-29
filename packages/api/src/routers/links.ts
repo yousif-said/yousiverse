@@ -15,7 +15,7 @@ import { ensureImported } from "../catalog/import";
 import { parseTitleAddress } from "../links/address";
 import { checkNextTitles, countDueForCheck } from "../links/suggest";
 import { findUniverse, listUniverses, nameUniverse } from "../links/universes";
-import { adminProcedure, isAdmin, publicProcedure, router } from "../trpc";
+import { adminProcedure, canReview, publicProcedure, router } from "../trpc";
 
 // Wikidata can take many seconds over one title, so each request looks up only one.
 // A suggestion names its other title by provider id; this finds that title when it is stored.
@@ -90,7 +90,7 @@ export const linksRouter = router({
     }),
 
   /** Whether the visitor is one of the people who review suggested links. */
-  canReview: publicProcedure.query(({ ctx }) => isAdmin(ctx.session)),
+  canReview: publicProcedure.query(({ ctx }) => canReview(ctx)),
 
   /** The suggestions waiting for a decision, grouped by title, and how much work is left. */
   suggestions: adminProcedure.query(async ({ ctx }) => {

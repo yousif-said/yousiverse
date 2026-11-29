@@ -18,7 +18,9 @@ describe("profiles", () => {
 
   it("requires signing in", async () => {
     await expect(anonymous.profiles.me()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
-    await expect(anonymous.profiles.save({ username: "ada", name: "Ada" })).rejects.toMatchObject({
+    await expect(
+      anonymous.profiles.save({ username: "ada", firstName: "Ada" }),
+    ).rejects.toMatchObject({
       code: "UNAUTHORIZED",
     });
   });
@@ -26,24 +28,48 @@ describe("profiles", () => {
   it("has no username until one is chosen", async () => {
     const { caller } = await signedInAs("Ada", { username: false });
 
-    expect(await caller.profiles.me()).toEqual({ name: "Ada", username: null });
+    expect(await caller.profiles.me()).toEqual({
+      name: "Ada",
+      username: null,
+      firstName: "",
+      lastName: null,
+    });
+    expect(await caller.home.shell()).toMatchObject({ needsSetup: true });
   });
 
-  it("chooses a username and display name, lowering capitals and trimming spaces", async () => {
+  it("chooses a username and a name, lowering capitals and trimming spaces", async () => {
     const { caller } = await signedInAs("Ada", { username: false });
 
-    await caller.profiles.save({ username: "  Ada_L ", name: " Ada Lovelace " });
+    await caller.profiles.save({
+      username: "  Ada_L ",
+      firstName: " Ada ",
+      lastName: " Lovelace ",
+    });
 
-    expect(await caller.profiles.me()).toEqual({ name: "Ada Lovelace", username: "ada_l" });
+    expect(await caller.profiles.me()).toEqual({
+      name: "Ada Lovelace",
+      username: "ada_l",
+      firstName: "Ada",
+      lastName: "Lovelace",
+    });
+    expect(await caller.home.shell()).toMatchObject({ needsSetup: false });
+  });
+
+  it("needs a first name and takes a last name or none", async () => {
+    const { caller } = await signedInAs("Ada", { username: false });
+
+    await caller.profiles.save({ username: "ada", firstName: "Ada", lastName: "  " });
+
+    expect(await caller.profiles.me()).toMatchObject({ name: "Ada", lastName: null });
   });
 
   it("changes a username and lets the person keep their own", async () => {
     const { caller } = await signedInAs("Ada");
 
-    await caller.profiles.save({ username: "ada", name: "Ada L." });
-    await caller.profiles.save({ username: "countess", name: "Ada L." });
+    await caller.profiles.save({ username: "ada", firstName: "Ada", lastName: "L." });
+    await caller.profiles.save({ username: "countess", firstName: "Ada", lastName: "L." });
 
-    expect(await caller.profiles.me()).toEqual({ name: "Ada L.", username: "countess" });
+    expect(await caller.profiles.me()).toMatchObject({ name: "Ada L.", username: "countess" });
   });
 
   it("refuses a username someone else has, whatever its capitals", async () => {
@@ -51,7 +77,7 @@ describe("profiles", () => {
     const grace = await signedInAs("Grace");
 
     await expect(
-      grace.caller.profiles.save({ username: "ADA", name: "Grace" }),
+      grace.caller.profiles.save({ username: "ADA", firstName: "Grace" }),
     ).rejects.toMatchObject({ code: "CONFLICT" });
     expect(await grace.caller.profiles.me()).toMatchObject({ username: "grace" });
   });
@@ -61,16 +87,16 @@ describe("profiles", () => {
     async (username) => {
       const { caller } = await signedInAs("Ada", { username: false });
 
-      await expect(caller.profiles.save({ username, name: "Ada" })).rejects.toMatchObject({
+      await expect(caller.profiles.save({ username, firstName: "Ada" })).rejects.toMatchObject({
         code: "BAD_REQUEST",
       });
     },
   );
 
-  it("rejects an empty display name", async () => {
+  it("rejects an empty first name", async () => {
     const { caller } = await signedInAs("Ada");
 
-    await expect(caller.profiles.save({ username: "ada", name: "  " })).rejects.toMatchObject({
+    await expect(caller.profiles.save({ username: "ada", firstName: "  " })).rejects.toMatchObject({
       code: "BAD_REQUEST",
     });
   });

@@ -1,17 +1,43 @@
 import type { LibraryStatus } from "./library";
 import type { MediaType } from "./media";
 
-/** A person's public profile, optionally with its library filtered. */
-export function profilePath(username: string, type?: MediaType, status?: LibraryStatus): string {
+/** How many rows a long list on a profile shows at first, and each "Show more" adds. */
+export const PROFILE_STEP = 60;
+const MAX_SHOWN = 3000;
+
+/** The `show` choice from an address: more than the first step, or nothing. */
+export function shownFrom(value: unknown): number | undefined {
+  const asked = typeof value === "string" ? Number(value) : Number.NaN;
+  if (!Number.isInteger(asked) || asked <= PROFILE_STEP) return undefined;
+  return Math.min(asked, MAX_SHOWN);
+}
+
+/** A person's public profile, optionally with its library filtered and longer than at first. */
+export function profilePath(
+  username: string,
+  type?: MediaType,
+  status?: LibraryStatus,
+  show?: number,
+): string {
   const params = new URLSearchParams();
   if (type) params.set("type", type);
   if (status) params.set("status", status);
+  if (show) params.set("show", String(show));
   const path = `/u/${encodeURIComponent(username)}`;
   return params.size > 0 ? `${path}?${params}` : path;
 }
 
+/** The two lists of people a profile can open from its counts. */
+export type ProfilePeopleSide = "followers" | "following";
+
+/** A profile with one of its lists of people open. */
+export function profilePeoplePath(username: string, side: ProfilePeopleSide, show?: number) {
+  const path = `/u/${encodeURIComponent(username)}/${side}`;
+  return show ? `${path}?show=${show}` : path;
+}
+
 /** The sections of a profile, in the order its tabs show them. */
-export const PROFILE_TABS = ["library", "reviews", "lists", "following", "followers"] as const;
+export const PROFILE_TABS = ["library", "reviews", "lists"] as const;
 export type ProfileTab = (typeof PROFILE_TABS)[number];
 
 export function isProfileTab(value: unknown): value is ProfileTab {
@@ -19,8 +45,9 @@ export function isProfileTab(value: unknown): value is ProfileTab {
 }
 
 /** One section of a person's profile. The library is the profile's own address. */
-export function profileTabPath(username: string, tab: ProfileTab): string {
-  return tab === "library" ? profilePath(username) : `${profilePath(username)}?tab=${tab}`;
+export function profileTabPath(username: string, tab: ProfileTab, show?: number): string {
+  if (tab === "library") return profilePath(username, undefined, undefined, show);
+  return `${profilePath(username)}?tab=${tab}${show ? `&show=${show}` : ""}`;
 }
 
 /** An average rating, kept in quarter points, to one decimal out of ten: "8.3". */

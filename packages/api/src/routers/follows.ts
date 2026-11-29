@@ -1,20 +1,31 @@
 import { TRPCError } from "@trpc/server";
 import type { Database } from "@yousiverse/db";
 import { follows, profiles, users } from "@yousiverse/db/schema";
-import { and, count, desc, eq, inArray, ne, notInArray, sql } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, isNull, ne, notInArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { protectedProcedure, publicProcedure, router } from "../trpc";
-import { profileOf, requireProfileOwner } from "./profiles";
+import { notBlocked } from "../visibility";
+import { howMany, profileOf, requireProfileOwner } from "./profiles";
 
 const MAX_PEOPLE_SHOWN = 200;
 const MAX_SUGGESTIONS = 6;
+const MAX_NEWS = 50;
+/** How long a follower stays listed on the alerts page after being seen there. */
+const RECENT_MS = 30 * 24 * 60 * 60 * 1000;
+
+const listOf = profileOf.extend({ limit: howMany });
 
 /**
  * The people on one side of a person's follows, most recent first. Only people with a username
  * are named; `unnamed` counts the rest.
  */
-async function people(db: Database, userId: string, side: "followers" | "following") {
+async function people(
+  db: Database,
+  userId: string,
+  side: "followers" | "following",
+  limit = MAX_PEOPLE_SHOWN,
+) {
   const [theirs, other] =
     side === "followers"
       ? [follows.followedId, follows.followerId]
@@ -25,8 +36,8 @@ async function people(db: Database, userId: string, side: "followers" | "followi
     .innerJoin(users, eq(users.id, other))
     .leftJoin(profiles, eq(profiles.userId, other))
     .where(eq(theirs, userId))
-    .orderBy(desc(follows.createdAt))
-    .limit(MAX_PEOPLE_SHOWN);
+    .orderBy(desc(follows.createdAt), desc(follows.id))
+    .limit(limit);
 
   const named = found.flatMap((person) =>
     person.username ? { username: person.username, name: person.name } : [],
@@ -34,10 +45,36 @@ async function people(db: Database, userId: string, side: "followers" | "followi
   return { people: named, unnamed: found.length - named.length };
 }
 
+/** A person's followers who are news to them or recent, most recent first. */
+export function findLatestFollowers(db: Database, userId: string, limit = MAX_NEWS) {
+  const back = alias(follows, "back");
+  return db
+    .select({
+      username: profiles.username,
+      name: users.name,
+      at: follows.createdAt,
+      /** True until the person has been shown this follower on their alerts page. */
+      isNew: sql<boolean>`${follows.seenAt} is null`,
+      isFollowing: sql<boolean>`${back.id} is not null`,
+    })
+    .from(follows)
+    .innerJoin(users, eq(users.id, follows.followerId))
+    .innerJoin(profiles, eq(profiles.userId, follows.followerId))
+    .leftJoin(back, and(eq(back.followerId, userId), eq(back.followedId, follows.followerId)))
+    .where(
+      and(
+        eq(follows.followedId, userId),
+        or(isNull(follows.seenAt), gte(follows.createdAt, new Date(Date.now() - RECENT_MS))),
+      ),
+    )
+    .orderBy(desc(follows.createdAt), desc(follows.id))
+    .limit(limit);
+}
+
 export const followsRouter = router({
   /** Starts following the person with this username. Following twice changes nothing. */
   follow: protectedProcedure.input(profileOf).mutation(async ({ ctx, input }) => {
-    const followedId = await requireProfileOwner(ctx.db, input.username);
+    const followedId = await requireProfileOwner(ctx.db, input.username, ctx.session?.user.id);
     const followerId = ctx.session.user.id;
     if (followedId === followerId) {
       throw new TRPCError({ code: "BAD_REQUEST", message: "You cannot follow yourself." });
@@ -46,22 +83,37 @@ export const followsRouter = router({
   }),
 
   unfollow: protectedProcedure.input(profileOf).mutation(async ({ ctx, input }) => {
-    const followedId = await requireProfileOwner(ctx.db, input.username);
+    const followedId = await requireProfileOwner(ctx.db, input.username, ctx.session?.user.id);
     await ctx.db
       .delete(follows)
       .where(and(eq(follows.followerId, ctx.session.user.id), eq(follows.followedId, followedId)));
   }),
 
   /** Who follows a person. */
-  followers: publicProcedure.input(profileOf).query(async ({ ctx, input }) => {
-    const userId = await requireProfileOwner(ctx.db, input.username);
-    return people(ctx.db, userId, "followers");
+  followers: publicProcedure.input(listOf).query(async ({ ctx, input }) => {
+    const userId = await requireProfileOwner(ctx.db, input.username, ctx.session?.user.id);
+    return people(ctx.db, userId, "followers", input.limit);
   }),
 
   /** Who a person follows. */
-  following: publicProcedure.input(profileOf).query(async ({ ctx, input }) => {
-    const userId = await requireProfileOwner(ctx.db, input.username);
-    return people(ctx.db, userId, "following");
+  following: publicProcedure.input(listOf).query(async ({ ctx, input }) => {
+    const userId = await requireProfileOwner(ctx.db, input.username, ctx.session?.user.id);
+    return people(ctx.db, userId, "following", input.limit);
+  }),
+
+  /**
+   * The signed-in person's latest followers: anyone not yet shown to them (`isNew`), and
+   * everyone from the last month, most recent first. Each says whether the person already
+   * follows them back.
+   */
+  news: protectedProcedure.query(({ ctx }) => findLatestFollowers(ctx.db, ctx.session.user.id)),
+
+  /** Marks the signed-in person's new followers as shown to them. */
+  markSeen: protectedProcedure.mutation(async ({ ctx }) => {
+    await ctx.db
+      .update(follows)
+      .set({ seenAt: new Date() })
+      .where(and(eq(follows.followedId, ctx.session.user.id), isNull(follows.seenAt)));
   }),
 
   /**
@@ -107,7 +159,13 @@ export const followsRouter = router({
         .from(follows)
         .innerJoin(users, eq(users.id, follows.followerId))
         .innerJoin(profiles, eq(profiles.userId, follows.followerId))
-        .where(and(eq(follows.followedId, viewerId), notInArray(follows.followerId, followed)))
+        .where(
+          and(
+            eq(follows.followedId, viewerId),
+            notInArray(follows.followerId, followed),
+            notBlocked(viewerId, follows.followerId),
+          ),
+        )
         .orderBy(desc(follows.createdAt))
         .limit(MAX_SUGGESTIONS),
       ctx.db
@@ -120,6 +178,7 @@ export const followsRouter = router({
             inArray(follows.followerId, followed),
             ne(follows.followedId, viewerId),
             notInArray(follows.followedId, followed),
+            notBlocked(viewerId, follows.followedId),
           ),
         )
         .groupBy(profiles.username, users.name)

@@ -12,13 +12,8 @@ test("a public profile shows what its owner made public and nothing private", as
   page,
   browser,
 }) => {
-  await signIn(page);
   const username = `shelf_${Date.now().toString(36)}`;
-  await page.goto("/account");
-  await page.getByLabel("Username").fill(username);
-  await page.getByLabel("Display name").fill("Shelf Keeper");
-  await page.getByRole("button", { name: "Save profile" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+  await signIn(page, undefined, { username, name: "Shelf Keeper" });
 
   // A public library entry with a rating and a review, and a private library entry.
   await page.goto("/movies/603");

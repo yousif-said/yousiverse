@@ -32,6 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 type MessageProps = {
   author: string | null;
+  authorName: string | null;
   /** When it was posted. */
   at: string | Date;
   body: string;
@@ -41,10 +42,10 @@ type MessageProps = {
   children?: React.ReactNode;
 };
 
-function Message({ author, at, body, first, children }: MessageProps) {
+function Message({ author, authorName, at, body, first, children }: MessageProps) {
   return (
     <li className={first ? "msg msg--first" : "msg"}>
-      <Avatar username={author} size={44} />
+      <Avatar username={author} name={authorName} size={44} />
       <div>
         <div className="flex items-baseline gap-2.5">
           <b>{author ? <MemberName username={author} /> : "A former member"}</b>
@@ -70,13 +71,25 @@ export default async function DiscussionPage({ params }: Props) {
         </p>
       </PageHeader>
       <ol>
-        <Message author={thread.author} at={thread.createdAt} body={thread.body} first>
+        <Message
+          author={thread.author}
+          authorName={thread.authorName}
+          at={thread.createdAt}
+          body={thread.body}
+          first
+        >
           {thread.canRemove && (
             <DeletePostButton kind="discussion" id={thread.id} clubId={thread.club.id} />
           )}
         </Message>
         {thread.replies.map((reply) => (
-          <Message key={reply.id} author={reply.author} at={reply.createdAt} body={reply.body}>
+          <Message
+            key={reply.id}
+            author={reply.author}
+            authorName={reply.authorName}
+            at={reply.createdAt}
+            body={reply.body}
+          >
             {reply.canRemove && (
               <DeletePostButton kind="reply" id={reply.id} author={reply.author} />
             )}
@@ -84,7 +97,11 @@ export default async function DiscussionPage({ params }: Props) {
         ))}
       </ol>
       {thread.isMember ? (
-        <ReplyComposer threadId={thread.id} username={viewer?.username ?? null} />
+        <ReplyComposer
+          threadId={thread.id}
+          username={viewer?.username ?? null}
+          name={viewer?.name ?? null}
+        />
       ) : (
         <div className="note" style={{ marginTop: 20 }}>
           <Icon name="info" />

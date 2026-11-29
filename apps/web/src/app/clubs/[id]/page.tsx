@@ -81,7 +81,7 @@ function DiscussionRow({ clubId, discussion }: { clubId: string; discussion: Dis
   return (
     <li>
       <Link className="thread" href={discussionPath(clubId, discussion.id)}>
-        <Avatar username={discussion.author} size={40} />
+        <Avatar username={discussion.author} name={discussion.authorName} size={40} />
         <div className="min-w-0">
           <div className="thread__t">{discussion.title}</div>
           <div className="thread__s">
@@ -137,7 +137,12 @@ export default async function ClubPage(props: Props) {
               {club.members.length > 0 && (
                 <span className="avs">
                   {club.members.slice(0, MEMBERS_IN_HEAD).map((member) => (
-                    <Avatar key={member.username} username={member.username} size={28} />
+                    <Avatar
+                      key={member.username}
+                      username={member.username}
+                      name={member.name}
+                      size={28}
+                    />
                   ))}
                 </span>
               )}

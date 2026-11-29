@@ -12,6 +12,7 @@ import {
 import { and, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { z } from "zod";
+import { shownName } from "../people";
 import { titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
 import { visibleToOthers } from "../visibility";
@@ -84,6 +85,7 @@ export const feedRouter = router({
             at: libraryEntries.updatedAt,
             instant: instantOf(libraryEntries.updatedAt),
             username: profiles.username,
+            personName: shownName,
             status: libraryEntries.status,
             // The person's rating of the title, in quarter points.
             rating: ratings.value,
@@ -115,6 +117,7 @@ export const feedRouter = router({
             at: reviews.createdAt,
             instant: instantOf(reviews.createdAt),
             username: profiles.username,
+            personName: shownName,
             body: reviews.body,
             rating: ratings.value,
             episodeName: episodes.name,
@@ -150,6 +153,7 @@ export const feedRouter = router({
             at: lists.createdAt,
             instant: instantOf(lists.createdAt),
             username: profiles.username,
+            personName: shownName,
             name: lists.name,
             itemCount,
           })

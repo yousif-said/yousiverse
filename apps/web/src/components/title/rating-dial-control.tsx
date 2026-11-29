@@ -20,7 +20,7 @@ type Props = {
   /** How many people gave each half point, 0 to 10: 21 counts. */
   bars: number[];
   /** What the people the viewer follows rated this, in quarter points. */
-  following: { username: string; value: number }[];
+  following: { username: string; name: string | null; value: number }[];
   /** Everyone's average in quarter points, and how many ratings it is made of. */
   average: number | null;
   count: number;
@@ -224,7 +224,7 @@ export function RatingDialControl({
             the pointer only. The footer says the same in words.
           */}
           <div className="dial__friends">
-            {following.map(({ username, value: theirs }) => (
+            {following.map(({ username, name, value: theirs }) => (
               <Link
                 key={username}
                 href={profilePath(username)}
@@ -235,7 +235,8 @@ export function RatingDialControl({
               >
                 <Avatar
                   username={username}
-                  title={`@${username} rated it ${formatRating(theirs)}`}
+                  name={name}
+                  title={`${name ?? `@${username}`} rated it ${formatRating(theirs)}`}
                 />
               </Link>
             ))}

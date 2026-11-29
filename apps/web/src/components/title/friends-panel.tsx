@@ -17,15 +17,15 @@ export function FriendsPanel({ ratings }: { ratings: FollowedRating[] }) {
         <span className="hint">{ratings.length}</span>
       </div>
       <ul className="rows" style={{ margin: "0 -8px" }}>
-        {ratings.map(({ username, value }) => (
+        {ratings.map(({ username, name, value }) => (
           <li key={username}>
             <Link
               className="row"
               href={profilePath(username)}
               style={{ gridTemplateColumns: "auto minmax(0, 1fr) auto", padding: "7px 8px" }}
             >
-              <Avatar username={username} />
-              <span className="row__title">{username}</span>
+              <Avatar username={username} name={name} />
+              <span className="row__title">{name ?? username}</span>
               <span className="score score--mine">
                 <Meter value={(value / 40) * 100} />
                 <span className="sr-only">rated it </span>

@@ -12,7 +12,9 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 - **Home:** a signed-in person's home page opens on the title they are in the middle of, with its next episode (which can be marked watched there), their progress, and their other titles in progress. Below it: what is coming up from their library in the next 90 days, "Ready when you are" (titles they want that are on a service they pay for, from availability the app already holds), what the people they follow did lately, alerts that came through, their clubs' latest discussions, and a shelf of suggestions. A new account sees three ways to start: search, import, and people to follow.
 - **Sign-in:** with Google, or with a link sent by email. Entering an email address sends a link that signs the person in, creating their account the first time; there is no password. The link works once and for 10 minutes, and the database keeps only a hash of it. After sending, the form is replaced by "Check your email" with the address, a "Send again" button that unlocks after 30 seconds, and a way to use a different email. A protected account page shows email and join date, with sign out.
 - **Limits on sign-in emails:** one address is sent at most three links in 15 minutes, and the app sends at most 95 emails a day in all, which is what its email service allows. The sign-in page says so when a limit is reached.
-- **Usernames:** on the account page a person chooses a username and a display name. Public reviews and lists are credited to the username; until one is chosen they show no name. Email addresses and Google account names are never shown to others.
+- **Names and usernames:** the first time someone signs in, by Google or by an emailed link, they are asked for a first name (required), a last name (optional), and a username before anything else is shown. Reviews, lists, and club posts are credited to the username, and a person's mark shows the initials of their name. All three can be changed on the account page. Email addresses are never shown to others.
+- **Changing email:** on the account page. A link goes to the new address and the email changes when it is opened.
+- **Your data:** the account page downloads everything a person has put in (library, ratings, watched episodes, reviews, lists, follows, alerts) as one file.
 - **Deleting an account:** from the account page, after typing a word to confirm. It removes the person's library, ratings, reviews, lists, alerts, and follows for good. A club they run passes to its longest-standing other member; a club with nobody else is deleted.
 - **Signed-out visitors can look but not add:** they see titles already in the catalog, with the availability already stored for them, and search looks through those titles only. Opening a title nobody has opened yet asks them to sign in. One visitor can ask for at most ten sign-in links an hour.
 - **Development sign-in:** outside production the sign-in link is printed to the server terminal instead of emailed, and no email is sent.
@@ -27,10 +29,13 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 ### Following
 
 - **Follow anyone with a profile**, with no approval needed, and unfollow again. Two people who follow each other are friends.
-- Profiles show how many followers a person has and how many people they follow, each opening a page that lists them. Followers who have not chosen a username are counted but not named.
+- Profiles show how many followers a person has and how many people they follow. Each count opens that list under the profile's header, at its own address.
 - **Friends-only privacy:** a library entry, review, or list can be shown to everyone, to friends only, or to its owner alone. Friends-only content appears to friends on the owner's profile, on title pages, and at a list's link; everyone else sees nothing.
 - **Feed:** a page listing what the people a person follows have lately added to their libraries (with their rating), reviewed, and made lists of, newest first, 40 at a time with a link to older activity. It only includes what the viewer is allowed to see.
-- **Finding people:** searching also matches usernames and display names, and lists the people found above the titles.
+- **People page:** people are searched for on their own page, by name or username, never mixed in with titles. The same page lists a person's friends, who they follow, who follows them, and people they may know. The title search and the quick search each offer a way across.
+- **New followers** are announced on Home and on the Alerts page, with a count beside Alerts until seen, and a button to follow back.
+- **Blocking:** from someone's profile. The two stop following each other and neither sees the other's profile, library, reviews, or lists. The blocked person is not told. Blocks are lifted from the account page. Inside a club both still see each other's posts.
+- **Reporting:** a person or a review can be reported with a reason. Reports go to the reviewers and nobody reported is told who reported them.
 - **People to follow:** beside the feed, the app suggests people the person does not follow yet: those who follow them, then those followed by the people they follow.
 
 ### Catalog
@@ -108,6 +113,7 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 - **A universe's page** draws its titles as a map of what is based on what and what follows what, then lists them in order with the person's status and rating beside each. Titles they do not have can be put on their want list one at a time or all at once. A reviewer gives a universe its name and description; until then it goes by its first title.
 - **On a title's page** a strip shows the rest of its universe around it: what it is based on, its adaptations, what it follows and what follows it. Two titles are linked at most once.
 - **Links are verified before they appear.** Suggestions come from Wikidata and stay hidden until a reviewer approves them; a rejected suggestion is not raised again. A reviewer can also link two titles by hand, and remove a link.
+- **Reviewers and the owner:** the owner is whoever signs in with an address set where the app is deployed. The owner can do everything a reviewer can and chooses the reviewers, by username. Reviewers reach their pages (franchise links, reports) from Review in the sidebar; nobody else sees them. A reviewer can close a report or remove the review it is about.
 - **Reviewing** happens on one page, open only to the people named in the app's settings. It looks titles up on Wikidata while the page is open, one at a time, newest first, and each title again a month later.
 
 ### Recommendations

@@ -34,6 +34,7 @@ describe("discussions", () => {
         id,
         title: "Chapter one",
         author: "ada",
+        authorName: "Ada",
         activeAt: expect.any(Date),
         replyCount: 0,
       },

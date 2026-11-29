@@ -3,9 +3,10 @@ import type { Database } from "@yousiverse/db";
 import { follows, listItems, lists, media, profiles, visibilities } from "@yousiverse/db/schema";
 import { and, desc, eq, inArray, isNotNull, lte, sql } from "drizzle-orm";
 import { z } from "zod";
+import { shownName } from "../people";
 import { titleSummary, withPages } from "../titles";
 import { protectedProcedure, publicProcedure, router } from "../trpc";
-import { areFriends, visibleToOthers } from "../visibility";
+import { areFriends, isBlockedBetween, visibleToOthers } from "../visibility";
 
 const MAX_LISTS_FROM_FOLLOWING = 24;
 /** How many titles a list's tile shows. */
@@ -114,7 +115,7 @@ export const listsRouter = router({
     return withArtwork(
       ctx.db,
       await ctx.db
-        .select({ ...tileFields, owner: profiles.username })
+        .select({ ...tileFields, owner: profiles.username, ownerName: shownName })
         .from(lists)
         .innerJoin(profiles, eq(profiles.userId, lists.userId))
         .where(
@@ -159,6 +160,7 @@ export const listsRouter = router({
         visibility: lists.visibility,
         // Null when the owner has not chosen a username.
         owner: profiles.username,
+        ownerName: shownName,
       })
       .from(lists)
       .leftJoin(profiles, eq(profiles.userId, lists.userId))
@@ -166,12 +168,15 @@ export const listsRouter = router({
     if (!list) throw new TRPCError({ code: "NOT_FOUND" });
     const viewerId = ctx.session?.user.id;
     const isOwner = list.userId === viewerId;
+    const blocked =
+      viewerId !== undefined && (await isBlockedBetween(ctx.db, viewerId, list.userId));
     const allowed =
       isOwner ||
-      list.visibility === "public" ||
-      (list.visibility === "friends" &&
-        viewerId !== undefined &&
-        (await areFriends(ctx.db, viewerId, list.userId)));
+      (!blocked &&
+        (list.visibility === "public" ||
+          (list.visibility === "friends" &&
+            viewerId !== undefined &&
+            (await areFriends(ctx.db, viewerId, list.userId)))));
     if (!allowed) throw new TRPCError({ code: "NOT_FOUND" });
 
     const items = await ctx.db

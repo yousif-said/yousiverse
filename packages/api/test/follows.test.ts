@@ -229,4 +229,56 @@ describe("profiles.search", () => {
     expect(JSON.stringify(await anonymous.profiles.search({ query: "example" }))).toBe("[]");
     expect(JSON.stringify(await anonymous.profiles.search({ query: "ada" }))).not.toContain("@");
   });
+
+  it("tells someone about a new follower once, until they have been shown it", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    const linus = await signedInAs("Linus");
+    await ada.caller.follows.follow({ username: "grace" });
+    await grace.caller.follows.follow({ username: "ada" });
+    await linus.caller.follows.follow({ username: "ada" });
+
+    expect(await ada.caller.home.shell()).toMatchObject({ newFollowers: 2 });
+    expect(await ada.caller.follows.news()).toMatchObject([
+      { username: "linus", name: "Linus", isNew: true, isFollowing: false },
+      { username: "grace", name: "Grace", isNew: true, isFollowing: true },
+    ]);
+    // What is news to Ada is not news to anyone else.
+    expect(await grace.caller.follows.news()).toMatchObject([{ username: "ada" }]);
+
+    await ada.caller.follows.markSeen();
+
+    // They stay listed for a month, no longer as news.
+    expect(await ada.caller.follows.news()).toMatchObject([
+      { username: "linus", isNew: false },
+      { username: "grace", isNew: false },
+    ]);
+    expect(await ada.caller.home.shell()).toMatchObject({ newFollowers: 0 });
+    expect(await ada.caller.home.summary()).toMatchObject({ newFollowers: [] });
+    expect(await grace.caller.follows.news()).toMatchObject([{ username: "ada", isNew: true }]);
+
+    // Following again after unfollowing is news again.
+    await linus.caller.follows.unfollow({ username: "ada" });
+    await linus.caller.follows.follow({ username: "ada" });
+    expect(await ada.caller.follows.news()).toMatchObject([
+      { username: "linus", isNew: true },
+      { username: "grace", isNew: false },
+    ]);
+    expect(await ada.caller.home.summary()).toMatchObject({
+      newFollowers: [{ username: "linus" }],
+    });
+  });
+
+  it("returns as many followers as are asked for", async () => {
+    const ada = await signedInAs("Ada");
+    for (const name of ["Grace", "Linus", "Marie"]) {
+      const follower = await signedInAs(name);
+      await follower.caller.follows.follow({ username: "ada" });
+    }
+
+    const { people } = await anonymous.follows.followers({ username: "ada", limit: 2 });
+
+    expect(people.map((person) => person.username)).toEqual(["marie", "linus"]);
+    expect((await ada.caller.follows.followers({ username: "ada" })).people).toHaveLength(3);
+  });
 });

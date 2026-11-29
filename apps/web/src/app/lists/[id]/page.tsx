@@ -48,7 +48,7 @@ export default async function ListPage({ params }: Props) {
             <h1 className="d1">{list.name}</h1>
             {list.description && <p className="lede whitespace-pre-line">{list.description}</p>}
             <div className="tile__meta" style={{ marginTop: 4 }}>
-              <Avatar username={list.owner} size={26} />
+              <Avatar username={list.owner} name={list.ownerName} size={26} />
               <span>
                 {list.isOwner ? (
                   "Your list"

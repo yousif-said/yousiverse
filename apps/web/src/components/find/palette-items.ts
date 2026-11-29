@@ -4,14 +4,10 @@ import { type LibraryEntry, type LibraryStatus, statusLabel } from "@/lib/librar
 import { progressLine } from "@/lib/library-view";
 import { universePath } from "@/lib/links";
 import { MEDIA, type MediaType, mediaPath, searchPath } from "@/lib/media";
-import { profilePath } from "@/lib/profile";
 import type { TitleArt } from "@/lib/titles";
 
-/** What leads a row: a title's artwork, a person's avatar, or an icon. */
-export type PaletteLead =
-  | { kind: "title"; title: TitleArt }
-  | { kind: "person"; username: string }
-  | { kind: "icon"; icon: IconName };
+/** What leads a row: a title's artwork, or an icon. */
+export type PaletteLead = { kind: "title"; title: TitleArt } | { kind: "icon"; icon: IconName };
 
 export type PaletteItem = {
   /** Unique among everything the palette lists at once. */
@@ -39,9 +35,6 @@ export type PaletteSources = {
   };
   /** The title search itself failed. */
   titlesFailed?: boolean;
-  people?: { username: string; name: string }[];
-  /** Usernames among `people` that the signed-in person follows. */
-  following?: string[];
   universes?: { id: string; name: string; titles: unknown[] }[];
   lists?: { id: string; name: string; itemCount: number }[];
   clubs?: { id: string; name: string; memberCount: number }[];
@@ -61,6 +54,7 @@ const PAGES: Page[] = [
   { href: "/recommendations", label: "For you", icon: "spark" },
   { href: "/calendar", label: "Calendar", icon: "calendar" },
   { href: "/feed", label: "Feed", icon: "feed" },
+  { href: "/people", label: "People", icon: "user" },
   { href: "/clubs", label: "Clubs", icon: "clubs" },
   { href: "/lists", label: "Lists", icon: "list" },
   { href: "/alerts", label: "Alerts", icon: "bell" },
@@ -86,8 +80,9 @@ function namesOf(types: MediaType[]): string {
 /**
  * What the palette lists for the text typed so far. With nothing typed: what the person has
  * under way, the places in the app, and their lists and clubs. With text: matching titles,
- * people, youniverses, lists, clubs, and places, and last a row that takes the text to the
- * search page. A group with nothing in it is left out.
+ * youniverses, lists, clubs, and places, and last the rows that take the text to the search
+ * page for titles or, for someone signed in, to the search for people. People are never mixed
+ * in with titles. A group with nothing in it is left out.
  */
 export function paletteGroups(
   query: string,
@@ -145,7 +140,6 @@ export function paletteGroups(
   }
 
   const matches = (text: string) => text.toLowerCase().includes(query.toLowerCase());
-  const following = new Set(sources.following);
   const unavailable = sources.titles?.unavailable ?? [];
   const titlesNote = sources.titlesFailed
     ? "Titles could not be searched right now. Try again in a minute."
@@ -175,18 +169,6 @@ export function paletteGroups(
       ),
     },
     {
-      label: "People",
-      items: (sources.people ?? []).map(
-        ({ username, name }): PaletteItem => ({
-          key: `person:${username}`,
-          href: profilePath(username),
-          lead: { kind: "person", username },
-          name,
-          sub: following.has(username) ? `@${username} · Following` : `@${username}`,
-        }),
-      ),
-    },
-    {
       label: "Youniverses",
       items: (sources.universes ?? [])
         .filter((universe) => matches(universe.name))
@@ -210,8 +192,19 @@ export function paletteGroups(
           href: searchPath(query),
           lead: { kind: "icon" as const, icon: "search" as const },
           name: `Search everything for “${query}”`,
-          sub: "Movies, shows, games, books, and people",
+          sub: "Movies, shows, games, and books",
         },
+        ...(viewer.signedIn
+          ? [
+              {
+                key: "people",
+                href: `/people?q=${encodeURIComponent(query.slice(0, 50))}`,
+                lead: { kind: "icon" as const, icon: "user" as const },
+                name: `Find people named “${query}”`,
+                sub: "By name or username",
+              },
+            ]
+          : []),
       ],
     },
   ].filter(shown);

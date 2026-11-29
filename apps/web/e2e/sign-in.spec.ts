@@ -26,7 +26,11 @@ test("signs in with an emailed link, reaches the protected account page, and sig
     .toContain("/api/auth/magic-link/verify");
   await page.goto(signInLink as string);
 
+  // Someone new is asked who they are, at the address they were going to, and then goes on.
   await expect(page).toHaveURL("/account");
+  await page.getByLabel("First name").fill("Sign");
+  await page.getByLabel("Username").fill(`signin_${Date.now().toString(36)}`);
+  await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "Account" })).toBeVisible();
   await expect(page.getByText(email)).toBeVisible();
 

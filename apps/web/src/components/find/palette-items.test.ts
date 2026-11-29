@@ -70,6 +70,7 @@ describe("paletteGroups with nothing typed", () => {
           "For you",
           "Calendar",
           "Feed",
+          "People",
           "Clubs",
           "Lists",
           "Alerts",
@@ -138,21 +139,15 @@ describe("paletteGroups with text typed", () => {
             },
           ],
         },
-        people: [
-          { username: "dune_fan", name: "Paul A." },
-          { username: "mara", name: "Mara Dune" },
-        ],
-        following: ["mara"],
       },
       signedIn,
     );
 
     expect(outline(groups)).toEqual([
       ["Titles", ["Dune", "Dune", "Dune: Prophecy", "Dune II"]],
-      ["People", ["Paul A.", "Mara Dune"]],
       ["Youniverses", ["Dune"]],
       ["Lists and clubs", ["Dune readers"]],
-      [null, ["Search everything for “dune”"]],
+      [null, ["Search everything for “dune”", "Find people named “dune”"]],
     ]);
     expect(groups[0]?.items.map((item) => [item.href, item.sub])).toEqual([
       ["/movies/438631", "Movie · 2021 · Watched"],
@@ -160,18 +155,14 @@ describe("paletteGroups with text typed", () => {
       ["/tv/90228", "Show · 2021"],
       ["/games/7", "Game · TBA"],
     ]);
-    expect(groups[1]?.items.map((item) => [item.href, item.sub, item.lead])).toEqual([
-      ["/u/dune_fan", "@dune_fan", { kind: "person", username: "dune_fan" }],
-      ["/u/mara", "@mara · Following", { kind: "person", username: "mara" }],
-    ]);
-    expect(groups[2]?.items[0]).toMatchObject({
+    expect(groups[1]?.items[0]).toMatchObject({
       href: "/youniverses/u1",
       sub: "Universe · 3 titles",
     });
-    expect(groups.at(-1)?.items[0]).toMatchObject({
-      href: "/search?q=dune",
-      sub: "Movies, shows, games, books, and people",
-    });
+    expect(groups.at(-1)?.items.map((item) => item.href)).toEqual([
+      "/search?q=dune",
+      "/people?q=dune",
+    ]);
   });
 
   it("matches places, lists, and clubs whatever the capitals, and shows seven titles at most", () => {
@@ -188,12 +179,16 @@ describe("paletteGroups with text typed", () => {
     expect(groups[0]?.items).toHaveLength(7);
     expect(outline(groups).slice(1)).toEqual([
       ["Go to", ["Library", "Lists"]],
-      [null, ["Search everything for “LI”"]],
+      [null, ["Search everything for “LI”", "Find people named “LI”"]],
     ]);
   });
 
-  it("always ends with the search row, even when nothing matches", () => {
+  it("always ends with the search rows, even when nothing matches", () => {
     expect(outline(paletteGroups("zzzz", mine, signedIn))).toEqual([
+      [null, ["Search everything for “zzzz”", "Find people named “zzzz”"]],
+    ]);
+    // People are found by someone signed in, so a visitor is offered the title search alone.
+    expect(outline(paletteGroups("zzzz", {}, visitor))).toEqual([
       [null, ["Search everything for “zzzz”"]],
     ]);
   });

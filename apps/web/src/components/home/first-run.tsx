@@ -59,8 +59,8 @@ export function FirstRun({ name, summary }: { name: string; summary: HomeSummary
                 See what friends are watching, playing, and reading, and what they made of it.
                 Following needs no approval.
               </p>
-              <Link className="btn btn--soft mt-3.5" href="/feed">
-                <Icon name="feed" />
+              <Link className="btn btn--soft mt-3.5" href="/people">
+                <Icon name="user" />
                 Find people to follow
               </Link>
             </div>

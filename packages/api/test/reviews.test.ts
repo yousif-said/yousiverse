@@ -75,6 +75,7 @@ describe("reviews", () => {
         {
           id: expect.any(String),
           author: "ada",
+          authorName: "Ada",
           body: "Still holds up.",
           rating: 38,
           createdAt: expect.any(Date),

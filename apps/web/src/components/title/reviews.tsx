@@ -1,6 +1,7 @@
 import type { RouterOutputs } from "@yousiverse/api";
 import { cn } from "cn";
 import { MemberName } from "@/components/member-name";
+import { ReportReview } from "@/components/safety/report-review";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { SectionHead } from "@/components/ui/section-head";
@@ -58,6 +59,7 @@ export async function Reviews({ target, heading = "Reviews", hint }: Props) {
           <ReviewForm
             target={target}
             username={me.username}
+            name={me.name}
             placeholder={placeholder}
             hint={
               hint ?? (
@@ -74,13 +76,14 @@ export async function Reviews({ target, heading = "Reviews", hint }: Props) {
           <MyReview
             target={target}
             username={me.username}
+            name={me.name}
             review={{ body: mine.body, visibility: mine.visibility, rating: mine.rating }}
             when={postedOn(mine.createdAt)}
             placeholder={placeholder}
           />
         )}
         {others.map((review) => (
-          <ReviewItem key={review.id} review={review} />
+          <ReviewItem key={review.id} review={review} canReport={Boolean(me)} />
         ))}
       </ul>
       {count === 0 && (
@@ -93,10 +96,10 @@ export async function Reviews({ target, heading = "Reviews", hint }: Props) {
 }
 
 /** One person's review: who, when, what they rated it, and what they wrote. */
-function ReviewItem({ review }: { review: Review }) {
+function ReviewItem({ review, canReport }: { review: Review; canReport: boolean }) {
   return (
     <li className={cn("review", review.following && "review--friend")}>
-      <Avatar username={review.author} size={40} />
+      <Avatar username={review.author} name={review.authorName} size={40} />
       <div>
         <div className="review__who">
           <MemberName username={review.author} />
@@ -121,6 +124,11 @@ function ReviewItem({ review }: { review: Review }) {
         )}
       </div>
       <p className="review__body">{review.body}</p>
+      {canReport && review.author && (
+        <div className="review__body" style={{ marginTop: 8 }}>
+          <ReportReview reviewId={review.id} author={review.authorName ?? review.author} />
+        </div>
+      )}
     </li>
   );
 }

@@ -117,6 +117,7 @@ describe("home.summary", () => {
       activity: [],
       cameThrough: [],
       discussions: [],
+      newFollowers: [],
     });
   });
 
@@ -644,9 +645,13 @@ describe("home.shell", () => {
     expect(await ada.caller.home.shell()).toEqual({
       name: "Ada",
       username: null,
+      needsSetup: true,
       isReviewer: false,
+      isOwner: false,
+      openReports: 0,
       clubs: [],
       alertsCameThrough: 0,
+      newFollowers: 0,
     });
   });
 

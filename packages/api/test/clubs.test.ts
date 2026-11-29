@@ -106,7 +106,10 @@ describe("clubs", () => {
         id,
         owner: "ada",
         memberCount: 5,
-        members: ["ada", "grace", "linus", "marie"],
+        members: ["Ada", "Grace", "Linus", "Marie"].map((name) => ({
+          username: name.toLowerCase(),
+          name,
+        })),
         hue: null,
         picks: [],
         latestDiscussion: null,

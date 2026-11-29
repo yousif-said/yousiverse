@@ -8,9 +8,10 @@ test("hides the review page from people who are not reviewers", async ({ page })
   await signIn(page);
 
   expect((await page.goto("/admin/links"))?.status()).toBe(404);
+  expect((await page.goto("/admin"))?.status()).toBe(404);
   await page.goto("/account");
   await expect(page.getByRole("heading", { name: "Account" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Review franchise links" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Review", exact: true })).toHaveCount(0);
 });
 
 test("a reviewer links two titles, which then point at each other, and removes the link", async ({
@@ -18,8 +19,9 @@ test("a reviewer links two titles, which then point at each other, and removes t
 }) => {
   page.on("dialog", (dialog) => dialog.accept());
   await signIn(page, REVIEWER);
-  await page.goto("/account");
-  await page.getByRole("link", { name: "Review franchise links" }).click();
+  await page.getByRole("link", { name: /^Review/ }).click();
+  await expect(page).toHaveURL("/admin");
+  await page.getByRole("link", { name: /Franchise links/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Franchise links" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Look for suggestions" })).toBeVisible();
 

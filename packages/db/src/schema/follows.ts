@@ -17,6 +17,8 @@ export const follows = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    // When the followed person was shown this on their alerts page. Null while it is news.
+    seenAt: timestamp({ withTimezone: true }),
   },
   (table) => [
     unique().on(table.followerId, table.followedId),

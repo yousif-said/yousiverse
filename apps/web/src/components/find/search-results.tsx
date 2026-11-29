@@ -1,7 +1,5 @@
 import type { CSSProperties } from "react";
-import { FollowButton } from "@/components/follow-button";
 import { TitleCard, Wall, YearMeta } from "@/components/media/title-card";
-import { PersonRow } from "@/components/people/person-row";
 import { Icon } from "@/components/ui/icon";
 import { SectionHead } from "@/components/ui/section-head";
 import { UniverseTile } from "@/components/universe/universe-tile";
@@ -30,13 +28,6 @@ const SOURCES: Record<MediaType, string> = {
  */
 function searchTitles(query: string, type: MediaType) {
   return getQueryClient().fetchQuery(trpc.catalog.search.queryOptions({ query, types: [type] }));
-}
-
-/** People whose username or name contains the text. The API takes at most 50 characters. */
-function searchPeople(query: string) {
-  return getQueryClient().fetchQuery(
-    trpc.profiles.search.queryOptions({ query: query.slice(0, 50) }),
-  );
 }
 
 /** Youniverses whose name contains the text. There are few enough to look through them all. */
@@ -150,8 +141,7 @@ export async function ResultCount({ query, types }: { query: string; types: Medi
  * source's own message already says what is missing.
  */
 export async function NothingFound({ query }: { query: string }) {
-  const [people, universes, ...found] = await Promise.all([
-    searchPeople(query),
+  const [universes, ...found] = await Promise.all([
     searchUniverses(query),
     ...MEDIA_TYPES.map((type) => searchTitles(query, type)),
   ]);
@@ -160,7 +150,7 @@ export async function NothingFound({ query }: { query: string }) {
   }
   return (
     <div className="empty" style={sectionStyle}>
-      {people.length > 0 || universes.length > 0
+      {universes.length > 0
         ? `No titles match “${query}”.`
         : `Nothing matches “${query}”. Check the spelling, or try fewer words.`}
     </div>
@@ -188,54 +178,6 @@ export async function UniverseResults({ query }: { query: string }) {
           />
         ))}
       </div>
-    </section>
-  );
-}
-
-/** People whose username or name matches, each with a way to follow them. Nothing when nobody does. */
-export async function PeopleResults({ query }: { query: string }) {
-  const people = await searchPeople(query);
-  if (people.length === 0) return null;
-
-  const queryClient = getQueryClient();
-  const signedIn = Boolean(await getSession());
-  const [me, relations] = signedIn
-    ? await Promise.all([
-        queryClient.fetchQuery(trpc.profiles.me.queryOptions()),
-        queryClient.fetchQuery(
-          trpc.profiles.relations.queryOptions({
-            usernames: people.map((person) => person.username),
-          }),
-        ),
-      ])
-    : [null, null];
-
-  return (
-    <section style={{ marginTop: 30 }} aria-labelledby="people-results">
-      <SectionHead id="people-results" title="People" />
-      <ul
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
-          gap: "0 40px",
-        }}
-      >
-        {people.map(({ username, name }) => (
-          <PersonRow key={username} person={{ username, name }}>
-            {me?.username === username ? (
-              <span className="chip">You</span>
-            ) : (
-              relations && (
-                <FollowButton
-                  username={username}
-                  initiallyFollowing={relations.following.includes(username)}
-                  followsYou={relations.followedBy.includes(username)}
-                />
-              )
-            )}
-          </PersonRow>
-        ))}
-      </ul>
     </section>
   );
 }

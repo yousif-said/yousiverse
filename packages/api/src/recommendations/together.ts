@@ -2,6 +2,7 @@ import type { Database } from "@yousiverse/db";
 import { follows, libraryEntries, media, profiles, ratings } from "@yousiverse/db/schema";
 import { and, desc, eq, gte, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { shownName } from "../people";
 import { titleSummary, withPages } from "../titles";
 import { visibleToOthers } from "../visibility";
 
@@ -28,7 +29,7 @@ export type TogetherReason = (typeof togetherReasons)[number];
 export async function companionsOf(db: Database, userId: string) {
   const back = alias(follows, "back");
   return db
-    .select({ username: profiles.username })
+    .select({ username: profiles.username, name: shownName })
     .from(follows)
     .innerJoin(profiles, eq(profiles.userId, follows.followedId))
     .leftJoin(back, and(eq(back.followerId, follows.followedId), eq(back.followedId, userId)))

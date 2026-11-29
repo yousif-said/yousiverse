@@ -1,3 +1,4 @@
+import { Welcome } from "@/components/people/welcome";
 import { Toaster } from "@/components/ui/toast";
 import { CommandPalette } from "./command-palette";
 import { Sidebar } from "./sidebar";
@@ -11,6 +12,18 @@ import { getViewer } from "./viewer";
  */
 export async function AppShell({ children }: { children: React.ReactNode }) {
   const viewer = await getViewer();
+  // Nothing else is shown until a new person has a name and a username: every page assumes one.
+  if (viewer?.needsSetup) {
+    return (
+      <>
+        <div className="ambient" aria-hidden="true" />
+        <main id="main" className="main" tabIndex={-1}>
+          <Welcome />
+        </main>
+        <Toaster />
+      </>
+    );
+  }
 
   return (
     <>

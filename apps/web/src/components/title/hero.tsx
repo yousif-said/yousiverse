@@ -184,8 +184,8 @@ function Stats({ type, comingOn, average, ratingCount, followed, universe }: Sta
           <span className="label">People you follow</span>
           <b>
             <span className="avs">
-              {followed.slice(0, 4).map(({ username }) => (
-                <Avatar key={username} username={username} size={26} />
+              {followed.slice(0, 4).map(({ username, name }) => (
+                <Avatar key={username} username={username} name={name} size={26} />
               ))}
             </span>
             <span className="sr-only">{pluralize(followed.length, "rating")}</span>

@@ -224,8 +224,8 @@ describe("ratings", () => {
       await marie.caller.ratings.save({ target: { mediaId: ids.movie }, value: 40 });
 
       expect(await fromFollowing(ada.caller)).toEqual([
-        { username: "linus", value: 38 },
-        { username: "grace", value: 30 },
+        { username: "linus", name: "Linus", value: 38 },
+        { username: "grace", name: "Grace", value: 30 },
       ]);
     });
 
@@ -239,7 +239,9 @@ describe("ratings", () => {
       });
       await grace.caller.ratings.save({ target: { mediaId: ids.movie }, value: 30 });
 
-      expect(await fromFollowing(ada.caller)).toEqual([{ username: "grace", value: 30 }]);
+      expect(await fromFollowing(ada.caller)).toEqual([
+        { username: "grace", name: "Grace", value: 30 },
+      ]);
       expect(await fromFollowing(linus.caller)).toEqual([]);
     });
 
@@ -264,7 +266,7 @@ describe("ratings", () => {
       await grace.caller.ratings.save({ target: { episodeId: ids.first }, value: 34 });
 
       expect(await ada.caller.ratings.fromFollowing({ target: { episodeId: ids.first } })).toEqual([
-        { username: "grace", value: 34 },
+        { username: "grace", name: "Grace", value: 34 },
       ]);
       expect(await ada.caller.ratings.fromFollowing({ target: { mediaId: ids.show } })).toEqual([]);
     });

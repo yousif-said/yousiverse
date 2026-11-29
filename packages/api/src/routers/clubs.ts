@@ -17,6 +17,7 @@ import {
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
+import { shownName } from "../people";
 import { titleSummary, withPages } from "../titles";
 import { protectedProcedure, publicProcedure, router } from "../trpc";
 
@@ -115,6 +116,7 @@ const summaryFields = {
   memberCount,
   // The person who runs the club.
   owner: profiles.username,
+  ownerName: shownName,
 };
 
 /** The follow in the other direction, for asking both ways about two people in one query. */
@@ -148,6 +150,7 @@ async function withTileDetails<Summary extends { id: string }>(db: Database, fou
     .select({
       clubId: clubMembers.clubId,
       username: profiles.username,
+      name: shownName.as("shown_name"),
       position:
         sql<number>`row_number() over (partition by ${clubMembers.clubId} order by ${clubMembers.createdAt})`.as(
           "position",
@@ -191,10 +194,10 @@ async function withTileDetails<Summary extends { id: string }>(db: Database, fou
       /** The color of the newest pick's artwork, for marking the club where it is only named. */
       hue: newestPicks[0]?.artHue ?? null,
       picks: newestPicks,
-      /** Usernames of the first members, the owner first. */
+      /** The first members, the owner first. */
       members: members
         .filter((member) => member.clubId === club.id)
-        .map((member) => member.username),
+        .map(({ username, name }) => ({ username, name })),
       latestDiscussion: latest
         ? { id: latest.id, title: latest.title, replyCount: latest.replyCount }
         : null,
@@ -272,7 +275,7 @@ export const clubsRouter = router({
       const inside = member || club.access === "public";
       const [[owner], [members], people] = await Promise.all([
         ctx.db
-          .select({ username: profiles.username })
+          .select({ username: profiles.username, name: shownName })
           .from(profiles)
           .where(eq(profiles.userId, club.ownerId)),
         ctx.db.select({ count: count() }).from(clubMembers).where(eq(clubMembers.clubId, club.id)),
@@ -416,6 +419,7 @@ export const clubsRouter = router({
           addedById: clubPicks.addedBy,
           // Null when the member who picked it has since deleted their account.
           addedBy: profiles.username,
+          addedByName: shownName,
         })
         .from(clubPicks)
         .innerJoin(media, eq(media.id, clubPicks.mediaId))

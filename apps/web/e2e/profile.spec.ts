@@ -1,44 +1,46 @@
 import { signIn } from "./session";
 import { expect, test } from "./test";
 
-test("chooses a username, which then credits a public review", async ({ page, browser }) => {
-  await signIn(page);
+test("asks someone new for a name and a username before anything else", async ({
+  page,
+  browser,
+}) => {
+  await signIn(page, undefined, { setUp: false });
   const username = `e2e_${Date.now().toString(36)}`;
   const body = `Credited review ${username}`;
 
-  // Before choosing a username, a review shows no name.
+  // Every page shows the step until it is done.
+  await page.goto("/library");
+  await expect(page.getByRole("heading", { name: "Who are you here?" })).toBeVisible();
+  await page.getByLabel("Username").fill(username.toUpperCase());
+  await page.getByLabel("Last name").fill("Tester");
+  // A first name is required; a last name is not.
+  await page.getByLabel("First name").fill("");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Who are you here?" })).toBeVisible();
+  await page.getByLabel("First name").fill("Eve");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
+
+  await page.goto("/account");
+  await expect(page.getByLabel("Username")).toHaveValue(username);
+  await expect(page.getByLabel("First name")).toHaveValue("Eve");
+  await expect(page.getByLabel("Last name")).toHaveValue("Tester");
+
+  // What they post is credited to them.
   await page.goto("/games/113112");
   await page.getByLabel("Your review").fill(body);
   await page.getByRole("button", { name: "Post review" }).click();
   await expect(page.getByRole("heading", { name: "Your review", exact: true })).toBeVisible();
   const visitor = await browser.newPage();
   await visitor.goto("/games/113112");
-  const review = visitor.getByRole("listitem").filter({ hasText: body });
-  await expect(review).toContainText("A Yousiverse member");
-
-  await page.goto("/account");
-  await page.getByLabel("Username").fill(username.toUpperCase());
-  await page.getByLabel("Display name").fill("E2E Tester");
-  await page.getByRole("button", { name: "Save profile" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
-  await page.reload();
-  await expect(page.getByLabel("Username")).toHaveValue(username);
-  await expect(page.getByLabel("Display name")).toHaveValue("E2E Tester");
-
-  await visitor.reload();
-  await expect(review).toContainText(username);
-  await expect(review).not.toContainText("A Yousiverse member");
+  await expect(visitor.getByRole("listitem").filter({ hasText: body })).toContainText(username);
   await visitor.close();
 });
 
 test("refuses a username that someone else has", async ({ page, browser }) => {
   const username = `taken_${Date.now().toString(36)}`;
-  await signIn(page);
-  await page.goto("/account");
-  await page.getByLabel("Username").fill(username);
-  await page.getByLabel("Display name").fill("First");
-  await page.getByRole("button", { name: "Save profile" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+  await signIn(page, undefined, { username, name: "First" });
 
   const context = await browser.newContext();
   const second = await context.newPage();
@@ -46,11 +48,10 @@ test("refuses a username that someone else has", async ({ page, browser }) => {
     (url) => url.hostname !== "localhost",
     (route) => route.abort(),
   );
-  await signIn(second);
-  await second.goto("/account");
+  await signIn(second, undefined, { setUp: false });
+  await second.getByLabel("First name").fill("Second");
   await second.getByLabel("Username").fill(username);
-  await second.getByLabel("Display name").fill("Second");
-  await second.getByRole("button", { name: "Save profile" }).click();
+  await second.getByRole("button", { name: "Continue" }).click();
   await expect(second.getByText("That username is taken. Try another.")).toBeVisible();
   await context.close();
 });

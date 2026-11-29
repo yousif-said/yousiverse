@@ -8,7 +8,7 @@ import { PanelShelf } from "./panel-shelf";
 
 type Props = {
   /** The people the signed-in person follows. */
-  companions: { username: string }[];
+  companions: { username: string; name: string | null }[];
   /** The one to find something with: the one named in the address, or else the first. */
   chosen: { username: string } | undefined;
   /** The time chosen above, kept in the address when the person changes. */
@@ -37,11 +37,11 @@ export async function ForTwo({ companions, chosen, budget }: Props) {
         {companions.length > 0 && (
           <LinkSegmented
             label="Friend"
-            choices={companions.map(({ username }) => ({
+            choices={companions.map(({ username, name }) => ({
               href: forYouPath({ budget, companion: username }),
               label: (
                 <>
-                  <Avatar username={username} size={22} />
+                  <Avatar username={username} name={name} size={22} />
                   {username}
                 </>
               ),

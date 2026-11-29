@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getProfile, ProfileView } from "@/components/people/profile-view";
+import { shownFrom } from "@/lib/profile";
 
 type Props = PageProps<"/u/[username]/followers">;
 
@@ -8,7 +9,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: `People who follow ${profile.name}` };
 }
 
-/** A deep link to a profile with its followers showing. */
-export default async function FollowersPage({ params }: Props) {
-  return <ProfileView username={(await params).username} tab="followers" atTabs />;
+/** A profile with its followers listed under its header. */
+export default async function FollowersPage({ params, searchParams }: Props) {
+  const [{ username }, query] = await Promise.all([params, searchParams]);
+  return (
+    <ProfileView
+      username={username}
+      tab="library"
+      people="followers"
+      show={shownFrom(query.show)}
+    />
+  );
 }

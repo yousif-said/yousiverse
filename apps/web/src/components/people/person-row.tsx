@@ -17,7 +17,7 @@ export function PersonRow({ person, note, children }: Props) {
     <li className="person">
       {/* The name beside it is the link to tab to; the mark is only a bigger thing to click. */}
       <Link href={href} aria-hidden="true" tabIndex={-1}>
-        <Avatar username={person.username} size={40} />
+        <Avatar username={person.username} name={person.name} size={40} />
       </Link>
       <Link href={href}>
         <b>{person.name}</b> <span>{note ?? `@${person.username}`}</span>

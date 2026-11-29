@@ -1,14 +1,6 @@
 import type { Page } from "@playwright/test";
-import { signIn } from "./session";
+import { chooseUsername, signIn } from "./session";
 import { expect, test } from "./test";
-
-async function chooseUsername(page: Page, username: string, name: string) {
-  await page.goto("/account");
-  await page.getByLabel("Username").fill(username);
-  await page.getByLabel("Display name").fill(name);
-  await page.getByRole("button", { name: "Save profile" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
-}
 
 async function startClub(page: Page, name: string, covers: string[], inviteOnly = false) {
   await page.getByRole("button", { name: "Start a club" }).click();
@@ -136,17 +128,6 @@ test("lists a public club for everyone and asks visitors to sign in before joini
   await expect(
     page.getByRole("region", { name: "Members" }).getByRole("link", { name: /Slow Reader/ }),
   ).toBeVisible();
-});
-
-test("asks for a username before starting a club", async ({ page }) => {
-  await signIn(page);
-  await page.goto("/clubs");
-  const form = await startClub(page, "No Name Yet", ["Games"]);
-  await form.getByRole("button", { name: "Start club" }).click();
-
-  await expect(form.getByRole("alert")).toContainText(
-    "Choose a username on your account page first.",
-  );
 });
 
 test("picks titles for a club from their pages, limited to what the club covers", async ({

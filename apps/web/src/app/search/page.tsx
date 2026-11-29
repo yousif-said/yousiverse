@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { SearchField } from "@/components/find/search-field";
 import {
   NothingFound,
-  PeopleResults,
   ResultCount,
   ResultsPlaceholder,
   TitleResults,
@@ -64,6 +63,14 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       {query ? (
         <>
           <TypeTabs query={query} selected={selected} />
+          {session && (
+            <p className="hint" style={{ marginTop: 14 }}>
+              Looking for a person?{" "}
+              <Link className="link" href={`/people?q=${encodeURIComponent(query.slice(0, 50))}`}>
+                Search people for “{query}”
+              </Link>
+            </p>
+          )}
           {!session && (
             <p className="note" style={{ marginTop: 16 }}>
               <Icon name="info" size="sm" />
@@ -80,14 +87,9 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
             </p>
           )}
           {!selected && (
-            <>
-              <Suspense key={`people-${query}`}>
-                <PeopleResults query={query} />
-              </Suspense>
-              <Suspense key={`universes-${query}`}>
-                <UniverseResults query={query} />
-              </Suspense>
-            </>
+            <Suspense key={`universes-${query}`}>
+              <UniverseResults query={query} />
+            </Suspense>
           )}
           {/* Each medium comes from a different source, so each section shows up as soon as
               its own source answers instead of waiting for the slowest one. */}
@@ -104,7 +106,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
         </>
       ) : (
         <div className="empty" style={{ marginTop: 20 }}>
-          Start typing to search every movie, show, game, and book, and the people here.
+          Start typing to search every movie, show, game, and book.
           <br />
           <span className="hint">
             Press <span className="kbd">⌘K</span> from anywhere for the quick version.

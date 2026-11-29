@@ -35,7 +35,13 @@ export async function signedInAs(
   const emailVerified = options.emailVerified !== false;
   const [user] = await db.insert(users).values({ id, name, email, emailVerified }).returning();
   if (options.username !== false) {
-    await db.insert(profiles).values({ userId: id, username: name.toLowerCase() });
+    const [firstName = name, ...rest] = name.split(" ");
+    await db.insert(profiles).values({
+      userId: id,
+      username: name.toLowerCase(),
+      firstName,
+      lastName: rest.join(" ") || null,
+    });
   }
   // The API reads only `session.user`; the rest of Better Auth's session is not needed here.
   const session = { user } as NonNullable<Context["session"]>;

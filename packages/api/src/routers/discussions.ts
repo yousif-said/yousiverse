@@ -3,6 +3,7 @@ import type { Database } from "@yousiverse/db";
 import { clubReplies, clubThreads, profiles } from "@yousiverse/db/schema";
 import { asc, desc, eq } from "drizzle-orm";
 import { z } from "zod";
+import { shownName } from "../people";
 import { protectedProcedure, publicProcedure, router } from "../trpc";
 import { replyCount, requireMembership, requireVisibleClub } from "./clubs";
 
@@ -32,6 +33,7 @@ export const discussionsRouter = router({
         id: clubThreads.id,
         title: clubThreads.title,
         author: profiles.username,
+        authorName: shownName,
         activeAt: clubThreads.activeAt,
         replyCount,
       })
@@ -52,7 +54,7 @@ export const discussionsRouter = router({
 
     const [[author], replies] = await Promise.all([
       ctx.db
-        .select({ username: profiles.username })
+        .select({ username: profiles.username, name: shownName })
         .from(profiles)
         .where(eq(profiles.userId, thread.authorId ?? "")),
       ctx.db
@@ -61,6 +63,7 @@ export const discussionsRouter = router({
           body: clubReplies.body,
           authorId: clubReplies.authorId,
           author: profiles.username,
+          authorName: shownName,
           createdAt: clubReplies.createdAt,
         })
         .from(clubReplies)
@@ -75,6 +78,7 @@ export const discussionsRouter = router({
       title: thread.title,
       body: thread.body,
       author: author?.username ?? null,
+      authorName: author?.name ?? null,
       createdAt: thread.createdAt,
       canRemove: mayRemove(thread.authorId),
       /** Whether the viewer is a member, and so may reply. */

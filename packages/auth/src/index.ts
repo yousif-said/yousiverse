@@ -3,7 +3,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { magicLink } from "better-auth/plugins";
 import { env } from "./env";
-import { SIGN_IN_LINK_MINUTES, sendSignInEmail } from "./sign-in-email";
+import { SIGN_IN_LINK_MINUTES, sendNewEmailEmail, sendSignInEmail } from "./sign-in-email";
 
 const google =
   env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
@@ -41,6 +41,15 @@ export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: "pg", usePlural: true }),
   socialProviders: { ...(google && { google }) },
   plugins: [emailSignIn],
+  // A person changes their email by confirming a link sent to the new address. Nothing changes
+  // until they do, and nobody is emailed to verify an address at any other time.
+  user: { changeEmail: { enabled: true } },
+  emailVerification: {
+    sendVerificationEmail: async ({ user, url }) => {
+      if (isProduction) return sendNewEmailEmail(user.email, url);
+      console.info(`\nConfirm-email link for ${user.email}:\n${url}\n`);
+    },
+  },
   // Counted in Postgres: each request can land on a different server, which has no memory of
   // the others. Off outside production, where tests sign in many times from one address.
   rateLimit: {

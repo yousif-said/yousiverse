@@ -3,10 +3,12 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { AlertEmailsSwitch } from "@/components/alerts/alert-emails-switch";
 import { AppearanceChoice } from "@/components/people/appearance-choice";
+import { ChangeEmail } from "@/components/people/change-email";
 import { DeleteAccount } from "@/components/people/delete-account";
 import { ProfileForm } from "@/components/people/profile-form";
 import { SignOutButton } from "@/components/people/sign-out-button";
 import { SubscriptionTiles } from "@/components/people/subscription-tiles";
+import { BlockedPeople } from "@/components/safety/blocked-people";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatDay } from "@/lib/format";
@@ -21,6 +23,8 @@ const SECTIONS = [
   { id: "set-look", title: "Appearance" },
   { id: "set-email", title: "Emails" },
   { id: "set-import", title: "Import" },
+  { id: "set-blocked", title: "Blocked people" },
+  { id: "set-data", title: "Your data" },
   { id: "set-signin", title: "Sign-in" },
 ] as const;
 
@@ -49,11 +53,11 @@ function Section({ id, sub, children }: SectionProps) {
 export default async function AccountPage() {
   const { user } = await requireSession("/account");
   const queryClient = getQueryClient();
-  const [profile, services, alerts, canReviewLinks, requestHeaders] = await Promise.all([
+  const [profile, services, alerts, blocked, requestHeaders] = await Promise.all([
     queryClient.fetchQuery(trpc.profiles.me.queryOptions()),
     queryClient.fetchQuery(trpc.subscriptions.services.queryOptions()),
     queryClient.fetchQuery(trpc.alerts.mine.queryOptions()),
-    queryClient.fetchQuery(trpc.links.canReview.queryOptions()),
+    queryClient.fetchQuery(trpc.safety.blocked.queryOptions()),
     headers(),
   ]);
 
@@ -121,6 +125,25 @@ export default async function AccountPage() {
             </div>
           </Section>
 
+          <Section
+            id="set-blocked"
+            sub="Someone you block cannot see your profile, reviews, lists, or activity, and you do not see theirs. They are not told."
+          >
+            <BlockedPeople people={blocked} />
+          </Section>
+
+          <Section
+            id="set-data"
+            sub="Everything you have put here in one file: your library, ratings, reviews, lists, follows, and alerts."
+          >
+            <div>
+              <a className="btn btn--soft" href="/account/export" download>
+                <Icon name="import" />
+                Download your data
+              </a>
+            </div>
+          </Section>
+
           <Section id="set-signin">
             <dl>
               <div className="kv">
@@ -142,15 +165,10 @@ export default async function AccountPage() {
                 </dd>
               </div>
             </dl>
+            <ChangeEmail current={user.email} />
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               <SignOutButton />
               <DeleteAccount />
-              {canReviewLinks && (
-                <Link className="btn btn--soft" href="/admin/links">
-                  <Icon name="shield" />
-                  Review franchise links
-                </Link>
-              )}
             </div>
           </Section>
         </div>

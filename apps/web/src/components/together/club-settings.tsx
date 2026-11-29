@@ -123,7 +123,7 @@ export function ClubSettings({ club, inviteLink }: Props) {
               <ul>
                 {others.map((member) => (
                   <li key={member.username} className="person">
-                    <Avatar username={member.username} size={32} />
+                    <Avatar username={member.username} name={member.name} size={32} />
                     <div>
                       <b>{member.name}</b> <span>@{member.username}</span>
                     </div>

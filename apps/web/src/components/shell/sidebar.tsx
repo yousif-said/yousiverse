@@ -19,6 +19,7 @@ const YOURS: Item[] = [
 ];
 const TOGETHER: Item[] = [
   { href: "/feed", label: "Feed", icon: "feed" },
+  { href: "/people", label: "People", icon: "user" },
   { href: "/clubs", label: "Clubs", icon: "clubs", exact: true },
   { href: "/lists", label: "Lists", icon: "list" },
 ];
@@ -80,10 +81,10 @@ export function Sidebar({ viewer }: { viewer: Viewer | null }) {
               <NavLink href="/alerts">
                 <Icon name="bell" />
                 <span>Alerts</span>
-                {viewer.alertsCameThrough > 0 && (
+                {viewer.alertsCameThrough + viewer.newFollowers > 0 && (
                   <span className="badge">
-                    {viewer.alertsCameThrough}
-                    <span className="sr-only"> came through</span>
+                    {viewer.alertsCameThrough + viewer.newFollowers}
+                    <span className="sr-only"> new</span>
                   </span>
                 )}
               </NavLink>
@@ -91,8 +92,20 @@ export function Sidebar({ viewer }: { viewer: Viewer | null }) {
                 <Icon name="import" />
                 <span>Import</span>
               </NavLink>
+              {viewer.isReviewer && (
+                <NavLink href="/admin">
+                  <Icon name="shield" />
+                  <span>Review</span>
+                  {viewer.openReports > 0 && (
+                    <span className="badge">
+                      {viewer.openReports}
+                      <span className="sr-only"> open reports</span>
+                    </span>
+                  )}
+                </NavLink>
+              )}
             </nav>
-            <MeMenu name={viewer.name} username={viewer.username} isReviewer={viewer.isReviewer} />
+            <MeMenu name={viewer.name} username={viewer.username} />
           </>
         ) : (
           <div className="side__cta">

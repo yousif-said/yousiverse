@@ -4,6 +4,8 @@ import { type CSSProperties, Suspense } from "react";
 import { AlertEmailsSwitch } from "@/components/alerts/alert-emails-switch";
 import { CameCard } from "@/components/alerts/came-card";
 import { WaitingRow } from "@/components/alerts/waiting-row";
+import { MarkFollowersSeen } from "@/components/people/mark-followers-seen";
+import { NewFollowers } from "@/components/people/new-followers";
 import { AlertsSkeleton } from "@/components/states/page-skeletons";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
@@ -25,8 +27,9 @@ export default async function AlertsPage() {
 
 async function Alerts({ email }: { email: string }) {
   const queryClient = getQueryClient();
-  const [{ alerts, emails, limit, checkedPerDay }, subscriptions] = await Promise.all([
+  const [{ alerts, emails, limit, checkedPerDay }, followers, subscriptions] = await Promise.all([
     queryClient.fetchQuery(trpc.alerts.mine.queryOptions()),
+    queryClient.fetchQuery(trpc.follows.news.queryOptions()),
     queryClient.fetchQuery(trpc.subscriptions.mine.queryOptions()),
   ]);
   const cameThrough = alerts.flatMap((alert) =>
@@ -39,10 +42,22 @@ async function Alerts({ email }: { email: string }) {
     <div className="page">
       <PageHeader
         title="Alerts"
-        lede="Checked every morning. Each alert tells you once, then stays here until you remove it or set it again."
+        lede="New followers, and the titles you asked to hear about. Those are checked every morning; each tells you once, then stays here until you remove it or set it again."
       />
       <div className="split">
         <div>
+          {followers.length > 0 && (
+            <section aria-labelledby="new-followers-heading" style={{ marginBottom: 36 }}>
+              <SectionHead
+                title="New followers"
+                sub="Follow someone back and you are friends."
+                id="new-followers-heading"
+                more={{ href: "/people?show=followers", label: "All followers" }}
+              />
+              <NewFollowers followers={followers} />
+              {followers.some((follower) => follower.isNew) && <MarkFollowersSeen />}
+            </section>
+          )}
           {alerts.length === 0 && (
             <div className="empty">
               <p>You have no alerts yet.</p>

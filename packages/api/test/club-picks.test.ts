@@ -60,6 +60,7 @@ describe("club picks", () => {
         posterAspect: null,
         providerId: "OL893414W",
         addedBy: "grace",
+        addedByName: "Grace",
         clubRating: null,
         canRemove: false,
       },

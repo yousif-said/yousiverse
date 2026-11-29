@@ -17,6 +17,7 @@ type Props = {
   target: Target;
   /** The signed-in person's username. Null until they choose one. */
   username: string | null;
+  name: string | null;
   review: { body: string; visibility: Visibility; rating: number | null };
   /** The day it was posted, as the list shows it: "Yesterday", "Nov 3". */
   when: string;
@@ -25,7 +26,7 @@ type Props = {
 };
 
 /** The signed-in person's own review, first in the list, with the ways to rewrite or delete it. */
-export function MyReview({ target, username, review, when, placeholder }: Props) {
+export function MyReview({ target, username, name, review, when, placeholder }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const [editing, setEditing] = useState(false);
@@ -64,6 +65,7 @@ export function MyReview({ target, username, review, when, placeholder }: Props)
         <ReviewForm
           target={target}
           username={username}
+          name={name}
           placeholder={placeholder}
           review={review}
           onClose={() => setEditing(false)}
@@ -77,7 +79,7 @@ export function MyReview({ target, username, review, when, placeholder }: Props)
       <h3 className="sr-only">
         Your review{visibilityNote(review.visibility, "visible only to you")}
       </h3>
-      <Avatar username={username} size={40} />
+      <Avatar username={username} name={name} size={40} />
       <div>
         <div className="review__who">
           <MemberName username={username} />{" "}

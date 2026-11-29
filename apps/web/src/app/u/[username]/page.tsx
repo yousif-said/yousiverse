@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getProfile, ProfileView } from "@/components/people/profile-view";
 import { isLibraryStatus } from "@/lib/library";
 import { isMediaType } from "@/lib/media";
-import { isProfileTab } from "@/lib/profile";
+import { isProfileTab, shownFrom } from "@/lib/profile";
 
 type Props = PageProps<"/u/[username]">;
 
@@ -20,6 +20,7 @@ export default async function ProfilePage({ params, searchParams }: Props) {
       tab={isProfileTab(query.tab) ? query.tab : "library"}
       type={isMediaType(query.type) ? query.type : undefined}
       status={isLibraryStatus(query.status) ? query.status : undefined}
+      show={shownFrom(query.show)}
     />
   );
 }

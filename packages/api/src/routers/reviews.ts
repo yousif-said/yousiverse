@@ -1,6 +1,7 @@
 import { follows, profiles, ratings, reviews, visibilities } from "@yousiverse/db/schema";
 import { and, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
+import { shownName } from "../people";
 import { resolveTarget, type Target, target } from "../targets";
 import { protectedProcedure, publicProcedure, router } from "../trpc";
 import { visibleToOthers } from "../visibility";
@@ -83,6 +84,7 @@ export const reviewsRouter = router({
         id: reviews.id,
         // Null when the author has not chosen a username.
         author: profiles.username,
+        authorName: shownName,
         body: reviews.body,
         // The author's rating of the same title or episode, in quarter points.
         rating: ratings.value,

@@ -156,7 +156,7 @@ export const recommendationsRouter = router({
    */
   forTwo: protectedProcedure.input(profileOf).query(async ({ ctx, input }) => {
     const viewerId = ctx.session.user.id;
-    const otherId = await requireProfileOwner(ctx.db, input.username);
+    const otherId = await requireProfileOwner(ctx.db, input.username, ctx.session?.user.id);
     if (otherId === viewerId) {
       throw new TRPCError({ code: "BAD_REQUEST", message: "Choose someone other than yourself." });
     }

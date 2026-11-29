@@ -9,6 +9,7 @@ import {
 } from "@yousiverse/db/schema";
 import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
+import { shownName } from "../people";
 import { resolveTarget, type Target, target } from "../targets";
 import { type Context, protectedProcedure, publicProcedure, router } from "../trpc";
 import { visibleToOthers } from "../visibility";
@@ -93,7 +94,7 @@ export const ratingsRouter = router({
       .from(follows)
       .where(eq(follows.followerId, viewerId));
     return ctx.db
-      .select({ username: profiles.username, value: ratings.value })
+      .select({ username: profiles.username, name: shownName, value: ratings.value })
       .from(ratings)
       .innerJoin(profiles, eq(profiles.userId, ratings.userId))
       .innerJoin(

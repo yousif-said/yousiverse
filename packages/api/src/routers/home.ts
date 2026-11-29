@@ -13,6 +13,7 @@ import {
   mediaTypes,
   profiles,
   ratings,
+  reports,
   reviews,
   seasons,
   streamingOffers,
@@ -22,10 +23,12 @@ import {
 } from "@yousiverse/db/schema";
 import { and, asc, between, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { addDays, usToday } from "../calendar/dates";
+import { shownName } from "../people";
 import { progressFor } from "../progress";
 import { titleSummary, withPages } from "../titles";
-import { isAdmin, protectedProcedure, publicProcedure, router } from "../trpc";
+import { canReview, isOwner, protectedProcedure, publicProcedure, router } from "../trpc";
 import { visibleToOthers } from "../visibility";
+import { findLatestFollowers } from "./follows";
 
 /** How far ahead "coming up" looks: the calendar's own window, which is where it leads. */
 const DAYS_AHEAD = 90;
@@ -39,6 +42,7 @@ const ACTIVITY_SHOWN = 3;
 const ACTIVITY_READ = ACTIVITY_SHOWN * 2;
 const CAME_THROUGH_SHOWN = 3;
 const DISCUSSIONS_SHOWN = 3;
+const NEW_FOLLOWERS_SHOWN = 3;
 /** The front door's wall has four columns of nine. */
 const WALL_TITLES_PER_TYPE = 9;
 /** Artwork with less color than this, as a percentage, goes to the back of the wall. */
@@ -247,6 +251,7 @@ async function findFollowedActivity(db: Database, viewerId: string) {
         id: libraryEntries.id,
         at: libraryEntries.updatedAt,
         username: profiles.username,
+        personName: shownName,
         status: libraryEntries.status,
         // The person's rating of the title, in quarter points.
         rating: ratings.value,
@@ -277,6 +282,7 @@ async function findFollowedActivity(db: Database, viewerId: string) {
         id: reviews.id,
         at: reviews.createdAt,
         username: profiles.username,
+        personName: shownName,
         body: reviews.body,
         rating: ratings.value,
         seasonNumber: seasons.seasonNumber,
@@ -388,9 +394,13 @@ export const homeRouter = router({
    */
   shell: protectedProcedure.query(async ({ ctx }) => {
     const userId = ctx.session.user.id;
-    const [[me], joined, alertsCameThrough] = await Promise.all([
+    const [[me], joined, alertsCameThrough, newFollowers, isReviewer] = await Promise.all([
       ctx.db
-        .select({ name: users.name, username: profiles.username })
+        .select({
+          name: users.name,
+          username: profiles.username,
+          firstName: profiles.firstName,
+        })
         .from(users)
         .leftJoin(profiles, eq(profiles.userId, users.id))
         .where(eq(users.id, userId)),
@@ -409,14 +419,26 @@ export const homeRouter = router({
           sql`exists (select 1 from ${media} where ${media.id} = ${alerts.mediaId} and ${media.providerId} is not null)`,
         ),
       ),
+      ctx.db.$count(follows, and(eq(follows.followedId, userId), isNull(follows.seenAt))),
+      canReview(ctx),
     ]);
+    const openReports = isReviewer ? await ctx.db.$count(reports, isNull(reports.resolvedAt)) : 0;
     return {
       name: me?.name ?? "",
       /** Null until the person chooses one. */
       username: me?.username ?? null,
-      isReviewer: isAdmin(ctx.session),
+      /** True until the person has given a first name and chosen a username. */
+      needsSetup: !me?.username || !me.firstName,
+      /** May review links and reports: the owner, or someone the owner made a reviewer. */
+      isReviewer,
+      /** May also choose the reviewers. */
+      isOwner: isOwner(ctx.session),
+      /** Reports waiting to be read. Zero for anyone who is not a reviewer. */
+      openReports,
       clubs: joined,
       alertsCameThrough,
+      /** People who followed them since they last looked at their alerts. */
+      newFollowers,
     };
   }),
 
@@ -432,6 +454,7 @@ export const homeRouter = router({
       activity,
       cameThrough,
       discussions,
+      latestFollowers,
     ] = await Promise.all([
       ctx.db.$count(libraryEntries, eq(libraryEntries.userId, userId)),
       ctx.db.$count(follows, eq(follows.followerId, userId)),
@@ -441,6 +464,7 @@ export const homeRouter = router({
       findFollowedActivity(ctx.db, userId),
       findCameThrough(ctx.db, userId),
       findClubDiscussions(ctx.db, userId),
+      findLatestFollowers(ctx.db, userId),
     ]);
     return {
       today,
@@ -452,6 +476,10 @@ export const homeRouter = router({
       activity,
       cameThrough,
       discussions,
+      /** People who followed the person since they last looked at their alerts. */
+      newFollowers: latestFollowers
+        .filter((follower) => follower.isNew)
+        .slice(0, NEW_FOLLOWERS_SHOWN),
     };
   }),
 

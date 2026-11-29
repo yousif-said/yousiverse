@@ -1,7 +1,9 @@
 import { initTRPC, TRPCError } from "@trpc/server";
 import { auth, type Session } from "@yousiverse/auth";
 import { type Database, db } from "@yousiverse/db";
+import { profiles } from "@yousiverse/db/schema";
 import { ProviderError, type ProviderErrorKind } from "@yousiverse/integrations/errors";
+import { eq } from "drizzle-orm";
 import { adminEmails } from "./env";
 
 export type Context = { db: Database; session: Session | null };
@@ -37,13 +39,35 @@ export const protectedProcedure = publicProcedure.use(({ ctx, next }) => {
   return next({ ctx: { ...ctx, session: ctx.session } });
 });
 
-/** Whether this is one of the people named in ADMIN_EMAILS, signed in with a confirmed email. */
-export function isAdmin(session: Session | null): boolean {
+/**
+ * Whether this is the owner: one of the people named in ADMIN_EMAILS, signed in with a
+ * confirmed email. The owner is set where the app is deployed, never in the database, so
+ * nobody can be made one from inside the app and the owner cannot be locked out of it.
+ */
+export function isOwner(session: Session | null): boolean {
   if (!session?.user.emailVerified) return false;
   return adminEmails.has(session.user.email.toLowerCase());
 }
 
-export const adminProcedure = protectedProcedure.use(({ ctx, next }) => {
-  if (!isAdmin(ctx.session)) throw new TRPCError({ code: "FORBIDDEN" });
+/** Whether this person may review links and reports: the owner, or a reviewer the owner chose. */
+export async function canReview({ db, session }: Context): Promise<boolean> {
+  if (!session) return false;
+  if (isOwner(session)) return true;
+  const [profile] = await db
+    .select({ role: profiles.role })
+    .from(profiles)
+    .where(eq(profiles.userId, session.user.id));
+  return profile?.role === "reviewer";
+}
+
+/** For what reviewers do. Named for the pages it guards, under `/admin`. */
+export const adminProcedure = protectedProcedure.use(async ({ ctx, next }) => {
+  if (!(await canReview(ctx))) throw new TRPCError({ code: "FORBIDDEN" });
+  return next();
+});
+
+/** For what only the owner does: choosing the reviewers. */
+export const ownerProcedure = protectedProcedure.use(({ ctx, next }) => {
+  if (!isOwner(ctx.session)) throw new TRPCError({ code: "FORBIDDEN" });
   return next();
 });

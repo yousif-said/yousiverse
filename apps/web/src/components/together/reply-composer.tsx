@@ -10,10 +10,11 @@ type Props = {
   threadId: string;
   /** The member who is replying, for their mark beside the box. */
   username: string | null;
+  name: string | null;
 };
 
 /** Where a member adds to a discussion. */
-export function ReplyComposer({ threadId, username }: Props) {
+export function ReplyComposer({ threadId, username, name }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const id = useId();
@@ -35,7 +36,7 @@ export function ReplyComposer({ threadId, username }: Props) {
 
   return (
     <form className="composer" style={{ marginTop: 14 }} onSubmit={submit}>
-      <Avatar username={username} size={40} />
+      <Avatar username={username} name={name} size={40} />
       <div className="min-w-0 flex-1">
         <label className="sr-only" htmlFor={id}>
           Your reply

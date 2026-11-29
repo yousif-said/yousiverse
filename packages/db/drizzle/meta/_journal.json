@@ -190,6 +190,20 @@
       "when": 1795934424696,
       "tag": "0026_faulty_dragon_lord",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1795934826366,
+      "tag": "0027_mixed_husk",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1795935991575,
+      "tag": "0028_quick_nitro",
+      "breakpoints": true
     }
   ]
 }

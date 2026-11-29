@@ -16,6 +16,8 @@ type Props = {
   target: Target;
   /** The signed-in person's username, for their avatar. Null until they choose one. */
   username: string | null;
+  /** Their name, for the initials on it. */
+  name: string | null;
   placeholder: string;
   /** The line beside the button of a new review. */
   hint?: React.ReactNode;
@@ -29,7 +31,7 @@ type Props = {
  * The box a review is written in. A new review is posted for everyone to read; rewriting one
  * is also where its author chooses who can read it.
  */
-export function ReviewForm({ target, username, placeholder, hint, review, onClose }: Props) {
+export function ReviewForm({ target, username, name, placeholder, hint, review, onClose }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const bodyId = useId();
@@ -72,7 +74,7 @@ export function ReviewForm({ target, username, placeholder, hint, review, onClos
 
   return (
     <form className="composer" onSubmit={submit}>
-      <Avatar username={username} size={40} />
+      <Avatar username={username} name={name} size={40} />
       <div className="min-w-0 flex-1">
         <label className="sr-only" htmlFor={bodyId}>
           Your review
