@@ -1,6 +1,8 @@
 import { TRPCError } from "@trpc/server";
 import type { Database } from "@yousiverse/db";
 import {
+  clubMembers,
+  clubs,
   episodes,
   follows,
   libraryEntries,
@@ -14,9 +16,10 @@ import {
   ratings,
   reviews,
   seasons,
+  sentEmails,
   users,
 } from "@yousiverse/db/schema";
-import { and, count, desc, eq, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { type AnyPgColumn, alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { titleSummary, withPages } from "../titles";
@@ -415,4 +418,29 @@ export const profilesRouter = router({
       });
       return input;
     }),
+
+  /**
+   * Deletes the signed-in person's account and everything of theirs: library, ratings, reviews,
+   * lists, follows, alerts. It cannot be undone. A club they run passes to its longest-standing
+   * other member, and goes only when it has none. Picks and discussions they added to other
+   * people's clubs stay, credited to nobody.
+   */
+  deleteAccount: protectedProcedure.mutation(async ({ ctx }) => {
+    const { id: userId, email } = ctx.session.user;
+    await ctx.db.transaction(async (tx) => {
+      const owned = await tx.select({ id: clubs.id }).from(clubs).where(eq(clubs.ownerId, userId));
+      for (const club of owned) {
+        const [heir] = await tx
+          .select({ userId: clubMembers.userId })
+          .from(clubMembers)
+          .where(and(eq(clubMembers.clubId, club.id), ne(clubMembers.userId, userId)))
+          .orderBy(asc(clubMembers.createdAt), asc(clubMembers.id))
+          .limit(1);
+        if (heir) await tx.update(clubs).set({ ownerId: heir.userId }).where(eq(clubs.id, club.id));
+      }
+      await tx.delete(sentEmails).where(eq(sentEmails.recipient, email.toLowerCase()));
+      // Every table of a person's own things goes with this row.
+      await tx.delete(users).where(eq(users.id, userId));
+    });
+  }),
 });

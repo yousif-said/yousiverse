@@ -8,6 +8,7 @@ import { getQueryClient, trpc } from "@/trpc/server";
 import { ComingOut, NewTab, OffersLoading, OffersNote, OUTBOUND } from "./offers";
 import { PriceAlert } from "./offers-alert";
 import { suggestedTarget } from "./offers-prices";
+import { SignInButton } from "./offers-sign-in";
 import { PriceBar } from "./price-bar";
 
 type Props = {
@@ -28,6 +29,13 @@ async function Prices({ title }: Props) {
     );
   }
   if (!prices.deals) {
+    if (!session) {
+      return (
+        <OffersNote>
+          <SignInButton>Sign in to see what this costs</SignInButton>
+        </OffersNote>
+      );
+    }
     return (
       <OffersNote>Prices could not be checked right now. Try again in a little while.</OffersNote>
     );

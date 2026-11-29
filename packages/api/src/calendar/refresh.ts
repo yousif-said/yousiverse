@@ -81,7 +81,7 @@ export async function refreshTitles(db: Database, titles: CatalogRef[]) {
   const result = { refreshed: 0, failed: 0 };
   for (const title of titles) {
     try {
-      await ensureImported(db, title, REFRESH_OLDER_THAN_MS);
+      await ensureImported(db, title, { maxAgeMs: REFRESH_OLDER_THAN_MS });
       result.refreshed += 1;
     } catch (error) {
       if (!(error instanceof ProviderError)) throw error;

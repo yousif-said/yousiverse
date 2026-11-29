@@ -8,6 +8,7 @@ import {
 } from "@yousiverse/db/schema";
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
+import { storedCheck } from "../availability/check";
 import { ensureGamePrices, findGame } from "../availability/game-prices";
 import { ensureServiceList } from "../availability/services";
 import { ensureStreamingOffers, findStreamableTitle } from "../availability/streaming";
@@ -26,7 +27,7 @@ async function viewerSubscriptions(ctx: Context): Promise<Set<string> | null> {
 export const availabilityRouter = router({
   /**
    * Where a movie or TV show can be watched in the US. `offers` is null when that is not known
-   * yet because the provider could not be reached.
+   * yet: the provider could not be reached, or a signed-out visitor asked before anyone else.
    */
   streaming: publicProcedure
     .input(z.object({ mediaId: z.uuid() }))
@@ -34,10 +35,13 @@ export const availabilityRouter = router({
       const title = await findStreamableTitle(ctx.db, input.mediaId);
       if (!title) throw new TRPCError({ code: "NOT_FOUND" });
 
-      const check = await ensureStreamingOffers(ctx.db, title);
+      // Only a signed-in person's visit asks the provider; anyone else sees what is stored.
+      const check = ctx.session
+        ? await ensureStreamingOffers(ctx.db, title)
+        : await storedCheck(ctx.db, title.id);
       if (!check) return { offers: null };
       // An offer only names its service. The service's logo comes with the list of services.
-      await ensureServiceList(ctx.db);
+      if (ctx.session) await ensureServiceList(ctx.db);
 
       const [found, subscribed] = await Promise.all([
         ctx.db
@@ -79,7 +83,7 @@ export const availabilityRouter = router({
 
   /**
    * What a game costs in US PC stores, cheapest first. `deals` is null when that is not known
-   * yet because the provider could not be reached.
+   * yet: the provider could not be reached, or a signed-out visitor asked before anyone else.
    */
   gamePrices: publicProcedure
     .input(z.object({ mediaId: z.uuid() }))
@@ -87,7 +91,9 @@ export const availabilityRouter = router({
       const game = await findGame(ctx.db, input.mediaId);
       if (!game) throw new TRPCError({ code: "NOT_FOUND" });
 
-      const check = await ensureGamePrices(ctx.db, game);
+      const check = ctx.session
+        ? await ensureGamePrices(ctx.db, game)
+        : await storedCheck(ctx.db, game.id);
       if (!check) return { deals: null };
 
       const deals = await ctx.db

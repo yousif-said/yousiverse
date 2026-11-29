@@ -1,7 +1,7 @@
 import type { Database } from "@yousiverse/db";
 import { type EmailKind, sentEmails } from "@yousiverse/db/schema";
 import { sendEmail as sendThroughResend } from "@yousiverse/integrations/resend";
-import { and, count, eq, gte, lt } from "drizzle-orm";
+import { and, count, eq, gte, lt, sql } from "drizzle-orm";
 import type { EmailContent } from "./layout";
 
 const MINUTE_MS = 60 * 1000;
@@ -29,8 +29,10 @@ export class EmailLimitError extends Error {
   }
 }
 
+type Reader = Pick<Database, "select">;
+
 /** How many more emails of a kind may go out today, whoever they are for. */
-export async function remainingToday(db: Database, kind: EmailKind): Promise<number> {
+export async function remainingToday(db: Reader, kind: EmailKind): Promise<number> {
   const dayAgo = new Date(Date.now() - DAY_MS);
   const [[all], [ofKind]] = await Promise.all([
     db.select({ total: count() }).from(sentEmails).where(gte(sentEmails.sentAt, dayAgo)),
@@ -47,37 +49,68 @@ export async function remainingToday(db: Database, kind: EmailKind): Promise<num
 }
 
 /**
- * Sends one email and records that it went, unless that would pass a limit: three sign-in
- * links to one address in 15 minutes, or the day's total. Throws EmailLimitError then, and a
- * ProviderError when the email service fails.
+ * Takes one email's place in the limits, or throws EmailLimitError when none is left. One
+ * reservation is made at a time, so emails going out at the same moment cannot each see the
+ * last place as free. Returns the id of the record.
+ */
+function reserve(db: Database, recipient: string, kind: EmailKind): Promise<string> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('sent_emails'))`);
+
+    if (kind === "sign_in") {
+      const [recent] = await tx
+        .select({ total: count() })
+        .from(sentEmails)
+        .where(
+          and(
+            eq(sentEmails.recipient, recipient),
+            eq(sentEmails.kind, "sign_in"),
+            gte(sentEmails.sentAt, new Date(Date.now() - SIGN_IN_WINDOW_MS)),
+          ),
+        );
+      if ((recent?.total ?? 0) >= SIGN_IN_LIMIT) throw new EmailLimitError("address");
+    }
+    if ((await remainingToday(tx, kind)) === 0) throw new EmailLimitError("daily");
+
+    const [reserved] = await tx
+      .insert(sentEmails)
+      .values({ recipient, kind })
+      .returning({ id: sentEmails.id });
+    if (!reserved) throw new Error("Recording an email returned no row.");
+    return reserved.id;
+  });
+}
+
+/**
+ * Sends one email, unless that would pass a limit: three sign-in links to one address in 15
+ * minutes, or the day's total. Throws EmailLimitError then, and a ProviderError when the email
+ * service fails.
+ *
+ * The email is recorded before it is sent, so one that went out is always counted. Give an
+ * `idempotencyKey` that is the same each time the same message is tried again (a job's retry),
+ * and the email service sends it once.
  */
 export async function sendEmail(
   db: Database,
-  email: { to: string; kind: EmailKind; content: EmailContent },
+  email: { to: string; kind: EmailKind; content: EmailContent; idempotencyKey?: string },
 ): Promise<void> {
   const recipient = email.to.trim().toLowerCase();
+  const recordId = await reserve(db, recipient, email.kind);
 
-  if (email.kind === "sign_in") {
-    const [recent] = await db
-      .select({ total: count() })
-      .from(sentEmails)
-      .where(
-        and(
-          eq(sentEmails.recipient, recipient),
-          eq(sentEmails.kind, "sign_in"),
-          gte(sentEmails.sentAt, new Date(Date.now() - SIGN_IN_WINDOW_MS)),
-        ),
+  try {
+    if (process.env.NODE_ENV === "development") {
+      // Nothing is emailed from a developer's machine; the message is shown in the terminal.
+      console.info(`\nEmail to ${recipient}: ${email.content.subject}\n${email.content.text}\n`);
+    } else {
+      await sendThroughResend(
+        { to: recipient, ...email.content },
+        email.idempotencyKey ?? recordId,
       );
-    if ((recent?.total ?? 0) >= SIGN_IN_LIMIT) throw new EmailLimitError("address");
+    }
+  } catch (error) {
+    // An email that did not go out gives its place back.
+    await db.delete(sentEmails).where(eq(sentEmails.id, recordId));
+    throw error;
   }
-  if ((await remainingToday(db, email.kind)) === 0) throw new EmailLimitError("daily");
-
-  if (process.env.NODE_ENV === "development") {
-    // Nothing is emailed from a developer's machine; the message is shown in the terminal.
-    console.info(`\nEmail to ${recipient}: ${email.content.subject}\n${email.content.text}\n`);
-  } else {
-    await sendThroughResend({ to: recipient, ...email.content });
-  }
-  await db.insert(sentEmails).values({ recipient, kind: email.kind });
   await db.delete(sentEmails).where(lt(sentEmails.sentAt, new Date(Date.now() - KEEP_LOG_MS)));
 }

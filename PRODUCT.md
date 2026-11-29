@@ -13,6 +13,8 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 - **Sign-in:** with Google, or with a link sent by email. Entering an email address sends a link that signs the person in, creating their account the first time; there is no password. The link works once and for 10 minutes, and the database keeps only a hash of it. After sending, the form is replaced by "Check your email" with the address, a "Send again" button that unlocks after 30 seconds, and a way to use a different email. A protected account page shows email and join date, with sign out.
 - **Limits on sign-in emails:** one address is sent at most three links in 15 minutes, and the app sends at most 95 emails a day in all, which is what its email service allows. The sign-in page says so when a limit is reached.
 - **Usernames:** on the account page a person chooses a username and a display name. Public reviews and lists are credited to the username; until one is chosen they show no name. Email addresses and Google account names are never shown to others.
+- **Deleting an account:** from the account page, after typing a word to confirm. It removes the person's library, ratings, reviews, lists, alerts, and follows for good. A club they run passes to its longest-standing other member; a club with nobody else is deleted.
+- **Signed-out visitors can look but not add:** they see titles already in the catalog, with the availability already stored for them, and search looks through those titles only. Opening a title nobody has opened yet asks them to sign in. One visitor can ask for at most ten sign-in links an hour.
 - **Development sign-in:** outside production the sign-in link is printed to the server terminal instead of emailed, and no email is sent.
 
 ### Profiles

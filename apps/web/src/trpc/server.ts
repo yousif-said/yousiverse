@@ -2,7 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
 import { appRouter, createTRPCContext } from "@yousiverse/api";
 import { headers } from "next/headers";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { makeQueryClient } from "./query-client";
 
@@ -21,11 +21,21 @@ export const trpc = createTRPCOptionsProxy({
   queryClient: getQueryClient,
 });
 
-/** For pages built around one record: shows the not-found page when the API has no such record. */
-export async function orNotFound<Data>(query: Promise<Data>): Promise<Data> {
+/**
+ * For pages built around one record: shows the not-found page when the API has no such record.
+ * Given `signInReturnTo` (title pages), a record only a signed-in person may fetch sends the
+ * visitor to sign in and back.
+ */
+export async function orNotFound<Data>(
+  query: Promise<Data>,
+  signInReturnTo?: string,
+): Promise<Data> {
   try {
     return await query;
   } catch (error) {
+    if (signInReturnTo && error instanceof TRPCError && error.code === "UNAUTHORIZED") {
+      redirect(`/sign-in?next=${encodeURIComponent(signInReturnTo)}`);
+    }
     if (
       error instanceof TRPCError &&
       (error.code === "NOT_FOUND" || error.code === "BAD_REQUEST")

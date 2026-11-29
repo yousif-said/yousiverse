@@ -17,6 +17,7 @@ async function getSeason(params: Props["params"]) {
     getQueryClient().fetchQuery(
       trpc.media.season.queryOptions({ providerId: id, seasonNumber: Number(number) }),
     ),
+    `${mediaPath("tv", id)}/seasons/${number}`,
   );
 }
 

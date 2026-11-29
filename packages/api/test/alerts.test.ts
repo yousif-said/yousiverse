@@ -12,7 +12,7 @@ import {
   users,
 } from "@yousiverse/db/schema";
 import { ALERTS_DAILY_LIMIT } from "@yousiverse/email";
-import { eq } from "drizzle-orm";
+import { eq, isNull } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { alertsEmail } from "../src/alerts/email";
 import {
@@ -542,7 +542,12 @@ describe("alerts", () => {
 
       await refreshTitles(db, await findTitlesToRefresh(db));
       expect(await triggerMetAlerts(db)).toBe(1);
-      expect(await notifyNextPeople(db)).toEqual({ emailed: 1, muted: 0, finished: true });
+      expect(await notifyNextPeople(db)).toEqual({
+        emailed: 1,
+        muted: 0,
+        failed: 0,
+        finished: true,
+      });
 
       expect(await db.select().from(sentEmails)).toMatchObject([
         { recipient: "ada@example.com", kind: "alerts" },
@@ -554,7 +559,7 @@ describe("alerts", () => {
       });
       expect(waits).toMatchObject({ title: { title: "Obscure" }, triggeredAt: null });
       // The next run has nothing to report.
-      expect(await notifyNextPeople(db)).toEqual({ emailed: 0, muted: 0, finished: true });
+      expect(await notifyNextPeople(db)).toMatchObject({ emailed: 0, muted: 0, finished: true });
       expect(await db.select().from(sentEmails)).toHaveLength(1);
     });
   });
@@ -604,7 +609,7 @@ describe("alerts", () => {
       await ada.caller.alerts.setEmails({ enabled: false });
       await triggered(ada, MATRIX, "now streaming on Pluto TV");
 
-      expect(await notifyNextPeople(db)).toEqual({ emailed: 0, muted: 1, finished: true });
+      expect(await notifyNextPeople(db)).toMatchObject({ emailed: 0, muted: 1, finished: true });
 
       expect(await db.select().from(sentEmails)).toHaveLength(0);
       expect(await db.select().from(alerts)).toMatchObject([{ notifiedAt: expect.any(Date) }]);
@@ -634,18 +639,63 @@ describe("alerts", () => {
       expect(await db.select().from(sentEmails)).toHaveLength(ALERTS_DAILY_LIMIT);
     });
 
-    it("leaves alerts unreported when the email service fails, so the step can be retried", async () => {
+    it("carries on to the next person when one email fails, leaving that person's alerts waiting", async () => {
       const ada = await signedInAs("Ada");
+      const grace = await signedInAs("Grace");
       await triggered(ada, MATRIX, "now streaming on Pluto TV");
+      await triggered(grace, OBSCURE, "now streaming on Tubi");
       vi.stubEnv("PROVIDER_FIXTURES", "false");
       vi.stubGlobal(
         "fetch",
-        vi.fn(async () => Response.json({}, { status: 500 })),
+        vi.fn(async (_url: URL, init?: RequestInit) =>
+          JSON.parse(String(init?.body)).to === "ada@example.com"
+            ? Response.json({ message: "invalid address" }, { status: 422 })
+            : Response.json({ id: "abc" }),
+        ),
       );
 
-      await expect(notifyNextPeople(db)).rejects.toMatchObject({ provider: "resend" });
+      expect(await notifyNextPeople(db)).toEqual({
+        emailed: 1,
+        muted: 0,
+        failed: 1,
+        finished: true,
+      });
 
-      expect(await db.select().from(alerts)).toMatchObject([{ notifiedAt: null }]);
+      const waiting = await db.select().from(alerts).where(isNull(alerts.notifiedAt));
+      expect(waiting).toMatchObject([{ userId: ada.user.id }]);
+      // Only the email that went out is counted against the day's limit.
+      expect(await db.select().from(sentEmails)).toMatchObject([
+        { recipient: "grace@example.com" },
+      ]);
+      // The next batch of the same run starts after the person who failed.
+      expect(await notifyNextPeople(db, 1)).toMatchObject({
+        emailed: 0,
+        failed: 0,
+        finished: true,
+      });
+    });
+
+    it("sends the same alerts with the same key, so a retried step emails nobody twice", async () => {
+      const ada = await signedInAs("Ada");
+      await triggered(ada, MATRIX, "now streaming on Pluto TV");
+      const keys: string[] = [];
+      vi.stubEnv("PROVIDER_FIXTURES", "false");
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (_url: URL, init?: RequestInit) => {
+          keys.push(new Headers(init?.headers).get("Idempotency-Key") ?? "");
+          return Response.json({ id: "abc" });
+        }),
+      );
+
+      await notifyNextPeople(db);
+      // As if the step had stopped after the email went out but before it was written down.
+      await db.update(alerts).set({ notifiedAt: null });
+      await notifyNextPeople(db);
+
+      expect(keys).toHaveLength(2);
+      expect(keys[0]).toMatch(/^alerts-[0-9a-f]{64}$/);
+      expect(keys[1]).toBe(keys[0]);
     });
   });
 });

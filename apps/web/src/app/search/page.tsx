@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { SearchField } from "@/components/find/search-field";
 import {
@@ -9,8 +10,10 @@ import {
   TitleResults,
   UniverseResults,
 } from "@/components/find/search-results";
+import { Icon } from "@/components/ui/icon";
 import { type LinkChoice, LinkTabs } from "@/components/ui/link-tabs";
 import { isMediaType, MEDIA, MEDIA_TYPES, type MediaType, searchPath } from "@/lib/media";
+import { getSession } from "@/lib/session";
 
 const queryOf = (q: string | string[] | undefined) =>
   (typeof q === "string" ? q : "").trim().slice(0, 100);
@@ -44,7 +47,7 @@ function TypeTabs({ query, selected }: { query: string; selected: MediaType | un
 }
 
 export default async function SearchPage({ searchParams }: PageProps<"/search">) {
-  const { q, type } = await searchParams;
+  const [{ q, type }, session] = await Promise.all([searchParams, getSession()]);
   const query = queryOf(q);
   const selected = isMediaType(type) ? type : undefined;
   const sections = selected ? [selected] : MEDIA_TYPES;
@@ -61,6 +64,21 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       {query ? (
         <>
           <TypeTabs query={query} selected={selected} />
+          {!session && (
+            <p className="note" style={{ marginTop: 16 }}>
+              <Icon name="info" size="sm" />
+              <span>
+                These are the titles already in Yousiverse.{" "}
+                <Link
+                  className="link"
+                  href={`/sign-in?next=${encodeURIComponent(searchPath(query, selected))}`}
+                >
+                  Sign in
+                </Link>{" "}
+                to search every movie, show, game, and book.
+              </span>
+            </p>
+          )}
           {!selected && (
             <>
               <Suspense key={`people-${query}`}>

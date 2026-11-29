@@ -78,6 +78,13 @@ async function Offers({ title }: Props) {
     );
   }
   if (!availability?.offers) {
+    if (!session) {
+      return (
+        <OffersNote>
+          <SignInButton>Sign in to see where to watch this</SignInButton>
+        </OffersNote>
+      );
+    }
     return (
       <OffersNote>
         Where to watch this could not be checked right now. Try again in a little while.

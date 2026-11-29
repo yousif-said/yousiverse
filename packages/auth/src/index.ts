@@ -12,6 +12,10 @@ const google =
 
 const isProduction = env.NODE_ENV === "production";
 
+/** How many sign-in links one visitor (one IP address) may ask for in an hour, for any addresses. */
+const SIGN_IN_LINKS_PER_VISITOR = 10;
+const SIGN_IN_LINKS_WINDOW_SECONDS = 60 * 60;
+
 export const signInMethods = {
   google: Boolean(google),
   // Outside production a sign-in link is printed to the server terminal instead of emailed, so
@@ -37,6 +41,19 @@ export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: "pg", usePlural: true }),
   socialProviders: { ...(google && { google }) },
   plugins: [emailSignIn],
+  // Counted in Postgres: each request can land on a different server, which has no memory of
+  // the others. Off outside production, where tests sign in many times from one address.
+  rateLimit: {
+    enabled: isProduction,
+    storage: "database",
+    customRules: {
+      // Each link asked for is an email out of a small daily allowance (see `packages/email`).
+      "/sign-in/magic-link": {
+        window: SIGN_IN_LINKS_WINDOW_SECONDS,
+        max: SIGN_IN_LINKS_PER_VISITOR,
+      },
+    },
+  },
 });
 
 export type Session = typeof auth.$Infer.Session;

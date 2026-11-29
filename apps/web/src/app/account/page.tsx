@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { AlertEmailsSwitch } from "@/components/alerts/alert-emails-switch";
 import { AppearanceChoice } from "@/components/people/appearance-choice";
+import { DeleteAccount } from "@/components/people/delete-account";
 import { ProfileForm } from "@/components/people/profile-form";
 import { SignOutButton } from "@/components/people/sign-out-button";
 import { SubscriptionTiles } from "@/components/people/subscription-tiles";
@@ -143,6 +144,7 @@ export default async function AccountPage() {
             </dl>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
               <SignOutButton />
+              <DeleteAccount />
               {canReviewLinks && (
                 <Link className="btn btn--soft" href="/admin/links">
                   <Icon name="shield" />

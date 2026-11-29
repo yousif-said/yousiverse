@@ -2,9 +2,9 @@ import { db } from "@yousiverse/db";
 import { episodes, media } from "@yousiverse/db/schema";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { appRouter } from "../src/root";
+import { signedIn } from "./helpers";
 
-const caller = appRouter.createCaller({ db, session: null });
+const caller = signedIn;
 
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000);
 

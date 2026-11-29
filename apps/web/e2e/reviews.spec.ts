@@ -65,6 +65,7 @@ test("opens an episode from its season, then rates and reviews it", async ({ pag
 });
 
 test("shows the not-found page for an episode that does not exist", async ({ page }) => {
+  await signIn(page);
   const response = await page.goto("/tv/95396/seasons/1/episodes/99");
 
   expect(response?.status()).toBe(404);

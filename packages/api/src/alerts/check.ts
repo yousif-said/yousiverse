@@ -29,10 +29,13 @@ export async function runAlertCheck(db: Database, runStep: StepRunner) {
   const triggered = await runStep("trigger-alerts", () => triggerMetAlerts(db));
 
   let emailed = 0;
+  let emailsFailed = 0;
   for (let index = 0; index < MAX_NOTIFY_STEPS; index += 1) {
-    const batch = await runStep(`notify-${index}`, () => notifyNextPeople(db));
+    const skip = emailsFailed;
+    const batch = await runStep(`notify-${index}`, () => notifyNextPeople(db, skip));
     emailed += batch.emailed;
+    emailsFailed += batch.failed;
     if (batch.finished) break;
   }
-  return { titles: titles.length, refreshed, triggered, emailed };
+  return { titles: titles.length, refreshed, triggered, emailed, emailsFailed };
 }

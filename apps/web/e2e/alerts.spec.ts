@@ -1,9 +1,10 @@
-import { signIn } from "./session";
+import { signIn, storedTitles } from "./session";
 import { expect, test } from "./test";
 
 test("asks a signed-out visitor to sign in before showing alerts, and offers them none", async ({
   page,
 }) => {
+  await storedTitles(page, "/games/113112");
   await page.goto("/alerts");
   await expect(page).toHaveURL("/sign-in?next=%2Falerts");
 

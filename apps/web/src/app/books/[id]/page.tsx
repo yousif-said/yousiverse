@@ -8,6 +8,7 @@ import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
 async function getBook(providerId: string) {
   const book = await orNotFound(
     getQueryClient().fetchQuery(trpc.media.book.queryOptions({ providerId })),
+    mediaPath("book", providerId),
   );
   // Open Library merges duplicate works; keep one address per book.
   if (book.providerId && book.providerId !== providerId) {

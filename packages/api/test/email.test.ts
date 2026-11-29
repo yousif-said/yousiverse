@@ -107,6 +107,41 @@ describe("sendEmail", () => {
     expect(kept.some((row) => row.kind === "alerts")).toBe(false);
   });
 
+  it("lets only as many through as the limit has room for when several go out at once", async () => {
+    await alreadySent(DAILY_LIMIT - 2, "sign_in", 60);
+
+    const outcomes = await Promise.allSettled(
+      Array.from({ length: 6 }, (_, index) =>
+        sendEmail(db, { to: `new${index}@example.com`, kind: "sign_in", content }),
+      ),
+    );
+
+    expect(outcomes.filter((outcome) => outcome.status === "fulfilled")).toHaveLength(2);
+    expect(await db.$count(sentEmails)).toBe(DAILY_LIMIT);
+  });
+
+  it("gives the email service the same key each time the same message is tried again", async () => {
+    const keys: string[] = [];
+    vi.stubEnv("PROVIDER_FIXTURES", "false");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: URL, init?: RequestInit) => {
+        keys.push(new Headers(init?.headers).get("Idempotency-Key") ?? "");
+        return Response.json({ id: "abc" });
+      }),
+    );
+
+    const email = { to: "ada@example.com", kind: "alerts" as const, content };
+    await sendEmail(db, { ...email, idempotencyKey: "alerts-1" });
+    await sendEmail(db, { ...email, idempotencyKey: "alerts-1" });
+    await sendEmail(db, email);
+    await sendEmail(db, email);
+
+    expect(keys.slice(0, 2)).toEqual(["alerts-1", "alerts-1"]);
+    // Without one, every email is its own message.
+    expect(keys[2]).not.toBe(keys[3]);
+  });
+
   it("records nothing when the email service refuses", async () => {
     vi.stubEnv("PROVIDER_FIXTURES", "false");
     vi.stubGlobal(

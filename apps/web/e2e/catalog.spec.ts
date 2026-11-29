@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { signIn } from "./session";
+import { signIn, storedTitles } from "./session";
 import { expect, test } from "./test";
 
 async function searchFromPalette(page: Page, query: string) {
@@ -42,6 +42,7 @@ test("finds a show by searching, then opens it and one of its seasons", async ({
 });
 
 test("opens a movie page directly", async ({ page }) => {
+  await signIn(page);
   await page.goto("/movies/603");
 
   await expect(page.getByRole("heading", { level: 1, name: "The Matrix" })).toBeVisible();
@@ -50,6 +51,7 @@ test("opens a movie page directly", async ({ page }) => {
 });
 
 test("shows where a movie and a show can be watched", async ({ page }) => {
+  await signIn(page);
   await page.goto("/movies/603");
 
   const whereToWatch = page.getByRole("region", { name: "Where to watch" });
@@ -69,6 +71,7 @@ test("shows where a movie and a show can be watched", async ({ page }) => {
 });
 
 test("shows what a game costs in PC stores", async ({ page }) => {
+  await signIn(page);
   await page.goto("/games/113112");
 
   const whereToBuy = page.getByRole("region", { name: "Where to buy" });
@@ -86,6 +89,7 @@ test("shows what a game costs in PC stores", async ({ page }) => {
 });
 
 test("shows the not-found page for a title that does not exist", async ({ page }) => {
+  await signIn(page);
   const response = await page.goto("/movies/999999999");
 
   expect(response?.status()).toBe(404);
@@ -94,6 +98,7 @@ test("shows the not-found page for a title that does not exist", async ({ page }
 });
 
 test("says so when nothing matches a search", async ({ page }) => {
+  await signIn(page);
   await page.goto("/search?q=zzzzqqqqxxxx");
 
   await expect(
@@ -114,6 +119,7 @@ test("says so when nothing matches a search", async ({ page }) => {
 });
 
 test("finds a game by searching and opens its page", async ({ page }) => {
+  await signIn(page);
   await page.goto("/search?q=hades");
   await page
     .getByRole("link", { name: "Hades", exact: true })
@@ -128,6 +134,7 @@ test("finds a game by searching and opens its page", async ({ page }) => {
 });
 
 test("finds a book by searching and opens its page", async ({ page }) => {
+  await signIn(page);
   await page.goto("/search?q=piranesi");
   await page
     .getByRole("link", { name: "Piranesi", exact: true })
@@ -141,6 +148,7 @@ test("finds a book by searching and opens its page", async ({ page }) => {
 });
 
 test("sends a merged book to the page of the book it was merged into", async ({ page }) => {
+  await signIn(page);
   await page.goto("/books/OL893415W");
 
   await expect(page).toHaveURL("/books/OL893414W");
@@ -148,6 +156,7 @@ test("sends a merged book to the page of the book it was merged into", async ({ 
 });
 
 test("narrows a search to one media type and keeps the filter while typing", async ({ page }) => {
+  await signIn(page);
   await page.goto("/search?q=hades");
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([
     "Movies",
@@ -172,4 +181,26 @@ test("narrows a search to one media type and keeps the filter while typing", asy
 
   await page.getByRole("searchbox", { name: "Search the catalog" }).fill("severance");
   await expect(page).toHaveURL("/search?q=severance&type=game");
+});
+
+test("shows a signed-out visitor stored titles only, and asks them to sign in for the rest", async ({
+  page,
+}) => {
+  await storedTitles(page, "/movies/603");
+
+  await page.goto("/movies/603");
+  await expect(page.getByRole("heading", { level: 1, name: "The Matrix" })).toBeVisible();
+
+  // A title nobody has opened would have to be fetched, which only a signed-in visit may do.
+  await page.goto("/movies/999999998");
+  await expect(page).toHaveURL("/sign-in?next=%2Fmovies%2F999999998");
+
+  await page.goto("/search?q=matrix");
+  await expect(page.getByText("These are the titles already in Yousiverse.")).toBeVisible();
+  await expect(
+    page
+      .getByRole("link", { name: "The Matrix", exact: true })
+      .and(page.locator('[href="/movies/603"]'))
+      .first(),
+  ).toBeVisible();
 });

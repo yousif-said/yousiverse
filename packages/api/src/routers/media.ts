@@ -1,14 +1,28 @@
 import { TRPCError } from "@trpc/server";
-import { books, episodes, games, media, movies, seasons, tvShows } from "@yousiverse/db/schema";
+import {
+  books,
+  episodes,
+  games,
+  type MediaType,
+  media,
+  movies,
+  seasons,
+  tvShows,
+} from "@yousiverse/db/schema";
 import { and, asc, count, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { ensureImported } from "../catalog/import";
-import { publicProcedure, router } from "../trpc";
+import { type Context, publicProcedure, router } from "../trpc";
 
 const providerId = z.string().regex(/^\d{1,12}$/);
 const openLibraryWorkId = z.string().regex(/^OL\d{1,12}W$/);
 /** A season's or episode's number within its show or season. Specials are season 0. */
 const positionNumber = z.number().int().min(0).max(10_000);
+
+/** The stored title a page asks for. Only a signed-in person's visit may fetch it from its provider. */
+function titleId(ctx: Context, type: MediaType, providerId: string) {
+  return ensureImported(ctx.db, { type, providerId }, { storedOnly: !ctx.session });
+}
 
 const mediaFields = {
   id: media.id,
@@ -67,7 +81,7 @@ export const mediaRouter = router({
   }),
 
   movie: publicProcedure.input(z.object({ providerId })).query(async ({ ctx, input }) => {
-    const mediaId = await ensureImported(ctx.db, { type: "movie", providerId: input.providerId });
+    const mediaId = await titleId(ctx, "movie", input.providerId);
     const [movie] = await ctx.db
       .select({ ...mediaFields, tagline: movies.tagline, runtimeMinutes: movies.runtimeMinutes })
       .from(media)
@@ -78,7 +92,7 @@ export const mediaRouter = router({
   }),
 
   game: publicProcedure.input(z.object({ providerId })).query(async ({ ctx, input }) => {
-    const mediaId = await ensureImported(ctx.db, { type: "game", providerId: input.providerId });
+    const mediaId = await titleId(ctx, "game", input.providerId);
     const [game] = await ctx.db
       .select({
         ...mediaFields,
@@ -100,7 +114,7 @@ export const mediaRouter = router({
   book: publicProcedure
     .input(z.object({ providerId: openLibraryWorkId }))
     .query(async ({ ctx, input }) => {
-      const mediaId = await ensureImported(ctx.db, { type: "book", providerId: input.providerId });
+      const mediaId = await titleId(ctx, "book", input.providerId);
       const [book] = await ctx.db
         .select({ ...mediaFields, authors: books.authors, pageCount: books.pageCount })
         .from(media)
@@ -111,7 +125,7 @@ export const mediaRouter = router({
     }),
 
   tvShow: publicProcedure.input(z.object({ providerId })).query(async ({ ctx, input }) => {
-    const mediaId = await ensureImported(ctx.db, { type: "tv", providerId: input.providerId });
+    const mediaId = await titleId(ctx, "tv", input.providerId);
     const [[show], showSeasons] = await Promise.all([
       ctx.db
         .select({ ...mediaFields, tagline: tvShows.tagline, status: tvShows.status })
@@ -139,7 +153,7 @@ export const mediaRouter = router({
   season: publicProcedure
     .input(z.object({ providerId, seasonNumber: positionNumber }))
     .query(async ({ ctx, input }) => {
-      const mediaId = await ensureImported(ctx.db, { type: "tv", providerId: input.providerId });
+      const mediaId = await titleId(ctx, "tv", input.providerId);
       const [season] = await ctx.db
         .select({
           id: seasons.id,
@@ -197,7 +211,7 @@ export const mediaRouter = router({
   episode: publicProcedure
     .input(z.object({ providerId, seasonNumber: positionNumber, episodeNumber: positionNumber }))
     .query(async ({ ctx, input }) => {
-      const mediaId = await ensureImported(ctx.db, { type: "tv", providerId: input.providerId });
+      const mediaId = await titleId(ctx, "tv", input.providerId);
       const [episode] = await ctx.db
         .select({
           ...episodeFields,

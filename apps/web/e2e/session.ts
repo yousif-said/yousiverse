@@ -42,3 +42,16 @@ export async function signIn(page: Page, email?: string): Promise<void> {
   await page.goto(links.at(-1) as string);
   await expect(page).toHaveURL("/");
 }
+
+/**
+ * Makes sure titles are in the catalog, then leaves the visitor signed out. A signed-out
+ * visitor is shown stored titles only, so a test about one opens its titles as someone first.
+ */
+export async function storedTitles(page: Page, ...paths: string[]): Promise<void> {
+  await signIn(page);
+  for (const path of paths) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  }
+  await page.context().clearCookies();
+}

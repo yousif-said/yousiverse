@@ -9,7 +9,7 @@ import {
 } from "@yousiverse/db/schema";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { anonymous } from "./helpers";
+import { anonymous, signedIn } from "./helpers";
 
 async function addTitle(values: typeof media.$inferInsert) {
   const [title] = await db.insert(media).values(values).returning({ id: media.id });
@@ -33,7 +33,7 @@ describe("availability.streaming", () => {
       providerId: "603",
     });
 
-    const result = await anonymous.availability.streaming({ mediaId });
+    const result = await signedIn.availability.streaming({ mediaId });
 
     expect(result.outOfDate).toBe(false);
     const kinds = result.offers?.map((offer) => offer.kind) ?? [];
@@ -54,16 +54,16 @@ describe("availability.streaming", () => {
       provider: "tmdb",
       providerId: "603",
     });
-    await anonymous.availability.streaming({ mediaId });
+    await signedIn.availability.streaming({ mediaId });
     await db.delete(streamingOffers);
 
-    expect(await anonymous.availability.streaming({ mediaId })).toMatchObject({ offers: [] });
+    expect(await signedIn.availability.streaming({ mediaId })).toMatchObject({ offers: [] });
 
     await db
       .update(availabilityChecks)
       .set({ checkedAt: new Date(Date.now() - 8 * DAY_MS) })
       .where(eq(availabilityChecks.mediaId, mediaId));
-    const refreshed = await anonymous.availability.streaming({ mediaId });
+    const refreshed = await signedIn.availability.streaming({ mediaId });
     expect(refreshed.offers?.length).toBeGreaterThan(0);
   });
 
@@ -75,7 +75,7 @@ describe("availability.streaming", () => {
       providerId: "999999999",
     });
 
-    expect(await anonymous.availability.streaming({ mediaId })).toMatchObject({ offers: [] });
+    expect(await signedIn.availability.streaming({ mediaId })).toMatchObject({ offers: [] });
     expect(await db.select().from(availabilityChecks)).toHaveLength(1);
   });
 
@@ -88,7 +88,7 @@ describe("availability.streaming", () => {
       providerId: "424242",
     });
 
-    expect(await anonymous.availability.streaming({ mediaId })).toEqual({ offers: null });
+    expect(await signedIn.availability.streaming({ mediaId })).toEqual({ offers: null });
   });
 
   it("serves the stored offers, marked out of date, when a recheck fails", async () => {
@@ -113,7 +113,7 @@ describe("availability.streaming", () => {
       .insert(availabilityChecks)
       .values({ mediaId, checkedAt: new Date(Date.now() - 8 * DAY_MS) });
 
-    expect(await anonymous.availability.streaming({ mediaId })).toMatchObject({
+    expect(await signedIn.availability.streaming({ mediaId })).toMatchObject({
       outOfDate: true,
       offers: [{ service: "Netflix", kind: "subscription", priceCents: null }],
     });
@@ -127,7 +127,7 @@ describe("availability.streaming", () => {
       providerId: "603",
     });
 
-    const { offers } = await anonymous.availability.streaming({ mediaId });
+    const { offers } = await signedIn.availability.streaming({ mediaId });
 
     const amazon = offers?.find((offer) => offer.service === "Amazon" && offer.kind === "rent");
     expect(amazon?.logoUrl).toMatch(/^https:\/\/cdn\.watchmode\.com\//);
@@ -154,7 +154,7 @@ describe("availability.streaming", () => {
     });
     await db.insert(availabilityChecks).values({ mediaId, checkedAt: new Date() });
 
-    expect(await anonymous.availability.streaming({ mediaId })).toMatchObject({
+    expect(await signedIn.availability.streaming({ mediaId })).toMatchObject({
       offers: [{ service: "Corner Video", logoUrl: null, priceCents: 299 }],
     });
   });
@@ -167,11 +167,11 @@ describe("availability.streaming", () => {
       providerId: "113112",
     });
 
-    await expect(anonymous.availability.streaming({ mediaId: gameId })).rejects.toMatchObject({
+    await expect(signedIn.availability.streaming({ mediaId: gameId })).rejects.toMatchObject({
       code: "NOT_FOUND",
     });
     await expect(
-      anonymous.availability.streaming({ mediaId: "00000000-0000-4000-8000-000000000000" }),
+      signedIn.availability.streaming({ mediaId: "00000000-0000-4000-8000-000000000000" }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 });
@@ -182,6 +182,46 @@ async function addGame(steamAppId: string | null) {
   return mediaId;
 }
 
+describe("availability for a signed-out visitor", () => {
+  beforeEach(async () => {
+    await db.delete(media);
+    await db.delete(streamingServices);
+  });
+
+  it("does not ask the provider about a title nobody signed in has opened", async () => {
+    const mediaId = await addTitle({
+      type: "movie",
+      title: "The Matrix",
+      provider: "tmdb",
+      providerId: "603",
+    });
+
+    expect(await anonymous.availability.streaming({ mediaId })).toEqual({ offers: null });
+    expect(await db.$count(availabilityChecks)).toBe(0);
+  });
+
+  it("shows the stored offers, and says so once they are over a week old", async () => {
+    const mediaId = await addTitle({
+      type: "movie",
+      title: "The Matrix",
+      provider: "tmdb",
+      providerId: "603",
+    });
+    const fetched = await signedIn.availability.streaming({ mediaId });
+
+    const seen = await anonymous.availability.streaming({ mediaId });
+    expect(seen.offers).toHaveLength(fetched.offers?.length ?? 0);
+    expect(seen).toMatchObject({ outOfDate: false, subscriptionCount: null });
+
+    const lastChecked = new Date(Date.now() - 8 * DAY_MS);
+    await db.update(availabilityChecks).set({ checkedAt: lastChecked });
+    expect(await anonymous.availability.streaming({ mediaId })).toMatchObject({
+      outOfDate: true,
+      checkedAt: lastChecked,
+    });
+  });
+});
+
 describe("availability.gamePrices", () => {
   beforeEach(async () => {
     await db.delete(media);
@@ -190,7 +230,7 @@ describe("availability.gamePrices", () => {
   it("lists a game's PC store prices, cheapest first, with its lowest price ever", async () => {
     const mediaId = await addGame("1145360");
 
-    const result = await anonymous.availability.gamePrices({ mediaId });
+    const result = await signedIn.availability.gamePrices({ mediaId });
 
     expect(result).toMatchObject({ lowestEverCents: 624, outOfDate: false });
     expect(result.deals).toContainEqual(
@@ -202,10 +242,10 @@ describe("availability.gamePrices", () => {
 
   it("keeps the stored prices for a week instead of asking the provider again", async () => {
     const mediaId = await addGame("1145360");
-    await anonymous.availability.gamePrices({ mediaId });
+    await signedIn.availability.gamePrices({ mediaId });
     await db.delete(gameDeals);
 
-    expect(await anonymous.availability.gamePrices({ mediaId })).toMatchObject({
+    expect(await signedIn.availability.gamePrices({ mediaId })).toMatchObject({
       deals: [],
       lowestEverCents: 624,
     });
@@ -214,7 +254,7 @@ describe("availability.gamePrices", () => {
       .update(availabilityChecks)
       .set({ checkedAt: new Date(Date.now() - 8 * DAY_MS) })
       .where(eq(availabilityChecks.mediaId, mediaId));
-    const refreshed = await anonymous.availability.gamePrices({ mediaId });
+    const refreshed = await signedIn.availability.gamePrices({ mediaId });
     expect(refreshed.deals?.length).toBeGreaterThan(0);
   });
 
@@ -223,7 +263,7 @@ describe("availability.gamePrices", () => {
     const unknown = await addGame("999999999");
 
     for (const mediaId of [notOnSteam, unknown]) {
-      expect(await anonymous.availability.gamePrices({ mediaId })).toMatchObject({
+      expect(await signedIn.availability.gamePrices({ mediaId })).toMatchObject({
         deals: [],
         lowestEverCents: null,
       });
@@ -235,13 +275,13 @@ describe("availability.gamePrices", () => {
     const unknown = await addGame("999999999");
     const known = await addGame("1145360");
 
-    expect(await anonymous.availability.gamePrices({ mediaId: notOnSteam })).toMatchObject({
+    expect(await signedIn.availability.gamePrices({ mediaId: notOnSteam })).toMatchObject({
       onSteam: false,
     });
-    expect(await anonymous.availability.gamePrices({ mediaId: unknown })).toMatchObject({
+    expect(await signedIn.availability.gamePrices({ mediaId: unknown })).toMatchObject({
       onSteam: true,
     });
-    expect(await anonymous.availability.gamePrices({ mediaId: known })).toMatchObject({
+    expect(await signedIn.availability.gamePrices({ mediaId: known })).toMatchObject({
       onSteam: true,
     });
   });
@@ -250,7 +290,7 @@ describe("availability.gamePrices", () => {
     // No response is recorded for this Steam id, so the request fails like an outage would.
     const mediaId = await addGame("424242");
 
-    expect(await anonymous.availability.gamePrices({ mediaId })).toEqual({ deals: null });
+    expect(await signedIn.availability.gamePrices({ mediaId })).toEqual({ deals: null });
   });
 
   it("has nothing for a title that is not a game", async () => {
@@ -261,7 +301,7 @@ describe("availability.gamePrices", () => {
       providerId: "603",
     });
 
-    await expect(anonymous.availability.gamePrices({ mediaId: movieId })).rejects.toMatchObject({
+    await expect(signedIn.availability.gamePrices({ mediaId: movieId })).rejects.toMatchObject({
       code: "NOT_FOUND",
     });
   });

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { signIn } from "./session";
+import { signIn, storedTitles } from "./session";
 import { expect, test } from "./test";
 
 /** Runs a click that changes the library and waits until the server has stored the change. */
@@ -10,6 +10,7 @@ async function andSave(page: Page, action: Promise<unknown>) {
 }
 
 test("asks a signed-out visitor to sign in before adding to a library", async ({ page }) => {
+  await storedTitles(page, "/movies/603");
   await page.goto("/movies/603");
 
   await expect(page.getByText("to add this to your library or a list, and rate it.")).toBeVisible();

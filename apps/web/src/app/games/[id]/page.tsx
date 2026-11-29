@@ -1,10 +1,14 @@
 import type { Metadata } from "next";
 import { NO_DATE, TitlePage } from "@/components/title/title-page";
 import { formatDate } from "@/lib/format";
+import { mediaPath } from "@/lib/media";
 import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
 
 function getGame(providerId: string) {
-  return orNotFound(getQueryClient().fetchQuery(trpc.media.game.queryOptions({ providerId })));
+  return orNotFound(
+    getQueryClient().fetchQuery(trpc.media.game.queryOptions({ providerId })),
+    mediaPath("game", providerId),
+  );
 }
 
 export async function generateMetadata({ params }: PageProps<"/games/[id]">): Promise<Metadata> {

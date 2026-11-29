@@ -54,3 +54,19 @@ test("refuses a username that someone else has", async ({ page, browser }) => {
   await expect(second.getByText("That username is taken. Try another.")).toBeVisible();
   await context.close();
 });
+
+test("deletes an account after typing the word, and signs the person out", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/account");
+  await page.getByRole("button", { name: "Delete account" }).click();
+
+  const dialog = page.getByRole("dialog", { name: "Delete your account?" });
+  const confirm = dialog.getByRole("button", { name: "Delete my account" });
+  await expect(confirm).toBeDisabled();
+  await dialog.getByLabel("Type “delete” to confirm").fill("delete");
+  await confirm.click();
+
+  await expect(page.getByRole("button", { name: "Send sign-in link" })).toBeVisible();
+  await page.goto("/account");
+  await expect(page).toHaveURL("/sign-in?next=%2Faccount");
+});

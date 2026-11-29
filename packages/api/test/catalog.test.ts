@@ -5,10 +5,9 @@ import * as igdb from "@yousiverse/integrations/igdb";
 import * as tmdb from "@yousiverse/integrations/tmdb";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { appRouter } from "../src/root";
-import { signedInAs } from "./helpers";
+import { anonymous, signedIn, signedInAs } from "./helpers";
 
-const caller = appRouter.createCaller({ db, session: null });
+const caller = signedIn;
 
 const MATRIX = "603";
 const SEVERANCE = "95396";
@@ -126,6 +125,62 @@ describe("catalog.search", () => {
     await expect(caller.catalog.search({ query: "   " })).rejects.toMatchObject({
       code: "BAD_REQUEST",
     });
+  });
+});
+
+describe("signed out", () => {
+  it("opens a stored title without asking the provider, however old the copy", async () => {
+    await caller.media.movie({ providerId: MATRIX });
+    await db.update(media).set({ syncedAt: new Date(Date.now() - EIGHT_DAYS_MS) });
+    const getMovie = vi.spyOn(tmdb, "getMovie");
+
+    expect(await anonymous.media.movie({ providerId: MATRIX })).toMatchObject({
+      title: "The Matrix",
+    });
+    expect(getMovie).not.toHaveBeenCalled();
+  });
+
+  it("answers UNAUTHORIZED for a title nobody has opened, and stores nothing", async () => {
+    const getTvShow = vi.spyOn(tmdb, "getTvShow");
+
+    await expect(anonymous.media.tvShow({ providerId: SEVERANCE })).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    await expect(
+      anonymous.media.episode({ providerId: SEVERANCE, seasonNumber: 1, episodeNumber: 1 }),
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    expect(getTvShow).not.toHaveBeenCalled();
+    expect(await db.$count(media)).toBe(0);
+  });
+
+  it("searches only the stored titles, without asking a provider", async () => {
+    await caller.media.movie({ providerId: MATRIX });
+    await caller.media.game({ providerId: HADES });
+    const search = vi.spyOn(tmdb, "search");
+
+    const { results, unavailable } = await anonymous.catalog.search({ query: "matr" });
+
+    expect(unavailable).toEqual([]);
+    expect(results).toEqual([
+      expect.objectContaining({
+        type: "movie",
+        providerId: MATRIX,
+        title: "The Matrix",
+        status: null,
+      }),
+    ]);
+    expect(await anonymous.catalog.search({ query: "hades", types: ["movie"] })).toEqual({
+      results: [],
+      unavailable: [],
+    });
+    expect(search).not.toHaveBeenCalled();
+  });
+
+  it("treats % and _ in a search as the characters they are", async () => {
+    await caller.media.movie({ providerId: MATRIX });
+
+    expect((await anonymous.catalog.search({ query: "%" })).results).toEqual([]);
+    expect((await anonymous.catalog.search({ query: "_" })).results).toEqual([]);
   });
 });
 

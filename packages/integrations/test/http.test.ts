@@ -48,6 +48,14 @@ describe("requestJson", () => {
     });
   });
 
+  it("rejects an answer that is not JSON, as a provider error like any other", async () => {
+    respondWith(new Response("<html>Bad gateway</html>"));
+    await expect(requestJson("tmdb", url, schema)).rejects.toMatchObject({
+      name: "ProviderError",
+      kind: "invalid_response",
+    });
+  });
+
   it("keeps credentials in the query string out of error messages", async () => {
     respondWith(Response.json({}, { status: 500 }));
     const error = await requestJson("tmdb", url, schema).catch((caught: Error) => caught);

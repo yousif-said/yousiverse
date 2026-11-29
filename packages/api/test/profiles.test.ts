@@ -1,5 +1,13 @@
 import { db } from "@yousiverse/db";
-import { users } from "@yousiverse/db/schema";
+import {
+  clubMembers,
+  clubs,
+  follows,
+  libraryEntries,
+  media,
+  ratings,
+  users,
+} from "@yousiverse/db/schema";
 import { beforeEach, describe, expect, it } from "vitest";
 import { anonymous, signedInAs } from "./helpers";
 
@@ -65,5 +73,66 @@ describe("profiles", () => {
     await expect(caller.profiles.save({ username: "ada", name: "  " })).rejects.toMatchObject({
       code: "BAD_REQUEST",
     });
+  });
+});
+
+describe("profiles.deleteAccount", () => {
+  beforeEach(async () => {
+    await db.delete(users);
+    await db.delete(media);
+  });
+
+  it("requires signing in", async () => {
+    await expect(anonymous.profiles.deleteAccount()).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+  });
+
+  it("deletes the person and everything of theirs, and nobody else's", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    const [title] = await db
+      .insert(media)
+      .values({ type: "movie", title: "The Matrix", provider: "tmdb", providerId: "603" })
+      .returning({ id: media.id });
+    const mediaId = title?.id ?? "";
+    for (const person of [ada, grace]) {
+      await person.caller.library.save({ mediaId, status: "finished" });
+      await person.caller.ratings.save({ target: { mediaId }, value: 32 });
+    }
+    await ada.caller.follows.follow({ username: "grace" });
+    await grace.caller.follows.follow({ username: "ada" });
+
+    await ada.caller.profiles.deleteAccount();
+
+    expect(await db.select({ id: users.id }).from(users)).toEqual([{ id: grace.user.id }]);
+    expect(await db.select({ userId: libraryEntries.userId }).from(libraryEntries)).toEqual([
+      { userId: grace.user.id },
+    ]);
+    expect(await db.select({ userId: ratings.userId }).from(ratings)).toEqual([
+      { userId: grace.user.id },
+    ]);
+    expect(await db.$count(follows)).toBe(0);
+    await expect(anonymous.profiles.get({ username: "ada" })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+  });
+
+  it("passes a club to its longest-standing other member, and drops one that has nobody else", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    const linus = await signedInAs("Linus");
+    const club = { description: "", access: "public" as const, mediaTypes: ["book" as const] };
+    const shared = await ada.caller.clubs.create({ ...club, name: "Shared" });
+    await ada.caller.clubs.create({ ...club, name: "Alone" });
+    await grace.caller.clubs.join({ id: shared.id });
+    await linus.caller.clubs.join({ id: shared.id });
+
+    await ada.caller.profiles.deleteAccount();
+
+    expect(await db.select({ name: clubs.name, ownerId: clubs.ownerId }).from(clubs)).toEqual([
+      { name: "Shared", ownerId: grace.user.id },
+    ]);
+    expect(await db.$count(clubMembers)).toBe(2);
   });
 });

@@ -14,7 +14,8 @@ export const clubs = pgTable(
   "clubs",
   {
     id: uuid().primaryKey().defaultRandom(),
-    // The person who made the club and runs it. The club goes when their account does.
+    // The person who runs the club. Deleting an account first passes its clubs to another
+    // member (`profiles.deleteAccount`), so only a club with nobody else goes with it.
     ownerId: text()
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),

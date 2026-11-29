@@ -38,6 +38,19 @@ function readCheck(db: Database, mediaId: string) {
 }
 
 /**
+ * What is already stored about a title's availability, without asking a provider: for
+ * signed-out visitors, whose page views must not spend a provider's quota. Null when nothing is.
+ */
+export async function storedCheck(
+  db: Database,
+  mediaId: string,
+): Promise<AvailabilityCheck | null> {
+  const [stored] = await readCheck(db, mediaId);
+  if (!stored) return null;
+  return { ...stored, outOfDate: Date.now() - stored.checkedAt.getTime() >= RECHECK_AFTER_MS };
+}
+
+/**
  * Makes sure a title's stored availability is at most a week old, running `refresh` (which must
  * call `recordCheck`) when it is not. Returns null when nothing has ever been stored and the
  * provider cannot be reached.

@@ -29,6 +29,7 @@ async function getEpisode(params: Props["params"]) {
         episodeNumber: Number(episode),
       }),
     ),
+    `${mediaPath("tv", id)}/seasons/${number}/episodes/${episode}`,
   );
 }
 

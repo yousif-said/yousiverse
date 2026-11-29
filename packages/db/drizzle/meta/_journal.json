@@ -176,6 +176,13 @@
       "when": 1795739221956,
       "tag": "0024_third_malcolm_colcord",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1795928232629,
+      "tag": "0025_tiny_luke_cage",
+      "breakpoints": true
     }
   ]
 }
