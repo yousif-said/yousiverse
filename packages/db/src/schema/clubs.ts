@@ -28,7 +28,10 @@ export const clubs = pgTable(
     inviteCode: text().notNull().unique(),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [check("clubs_media_types_not_empty", sql`cardinality(${table.mediaTypes}) > 0`)],
+  (table) => [
+    check("clubs_media_types_not_empty", sql`cardinality(${table.mediaTypes}) > 0`),
+    index().on(table.ownerId),
+  ],
 );
 
 /** A person in a club. The club's owner has a row here too. */
@@ -62,7 +65,7 @@ export const clubPicks = pgTable(
     addedBy: text().references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [unique().on(table.clubId, table.mediaId)],
+  (table) => [unique().on(table.clubId, table.mediaId), index().on(table.mediaId)],
 );
 
 /** A discussion in a club: an opening post that members reply to. */

@@ -183,6 +183,13 @@
       "when": 1795928232629,
       "tag": "0025_tiny_luke_cage",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1795934424696,
+      "tag": "0026_faulty_dragon_lord",
+      "breakpoints": true
     }
   ]
 }

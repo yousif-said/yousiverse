@@ -349,6 +349,11 @@
     padding-top: 20px;
     border-top: 1px solid var(--line);
   }
+  .foot__mark {
+    display: inline-block;
+    margin-right: 10px;
+    vertical-align: -1px;
+  }
   .foot a {
     text-decoration: underline;
     text-underline-offset: 2px;

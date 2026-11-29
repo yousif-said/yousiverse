@@ -51,6 +51,8 @@ export const libraryEntries = pgTable(
   },
   (table) => [
     unique().on(table.userId, table.mediaId),
+    // Who has a title: its page, the feed, and the daily jobs ask by title.
+    index().on(table.mediaId),
     check("library_entries_pages_read_positive", sql`${table.pagesRead} >= 0`),
     check("library_entries_minutes_played_positive", sql`${table.minutesPlayed} >= 0`),
   ],

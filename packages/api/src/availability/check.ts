@@ -1,7 +1,7 @@
 import type { Database } from "@yousiverse/db";
 import { availabilityChecks } from "@yousiverse/db/schema";
 import { ProviderError } from "@yousiverse/integrations/errors";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
 const RECHECK_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -13,6 +13,14 @@ export type AvailabilityCheck = {
   outOfDate: boolean;
   lowestPriceCents: number | null;
 };
+
+/**
+ * Makes anyone else saving this title's availability wait until this transaction is done. Two
+ * people opening a new title at the same moment would otherwise both insert the same rows.
+ */
+export async function lockTitle(tx: Transaction, mediaId: string) {
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`availability:${mediaId}`}))`);
+}
 
 /** Records that a title's availability was just fetched. Call it alongside saving the answer. */
 export async function recordCheck(

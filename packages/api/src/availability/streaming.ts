@@ -3,12 +3,13 @@ import { media, streamingOffers, streamingServices } from "@yousiverse/db/schema
 import { ProviderError } from "@yousiverse/integrations/errors";
 import { getStreamingOffers, type StreamingOffer } from "@yousiverse/integrations/watchmode";
 import { eq, inArray } from "drizzle-orm";
-import { ensureChecked, recordCheck } from "./check";
+import { ensureChecked, lockTitle, recordCheck } from "./check";
 
 export type StreamableTitle = { id: string; type: "movie" | "tv"; providerId: string };
 
 async function saveOffers(db: Database, mediaId: string, offers: StreamingOffer[]) {
   await db.transaction(async (tx) => {
+    await lockTitle(tx, mediaId);
     await tx.delete(streamingOffers).where(eq(streamingOffers.mediaId, mediaId));
 
     if (offers.length > 0) {

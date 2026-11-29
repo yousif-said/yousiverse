@@ -1,5 +1,5 @@
 import { db } from "@yousiverse/db";
-import { media, users } from "@yousiverse/db/schema";
+import { libraryEntries, media, users } from "@yousiverse/db/schema";
 import { beforeEach, describe, expect, it } from "vitest";
 import { anonymous, signedInAs } from "./helpers";
 
@@ -117,5 +117,43 @@ describe("library", () => {
     expect((await ada.caller.library.list()).entries).toMatchObject([
       { title: "The Matrix", status: "finished" },
     ]);
+  });
+
+  it("returns the first few titles of each status, in order, and counts them all", async () => {
+    const { caller, user } = await signedInAs("Ada");
+    const titles = await db
+      .insert(media)
+      .values(
+        Array.from({ length: 7 }, (_, index) => ({
+          type: "movie" as const,
+          title: `Film ${index + 1}`,
+          provider: "tmdb" as const,
+          providerId: String(700_000 + index),
+        })),
+      )
+      .returning({ id: media.id });
+    await db.insert(libraryEntries).values(
+      titles.map(({ id }, index) => ({
+        userId: user.id,
+        mediaId: id,
+        status: index < 5 ? ("finished" as const) : ("want" as const),
+      })),
+    );
+
+    const { entries, counts } = await caller.library.list({ sort: "title", perStatus: 3 });
+
+    expect(entries.map((entry) => `${entry.status}: ${entry.title}`)).toEqual([
+      "finished: Film 1",
+      "finished: Film 2",
+      "finished: Film 3",
+      "want: Film 6",
+      "want: Film 7",
+    ]);
+    expect(counts).toEqual(
+      expect.arrayContaining([
+        { type: "movie", status: "finished", count: 5 },
+        { type: "movie", status: "want", count: 2 },
+      ]),
+    );
   });
 });

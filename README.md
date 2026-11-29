@@ -12,6 +12,7 @@ cp .env.example .env        # then set BETTER_AUTH_SECRET (openssl rand -base64 
 bun run db:up               # start Postgres in Docker
 bun run db:migrate          # apply migrations
 bun run db:seed             # add starter titles to the home page shelf
+bun run db:seed:demo        # optional: six made-up people to look at the app with
 bun dev                     # http://localhost:3000
 ```
 
@@ -50,6 +51,6 @@ Sign-in links are emailed through Resend in production and previews. Everywhere 
 
 ## Background jobs
 
-Jobs run on [Inngest](https://www.inngest.com), which calls the app at `/api/inngest`. The one job so far checks alerts every morning at 9, US Eastern time. In production Inngest finds the app through its Vercel integration.
+Jobs run on [Inngest](https://www.inngest.com), which calls the app at `/api/inngest`. Two jobs run each day, US Eastern time: one refreshes release dates for the calendar at 5 in the morning, and one checks alerts at 9. In production Inngest finds the app through its Vercel integration.
 
 To run a job locally, start `bun dev`, start the Inngest dev server (`inngest-cli dev -u http://localhost:3000/api/inngest`, see Inngest's docs for installing it), and invoke the function from its page at http://localhost:8288. Emails a job would send are printed in the `bun dev` terminal instead.

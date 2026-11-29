@@ -73,7 +73,8 @@ function comparable(title: string): string {
 /**
  * Finds the one movie a title and release year name, for matching rows imported from another
  * service. Returns null rather than guess: the title must match exactly, or, when the year is
- * known, differ only by a subtitle.
+ * known, differ only by a subtitle, and only one movie may match that way. Two films with the
+ * same title and nothing to tell them apart match neither.
  */
 export async function findMovie(
   title: string,
@@ -85,17 +86,18 @@ export async function findMovie(
     ...(year ? { year: String(year) } : {}),
   });
   const wanted = comparable(title);
-  const exact = results.find((result) => comparable(result.title) === wanted);
+  const exact = results.filter((result) => comparable(result.title) === wanted);
   // With a year, TMDB has already narrowed the results to that year, so a title that only
   // differs by a subtitle is accepted too. Anything looser would be a guess.
   const close = year
-    ? results.find((result) => {
+    ? results.filter((result) => {
         const found = comparable(result.title);
         return found !== "" && wanted !== "" && (found.includes(wanted) || wanted.includes(found));
       })
-    : undefined;
-  const movie = exact ?? close;
-  if (!movie) return null;
+    : [];
+  const candidates = exact.length > 0 ? exact : close;
+  const [movie] = candidates;
+  if (!movie || candidates.length > 1) return null;
   return {
     type: "movie",
     providerId: String(movie.id),

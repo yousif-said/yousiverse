@@ -38,5 +38,5 @@ export const listItems = pgTable(
     // Items are shown in the order they were added.
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [unique().on(table.listId, table.mediaId)],
+  (table) => [unique().on(table.listId, table.mediaId), index().on(table.mediaId)],
 );

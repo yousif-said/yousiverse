@@ -138,8 +138,11 @@ export async function findBook(book: {
     fields: SEARCH_FIELDS,
     limit: "5",
   });
-  const exact = byTitle.docs.find((doc) => comparable(doc.title) === comparable(book.title));
-  return exact ? toResult(exact) : null;
+  const exact = byTitle.docs.filter((doc) => comparable(doc.title) === comparable(book.title));
+  const [found] = exact;
+  // With no author to narrow the search, two works with the same title cannot be told apart.
+  if (!found || (exact.length > 1 && !book.author)) return null;
+  return toResult(found);
 }
 
 /**

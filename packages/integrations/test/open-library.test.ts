@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProviderError } from "../src/errors";
 import { findBook, getBook, search } from "../src/open-library";
 import { plainDescription, readableSubjects } from "../src/open-library/text";
@@ -139,5 +139,40 @@ describe("openLibrary.findBook", () => {
 
   it("finds nothing rather than guess", async () => {
     expect(await findBook({ isbn: null, title: "Zzzzqqqqxxxx", author: null })).toBeNull();
+  });
+
+  describe("with answers made up for the test", () => {
+    const docs = [
+      { key: "/works/OL1W", title: "Persuasion", author_name: ["Jane Austen"] },
+      { key: "/works/OL2W", title: "Persuasion", author_name: ["Someone Else"] },
+    ];
+    const answerWith = (found: typeof docs) => {
+      vi.stubEnv("PROVIDER_FIXTURES", "false");
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => Response.json({ numFound: found.length, docs: found })),
+      );
+    };
+
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    });
+
+    it("matches neither of two books with the same title when no author is given", async () => {
+      answerWith(docs);
+      expect(await findBook({ isbn: null, title: "Persuasion", author: null })).toBeNull();
+
+      answerWith([...docs].reverse());
+      expect(await findBook({ isbn: null, title: "Persuasion", author: null })).toBeNull();
+    });
+
+    it("accepts the one book with that title", async () => {
+      answerWith(docs.slice(0, 1));
+
+      expect(await findBook({ isbn: null, title: "persuasion", author: null })).toMatchObject({
+        providerId: "OL1W",
+      });
+    });
   });
 });

@@ -1,5 +1,6 @@
 import {
   boolean,
+  index,
   integer,
   pgEnum,
   pgTable,
@@ -64,7 +65,7 @@ export const streamingOffers = pgTable(
     priceCents: integer(),
     url: text().notNull(),
   },
-  (table) => [unique().on(table.mediaId, table.serviceId, table.kind)],
+  (table) => [unique().on(table.mediaId, table.serviceId, table.kind), index().on(table.serviceId)],
 );
 
 /** When a title's offers were last fetched, so a title with no offers is not fetched again. */

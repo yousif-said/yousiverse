@@ -12,6 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@yousiverse/ui/components/dropdown-menu";
 import { cn } from "cn";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type DragEvent, useEffect, useRef, useState } from "react";
 import { Medium } from "@/components/media/medium";
@@ -38,7 +39,14 @@ import {
 } from "@/lib/library-view";
 import { useTRPC } from "@/trpc/client";
 
-type Props = { entries: LibraryListEntry[]; sort: LibrarySort };
+type Props = {
+  entries: LibraryListEntry[];
+  sort: LibrarySort;
+  /** How many titles each status holds, which can be more than a column shows. */
+  totals: Record<LibraryStatus, number>;
+  /** For each status, the page that shows it in full. */
+  seeAll: Record<LibraryStatus, string>;
+};
 
 const columnId = (status: LibraryStatus) => `board-${status}`;
 const menuId = (mediaId: string) => `board-menu-${mediaId}`;
@@ -91,7 +99,7 @@ function StatusMenu({ entry, onMove }: MenuProps) {
  * or from each row's menu. A move shows at once and is saved behind it; if saving fails the
  * title goes back and the board says so.
  */
-export function LibraryBoard({ entries, sort }: Props) {
+export function LibraryBoard({ entries, sort, totals, seeAll }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const save = useMutation(trpc.library.save.mutationOptions());
@@ -224,7 +232,9 @@ export function LibraryBoard({ entries, sort }: Props) {
                 <span>
                   <Icon name={STATUS_ICONS[status]} size="sm" /> {STATUS_LABELS[status]}
                 </span>
-                <span className="mono">{inColumn.length}</span>
+                <span className="mono">
+                  {Math.max(inColumn.length, totals[status]).toLocaleString("en-US")}
+                </span>
               </div>
               {inColumn.map((entry) => (
                 <TitleRow
@@ -248,6 +258,11 @@ export function LibraryBoard({ entries, sort }: Props) {
                   }
                 />
               ))}
+              {inColumn.length < totals[status] && (
+                <Link className="sh__more" href={seeAll[status]}>
+                  See all {totals[status].toLocaleString("en-US")}
+                </Link>
+              )}
             </section>
           );
         })}

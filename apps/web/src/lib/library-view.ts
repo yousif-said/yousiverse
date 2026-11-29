@@ -31,18 +31,35 @@ export type LibraryChoices = {
   status?: LibraryStatus;
   sort?: LibrarySort;
   view?: LibraryView;
+  /** How many titles of the one chosen status to show, once "Show more" has been used. */
+  show?: number;
 };
+
+/** How many titles each shelf shows before "See all", and each "Show more" adds. */
+export const SHELF_LENGTH = 60;
+export const SHOW_STEP = 120;
+/** How many titles a column of the board shows. */
+export const COLUMN_LENGTH = 100;
+const MAX_SHOWN = 3000;
+
+/** The `show` choice from an address: a whole number of steps, or nothing. */
+export function shownFrom(value: unknown): number | undefined {
+  const asked = typeof value === "string" ? Number(value) : Number.NaN;
+  if (!Number.isInteger(asked) || asked <= SHOW_STEP) return undefined;
+  return Math.min(asked, MAX_SHOWN);
+}
 
 /**
  * The library's address with these choices made. A default (most recent first, as shelves) is
  * left out, so the plain library stays at `/library` and older links keep their meaning.
  */
-export function libraryViewPath({ type, status, sort, view }: LibraryChoices = {}): string {
+export function libraryViewPath({ type, status, sort, view, show }: LibraryChoices = {}): string {
   const params = new URLSearchParams();
   if (type) params.set("type", type);
   if (status) params.set("status", status);
   if (sort && sort !== "recent") params.set("sort", sort);
   if (view && view !== "grid") params.set("view", view);
+  if (show) params.set("show", String(show));
   return params.size > 0 ? `/library?${params}` : "/library";
 }
 

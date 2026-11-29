@@ -10,7 +10,7 @@ import {
   seasons,
   visibilities,
 } from "@yousiverse/db/schema";
-import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { progressFor } from "../progress";
 import { titleSummary, withPages } from "../titles";
@@ -19,6 +19,9 @@ import { protectedProcedure, router } from "../trpc";
 const mediaId = z.uuid();
 const MAX_TITLES_ASKED = 300;
 const MAX_TITLES_ADDED = 60;
+/** How many entries of one status the library returns unless asked for more. */
+const PER_STATUS = 60;
+const MAX_PER_STATUS = 3000;
 const MAX_PAGES = 100_000;
 // A hundred thousand hours: more than anyone has played anything.
 const MAX_MINUTES = 6_000_000;
@@ -227,6 +230,8 @@ export const libraryRouter = router({
           type: z.enum(mediaTypes).optional(),
           status: z.enum(libraryStatuses).optional(),
           sort: z.enum(librarySorts).optional(),
+          /** How many entries of each status to return. `counts` says how many there are. */
+          perStatus: z.number().int().min(1).max(MAX_PER_STATUS).optional(),
         })
         .optional(),
     )
@@ -240,34 +245,48 @@ export const libraryRouter = router({
         year: [sql`${media.releaseYear} desc nulls last`, asc(media.title)],
       }[input?.sort ?? "recent"];
 
+      // A library can hold thousands of titles, so each status is cut off after its first few
+      // in the chosen order, and the page asks for more of one status at a time.
+      const ranked = ctx.db
+        .select({
+          position:
+            sql<number>`row_number() over (partition by ${libraryEntries.status} order by ${sql.join(order, sql`, `)})`.as(
+              "position",
+            ),
+          overall: sql<number>`row_number() over (order by ${sql.join(order, sql`, `)})`.as(
+            "overall",
+          ),
+          ...titleSummary,
+          status: libraryEntries.status,
+          visibility: libraryEntries.visibility,
+          updatedAt: libraryEntries.updatedAt,
+          /** The person's own rating, in quarter points. */
+          rating: ratings.value,
+        })
+        .from(libraryEntries)
+        .innerJoin(media, eq(media.id, libraryEntries.mediaId))
+        .leftJoin(
+          ratings,
+          and(
+            eq(ratings.userId, libraryEntries.userId),
+            eq(ratings.mediaId, libraryEntries.mediaId),
+            isNull(ratings.episodeId),
+          ),
+        )
+        .where(
+          and(
+            eq(libraryEntries.userId, userId),
+            input?.type && eq(media.type, input.type),
+            input?.status && eq(libraryEntries.status, input.status),
+          ),
+        )
+        .as("ranked");
       const [rows, counts] = await Promise.all([
         ctx.db
-          .select({
-            ...titleSummary,
-            status: libraryEntries.status,
-            visibility: libraryEntries.visibility,
-            updatedAt: libraryEntries.updatedAt,
-            /** The person's own rating, in quarter points. */
-            rating: ratings.value,
-          })
-          .from(libraryEntries)
-          .innerJoin(media, eq(media.id, libraryEntries.mediaId))
-          .leftJoin(
-            ratings,
-            and(
-              eq(ratings.userId, libraryEntries.userId),
-              eq(ratings.mediaId, libraryEntries.mediaId),
-              isNull(ratings.episodeId),
-            ),
-          )
-          .where(
-            and(
-              eq(libraryEntries.userId, userId),
-              input?.type && eq(media.type, input.type),
-              input?.status && eq(libraryEntries.status, input.status),
-            ),
-          )
-          .orderBy(...order),
+          .select()
+          .from(ranked)
+          .where(lte(ranked.position, input?.perStatus ?? PER_STATUS))
+          .orderBy(ranked.overall),
         ctx.db
           .select({ type: media.type, status: libraryEntries.status, count: count() })
           .from(libraryEntries)
@@ -276,7 +295,7 @@ export const libraryRouter = router({
           .groupBy(media.type, libraryEntries.status),
       ]);
 
-      const entries = withPages(rows);
+      const entries = withPages(rows.map(({ position: _, overall: __, ...row }) => row));
       const underWay = entries.filter((entry) => entry.status === "in_progress");
       const progress = await progressFor(
         ctx.db,

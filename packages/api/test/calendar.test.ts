@@ -378,4 +378,20 @@ describe("calendar refresh", () => {
     // The Matrix came out long ago, so it is settled. The title that failed is still due.
     expect(await findTitlesToRefresh(db)).toEqual([{ type: "movie", providerId: "424242" }]);
   });
+
+  it("sends a title its provider has removed to the back of the line", async () => {
+    const { user } = await signedInAs("Ada");
+    // The recorded answers say TMDB has no such movie.
+    const goneId = await addTitle({
+      type: "movie",
+      title: "Removed",
+      provider: "tmdb",
+      providerId: "999999999",
+    });
+    await inLibrary(goneId, user.id);
+
+    expect(await runCalendarRefresh(db, immediately)).toEqual({ titles: 1, refreshed: 0 });
+
+    expect(await findTitlesToRefresh(db)).toEqual([]);
+  });
 });

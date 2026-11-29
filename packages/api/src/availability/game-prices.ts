@@ -2,12 +2,13 @@ import type { Database } from "@yousiverse/db";
 import { gameDeals, games } from "@yousiverse/db/schema";
 import { type GamePrices, getGamePrices } from "@yousiverse/integrations/itad";
 import { eq } from "drizzle-orm";
-import { ensureChecked, recordCheck } from "./check";
+import { ensureChecked, lockTitle, recordCheck } from "./check";
 
 const NO_PRICES: GamePrices = { lowestEverCents: null, deals: [] };
 
 async function savePrices(db: Database, mediaId: string, prices: GamePrices) {
   await db.transaction(async (tx) => {
+    await lockTitle(tx, mediaId);
     await tx.delete(gameDeals).where(eq(gameDeals.mediaId, mediaId));
     if (prices.deals.length > 0) {
       await tx.insert(gameDeals).values(prices.deals.map((deal) => ({ mediaId, ...deal })));

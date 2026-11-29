@@ -91,6 +91,23 @@ describe("availability.streaming", () => {
     expect(await signedIn.availability.streaming({ mediaId })).toEqual({ offers: null });
   });
 
+  it("answers everyone when a new title is opened by several people at once", async () => {
+    const mediaId = await addTitle({
+      type: "movie",
+      title: "The Matrix",
+      provider: "tmdb",
+      providerId: "603",
+    });
+
+    const answers = await Promise.all(
+      Array.from({ length: 5 }, () => signedIn.availability.streaming({ mediaId })),
+    );
+
+    const [first] = answers;
+    expect(first?.offers?.length).toBeGreaterThan(0);
+    for (const answer of answers) expect(answer.offers).toHaveLength(first?.offers?.length ?? 0);
+  });
+
   it("serves the stored offers, marked out of date, when a recheck fails", async () => {
     const mediaId = await addTitle({
       type: "movie",
