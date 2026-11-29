@@ -17,6 +17,7 @@ import { VisibilityChip } from "@/components/ui/visibility-chip";
 import { pluralize } from "@/lib/format";
 import { getMarks } from "@/lib/marks";
 import { mediaPath } from "@/lib/media";
+import { previewOf } from "@/lib/preview";
 import { ambientOf, tonedClass, toneStyle } from "@/lib/titles";
 import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
 
@@ -29,7 +30,11 @@ async function getList(params: Props["params"]) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const list = await getList(params);
-  return { title: list.name, description: list.description };
+  return {
+    title: list.name,
+    description: list.description,
+    ...previewOf(list.name, list.description, list.items[0]),
+  };
 }
 
 export default async function ListPage({ params }: Props) {

@@ -14,6 +14,7 @@ import { Input } from "@yousiverse/ui/components/input";
 import { Textarea } from "@yousiverse/ui/components/textarea";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
+import { confirmAction } from "@/components/ui/confirm";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import { VISIBILITIES, VISIBILITY, type Visibility } from "@/lib/visibility";
@@ -70,7 +71,12 @@ function ListForm({ list, onSaved }: FormProps) {
   }
 
   async function deleteList(listId: string, name: string) {
-    if (!window.confirm(`Delete “${name}”? This cannot be undone.`)) return;
+    const sure = await confirmAction({
+      title: `Delete “${name}”?`,
+      body: "This cannot be undone.",
+      confirm: "Delete list",
+    });
+    if (!sure) return;
     setProblem(undefined);
     try {
       await remove.mutateAsync({ id: listId });

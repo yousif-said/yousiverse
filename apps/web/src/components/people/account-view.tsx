@@ -1,0 +1,176 @@
+import { headers } from "next/headers";
+import Link from "next/link";
+import { AlertEmailsSwitch } from "@/components/alerts/alert-emails-switch";
+import { BlockedPeople } from "@/components/safety/blocked-people";
+import { Icon } from "@/components/ui/icon";
+import { PageHeader } from "@/components/ui/page-header";
+import { formatDay } from "@/lib/format";
+import { requireSession } from "@/lib/session";
+import { getQueryClient, trpc } from "@/trpc/server";
+import { AppearanceChoice } from "./appearance-choice";
+import { ChangeEmail } from "./change-email";
+import { DeleteAccount } from "./delete-account";
+import { ProfileForm } from "./profile-form";
+import { SignOutButton } from "./sign-out-button";
+import { SubscriptionTiles } from "./subscription-tiles";
+
+/** The pages of the account area, in the order its menu lists them. The first is `/account`. */
+export const ACCOUNT_SECTIONS = [
+  { id: "profile", title: "Profile" },
+  { id: "subscriptions", title: "Subscriptions" },
+  { id: "appearance", title: "Appearance" },
+  { id: "emails", title: "Emails" },
+  { id: "blocked", title: "Blocked people" },
+  { id: "data", title: "Your data" },
+  { id: "sign-in", title: "Sign-in" },
+] as const;
+export type AccountSection = (typeof ACCOUNT_SECTIONS)[number]["id"];
+
+export function isAccountSection(value: unknown): value is AccountSection {
+  return ACCOUNT_SECTIONS.some((section) => section.id === value);
+}
+
+export const accountPath = (section: AccountSection) =>
+  section === "profile" ? "/account" : `/account/${section}`;
+
+/** What each page is for, under its heading. */
+const SUBS: Partial<Record<AccountSection, string>> = {
+  profile:
+    "Your reviews and lists are credited to your username, and your profile shows your name. Your email is never shown.",
+  subscriptions:
+    "Tick the services you pay for. Movie and show pages then put what you can already watch first. Only you can see this.",
+  blocked:
+    "Someone you block cannot see your profile, reviews, lists, or activity, and you do not see theirs. They are not told.",
+  data: "Everything you have put here in one file: your library, ratings, reviews, lists, follows, and alerts. Or bring your history in from somewhere else.",
+};
+
+async function Profile() {
+  const [profile, requestHeaders] = await Promise.all([
+    getQueryClient().fetchQuery(trpc.profiles.me.queryOptions()),
+    headers(),
+  ]);
+  return <ProfileForm initialProfile={profile} host={requestHeaders.get("host")} />;
+}
+
+async function Subscriptions() {
+  const services = await getQueryClient().fetchQuery(trpc.subscriptions.services.queryOptions());
+  if (services) return <SubscriptionTiles initialServices={services} />;
+  return (
+    <div className="note">
+      <Icon name="info" />
+      <span>The list of services could not be loaded right now. Try again in a little while.</span>
+    </div>
+  );
+}
+
+async function Emails() {
+  const alerts = await getQueryClient().fetchQuery(trpc.alerts.mine.queryOptions());
+  return (
+    <div className="kv">
+      <div>
+        <b>Alert emails</b>
+        <p>
+          One email a morning when something you are waiting for comes through. With this off,
+          alerts still show on the Alerts page.
+        </p>
+      </div>
+      <AlertEmailsSwitch enabled={alerts.emails} />
+    </div>
+  );
+}
+
+async function Blocked() {
+  const blocked = await getQueryClient().fetchQuery(trpc.safety.blocked.queryOptions());
+  return <BlockedPeople people={blocked} />;
+}
+
+function Data() {
+  return (
+    <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+      <a className="btn btn--soft" href="/account/export" download>
+        <Icon name="upload" />
+        Download your data
+      </a>
+      <Link className="btn btn--soft" href="/import">
+        <Icon name="import" />
+        Import your history
+      </Link>
+    </div>
+  );
+}
+
+function SignIn({ user }: { user: { email: string; createdAt: Date } }) {
+  return (
+    <>
+      <dl>
+        <div className="kv">
+          <dt className="dim">Email</dt>
+          <dd className="min-w-0 wrap-anywhere text-right">
+            <b>{user.email}</b>
+          </dd>
+        </div>
+        <div className="kv">
+          <dt className="dim">Joined</dt>
+          <dd>
+            <b>{formatDay(user.createdAt)}</b>
+          </dd>
+        </div>
+        <div className="kv">
+          <dt className="dim">Signs in with</dt>
+          <dd className="text-right">
+            <b>Google, or a link sent by email</b>
+          </dd>
+        </div>
+      </dl>
+      <ChangeEmail current={user.email} />
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        <SignOutButton />
+        <DeleteAccount />
+      </div>
+    </>
+  );
+}
+
+/**
+ * One page of the account area, with the menu of all of them beside it. Each has its own
+ * address, so nothing is reached by scrolling past everything else.
+ */
+export async function AccountView({ section }: { section: AccountSection }) {
+  const { user } = await requireSession(accountPath(section));
+  const title = ACCOUNT_SECTIONS.find((each) => each.id === section)?.title;
+  const sub = SUBS[section];
+
+  return (
+    <div className="page">
+      <PageHeader title="Account" />
+      <div className="set">
+        <nav className="set__nav" aria-label="Account">
+          {ACCOUNT_SECTIONS.map((each) => (
+            <Link
+              key={each.id}
+              href={accountPath(each.id)}
+              aria-current={each.id === section ? "page" : undefined}
+            >
+              {each.title}
+            </Link>
+          ))}
+        </nav>
+        <section className="set__sec" aria-labelledby="account-section">
+          <div>
+            <h2 className="d3" id="account-section">
+              {title}
+            </h2>
+            {sub && <p className="sh__sub">{sub}</p>}
+          </div>
+          {section === "profile" && <Profile />}
+          {section === "subscriptions" && <Subscriptions />}
+          {section === "appearance" && <AppearanceChoice />}
+          {section === "emails" && <Emails />}
+          {section === "blocked" && <Blocked />}
+          {section === "data" && <Data />}
+          {section === "sign-in" && <SignIn user={user} />}
+        </section>
+      </div>
+    </div>
+  );
+}

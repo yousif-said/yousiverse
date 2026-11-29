@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { NO_DATE, TitlePage } from "@/components/title/title-page";
 import { pluralize } from "@/lib/format";
 import { mediaPath } from "@/lib/media";
+import { previewOf } from "@/lib/preview";
 import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
 
 async function getBook(providerId: string) {
@@ -19,7 +20,11 @@ async function getBook(providerId: string) {
 
 export async function generateMetadata({ params }: PageProps<"/books/[id]">): Promise<Metadata> {
   const book = await getBook((await params).id);
-  return { title: book.title, description: book.overview };
+  return {
+    title: book.title,
+    description: book.overview,
+    ...previewOf(book.title, book.overview, book),
+  };
 }
 
 export default async function BookPage({ params }: PageProps<"/books/[id]">) {

@@ -113,7 +113,7 @@ async function Offers({ title }: Props) {
   ) : hasSubscriptions ? (
     alertToggle("on_my_subscriptions")
   ) : canBeStreamed ? (
-    <Link className="btn btn--sm btn--soft" href="/account">
+    <Link className="btn btn--sm btn--soft" href="/account/subscriptions">
       Tick your subscriptions
     </Link>
   ) : (
@@ -125,7 +125,7 @@ async function Offers({ title }: Props) {
   // "Tick your subscriptions" in the lead already goes to the account page.
   const accountLinked = session !== null && (hasSubscriptions || !canBeStreamed);
   const accountLink = (
-    <Link className="link" href="/account">
+    <Link className="link" href="/account/subscriptions">
       Your subscriptions
     </Link>
   );

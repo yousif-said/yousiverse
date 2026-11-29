@@ -40,7 +40,7 @@ export function StatusControl({ mediaId, type, title, entry }: Props) {
   const remove = useMutation(trpc.library.remove.mutationOptions());
   const statuses = useRef<HTMLDivElement>(null);
 
-  function change(next: Entry | null, done: string) {
+  function change(next: Entry | null, done: string, undo?: () => void) {
     setFailed(false);
     startTransition(async () => {
       setShown(next);
@@ -51,7 +51,7 @@ export function StatusControl({ mediaId, type, title, entry }: Props) {
         setFailed(true);
         return;
       }
-      toast(done);
+      toast(done, undo && { action: { label: "Undo", run: undo } });
       router.refresh();
     });
   }
@@ -107,7 +107,10 @@ export function StatusControl({ mediaId, type, title, entry }: Props) {
             className="btn btn--ghost btn--sm"
             aria-label="Remove from library"
             onClick={() => {
-              change(null, "Removed from your library");
+              // Taking a title out is one click, so putting it back is too.
+              change(null, "Removed from your library", () =>
+                change(shown, "Back in your library"),
+              );
               // This button is about to go; keep the keyboard on the control.
               statuses.current?.querySelector("button")?.focus();
             }}

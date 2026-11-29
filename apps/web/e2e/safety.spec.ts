@@ -24,7 +24,7 @@ test("blocks a person, which hides each from the other, and unblocks them", asyn
   expect((await page.goto(`/u/${grace}`))?.status()).toBe(404);
   expect((await other.goto(`/u/${ada}`))?.status()).toBe(404);
 
-  await page.goto("/account");
+  await page.goto("/account/blocked");
   const blocked = page.getByRole("region", { name: "Blocked people" });
   await expect(blocked).toContainText("Grace Blocked");
   await blocked.getByRole("button", { name: "Unblock Grace Blocked" }).click();
@@ -91,7 +91,7 @@ test("downloads a person's own data, and only for them", async ({ page, browser 
   await page.getByRole("button", { name: "Watched" }).click();
   await saved;
 
-  await page.goto("/account");
+  await page.goto("/account/data");
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Download your data" }).click();
   expect((await download).suggestedFilename()).toMatch(/^yousiverse-\d{4}-\d\d-\d\d\.json$/);
@@ -109,7 +109,7 @@ test("changes the sign-in email once the new address is confirmed", async ({ pag
   await signIn(page);
   const newEmail = `e2e-new-${Date.now()}@example.com`;
 
-  await page.goto("/account");
+  await page.goto("/account/sign-in");
   await page.getByLabel("Change your email").fill(newEmail);
   await page.getByRole("button", { name: "Send link" }).click();
   await expect(page.getByRole("status").filter({ hasText: newEmail })).toBeVisible();
@@ -125,6 +125,6 @@ test("changes the sign-in email once the new address is confirmed", async ({ pag
     })
     .toContain("/api/auth/verify-email");
   await page.goto(link as string);
-  await expect(page).toHaveURL("/account");
+  await expect(page).toHaveURL("/account/sign-in");
   await expect(page.getByText(newEmail)).toBeVisible();
 });

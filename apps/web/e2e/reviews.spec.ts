@@ -1,4 +1,4 @@
-import { signIn } from "./session";
+import { confirm, signIn } from "./session";
 import { expect, test } from "./test";
 
 test("writes, edits, hides, and deletes a review of a book", async ({ page, browser }) => {
@@ -31,8 +31,8 @@ test("writes, edits, hides, and deletes a review of a book", async ({ page, brow
   await expect(visitor.getByText(body)).toHaveCount(0);
   await visitor.close();
 
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Delete review" }).click();
+  await confirm(page, "Delete");
   await expect(page.getByLabel("Your review")).toHaveValue("");
   await page.reload();
   await expect(page.getByText(body)).toHaveCount(0);

@@ -140,7 +140,10 @@ describe("library", () => {
       })),
     );
 
-    const { entries, counts } = await caller.library.list({ sort: "title", perStatus: 3 });
+    const { entries, counts, more } = await caller.library.list({ sort: "title", perStatus: 3 });
+
+    expect(more).toEqual(["finished"]);
+    expect((await caller.library.list({ perStatus: 5 })).more).toEqual([]);
 
     expect(entries.map((entry) => `${entry.status}: ${entry.title}`)).toEqual([
       "finished: Film 1",

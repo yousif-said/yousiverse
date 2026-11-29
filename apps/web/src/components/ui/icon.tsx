@@ -54,6 +54,7 @@ const SHAPES = {
   plus: <path d="M12 5v14M5 12h14" />,
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   x: <path d="M6 6l12 12M18 6 6 18" />,
+  menu: <path d="M4 7h16M4 12h16M4 17h10" />,
   "chev-r": <path d="m9 5 7 7-7 7" />,
   "chev-l": <path d="m15 5-7 7 7 7" />,
   "chev-d": <path d="m5 9 7 7 7-7" />,

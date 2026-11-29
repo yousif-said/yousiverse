@@ -22,7 +22,7 @@ export function ChangeEmail({ current }: { current: string }) {
       return;
     }
     setIsSending(true);
-    const { error } = await authClient.changeEmail({ newEmail, callbackURL: "/account" });
+    const { error } = await authClient.changeEmail({ newEmail, callbackURL: "/account/sign-in" });
     setIsSending(false);
     if (error) {
       setProblem(error.message ?? "The email could not be sent. Try again in a little while.");

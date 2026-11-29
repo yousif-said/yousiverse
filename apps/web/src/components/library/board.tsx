@@ -44,6 +44,8 @@ type Props = {
   sort: LibrarySort;
   /** How many titles each status holds, which can be more than a column shows. */
   totals: Record<LibraryStatus, number>;
+  /** The statuses that hold more titles than were given. */
+  more: LibraryStatus[];
   /** For each status, the page that shows it in full. */
   seeAll: Record<LibraryStatus, string>;
 };
@@ -99,7 +101,7 @@ function StatusMenu({ entry, onMove }: MenuProps) {
  * or from each row's menu. A move shows at once and is saved behind it; if saving fails the
  * title goes back and the board says so.
  */
-export function LibraryBoard({ entries, sort, totals, seeAll }: Props) {
+export function LibraryBoard({ entries, sort, totals, more, seeAll }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const save = useMutation(trpc.library.save.mutationOptions());
@@ -147,11 +149,18 @@ export function LibraryBoard({ entries, sort, totals, seeAll }: Props) {
       );
       return;
     }
-    toast(
-      status
-        ? `${title}: ${statusLabel(status, type).toLowerCase()}`
-        : `${title}: removed from your library`,
-    );
+    if (status) toast(`${title}: ${statusLabel(status, type).toLowerCase()}`);
+    else {
+      toast(`${title}: removed from your library`, {
+        action: {
+          label: "Undo",
+          run: async () => {
+            await save.mutateAsync({ mediaId, status: entry.status, visibility: entry.visibility });
+            router.refresh();
+          },
+        },
+      });
+    }
     router.refresh();
   }
 
@@ -258,7 +267,7 @@ export function LibraryBoard({ entries, sort, totals, seeAll }: Props) {
                   }
                 />
               ))}
-              {inColumn.length < totals[status] && (
+              {more.includes(status) && (
                 <Link className="sh__more" href={seeAll[status]}>
                   See all {totals[status].toLocaleString("en-US")}
                 </Link>

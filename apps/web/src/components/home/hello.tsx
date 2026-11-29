@@ -84,10 +84,19 @@ function Lede({ summary }: { summary: HomeSummary }) {
 
 /** The top of Home: the day, a greeting by name, and where things stand. */
 export function Hello({ name, summary }: { name: string; summary: HomeSummary }) {
+  // "Good evening, Ada." The name is set in italic: the one word on the page that is theirs.
+  const [salute, who] = greeting(name).split(", ");
   return (
     <header className="hello">
       <span className="label">{longDay(summary.today)}</span>
-      <h1 className="d1">{greeting(name)}</h1>
+      <h1 className="d1">
+        {salute}
+        {who && (
+          <>
+            , <em>{who}</em>
+          </>
+        )}
+      </h1>
       <Lede summary={summary} />
     </header>
   );

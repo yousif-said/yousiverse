@@ -245,6 +245,7 @@ export const libraryRouter = router({
         year: [sql`${media.releaseYear} desc nulls last`, asc(media.title)],
       }[input?.sort ?? "recent"];
 
+      const perStatus = input?.perStatus ?? PER_STATUS;
       // A library can hold thousands of titles, so each status is cut off after its first few
       // in the chosen order, and the page asks for more of one status at a time.
       const ranked = ctx.db
@@ -285,7 +286,8 @@ export const libraryRouter = router({
         ctx.db
           .select()
           .from(ranked)
-          .where(lte(ranked.position, input?.perStatus ?? PER_STATUS))
+          // One more than is returned, which says whether a status has more to show.
+          .where(lte(ranked.position, perStatus + 1))
           .orderBy(ranked.overall),
         ctx.db
           .select({ type: media.type, status: libraryEntries.status, count: count() })
@@ -295,7 +297,15 @@ export const libraryRouter = router({
           .groupBy(media.type, libraryEntries.status),
       ]);
 
-      const entries = withPages(rows.map(({ position: _, overall: __, ...row }) => row));
+      /** The statuses that hold more entries than were returned. */
+      const more = [
+        ...new Set(rows.filter((row) => row.position > perStatus).map((row) => row.status)),
+      ];
+      const entries = withPages(
+        rows
+          .filter((row) => row.position <= perStatus)
+          .map(({ position: _, overall: __, ...row }) => row),
+      );
       const underWay = entries.filter((entry) => entry.status === "in_progress");
       const progress = await progressFor(
         ctx.db,
@@ -308,6 +318,7 @@ export const libraryRouter = router({
           progress: progress.get(entry.mediaId) ?? null,
         })),
         counts,
+        more,
       };
     }),
 });

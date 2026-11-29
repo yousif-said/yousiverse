@@ -3,6 +3,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { confirmAction } from "@/components/ui/confirm";
 import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
 
@@ -20,7 +21,9 @@ export function RemoveLinkButton({ linkId, summary }: Props) {
   const [failed, setFailed] = useState(false);
 
   async function remove() {
-    if (!window.confirm(`Remove this link? ${summary}`)) return;
+    if (!(await confirmAction({ title: "Remove this link?", body: summary, confirm: "Remove" }))) {
+      return;
+    }
     setFailed(false);
     try {
       await removeLink.mutateAsync({ id: linkId });

@@ -132,3 +132,15 @@ export function RowBones({ className }: { className?: string }) {
 export function PanelBones({ height }: { height: number }) {
   return <Bone height={height} style={{ borderRadius: 18 }} />;
 }
+
+/** A grid of tiles still loading: lists, clubs, or universes, under a page header already drawn. */
+export function TilesBones({ count = 6 }: { count?: number }) {
+  return (
+    <div className="tiles" aria-busy="true">
+      <span className="sr-only">Loading</span>
+      {times(count).map((tile) => (
+        <Bone key={tile} height={220} style={{ borderRadius: 22 }} />
+      ))}
+    </div>
+  );
+}

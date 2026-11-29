@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+import { TilesBones } from "@/components/states/skeleton";
 import { ListDialog } from "@/components/together/list-dialog";
 import { ListTile } from "@/components/together/list-tile";
 import { PageHeader } from "@/components/ui/page-header";
@@ -10,12 +12,6 @@ export const metadata: Metadata = { title: "Lists" };
 
 export default async function ListsPage() {
   await requireSession("/lists");
-  const queryClient = getQueryClient();
-  const [mine, fromFollowing] = await Promise.all([
-    queryClient.fetchQuery(trpc.lists.mine.queryOptions()),
-    queryClient.fetchQuery(trpc.lists.fromFollowing.queryOptions()),
-  ]);
-
   return (
     <div className="page">
       <PageHeader
@@ -23,8 +19,25 @@ export default async function ListsPage() {
         lede="Any mix of movies, shows, games, and books, in the order you put them."
         actions={<ListDialog />}
       />
+      <Suspense fallback={<TilesBones count={3} />}>
+        <Lists />
+      </Suspense>
+    </div>
+  );
+}
+
+/** The person's own lists, then the lists made by people they follow. */
+async function Lists() {
+  const queryClient = getQueryClient();
+  const [mine, fromFollowing] = await Promise.all([
+    queryClient.fetchQuery(trpc.lists.mine.queryOptions()),
+    queryClient.fetchQuery(trpc.lists.fromFollowing.queryOptions()),
+  ]);
+
+  return (
+    <>
       <section aria-labelledby="your-lists-h">
-        <SectionHead title="Yours" id="your-lists-h" />
+        <SectionHead title="Your lists" id="your-lists-h" />
         {mine.length === 0 ? (
           <div className="empty">
             You have no lists yet. Make one, then add titles to it from their own pages.
@@ -47,6 +60,6 @@ export default async function ListsPage() {
           </div>
         </section>
       )}
-    </div>
+    </>
   );
 }

@@ -7,6 +7,7 @@
 @import "./parts/together.css";
 @import "./parts/people.css";
 @import "./parts/rest.css";
+@import "./parts/cosmos.css";
 
 @custom-variant dark (&:is(.dark *));
 

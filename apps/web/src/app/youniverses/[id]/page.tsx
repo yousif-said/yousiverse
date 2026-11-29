@@ -25,6 +25,7 @@ import {
   universeProgress,
 } from "@/lib/links";
 import { mediaPath } from "@/lib/media";
+import { previewOf } from "@/lib/preview";
 import { getSession } from "@/lib/session";
 import { ambientOf, tonedClass, toneStyle } from "@/lib/titles";
 import { getMarksOfAll } from "@/lib/universes";
@@ -40,7 +41,11 @@ export async function generateMetadata({
   params,
 }: PageProps<"/youniverses/[id]">): Promise<Metadata> {
   const universe = await getUniverse((await params).id);
-  return { title: `${universe.name} universe`, description: universe.description };
+  return {
+    title: `${universe.name} universe`,
+    description: universe.description,
+    ...previewOf(`${universe.name} universe`, universe.description, universe.titles[0]),
+  };
 }
 
 function wantLabel(missing: number, total: number): string {

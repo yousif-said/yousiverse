@@ -1,0 +1,126 @@
+/* The universe in Yousiverse, kept quiet: a sky behind everything, and a few details that are
+   deliberately a little irregular, so the app reads as made by a person. Nothing here carries
+   meaning; it can all be removed without losing a word or a control. */
+
+@layer components {
+  /* ---------- the sky ---------- */
+  /* Night only. Faint stars drift a few dozen pixels over three minutes and back, behind two
+     washes of color far too soft to be called a gradient. The grain over it is in design.css. */
+  .ambient--sky {
+    background:
+      radial-gradient(62vw 54vh at 88% -12%, hsl(262 70% 62% / 0.075), transparent 70%),
+      radial-gradient(54vw 48vh at 4% 108%, hsl(204 80% 58% / 0.055), transparent 70%),
+      radial-gradient(40vw 36vh at 52% 46%, hsl(18 80% 60% / 0.02), transparent 70%);
+  }
+  .ambient--sky::before {
+    --star: rgb(255 255 255 / 0.36);
+    --star-far: rgb(255 255 255 / 0.2);
+    content: "";
+    position: absolute;
+    inset: -80px;
+    /* Few, and on tiles of unrelated sizes, so no rows or columns ever line up. */
+    background-image:
+      radial-gradient(1.2px 1.2px at 61px 113px, var(--star) 99%, transparent),
+      radial-gradient(0.8px 0.8px at 293px 37px, var(--star-far) 99%, transparent),
+      radial-gradient(1.5px 1.5px at 167px 401px, var(--star) 99%, transparent),
+      radial-gradient(0.9px 0.9px at 419px 229px, var(--star-far) 99%, transparent),
+      radial-gradient(0.8px 0.8px at 83px 547px, var(--star-far) 99%, transparent),
+      radial-gradient(1.1px 1.1px at 503px 131px, var(--star) 99%, transparent),
+      radial-gradient(1.7px 1.7px at 337px 619px, var(--star) 99%, transparent),
+      radial-gradient(0.8px 0.8px at 677px 283px, var(--star-far) 99%, transparent);
+    background-size:
+      389px 389px,
+      389px 389px,
+      487px 487px,
+      487px 487px,
+      613px 613px,
+      613px 613px,
+      743px 743px,
+      743px 743px;
+    /* The sky is overhead: stars thin out down the window and are gone before its foot, so the
+       panels a person reads in the middle of the screen stay clean. */
+    -webkit-mask-image: linear-gradient(#000, rgb(0 0 0 / 0.45) 38%, transparent 72%);
+    mask-image: linear-gradient(#000, rgb(0 0 0 / 0.45) 38%, transparent 72%);
+    animation: drift 190s ease-in-out infinite alternate;
+  }
+  @keyframes drift {
+    to {
+      transform: translate3d(-64px, -44px, 0);
+    }
+  }
+  html:not(.dark) .ambient--sky {
+    background:
+      radial-gradient(62vw 54vh at 88% -12%, hsl(262 60% 70% / 0.09), transparent 70%),
+      radial-gradient(54vw 48vh at 4% 108%, hsl(204 70% 66% / 0.07), transparent 70%);
+  }
+  html:not(.dark) .ambient--sky::before {
+    display: none;
+  }
+
+  /* ---------- placed by hand ---------- */
+  /* Artwork lifts with a little spring and settles a hair off level, a different way for
+     neighbours, as things do when a person sets them down. */
+  .card:nth-child(4n + 1),
+  .row:nth-child(3n + 1) {
+    --tilt: -0.7deg;
+  }
+  .card:nth-child(4n + 2),
+  .row:nth-child(3n + 2) {
+    --tilt: 0.5deg;
+  }
+  .card:nth-child(4n + 3) {
+    --tilt: -0.3deg;
+  }
+  .card:nth-child(4n) {
+    --tilt: 0.8deg;
+  }
+  .art {
+    transition:
+      transform 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.35),
+      box-shadow 0.3s var(--ease);
+  }
+  a.art:hover,
+  .card:hover .art,
+  .row:hover .art {
+    transform: translateY(-4px) rotate(var(--tilt, 0deg));
+  }
+
+  /* Where you are in the sidebar: a small star at the end of the line. */
+  .nav a[aria-current="page"]:not(:has(.badge))::after {
+    content: "";
+    width: 5px;
+    height: 5px;
+    margin-left: auto;
+    border-radius: 50%;
+    background: var(--fg);
+    box-shadow: 0 0 10px 2px color-mix(in srgb, var(--fg) 40%, transparent);
+  }
+  .nav--sub a[aria-current="page"]::after {
+    width: 4px;
+    height: 4px;
+  }
+
+  /* An empty place gets a small constellation over its words in place of nothing at all. */
+  .empty::before {
+    content: "";
+    display: block;
+    width: 64px;
+    height: 30px;
+    margin: 0 auto 16px;
+    background: var(--fg-3);
+    -webkit-mask:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 30' fill='none' stroke='%23000' stroke-width='1' stroke-linecap='round'%3E%3Cpath d='M6 22 22 9l17 11 19-14' opacity='.55'/%3E%3Ccircle cx='6' cy='22' r='2' fill='%23000'/%3E%3Ccircle cx='22' cy='9' r='2.6' fill='%23000'/%3E%3Ccircle cx='39' cy='20' r='1.8' fill='%23000'/%3E%3Ccircle cx='58' cy='6' r='2.2' fill='%23000'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+    mask:
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 30' fill='none' stroke='%23000' stroke-width='1' stroke-linecap='round'%3E%3Cpath d='M6 22 22 9l17 11 19-14' opacity='.55'/%3E%3Ccircle cx='6' cy='22' r='2' fill='%23000'/%3E%3Ccircle cx='22' cy='9' r='2.6' fill='%23000'/%3E%3Ccircle cx='39' cy='20' r='1.8' fill='%23000'/%3E%3Ccircle cx='58' cy='6' r='2.2' fill='%23000'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+
+  /* The serif's italic, for the one word in a headline that is about you. */
+  .d1 em,
+  .d2 em {
+    font-style: italic;
+    font-weight: 340;
+    letter-spacing: -0.02em;
+  }
+}

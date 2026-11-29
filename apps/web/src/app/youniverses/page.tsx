@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
+import { TilesBones } from "@/components/states/skeleton";
 import { PageHeader } from "@/components/ui/page-header";
 import { UniverseTile } from "@/components/universe/universe-tile";
 import { universeProgress } from "@/lib/links";
@@ -35,20 +37,29 @@ async function NoUniverses() {
 }
 
 export default async function YouniversesPage() {
-  const [universes, session] = await Promise.all([
-    getQueryClient().fetchQuery(trpc.links.universes.queryOptions()),
-    getSession(),
-  ]);
-  const { status } = await getMarksOfAll(
-    universes.flatMap((universe) => universe.titles.map((title) => title.mediaId)),
-  );
-
+  const session = await getSession();
   return (
     <div className="page">
       <PageHeader
         title="Youniverses"
         lede={`A story rarely stays in one medium. These are the books, films, shows, and games that belong together${session ? ", and how far through each you are" : ""}.`}
       />
+      <Suspense fallback={<TilesBones />}>
+        <Universes signedIn={Boolean(session)} />
+      </Suspense>
+    </div>
+  );
+}
+
+/** Every universe as a tile, with how far through each the viewer is. */
+async function Universes({ signedIn }: { signedIn: boolean }) {
+  const universes = await getQueryClient().fetchQuery(trpc.links.universes.queryOptions());
+  const { status } = await getMarksOfAll(
+    universes.flatMap((universe) => universe.titles.map((title) => title.mediaId)),
+  );
+
+  return (
+    <>
       {universes.length === 0 ? (
         <NoUniverses />
       ) : (
@@ -58,11 +69,11 @@ export default async function YouniversesPage() {
               key={universe.id}
               universe={universe}
               heading="h2"
-              finished={session ? universeProgress(universe.titles, status).finished : undefined}
+              finished={signedIn ? universeProgress(universe.titles, status).finished : undefined}
             />
           ))}
         </div>
       )}
-    </div>
+    </>
   );
 }

@@ -24,12 +24,21 @@ export function RemoveListItemButton({ listId, mediaId, title }: Item) {
   const router = useRouter();
   const [failed, setFailed] = useState(false);
   const removeItem = useMutation(trpc.lists.removeItem.mutationOptions());
+  const addItem = useMutation(trpc.lists.addItem.mutationOptions());
 
   async function remove() {
     setFailed(false);
     try {
       await removeItem.mutateAsync({ listId, mediaId });
-      toast("Removed from the list");
+      toast(`${title}: removed from the list`, {
+        action: {
+          label: "Undo",
+          run: async () => {
+            await addItem.mutateAsync({ listId, mediaId });
+            router.refresh();
+          },
+        },
+      });
       router.refresh();
     } catch {
       setFailed(true);

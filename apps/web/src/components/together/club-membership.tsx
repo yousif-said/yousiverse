@@ -3,6 +3,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { confirmAction } from "@/components/ui/confirm";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import { type Club, clubPath } from "@/lib/clubs";
@@ -27,7 +28,17 @@ export function ClubMembership({ club, isMember, invite }: Props) {
 
   async function change() {
     // There is no way back into an invite-only club without its link, so make sure first.
-    if (isMember && inviteOnly && !window.confirm(`Leave ${club.name}?`)) return;
+    if (
+      isMember &&
+      inviteOnly &&
+      !(await confirmAction({
+        title: `Leave ${club.name}?`,
+        body: "It is invite only, so you would need a new invite to come back.",
+        confirm: "Leave",
+      }))
+    ) {
+      return;
+    }
     setProblem(undefined);
     try {
       if (isMember) {

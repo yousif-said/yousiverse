@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { chooseUsername, signIn } from "./session";
+import { chooseUsername, confirm, signIn } from "./session";
 import { expect, test } from "./test";
 
 async function startClub(page: Page, name: string, covers: string[], inviteOnly = false) {
@@ -76,16 +76,16 @@ test("starts an invite-only club that only people with its link can see and join
 
   // Leaving puts the club out of sight again.
   await guest.goto(clubUrl);
-  guest.once("dialog", (dialog) => dialog.accept());
   const left = guest.waitForResponse(/clubs\.leave/);
   await guest.getByRole("button", { name: "Leave club" }).click();
+  await confirm(guest, "Leave");
   await left;
   await expect(guest).toHaveURL("/clubs");
   expect((await guest.goto(clubUrl))?.status()).toBe(404);
   await guest.close();
 
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Delete club" }).click();
+  await confirm(page, "Delete club");
   await expect(page).toHaveURL("/clubs");
   await expect(page.getByText(clubName)).toHaveCount(0);
 });
@@ -244,15 +244,17 @@ test("members discuss in a club: start a discussion, reply, and delete", async (
   await page.goto(clubUrl);
   await expect(discussions.getByText(`Started by talk_host_${stamp}`)).toContainText("last reply");
   await discussions.getByRole("link", { name: "Chapter one" }).click();
-  page.on("dialog", (dialog) => dialog.accept());
   // The owner can delete anyone's reply, and the discussion itself.
   await page.getByRole("button", { name: `Delete the reply by talk_guest_${stamp}` }).click();
+  await confirm(page, "Delete");
   await expect(page.getByText("0 replies")).toBeVisible();
   await page.getByRole("button", { name: "Delete this discussion" }).click();
+  await confirm(page, "Delete");
   await expect(page).toHaveURL(clubUrl);
   await expect(discussions.getByText("No discussions yet.")).toBeVisible();
 
   await page.getByRole("button", { name: "Edit club" }).click();
   await page.getByRole("button", { name: "Delete club" }).click();
+  await confirm(page, "Delete club");
   await expect(page).toHaveURL("/clubs");
 });

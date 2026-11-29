@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { signIn } from "./session";
+import { confirm, signIn } from "./session";
 import { expect, test } from "./test";
 
 async function addToList(page: Page, path: string, listName: string) {
@@ -71,8 +71,8 @@ test("makes a list, fills it from title pages, shares it, then hides and deletes
   await visitor.close();
 
   await page.getByRole("button", { name: "Edit list" }).click();
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Delete list" }).click();
+  await confirm(page, "Delete list");
   await expect(page).toHaveURL("/lists");
   await expect(page.getByText("You have no lists yet.")).toBeVisible();
 });

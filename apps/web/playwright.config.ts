@@ -20,7 +20,12 @@ export default defineConfig({
     baseURL,
     trace: "retain-on-failure",
   },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  // Everything runs at desktop width. `phone.spec.ts` alone runs at phone width, where what
+  // differs is how places are reached and whether pages fit.
+  projects: [
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: /phone\.spec\.ts/ },
+    { name: "phone", use: { ...devices["Pixel 7"] }, testMatch: /phone\.spec\.ts/ },
+  ],
   webServer: {
     // A fresh dev server every run: the sign-in test reads the magic link from its output.
     command: `bun run dev 2>&1 | tee "${serverLogPath}"`,

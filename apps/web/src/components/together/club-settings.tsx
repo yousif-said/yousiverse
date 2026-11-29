@@ -6,6 +6,7 @@ import { Input } from "@yousiverse/ui/components/input";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
+import { confirmAction } from "@/components/ui/confirm";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import type { Club } from "@/lib/clubs";
@@ -51,8 +52,13 @@ export function ClubSettings({ club, inviteLink }: Props) {
     }
   }
 
-  function newInviteLink() {
-    if (!window.confirm("Make a new invite link? The current link will stop working.")) return;
+  async function newInviteLink() {
+    const sure = await confirmAction({
+      title: "Make a new invite link?",
+      body: "The current link will stop working.",
+      confirm: "Make a new link",
+    });
+    if (!sure) return;
     return attempt(async () => {
       await resetInvite.mutateAsync({ id: club.id });
       toast("New invite link made. The old one no longer works.");
@@ -60,8 +66,10 @@ export function ClubSettings({ club, inviteLink }: Props) {
     }, "A new link could not be made.");
   }
 
-  function takeOut(username: string) {
-    if (!window.confirm(`Remove ${username} from the club?`)) return;
+  async function takeOut(username: string) {
+    if (!(await confirmAction({ title: `Remove ${username} from the club?`, confirm: "Remove" }))) {
+      return;
+    }
     return attempt(async () => {
       await removeMember.mutateAsync({ id: club.id, username });
       toast(`${username} is no longer a member`);
@@ -69,8 +77,13 @@ export function ClubSettings({ club, inviteLink }: Props) {
     }, "The member could not be removed.");
   }
 
-  function deleteClub() {
-    if (!window.confirm(`Delete “${club.name}” for everyone? This cannot be undone.`)) return;
+  async function deleteClub() {
+    const sure = await confirmAction({
+      title: `Delete “${club.name}” for everyone?`,
+      body: "Its picks and discussions go with it. This cannot be undone.",
+      confirm: "Delete club",
+    });
+    if (!sure) return;
     return attempt(async () => {
       await remove.mutateAsync({ id: club.id });
       toast("Club deleted");

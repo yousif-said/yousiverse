@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { NO_DATE, TitlePage } from "@/components/title/title-page";
 import { formatDate, formatRuntime } from "@/lib/format";
 import { mediaPath } from "@/lib/media";
+import { previewOf } from "@/lib/preview";
 import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
 
 function getMovie(providerId: string) {
@@ -13,7 +14,11 @@ function getMovie(providerId: string) {
 
 export async function generateMetadata({ params }: PageProps<"/movies/[id]">): Promise<Metadata> {
   const movie = await getMovie((await params).id);
-  return { title: movie.title, description: movie.overview };
+  return {
+    title: movie.title,
+    description: movie.overview,
+    ...previewOf(movie.title, movie.overview, movie),
+  };
 }
 
 export default async function MoviePage({ params }: PageProps<"/movies/[id]">) {

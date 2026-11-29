@@ -55,7 +55,7 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
   const status = isBoard ? undefined : choices.status;
   // One status on its own page grows by "Show more"; side by side, each status shows its first few.
   const perStatus = isBoard ? COLUMN_LENGTH : status ? (show ?? SHOW_STEP) : SHELF_LENGTH;
-  const { entries, counts } = await getQueryClient().fetchQuery(
+  const { entries, counts, more } = await getQueryClient().fetchQuery(
     trpc.library.list.queryOptions({ type, status, sort, perStatus }),
   );
   const seeAllOf = (view: Choices["view"]) =>
@@ -176,7 +176,13 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
       {entries.length === 0 ? (
         <NothingMatches everythingHref={libraryViewPath({ sort, view: choices.view })} />
       ) : isBoard ? (
-        <LibraryBoard entries={entries} sort={sort} totals={totals} seeAll={seeAllOf("grid")} />
+        <LibraryBoard
+          entries={entries}
+          sort={sort}
+          totals={totals}
+          more={more}
+          seeAll={seeAllOf("grid")}
+        />
       ) : (
         <>
           <LibraryShelves
@@ -184,13 +190,14 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
             status={status}
             today={usToday()}
             totals={totals}
+            more={more}
             seeAll={seeAllOf(choices.view)}
           />
-          {status && entries.length < totals[status] && (
+          {status && more.includes(status) && (
             <div style={{ display: "flex", justifyContent: "center", marginTop: 28 }}>
               <Link
                 className="btn btn--soft"
-                href={pathWith({ show: entries.length + SHOW_STEP })}
+                href={pathWith({ show: perStatus + SHOW_STEP })}
                 scroll={false}
               >
                 Show more

@@ -100,3 +100,11 @@ export async function storedTitles(page: Page, ...paths: string[]): Promise<void
   }
   await page.context().clearCookies();
 }
+
+/**
+ * Goes ahead with something the app asked to confirm, by the word on its button. The question
+ * is the topmost dialog: it can open over another one, such as a club's settings.
+ */
+export async function confirm(page: Page, word: string): Promise<void> {
+  await page.getByRole("dialog").last().getByRole("button", { name: word, exact: true }).click();
+}

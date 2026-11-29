@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { MemberName } from "@/components/member-name";
 import { Avatar } from "@/components/ui/avatar";
+import { confirmAction } from "@/components/ui/confirm";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import { formatRating } from "@/lib/format";
@@ -44,8 +45,13 @@ export function MyReview({ target, username, name, review, when, placeholder }: 
     wasEditing.current = editing;
   }, [editing]);
 
-  function deleteReview() {
-    if (!window.confirm("Delete your review? This cannot be undone.")) return;
+  async function deleteReview() {
+    const sure = await confirmAction({
+      title: "Delete your review?",
+      body: "This cannot be undone.",
+      confirm: "Delete",
+    });
+    if (!sure) return;
     setFailed(false);
     startTransition(async () => {
       try {
