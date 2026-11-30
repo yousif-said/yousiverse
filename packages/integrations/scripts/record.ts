@@ -263,6 +263,8 @@ const recordings: Record<string, Recording[]> = {
     ...openLibraryWork("OL20893680W"),
     // A work that was merged into another: it answers with a redirect record.
     ...openLibraryWork("OL893415W"),
+    // Harry Potter and the Half-Blood Prince: its record names itself as where it moved to.
+    ...openLibraryWork("OL82565W"),
     ...openLibraryWork("OL893414W"),
     ...openLibraryWork("OL99999999999W"),
     openLibraryAuthor("Susanna Clarke"),

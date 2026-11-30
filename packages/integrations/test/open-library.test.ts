@@ -45,6 +45,13 @@ describe("openLibrary.getBook", () => {
     expect(await getBook("OL893415W")).toMatchObject({ providerId: "OL893414W", title: "Dune" });
   });
 
+  it("takes a work that names itself as where it moved to as it is", async () => {
+    expect(await getBook("OL82565W")).toMatchObject({
+      providerId: "OL82565W",
+      title: "Harry Potter and the Half-Blood Prince",
+    });
+  });
+
   it("reports an unknown work as not found", async () => {
     const error = await getBook("OL99999999999W").catch((caught: unknown) => caught);
 
