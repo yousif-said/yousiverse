@@ -7,12 +7,12 @@ import {
   profiles,
   ratings,
 } from "@yousiverse/db/schema";
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, or } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { shownName } from "../people";
 import { titleSummary, withPages } from "../titles";
 import { notBlocked, visibleToOthers } from "../visibility";
-import { groupScore, LIKED_FROM, mediumLeanings, scoreSimilar } from "./score";
+import { DISLIKED_BELOW, groupScore, LIKED_FROM, mediumLeanings, scoreSimilar } from "./score";
 import { ensureSimilarAll, readSimilar } from "./similar";
 
 /** How many people "For us" can be for, the asker included. */
@@ -25,6 +25,8 @@ const MAX_SUGGESTED = 12;
  */
 const MAX_SEEDS = 16;
 const MIN_SEEDS_EACH = 2;
+/** How many of each person's lowest-rated titles count against what is like them. */
+const DISLIKED_EACH = 2;
 /** How many of the liked titles behind a suggestion are named under it. */
 const REASONS_SHOWN = 2;
 
@@ -47,13 +49,15 @@ export async function friendsOf(db: Database, userId: string) {
  * What a group would enjoy together and none of them has finished.
  *
  * Suggestions are worked out for each person first: their best-rated titles vouch for what
- * their providers call similar (see `score.ts`), and each person's scores are scaled so their
- * best match is 1, however much they have rated. A title's score for the group is then the
+ * their providers call similar and their lowest-rated count against it (see `score.ts`), and
+ * each person's scores are scaled so their best match is 1, however much they have rated. A title's score for the group is then the
  * average of everyone's, raised a little for each extra person it suits, and held back when
- * it is of a medium one of them hardly keeps (`groupScore`). Titles they want are listed too,
+ * it is of a medium one of them hardly keeps, and dropped when it is like what one of them
+ * disliked more than like what the group liked (`groupScore`). Titles they want are listed too,
  * the ones more of them want first. A title any of them finished or dropped is never offered,
- * and `types`, when given, keeps both to those media. Everything known about the others comes
- * from the library entries the asker may see.
+ * and `types`, when given, keeps both to those media. `withoutFavourites` names whoever has
+ * rated nothing of those media highly, so the page can say whose taste the suggestions miss.
+ * Everything known about the others comes from the library entries the asker may see.
  */
 export async function titlesForUs(
   db: Database,
@@ -67,7 +71,11 @@ export async function titlesForUs(
     visibleToOthers(viewerId, libraryEntries.userId, libraryEntries.visibility),
   );
   const ofTypes = types.length > 0 ? inArray(media.type, types) : undefined;
-  const [entries, liked] = await Promise.all([
+  const [people, entries, liked] = await Promise.all([
+    db
+      .select({ userId: profiles.userId, username: profiles.username })
+      .from(profiles)
+      .where(inArray(profiles.userId, group)),
     db
       .select({
         userId: libraryEntries.userId,
@@ -100,7 +108,7 @@ export async function titlesForUs(
         and(
           inArray(ratings.userId, group),
           isNull(ratings.episodeId),
-          gte(ratings.value, LIKED_FROM),
+          or(gte(ratings.value, LIKED_FROM), lt(ratings.value, DISLIKED_BELOW)),
           isNotNull(media.providerId),
           ofTypes,
           mayRead,
@@ -160,11 +168,22 @@ export async function titlesForUs(
     )
     .map(({ keen: _keen, ...title }) => title);
 
-  // Each person's best-rated titles, the same number each, so nobody's taste crowds out the rest.
+  // Each person's best-rated titles, the same number each, so nobody's taste crowds out the
+  // rest, and their few lowest-rated ones.
   const perPerson = Math.max(MIN_SEEDS_EACH, Math.floor(MAX_SEEDS / group.length));
-  const seedsOf = group.map((userId) =>
-    withPages(liked.filter((like) => like.userId === userId)).slice(0, perPerson),
-  );
+  const seedsOf = group.map((userId) => {
+    const theirs = withPages(liked.filter((like) => like.userId === userId));
+    const favourites = theirs.filter((seed) => seed.rating >= LIKED_FROM).slice(0, perPerson);
+    const disliked = theirs
+      .filter((seed) => seed.rating < DISLIKED_BELOW)
+      .slice(-DISLIKED_EACH)
+      .filter((seed) => !favourites.some((favourite) => favourite.mediaId === seed.mediaId));
+    return [...favourites, ...disliked];
+  });
+  const withoutFavourites = group
+    .filter((_, index) => !seedsOf[index]?.some((seed) => seed.rating >= LIKED_FROM))
+    .map((userId) => people.find((person) => person.userId === userId)?.username)
+    .filter((username) => username != null);
   const sources = new Map(
     seedsOf
       .flat()
@@ -195,7 +214,7 @@ export async function titlesForUs(
       const title = each.find(Boolean)?.title;
       if (!title) return null;
       const fits = each.map((entry, index) =>
-        entry && bestFor[index] ? entry.score / (bestFor[index] ?? 1) : 0,
+        entry ? Math.max(-1, Math.min(1, entry.score / (bestFor[index] || 1))) : 0,
       );
       // The liked titles behind it, the strongest first, whoever liked them.
       const because = each
@@ -212,7 +231,8 @@ export async function titlesForUs(
         )
         .slice(0, REASONS_SHOWN)
         .map(({ seed }) => ({ title: seed.title, username: seed.username, rating: seed.rating }));
-      return { title, because, score: groupScore(fits, leaningsFor(title.type)) };
+      const score = groupScore(fits, leaningsFor(title.type));
+      return score > 0 ? { title, because, score } : null;
     })
     .filter((entry) => entry !== null)
     .sort((a, b) => b.score - a.score || keyOf(a.title).localeCompare(keyOf(b.title)))
@@ -223,5 +243,5 @@ export async function titlesForUs(
       because,
     }));
 
-  return { wanted, suggested, incomplete: !complete };
+  return { wanted, suggested, withoutFavourites, incomplete: !complete };
 }

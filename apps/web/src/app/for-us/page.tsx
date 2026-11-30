@@ -128,13 +128,14 @@ function reasonFor(because: { title: string; username: string; rating: number }[
 
 /** What the group might like, then what they want. The first can ask a provider the first time. */
 async function Together({ chosen, types }: { chosen: string[]; types: MediaType[] }) {
-  const [{ wanted, suggested, incomplete }, viewer] = await Promise.all([
+  const [{ wanted, suggested, withoutFavourites, incomplete }, viewer] = await Promise.all([
     getQueryClient().fetchQuery(
       trpc.recommendations.forUs.queryOptions({ usernames: chosen, types }),
     ),
     getViewer(),
   ]);
   const me = viewer?.username ?? "";
+  const unheard = namesOf(withoutFavourites.map((username) => whose(username, me)));
 
   if (wanted.length === 0 && suggested.length === 0) {
     return (
@@ -153,7 +154,7 @@ async function Together({ chosen, types }: { chosen: string[]; types: MediaType[
           <SectionHead
             title="You might all like"
             id="suggested-h"
-            sub="Best for the whole group first, from what each of you rated highest"
+            sub="Best for the whole group first, from what each of you rated highest and lowest"
           />
           <Shelf>
             {suggested.map((title) => (
@@ -165,6 +166,16 @@ async function Together({ chosen, types }: { chosen: string[]; types: MediaType[
               />
             ))}
           </Shelf>
+          {withoutFavourites.length > 0 && (
+            <p className="note" style={{ marginTop: 14 }}>
+              <Icon name="info" size="sm" />
+              <span>
+                {unheard.charAt(0).toUpperCase() + unheard.slice(1)} rated nothing
+                {types.length > 0 ? " of these kinds" : ""} 7 or higher yet, so these follow the
+                others' favourites, and still steer clear of what was rated low.
+              </span>
+            </p>
+          )}
         </section>
       )}
       {wanted.length > 0 && (

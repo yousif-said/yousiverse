@@ -32,8 +32,8 @@ import { typesFrom, withTypes } from "@/lib/type-filter";
 import { getMarksOfAll } from "@/lib/universes";
 import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
 
-/** In release order, what came after a title is plain from the list itself, so only what led to it is named. */
-const NAMED_RELATIONS: ReadonlySet<Relation> = new Set(["Based on", "Before this"]);
+/** In release order the list already says what came before and after, so only what a title was adapted from is named. */
+const NAMED_RELATIONS: ReadonlySet<Relation> = new Set(["Based on"]);
 
 function getUniverse(id: string) {
   return orNotFound(
@@ -47,9 +47,9 @@ export async function generateMetadata({
 }: PageProps<"/youniverses/[id]">): Promise<Metadata> {
   const universe = await getUniverse((await params).id);
   return {
-    title: `${universe.name} universe`,
+    title: `${universe.name} Youniverse`,
     description: universe.description,
-    ...previewOf(`${universe.name} universe`, universe.description, universe.titles[0]),
+    ...previewOf(`${universe.name} Youniverse`, universe.description, universe.titles[0]),
   };
 }
 

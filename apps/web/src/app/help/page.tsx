@@ -25,7 +25,10 @@ type Section = {
   id: string;
   title: string;
   figure: React.ReactNode;
-  body: React.ReactNode;
+  /** One sentence on what this part is for. */
+  lead: string;
+  /** A few short things worth knowing, each a line. */
+  points: string[];
   /** The places in the app this section is about. */
   where: { href: string; label: string }[];
 };
@@ -35,25 +38,12 @@ const SECTIONS: Section[] = [
     id: "library",
     title: "Your library",
     figure: <LibraryFigure />,
-    body: (
-      <>
-        <p>
-          Everything you add sits on one of four shelves: Want, In progress, Finished, and Dropped,
-          worded for each medium (Want to read, Playing, Watched). A movie is a poster, a show a
-          wide screen, a game a case, and a book a book, so you can tell them apart at a glance.
-        </p>
-        <p>
-          The Library page shows a shelf for each, which you can narrow to one medium or status and
-          sort by when you last changed something, by your rating, or by name. The board shows the
-          same as four columns: drag a title to another one to move it.
-        </p>
-        <p>
-          Tick a show's episodes as you watch, or a whole season at once, and it tells you what is
-          next. Home opens on whatever you are in the middle of. Lists hold any mix of titles you
-          like.
-        </p>
-      </>
-    ),
+    lead: "Everything you add sits on one of four shelves: Want, In progress, Finished, and Dropped.",
+    points: [
+      "Narrow it to one medium or status, or drag titles between columns on the board.",
+      "Tick a show's episodes, or a whole season, and it tells you what is next.",
+      "Lists hold any mix of titles you like.",
+    ],
     where: [
       { href: "/library", label: "Library" },
       { href: "/lists", label: "Lists" },
@@ -63,46 +53,24 @@ const SECTIONS: Section[] = [
     id: "ratings",
     title: "Rating and reviewing",
     figure: <RatingFigure />,
-    body: (
-      <>
-        <p>
-          Ratings go from 0 to 10 in quarter points, so 8.25 is a rating. Drag or click along the
-          scale on a title's page, or use the arrow keys for a quarter point and Page Up or Page
-          Down for a whole one. Nothing is kept until you press Save rating.
-        </p>
-        <p>
-          Finishing and rating are one step. Rate a title and it is finished (unless you dropped
-          it); mark it finished and you are asked for its rating, with room for a review if you want
-          to say more. Each episode of a show can have its own rating and review, apart from the
-          show's.
-        </p>
-        <p>
-          Behind the scale is how everyone's ratings of the title spread, with marks where the
-          people you follow landed.
-        </p>
-      </>
-    ),
+    lead: "Ratings go from 0 to 10 in quarter points, and nothing is kept until you press Save.",
+    points: [
+      "Rating a title marks it finished; finishing one asks for its rating.",
+      "Each episode can have its own rating, straight from the season's list.",
+      "Behind the scale is how everyone rated it, with the people you follow marked.",
+    ],
     where: [],
   },
   {
     id: "who-sees",
     title: "Who sees what",
     figure: <VisibilityFigure />,
-    body: (
-      <>
-        <p>
-          Only people with an account can see anything here. Each library entry, review, and list is
-          shown to everyone, to your friends, or only to you. The first time you save something you
-          are asked which you usually want; you can change that in Settings, and choose differently
-          for any one thing.
-        </p>
-        <p>
-          Your email address is never shown to anyone, and your subscriptions and alerts are only
-          ever yours. Blocking someone from their profile hides the two of you from each other, and
-          they are not told.
-        </p>
-      </>
-    ),
+    lead: "Each thing you add is shown to everyone with an account, to your friends, or only to you.",
+    points: [
+      "You choose your usual setting once, and can change any one thing.",
+      "Your email address, subscriptions, and alerts are only ever yours.",
+      "Blocking someone hides the two of you from each other.",
+    ],
     where: [
       { href: "/settings/privacy", label: "Settings: Privacy" },
       { href: "/privacy", label: "What is kept about you" },
@@ -112,23 +80,11 @@ const SECTIONS: Section[] = [
     id: "watch",
     title: "Where to watch, and what it costs",
     figure: <WatchFigure />,
-    body: (
-      <>
-        <p>
-          Movie and show pages list where to stream, rent, or buy them in the US. Tick the services
-          you pay for in Settings and what you can already watch comes first.
-        </p>
-        <p>
-          Game pages list what PC stores charge, cheapest first, with the lowest price the game has
-          ever had. Console and book prices are not covered yet.
-        </p>
-        <p>
-          Waiting for something? Ask to be told when a title reaches one of your services or can be
-          streamed at all, or when a game drops to a price you name. Alerts are checked every
-          morning and show on the Alerts page, and by email unless you turn that off.
-        </p>
-      </>
-    ),
+    lead: "Movie and show pages list where to stream, rent, or buy them in the US; game pages list PC store prices.",
+    points: [
+      "Tick the services you pay for, and what you can already watch comes first.",
+      "Ask to be told when something reaches your services or drops to your price.",
+    ],
     where: [
       { href: "/settings/subscriptions", label: "Settings: Subscriptions" },
       { href: "/alerts", label: "Alerts" },
@@ -138,21 +94,11 @@ const SECTIONS: Section[] = [
     id: "next",
     title: "What to have next",
     figure: <CalendarFigure />,
-    body: (
-      <>
-        <p>
-          The Calendar shows the next 90 days of your library: movies and games on the day they come
-          out, and shows episode by episode. Switch to the whole catalog to see everything coming,
-          and put anything on your want list from there. Books are not on it, because their source
-          has no release dates.
-        </p>
-        <p>
-          For you suggests titles like the ones you rated 7 or higher. What several of your
-          favourites agree on comes first, then a row for each, and anything already in your library
-          is left out.
-        </p>
-      </>
-    ),
+    lead: "The Calendar shows what is coming out from your library, and For you what you might like.",
+    points: [
+      "Movies and games land on their day, shows episode by episode.",
+      "For you starts from what you rated 7 or higher; what several favourites agree on comes first.",
+    ],
     where: [
       { href: "/calendar", label: "Calendar" },
       { href: "/recommendations", label: "For you" },
@@ -162,44 +108,22 @@ const SECTIONS: Section[] = [
     id: "youniverses",
     title: "Youniverses",
     figure: <UniverseFigure />,
-    body: (
-      <>
-        <p>
-          A story often runs across several media: the book, the film made from it, the show that
-          follows, the game. A universe puts them on one map of what is based on what and what
-          follows what.
-        </p>
-        <p>
-          Each universe shows how much of it you have finished, and can put the rest on your want
-          list in one go. A title's page shows the rest of its universe around it. Every link is
-          checked by a person before it appears.
-        </p>
-      </>
-    ),
+    lead: "A universe puts a story's books, films, shows, and games on one map, in release order.",
+    points: [
+      "See how much of it you have finished, and want the rest in one go.",
+      "Every link is checked by a person before it appears.",
+    ],
     where: [{ href: "/youniverses", label: "Youniverses" }],
   },
   {
     id: "together",
     title: "Friends, clubs, and For us",
     figure: <TogetherFigure />,
-    body: (
-      <>
-        <p>
-          Follow anyone with a profile; nobody has to approve it. Two people who follow each other
-          are friends. The Feed shows what the people you follow have added, rated, reviewed, and
-          made lists of.
-        </p>
-        <p>
-          A club gathers people around some kinds of titles: a book club covers only books. Members
-          pick titles, see the club's average rating, and talk in discussions. A club is open to
-          anyone, or invite only.
-        </p>
-        <p>
-          For us: choose up to five friends and see what you could all enjoy, best for the whole
-          group first, then what more of you want. You can keep it to some kinds of title.
-        </p>
-      </>
-    ),
+    lead: "Follow anyone; two people who follow each other are friends.",
+    points: [
+      "Clubs gather people around some kinds of titles, with picks and discussions.",
+      "For us finds what you and up to five friends could all enjoy.",
+    ],
     where: [
       { href: "/people", label: "People" },
       { href: "/feed", label: "Feed" },
@@ -211,44 +135,23 @@ const SECTIONS: Section[] = [
     id: "import",
     title: "Bring your history",
     figure: <ImportFigure />,
-    body: (
-      <>
-        <p>
-          Upload what Letterboxd, IMDb, Goodreads, or StoryGraph let you export, or give your Steam
-          profile or Trakt username. Titles are matched to the catalog and added with their status,
-          rating, and review.
-        </p>
-        <p>
-          An import never changes what is already in your library. Anything it cannot match with
-          confidence is listed for you to look up, rather than guessed.
-        </p>
-      </>
-    ),
+    lead: "Bring in Letterboxd, IMDb, Goodreads, StoryGraph, Steam, or Trakt.",
+    points: [
+      "Nothing already in your library is changed.",
+      "What cannot be matched with confidence is listed, not guessed.",
+    ],
     where: [{ href: "/import", label: "Import" }],
   },
   {
     id: "around",
     title: "Getting around",
     figure: <SearchFigure />,
-    body: (
-      <>
-        <p>
-          The sidebar lists every place in the app; on a phone it opens from the menu button at the
-          top. Search opens over any page with ⌘K, Ctrl K, or the / key. With nothing typed it
-          offers what you are in the middle of and the places you can go.
-        </p>
-        <p>
-          Everything works from the keyboard: Tab moves between controls, Enter or Space uses one,
-          and Escape closes a menu or dialog. The menu with your name on it holds your profile,
-          Settings, this guide, and the switch between night and day.
-        </p>
-        <p>
-          Settings is where you change your name and username, who sees what you add, your
-          subscriptions, the look, alert emails, the people you blocked, and your email address. It
-          is also where you download everything you have put here, or delete your account.
-        </p>
-      </>
-    ),
+    lead: "Search opens over any page with ⌘K, Ctrl K, or /.",
+    points: [
+      "Everything works from the keyboard: Tab, Enter, and Escape.",
+      "Your name's menu holds your profile, Settings, this guide, and night or day.",
+      "Settings is also where you download everything or delete your account.",
+    ],
     where: [{ href: "/settings", label: "Settings" }],
   },
 ];
@@ -298,7 +201,7 @@ export default async function HelpPage() {
       )}
       <PageHeader
         title="How Yousiverse works"
-        lede="Your movies, shows, games, and books in one library, with ratings, friends, and where to watch. Here is each part in a few lines, and where to find it."
+        lede="Your movies, shows, games, and books in one library, with ratings, friends, and where to watch."
       />
 
       <div className="set guide mt-8">
@@ -348,7 +251,12 @@ export default async function HelpPage() {
                   <h2 className="d3" id={`${section.id}-h`} style={{ color: "var(--fg)" }}>
                     {section.title}
                   </h2>
-                  {section.body}
+                  <p>{section.lead}</p>
+                  <ul className="guide__points">
+                    {section.points.map((point) => (
+                      <li key={point}>{point}</li>
+                    ))}
+                  </ul>
                   <Where places={section.where} />
                 </div>
                 {section.figure}

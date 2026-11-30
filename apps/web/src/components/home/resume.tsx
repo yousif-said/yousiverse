@@ -89,7 +89,7 @@ function InProgressCard({ entry, today }: { entry: Entry; today: string }) {
       <div className="min-w-0">
         <div className="prog__t">{entry.title}</div>
         <div className="prog__s">
-          <Medium type={entry.type} label={false} />{" "}
+          <Medium type={entry.type} label={false} />
           {line?.text ?? statusLabel("in_progress", entry.type)}
         </div>
         {line?.percent ? (

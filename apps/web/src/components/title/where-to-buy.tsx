@@ -111,7 +111,11 @@ async function Prices({ title }: Props) {
 
       <div className="offers__foot">
         <span>
-          US PC stores. Console prices are not covered yet.
+          US PC stores, with prices from{" "}
+          <a className="link" href="https://isthereanydeal.com" {...OUTBOUND}>
+            IsThereAnyDeal
+          </a>
+          . Console prices are not covered yet.
           {prices.outOfDate &&
             ` These prices are from ${formatDay(new Date(prices.checkedAt))}; they could not be checked again just now.`}
         </span>

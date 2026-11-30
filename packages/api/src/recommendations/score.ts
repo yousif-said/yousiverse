@@ -4,15 +4,22 @@ import type { MediaType } from "@yousiverse/db/schema";
  * How suggestions are weighed. A liked title (a "seed") vouches for each title its provider
  * calls similar. How much it vouches grows with the rating it was given and shrinks, slowly,
  * the further down the provider's list a title sits. A title several seeds vouch for adds
- * their votes up, so agreement between favourites is what rises to the top.
+ * their votes up, so agreement between favourites is what rises to the top. A title rated
+ * low counts against what is like it in the same way.
  */
 
 /** A title counts as liked from 7 out of 10, in quarter points. */
 export const LIKED_FROM = 28;
 
-/** A 7 vouches with 0.4, a 10 with 1: a 10 counts two and a half times a 7. */
+/** A title counts as disliked under 5 out of 10. */
+export const DISLIKED_BELOW = 20;
+
+/**
+ * A 7 vouches with 0.4, a 10 with 1: a 10 counts two and a half times a 7. Under 5 it
+ * counts against, down to -1 for a 0.
+ */
 export function seedWeight(rating: number): number {
-  return Math.max(0, (rating - 20) / 20);
+  return (rating - 20) / 20;
 }
 
 /** First on a provider's list counts 1, fourth a half, sixteenth a quarter. */
@@ -26,8 +33,9 @@ export type Scored<Title, Seed> = { title: Title; score: number; vouches: Vouch<
 type Listed<Title> = { seedId: string; position: number; title: Title };
 
 /**
- * Adds up what every seed says about every title, keyed by `keyOf`. Each title's vouches are
- * sorted strongest first. `rating` gives a seed's rating in quarter points.
+ * Adds up what every seed says about every title, keyed by `keyOf`. A title's vouches are
+ * the seeds that count for it, strongest first; seeds against it only lower its score.
+ * `rating` gives a seed's rating in quarter points.
  */
 export function scoreSimilar<Title, Seed extends { mediaId: string }>(
   seeds: Seed[],
@@ -44,7 +52,7 @@ export function scoreSimilar<Title, Seed extends { mediaId: string }>(
     const key = keyOf(title);
     const entry = scored.get(key) ?? { title, score: 0, vouches: [] };
     entry.score += weight;
-    entry.vouches.push({ seed, weight });
+    if (weight > 0) entry.vouches.push({ seed, weight });
     scored.set(key, entry);
   }
   for (const entry of scored.values()) entry.vouches.sort((a, b) => b.weight - a.weight);
@@ -62,14 +70,17 @@ export function mediumLeanings(counts: Partial<Record<MediaType, number>>) {
 }
 
 /**
- * How well a title suits a whole group, from how well it suits each of them (each 0 to 1, a
- * person's best match being 1). It is the average, so a title for everyone beats a title
- * that is perfect for one person, and a little more for each extra person it suits. It is
- * held back by the medium the least keen of them goes for least, so nobody is left out.
+ * How well a title suits a whole group, from how well it suits each of them (each -1 to 1, a
+ * person's best match being 1, and below 0 when it is like what they disliked). It is the
+ * average, so a title for everyone beats a title that is perfect for one person, and a
+ * little more for each extra person it suits. The person it suits least counts twice when
+ * it is against their taste, since one unhappy person spoils it for the group. It is held
+ * back by the medium the least keen of them goes for least, so nobody is left out. At 0 or
+ * below, the title is not for this group.
  */
 export function groupScore(fits: number[], leanings: number[]): number {
   if (fits.length === 0) return 0;
-  const average = fits.reduce((sum, fit) => sum + fit, 0) / fits.length;
+  const average = fits.reduce((sum, fit) => sum + fit, 0) / fits.length + Math.min(0, ...fits);
   const suited = fits.filter((fit) => fit > 0).length;
   const together = 1 + 0.25 * Math.max(0, suited - 1);
   const leastKeen = Math.min(1, ...leanings);

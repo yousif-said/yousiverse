@@ -17,6 +17,12 @@ function useWatched({ episodeId, episodeNumber, watched: initiallyWatched }: Pro
   const router = useRouter();
   const setWatched = useMutation(trpc.library.setWatched.mutationOptions());
   const [watched, setShown] = useState(initiallyWatched);
+  // Rating the episode elsewhere on the page marks it watched on the server; follow that.
+  const [lastKnown, setLastKnown] = useState(initiallyWatched);
+  if (initiallyWatched !== lastKnown) {
+    setLastKnown(initiallyWatched);
+    setShown(initiallyWatched);
+  }
 
   async function toggle() {
     if (setWatched.isPending) return;

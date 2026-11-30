@@ -58,7 +58,7 @@ test("answers no question from the API without an account", async ({ request }) 
   }
 });
 
-test("keeps the privacy page and the unsubscribe page open", async ({ page }) => {
+test("keeps the privacy, help, credits, and unsubscribe pages open", async ({ page }) => {
   await page.goto("/privacy");
   await expect(page.getByRole("heading", { level: 1, name: "Privacy" })).toBeVisible();
   await page.getByRole("link", { name: "Yousiverse" }).first().click();
@@ -69,6 +69,10 @@ test("keeps the privacy page and the unsubscribe page open", async ({ page }) =>
 
   await page.goto("/help");
   await expect(page.getByRole("heading", { level: 1, name: "How Yousiverse works" })).toBeVisible();
+
+  await page.goto("/credits");
+  await expect(page.getByRole("heading", { level: 1, name: "Credits" })).toBeVisible();
+  await expect(page.getByText("This product uses the TMDB API")).toBeVisible();
 });
 
 test("sends the old Account addresses on to Settings", async ({ page }) => {

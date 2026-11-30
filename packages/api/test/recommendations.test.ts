@@ -1,6 +1,6 @@
 import { db } from "@yousiverse/db";
 import { media, similarChecks, similarTitles, users } from "@yousiverse/db/schema";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { anonymous, signedInAs } from "./helpers";
 
@@ -476,6 +476,36 @@ describe("recommendations.friends and forUs", () => {
         { title: "The Matrix", username: "ada", rating: 40 },
       ],
     });
+  });
+
+  it("leaves out what is like a title one of them rated low, and says whose favourites are missing", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    await befriend(ada, grace);
+    const matrix = await addTitle(MATRIX);
+    const severance = await addTitle(SEVERANCE);
+    await rate(ada.caller, matrix, 9);
+    await rate(grace.caller, severance, 2);
+    const before = await ada.caller.recommendations.forUs({ usernames: ["grace"] });
+    const first = before.suggested[0];
+    if (!first) throw new Error("Nothing was suggested.");
+    const [listed] = await db
+      .select()
+      .from(similarTitles)
+      .where(
+        and(eq(similarTitles.mediaId, matrix), eq(similarTitles.providerId, first.providerId)),
+      );
+    if (!listed) throw new Error("The suggestion is not on the movie's list.");
+    // The show grace disliked is like it too.
+    await db
+      .insert(similarTitles)
+      .values({ ...listed, id: undefined, mediaId: severance, position: 0 });
+
+    const after = await ada.caller.recommendations.forUs({ usernames: ["grace"] });
+
+    expect(after.withoutFavourites).toEqual(["grace"]);
+    expect(after.suggested.length).toBeGreaterThan(0);
+    expect(after.suggested.map((title) => title.providerId)).not.toContain(first.providerId);
   });
 
   it("keeps to the media asked for, in what they might like and what they want", async () => {

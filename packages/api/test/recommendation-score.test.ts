@@ -40,11 +40,34 @@ describe("scoreSimilar", () => {
     expect(interstellar?.score).toBeGreaterThan(scored.get("foundation")?.score ?? 0);
     expect(scored.has("ignored")).toBe(false);
   });
+
+  it("counts a title rated under 5 against what is like it, without naming it as a reason", () => {
+    expect(seedWeight(4)).toBeCloseTo(-0.8);
+    const scored = scoreSimilar(
+      [
+        { mediaId: "dune", rating: 36 },
+        { mediaId: "flop", rating: 4 },
+      ],
+      [
+        { seedId: "dune", position: 0, title: { id: "foundation" } },
+        { seedId: "flop", position: 0, title: { id: "foundation" } },
+      ],
+      rating,
+      keyOf,
+    );
+    expect(scored.get("foundation")?.score).toBeCloseTo(0.8 - 0.8);
+    expect(scored.get("foundation")?.vouches.map((vouch) => vouch.seed.mediaId)).toEqual(["dune"]);
+  });
 });
 
 describe("groupScore", () => {
   it("prefers a title that suits everyone to one perfect for one of them", () => {
     expect(groupScore([0.6, 0.6], [1, 1])).toBeGreaterThan(groupScore([1, 0], [1, 1]));
+  });
+
+  it("rules out a title that is like what one of them disliked, however much the rest like it", () => {
+    expect(groupScore([1, 1, -0.5], [1, 1, 1])).toBeLessThanOrEqual(0);
+    expect(groupScore([1, -0.2], [1, 1])).toBeLessThan(groupScore([1, 0], [1, 1]));
   });
 
   it("holds back a medium one of them hardly keeps", () => {

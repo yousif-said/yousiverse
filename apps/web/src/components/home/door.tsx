@@ -78,7 +78,7 @@ export function Door({ redirectTo }: { redirectTo: string }) {
           <a href="https://www.igdb.com">IGDB</a>, and{" "}
           <a href="https://openlibrary.org">Open Library</a>. This product uses the TMDB API but is
           not endorsed or certified by TMDB. <Link href="/help">How it works</Link> ·{" "}
-          <Link href="/privacy">Privacy</Link>
+          <Link href="/credits">Credits</Link> · <Link href="/privacy">Privacy</Link>
         </p>
       </div>
       <Wall />

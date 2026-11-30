@@ -6,9 +6,9 @@
   }
   .guide__row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
-    gap: 32px;
-    align-items: start;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+    gap: 36px;
+    align-items: center;
   }
   @container (max-width: 640px) {
     .guide__row {
@@ -20,6 +20,25 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+  }
+  .guide__points {
+    display: grid;
+    gap: 6px;
+    color: var(--fg-2);
+  }
+  .guide__points li {
+    position: relative;
+    padding-left: 18px;
+  }
+  .guide__points li::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 0.62em;
+    width: 6px;
+    height: 6px;
+    border-radius: 2px;
+    background: var(--fg-3);
   }
   .guide__where {
     display: flex;
