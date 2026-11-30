@@ -45,7 +45,8 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 
 ### Catalog
 
-- **Search** for movies, TV shows, games, and books by title, with results as you type. Results are grouped by type and each group appears as soon as its source answers. A filter narrows the search to one type. If one source is down, the rest still show and the page says what is missing. A book's result names its authors, and a title already in the person's library is marked. People and universes that match are listed too.
+- **Search** for movies, TV shows, games, and books by title, with results as you type. Results are grouped by type and each group appears as soon as its source answers. A filter narrows the search to one type. If one source is down, the rest still show and the page says what is missing. A book's result names its authors, and a title already in the person's library is marked. People and universes that match are listed too. Within each type the closest names come first, and among names that match equally the best known (so the Hades everyone means comes before a namesake).
+- **Creators:** a search also names the people it may have been about: directors, actors, and writers of films and shows, and authors of books. Each has a page of what they made, the work they are known for first, with what they did on each title ("Director", "as Neo"). Searching for a director finds their films this way.
 - **Movie pages:** poster, description, release date, runtime, and genres.
 - **TV show pages:** a wide picture, description, first air date, status, and genres. Every episode is on the page, a season at a time, with air date, runtime, and description, under a grid of all the episodes colored by everyone's average rating. Each season also has its own page.
 - A title's page takes its color from its artwork, measured once when the title is saved.
@@ -130,8 +131,7 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 - **For you:** a page of titles like the ones a person rated 7 or higher, in one row per liked title ("Because you rated Hades 8"), drawn from up to eight of their highest ratings. It leaves out anything already in their library or rated by them, and shows each suggestion once.
 - Movie and show suggestions are TMDB's recommendations and game suggestions are IGDB's similar games. Open Library has no similar books, so a liked book suggests its author's other books that have an English edition.
 - A title's suggestions are fetched the first time they are needed and kept for a month. If a source is down, the page shows the rest and says some are missing.
-- **How long have you got?** The person picks an hour, two hours, an evening, or a weekend, and sees what in their library fits: a movie by its runtime, a show by as many of its next unwatched episodes as the time holds, a book by its pages at 40 pages an hour. What they are already in the middle of comes first. Games are left out, because nothing says how long one takes.
-- **Something for two:** the person picks someone they follow and sees titles for both of them: ones they want that the other rated highly, ones both want, ones they rated highly that the other wants, and the other's favorites they have not tried. It draws only on what the other person lets them see.
+- **For us:** a page of its own. The person chooses one friend or several, up to five, and sees what the group could enjoy together: first the titles on their want lists, the ones more of them want first, then titles like the ones each of them rated 7 or higher. Nothing is shown until someone is chosen, and nothing any of them has finished or dropped is ever offered. Only friends (people who follow each other) can be chosen, and only what each friend lets the person see is used.
 
 ### Imports
 
@@ -149,7 +149,6 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 - **Google Books** as a second source for books, if Open Library's data proves thin.
 - **Cast and crew** on movie and TV pages.
 - **Reordering the titles on a list** by hand.
-- **Games and audiobooks in "How long have you got?"**, where reliable data exists for how long a game takes or an audiobook runs.
 - **Watched episodes from Trakt:** an import brings in which shows were watched, but not which episodes.
 
 ### Ratings and reviews

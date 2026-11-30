@@ -10,7 +10,26 @@ export type CatalogSearchResult = {
   backdropUrl: string | null;
   /** Who wrote it. Only books found by a search say. */
   authors?: string[];
+  /**
+   * How widely known it is, in whatever its provider counts (votes, ratings, editions). Only a
+   * search gives one, and it compares titles from the same provider only.
+   */
+  popularity?: number;
 };
+
+/** Someone who makes films and shows, as a search finds them. */
+export type CatalogPerson = {
+  id: string;
+  name: string;
+  /** What they are mostly known for doing: "Directing", "Acting". */
+  knownFor: string | null;
+  photoUrl: string | null;
+  /** A few titles they are known for, by name. */
+  titles: string[];
+};
+
+/** A title someone worked on, with what they did on it: "Director", "as Neo". */
+export type CatalogCredit = CatalogSearchResult & { roles: string[] };
 
 export type CatalogItem = {
   providerId: string;

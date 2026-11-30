@@ -606,7 +606,10 @@ export const clubsRouter = router({
     });
   }),
 
-  /** The signed-in person's clubs that cover a title's media type, saying which picked it. */
+  /**
+   * The signed-in person's clubs that cover a title's media type, saying which picked it and
+   * what each club's members rated it on average (in quarter points, null when none has).
+   */
   forTitle: protectedProcedure.input(z.object({ mediaId })).query(async ({ ctx, input }) => {
     const [title] = await ctx.db
       .select({ type: media.type })
@@ -619,6 +622,11 @@ export const clubsRouter = router({
         id: clubs.id,
         name: clubs.name,
         picked: sql<boolean>`${clubPicks.id} is not null`,
+        memberCount,
+        // Written out with table names, like `memberCount`: this is a subquery on `clubs`.
+        average: sql<
+          number | null
+        >`(select avg("ratings"."value")::float from "ratings" inner join "club_members" as "raters" on "raters"."user_id" = "ratings"."user_id" where "raters"."club_id" = "clubs"."id" and "ratings"."media_id" = ${input.mediaId} and "ratings"."episode_id" is null)`,
       })
       .from(clubs)
       .innerJoin(clubMembers, eq(clubMembers.clubId, clubs.id))

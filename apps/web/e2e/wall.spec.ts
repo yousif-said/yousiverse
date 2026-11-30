@@ -18,6 +18,9 @@ const INSIDE = [
   "/youniverses",
   `/youniverses/${SOME_ID}`,
   "/recommendations",
+  "/for-us",
+  "/creators/person/9340",
+  "/creators/author/Susanna%20Clarke",
   "/alerts",
   "/import",
   `/import/${SOME_ID}`,
@@ -39,6 +42,8 @@ const INSIDE = [
 ];
 
 test("sends someone without an account to sign in from every page", async ({ page }) => {
+  // One visit for every kind of page there is, which is more than a usual test makes.
+  test.slow();
   for (const path of INSIDE) {
     await page.goto(path);
     await expect(page, path).toHaveURL(`/sign-in?next=${encodeURIComponent(path)}`);

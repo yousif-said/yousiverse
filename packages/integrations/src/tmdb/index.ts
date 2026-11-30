@@ -1,4 +1,11 @@
-import type { CatalogMovie, CatalogSearchResult, CatalogSeason, CatalogTvShow } from "../catalog";
+import type {
+  CatalogCredit,
+  CatalogMovie,
+  CatalogPerson,
+  CatalogSearchResult,
+  CatalogSeason,
+  CatalogTvShow,
+} from "../catalog";
 import { env } from "../env";
 import { requestJson } from "../http";
 import {
@@ -6,6 +13,7 @@ import {
   findResponse,
   movieResponse,
   movieSearchResponse,
+  personResponse,
   searchResponse,
   tvListResponse,
   tvShowResponse,
@@ -16,7 +24,7 @@ const IMAGE_URL = "https://image.tmdb.org/t/p";
 // TMDB allows at most 20 appended sub-requests per call.
 const SEASONS_PER_REQUEST = 20;
 
-type ImageSize = "w342" | "w500" | "w1280";
+type ImageSize = "w185" | "w342" | "w500" | "w1280";
 
 function imageUrl(path: string | null | undefined, size: ImageSize): string | null {
   return path ? `${IMAGE_URL}/${size}${path}` : null;
@@ -43,26 +51,140 @@ function request<Schema extends Parameters<typeof requestJson>[2]>(
   return requestJson("tmdb", url, schema, { headers });
 }
 
-export async function search(query: string): Promise<CatalogSearchResult[]> {
+/**
+ * One search of TMDB: the movies and shows that match, and the people who do. Both come back
+ * in the same answer, so finding a director costs nothing more than finding a film.
+ */
+export async function searchAll(
+  query: string,
+): Promise<{ titles: CatalogSearchResult[]; people: CatalogPerson[] }> {
   const { results } = await request("/search/multi", searchResponse, {
     query,
     include_adult: "false",
   });
 
-  return results.flatMap((result) => {
+  const titles = results.flatMap((result): CatalogSearchResult[] => {
     if (result.media_type !== "movie" && result.media_type !== "tv") return [];
     const isMovie = result.media_type === "movie";
     const title = isMovie ? result.title : result.name;
     if (!title) return [];
-    return {
-      type: result.media_type,
-      providerId: String(result.id),
-      title,
-      releaseYear: yearOf(isMovie ? result.release_date : result.first_air_date),
-      posterUrl: imageUrl(result.poster_path, "w342"),
-      backdropUrl: imageUrl(result.backdrop_path, "w1280"),
-    };
+    return [
+      {
+        type: result.media_type,
+        providerId: String(result.id),
+        title,
+        releaseYear: yearOf(isMovie ? result.release_date : result.first_air_date),
+        posterUrl: imageUrl(result.poster_path, "w342"),
+        backdropUrl: imageUrl(result.backdrop_path, "w1280"),
+        popularity: result.vote_count ?? 0,
+      },
+    ];
   });
+  const people = results.flatMap((result): CatalogPerson[] => {
+    if (result.media_type !== "person" || !result.name) return [];
+    return [
+      {
+        id: String(result.id),
+        name: result.name,
+        knownFor: result.known_for_department,
+        photoUrl: imageUrl(result.profile_path, "w185"),
+        titles: result.known_for.flatMap((known) => known.title ?? known.name ?? []),
+      },
+    ];
+  });
+  return { titles, people };
+}
+
+export async function search(query: string): Promise<CatalogSearchResult[]> {
+  return (await searchAll(query)).titles;
+}
+
+/** The crew jobs worth a place on someone's page. A film has hundreds of others. */
+const NAMED_JOBS = new Set([
+  "Director",
+  "Writer",
+  "Screenplay",
+  "Story",
+  "Novel",
+  "Creator",
+  "Producer",
+  "Executive Producer",
+]);
+/** The jobs that go with what a person is mostly known for, so those titles come first. */
+const JOBS_OF: Record<string, string[]> = {
+  Directing: ["Director"],
+  Writing: ["Writer", "Screenplay", "Story", "Novel", "Creator"],
+  Production: ["Producer", "Executive Producer"],
+  Creator: ["Creator"],
+};
+const MAX_CREDITS = 60;
+
+/**
+ * A person and the movies and shows they made or were in, with what they did on each. Titles
+ * in the line of work they are known for come first, the most widely seen first among those.
+ * Appearances as themselves (talk shows, documentaries about the making of) are left out.
+ */
+export async function getPerson(id: string): Promise<{
+  name: string;
+  knownFor: string | null;
+  photoUrl: string | null;
+  credits: CatalogCredit[];
+}> {
+  if (!/^\d{1,12}$/.test(id)) throw new Error(`Not a TMDB person id: ${id}`);
+  const person = await request(`/person/${id}`, personResponse, {
+    append_to_response: "combined_credits",
+  });
+  const { cast, crew } = person.combined_credits;
+  const worked = [
+    ...crew.flatMap((credit) =>
+      credit.job && NAMED_JOBS.has(credit.job) ? [{ credit, role: credit.job, acted: false }] : [],
+    ),
+    ...cast.flatMap((credit) =>
+      credit.character && /^(self|himself|herself|themselves)\b/i.test(credit.character)
+        ? []
+        : [{ credit, role: credit.character ? `as ${credit.character}` : "Cast", acted: true }],
+    ),
+  ];
+
+  const mainJobs = JOBS_OF[person.known_for_department ?? ""] ?? [];
+  const isMain = (role: string, acted: boolean) =>
+    person.known_for_department === "Acting" ? acted : mainJobs.includes(role);
+  const byTitle = new Map<string, CatalogCredit & { main: boolean }>();
+  for (const { credit, role, acted } of worked) {
+    if (credit.media_type !== "movie" && credit.media_type !== "tv") continue;
+    const isMovie = credit.media_type === "movie";
+    const title = isMovie ? credit.title : credit.name;
+    if (!title) continue;
+    const key = `${credit.media_type}:${credit.id}`;
+    const known = byTitle.get(key);
+    if (known) {
+      if (!known.roles.includes(role)) known.roles.push(role);
+      known.main ||= isMain(role, acted);
+      continue;
+    }
+    byTitle.set(key, {
+      type: credit.media_type,
+      providerId: String(credit.id),
+      title,
+      releaseYear: yearOf(isMovie ? credit.release_date : credit.first_air_date),
+      posterUrl: imageUrl(credit.poster_path, "w342"),
+      backdropUrl: imageUrl(credit.backdrop_path, "w1280"),
+      popularity: credit.vote_count ?? 0,
+      roles: [role],
+      main: isMain(role, acted),
+    });
+  }
+
+  const credits = [...byTitle.values()]
+    .sort((a, b) => Number(b.main) - Number(a.main) || (b.popularity ?? 0) - (a.popularity ?? 0))
+    .slice(0, MAX_CREDITS)
+    .map(({ main: _main, ...credit }) => credit);
+  return {
+    name: person.name,
+    knownFor: person.known_for_department,
+    photoUrl: imageUrl(person.profile_path, "w185"),
+    credits,
+  };
 }
 
 /** Lowercase letters and digits only, so punctuation and capitals do not stop titles matching. */

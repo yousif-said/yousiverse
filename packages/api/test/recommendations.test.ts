@@ -1,18 +1,7 @@
 import { db } from "@yousiverse/db";
-import {
-  books,
-  episodes,
-  follows,
-  media,
-  movies,
-  seasons,
-  similarChecks,
-  similarTitles,
-  users,
-} from "@yousiverse/db/schema";
+import { media, similarChecks, similarTitles, users } from "@yousiverse/db/schema";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { addDays, usToday } from "../src/calendar/dates";
 import { anonymous, signedInAs } from "./helpers";
 
 type Caller = Awaited<ReturnType<typeof signedInAs>>["caller"];
@@ -293,248 +282,9 @@ describe("recommendations.forYou", () => {
   });
 });
 
-const today = usToday();
-const inDays = (days: number) => addDays(today, days);
 let nextId = 700_000;
 
-async function addMovie(title: string, runtimeMinutes: number | null, releaseDate = inDays(-30)) {
-  const mediaId = await addTitle({
-    type: "movie",
-    title,
-    releaseDate,
-    provider: "tmdb",
-    providerId: String(nextId++),
-  });
-  await db.insert(movies).values({ mediaId, runtimeMinutes });
-  return mediaId;
-}
-
-async function addBook(title: string, pageCount: number | null) {
-  const mediaId = await addTitle({
-    type: "book",
-    title,
-    provider: "open_library",
-    providerId: `OL${nextId++}W`,
-  });
-  await db.insert(books).values({ mediaId, pageCount });
-  return mediaId;
-}
-
-type Episode = { runtimeMinutes: number | null; airDate?: string | null };
-
-/** A show whose seasons hold the given episodes, numbered from 1. Returns the episodes' ids too. */
-async function addShow(title: string, seasonsOfEpisodes: Record<number, Episode[]>) {
-  const mediaId = await addTitle({
-    type: "tv",
-    title,
-    provider: "tmdb",
-    providerId: String(nextId++),
-  });
-  const episodeIds: string[] = [];
-  for (const [seasonNumber, inSeason] of Object.entries(seasonsOfEpisodes)) {
-    const [season] = await db
-      .insert(seasons)
-      .values({ mediaId, seasonNumber: Number(seasonNumber), name: `Season ${seasonNumber}` })
-      .returning({ id: seasons.id });
-    const saved = await db
-      .insert(episodes)
-      .values(
-        inSeason.map((episode, index) => ({
-          seasonId: season?.id ?? "",
-          episodeNumber: index + 1,
-          name: `Episode ${index + 1}`,
-          airDate: episode.airDate === undefined ? inDays(-60) : episode.airDate,
-          runtimeMinutes: episode.runtimeMinutes,
-        })),
-      )
-      .returning({ id: episodes.id });
-    episodeIds.push(...saved.map((episode) => episode.id));
-  }
-  return { mediaId, episodeIds };
-}
-
-const minutes = (runtimeMinutes: number): Episode => ({ runtimeMinutes });
-
-describe("recommendations.forTime", () => {
-  beforeEach(async () => {
-    await db.delete(media);
-    await db.delete(users);
-  });
-
-  const titlesFor = async (caller: Caller, budget: "hour" | "two" | "evening" | "weekend") =>
-    (await caller.recommendations.forTime({ budget })).picks.map((pick) => pick.title);
-
-  it("requires signing in", async () => {
-    await expect(anonymous.recommendations.forTime({ budget: "hour" })).rejects.toMatchObject({
-      code: "UNAUTHORIZED",
-    });
-  });
-
-  it("fits wanted films by their length, leaving out what is unreleased or of unknown length", async () => {
-    const { caller } = await signedInAs("Ada");
-    const want = (mediaId: string) => caller.library.save({ mediaId, status: "want" });
-    await want(await addMovie("Short", 60));
-    await want(await addMovie("Feature", 125));
-    await want(await addMovie("Long", 190));
-    await want(await addMovie("Epic", 206));
-    await want(await addMovie("Not out yet", 100, inDays(20)));
-    await want(await addMovie("No length", null));
-    await caller.library.save({
-      mediaId: await addMovie("Seen", 90),
-      status: "finished",
-      rating: 30,
-    });
-    await caller.library.save({ mediaId: await addMovie("Gave up", 90), status: "dropped" });
-    await addMovie("Nobody's", 90);
-
-    expect(await titlesFor(caller, "hour")).toEqual(["Short"]);
-    expect((await titlesFor(caller, "two")).sort()).toEqual(["Feature", "Short"]);
-    expect((await titlesFor(caller, "evening")).sort()).toEqual(["Feature", "Long", "Short"]);
-    // A weekend is for what an evening cannot hold.
-    expect(await titlesFor(caller, "weekend")).toEqual(["Epic"]);
-
-    const { picks, pagesPerHour } = await caller.recommendations.forTime({ budget: "hour" });
-    expect(pagesPerHour).toBe(40);
-    expect(picks).toEqual([
-      {
-        mediaId: expect.any(String),
-        type: "movie",
-        providerId: expect.any(String),
-        title: "Short",
-        releaseYear: null,
-        posterUrl: null,
-        backdropUrl: null,
-        artHue: null,
-        artSaturation: null,
-        posterAspect: null,
-        status: "want",
-        fit: { kind: "movie", minutes: 60 },
-      },
-    ]);
-  });
-
-  it("fits a show by as many of its next episodes as the time holds", async () => {
-    const { caller } = await signedInAs("Ada");
-    const drama = await addShow("Drama", {
-      0: [minutes(10)],
-      1: [minutes(50), minutes(55)],
-      2: [minutes(52), minutes(58), minutes(61), { runtimeMinutes: 60, airDate: inDays(3) }],
-    });
-    // The special and the first three episodes: the next one is season 2, episode 2.
-    for (const episodeId of drama.episodeIds.slice(0, 4)) {
-      await caller.library.setWatched({ episodeId, watched: true });
-    }
-    const sitcom = await addShow("Sitcom", { 1: [minutes(22), minutes(24), minutes(23)] });
-    await caller.library.save({ mediaId: sitcom.mediaId, status: "want" });
-
-    const fits = async (budget: "hour" | "two" | "evening" | "weekend") =>
-      (await caller.recommendations.forTime({ budget })).picks.map((pick) => [
-        pick.title,
-        pick.status,
-        pick.fit,
-      ]);
-
-    expect(await fits("hour")).toEqual([
-      [
-        "Drama",
-        "in_progress",
-        { kind: "episodes", seasonNumber: 2, episodeNumber: 2, count: 1, minutes: 58 },
-      ],
-      [
-        "Sitcom",
-        "want",
-        { kind: "episodes", seasonNumber: 1, episodeNumber: 1, count: 2, minutes: 46 },
-      ],
-    ]);
-    // Two aired episodes are left of the drama; the third has not aired, so the run stops there.
-    expect(await fits("two")).toEqual([
-      [
-        "Drama",
-        "in_progress",
-        { kind: "episodes", seasonNumber: 2, episodeNumber: 2, count: 2, minutes: 119 },
-      ],
-      [
-        "Sitcom",
-        "want",
-        { kind: "episodes", seasonNumber: 1, episodeNumber: 1, count: 3, minutes: 69 },
-      ],
-    ]);
-    // Neither has more left than an evening holds.
-    expect(await fits("weekend")).toEqual([]);
-  });
-
-  it("leaves out a show whose next episode has not aired, has no length, or does not exist", async () => {
-    const { caller } = await signedInAs("Ada");
-    const want = (mediaId: string) => caller.library.save({ mediaId, status: "want" });
-    await want(
-      (await addShow("Not yet", { 1: [{ runtimeMinutes: 30, airDate: inDays(1) }] })).mediaId,
-    );
-    await want((await addShow("No date", { 1: [{ runtimeMinutes: 30, airDate: null }] })).mediaId);
-    await want(
-      (await addShow("No length", { 1: [{ runtimeMinutes: null }, minutes(30)] })).mediaId,
-    );
-    await want((await addShow("Only listed", {})).mediaId);
-    await want((await addShow("Too long", { 1: [minutes(90)] })).mediaId);
-    const caughtUp = await addShow("Caught up", { 1: [minutes(30)] });
-    await caller.library.setWatched({ episodeId: caughtUp.episodeIds[0] ?? "", watched: true });
-
-    expect(await titlesFor(caller, "hour")).toEqual([]);
-    expect(await titlesFor(caller, "two")).toEqual(["Too long"]);
-  });
-
-  it("fits a book by the pages left at 40 pages an hour", async () => {
-    const { caller } = await signedInAs("Ada");
-    const novella = await addBook("Novella", 80);
-    const novel = await addBook("Novel", 400);
-    const tome = await addBook("Tome", 900);
-    const unknown = await addBook("No page count", null);
-    const done = await addBook("Read to the end", 300);
-    for (const mediaId of [novella, novel, tome, unknown, done]) {
-      await caller.library.save({ mediaId, status: "want" });
-    }
-    await caller.library.setProgress({ mediaId: done, pagesRead: 300 });
-
-    // 80 pages are two hours of reading; 400 are ten; 900 are more than a weekend.
-    expect(await titlesFor(caller, "hour")).toEqual([]);
-    expect(await titlesFor(caller, "two")).toEqual(["Novella"]);
-    expect(await titlesFor(caller, "weekend")).toEqual(["Novel"]);
-
-    await caller.library.save({ mediaId: tome, status: "in_progress" });
-    await caller.library.setProgress({ mediaId: tome, pagesRead: 860 });
-    const { picks } = await caller.recommendations.forTime({ budget: "hour" });
-    expect(picks.map((pick) => [pick.title, pick.fit])).toEqual([
-      ["Tome", { kind: "pages", pages: 40, started: true }],
-    ]);
-    const twoHours = await caller.recommendations.forTime({ budget: "two" });
-    expect(twoHours.picks.find((pick) => pick.title === "Novella")?.fit).toEqual({
-      kind: "pages",
-      pages: 80,
-      started: false,
-    });
-  });
-
-  it("puts what is under way first, leaves games out, and reads only the asker's library", async () => {
-    const ada = await signedInAs("Ada");
-    const grace = await signedInAs("Grace");
-    const film = await addMovie("A Film", 100);
-    const book = await addBook("A Book", 60);
-    const game = await addTitle({
-      type: "game",
-      title: "A Game",
-      provider: "igdb",
-      providerId: "77",
-    });
-    await ada.caller.library.save({ mediaId: book, status: "in_progress" });
-    await ada.caller.library.save({ mediaId: game, status: "in_progress" });
-    await ada.caller.library.save({ mediaId: film, status: "want" });
-    await grace.caller.library.save({ mediaId: await addMovie("Grace's", 100), status: "want" });
-
-    expect(await titlesFor(ada.caller, "two")).toEqual(["A Book", "A Film"]);
-    expect(await titlesFor(grace.caller, "two")).toEqual(["Grace's"]);
-  });
-});
-
-describe("recommendations.companions and forTwo", () => {
+describe("recommendations.friends and forUs", () => {
   beforeEach(async () => {
     await db.delete(media);
     await db.delete(users);
@@ -543,172 +293,175 @@ describe("recommendations.companions and forTwo", () => {
   const film = (title: string) =>
     addTitle({ type: "movie", title, provider: "tmdb", providerId: String(nextId++) });
 
-  const reasonsFor = async (caller: Caller, username: string) =>
-    (await caller.recommendations.forTwo({ username })).map((pick) => [
-      pick.title,
-      pick.reason,
-      pick.rating,
-    ]);
+  type Person = Awaited<ReturnType<typeof signedInAs>>;
+  async function befriend(a: Person, b: Person) {
+    await a.caller.follows.follow({ username: b.user.name.toLowerCase() });
+    await b.caller.follows.follow({ username: a.user.name.toLowerCase() });
+  }
+  const want = (person: Person, mediaId: string, visibility?: "friends" | "private") =>
+    person.caller.library.save({ mediaId, status: "want", visibility });
 
-  it("lists the people someone follows who have a username, friends first, then most recent", async () => {
+  it("lists friends only, by username, and never across a block", async () => {
     const ada = await signedInAs("Ada");
     const grace = await signedInAs("Grace");
-    const alan = await signedInAs("Alan");
-    const nameless = await signedInAs("Nameless", { username: false });
-    await signedInAs("Edsger");
-    await signedInAs("Stranger");
-    for (const username of ["grace", "alan", "edsger"]) {
-      await ada.caller.follows.follow({ username });
-    }
-    await db.insert(follows).values({ followerId: ada.user.id, followedId: nameless.user.id });
+    await signedInAs("Linus");
+    const mara = await signedInAs("Mara");
+    await befriend(ada, mara);
+    await befriend(ada, grace);
+    // Followed one way only, in either direction, is not a friend.
+    await ada.caller.follows.follow({ username: "linus" });
 
-    expect(await ada.caller.recommendations.companions()).toEqual([
-      { username: "edsger", name: "Edsger" },
-      { username: "alan", name: "Alan" },
+    expect(await ada.caller.recommendations.friends()).toEqual([
+      { username: "grace", name: "Grace" },
+      { username: "mara", name: "Mara" },
+    ]);
+
+    await mara.caller.safety.block({ username: "ada" });
+    expect(await ada.caller.recommendations.friends()).toEqual([
       { username: "grace", name: "Grace" },
     ]);
-
-    // Grace follows back, which makes her a friend. Someone who only follows Ada is not listed.
-    await grace.caller.follows.follow({ username: "ada" });
-    await nameless.caller.follows.follow({ username: "ada" });
-    expect(await ada.caller.recommendations.companions()).toEqual([
-      { username: "grace", name: "Grace" },
-      { username: "edsger", name: "Edsger" },
-      { username: "alan", name: "Alan" },
-    ]);
-    expect(await alan.caller.recommendations.companions()).toEqual([]);
-    await expect(anonymous.recommendations.companions()).rejects.toMatchObject({
-      code: "UNAUTHORIZED",
-    });
   });
 
-  it("explains each pick, strongest reason first", async () => {
+  it("puts what more of the group wants first, and says who wants each", async () => {
     const ada = await signedInAs("Ada");
     const grace = await signedInAs("Grace");
-    const [loved, liked, bothWant, adasFavorite, gracesFavorite, gracesGood, meh, seen] =
-      await Promise.all(
-        [
-          "Loved",
-          "Liked",
-          "Both want",
-          "Ada's favorite",
-          "Grace's favorite",
-          "Good",
-          "Meh",
-          "Seen",
-        ].map(film),
-      );
-    const ids = { loved, liked, bothWant, adasFavorite, gracesFavorite, gracesGood, meh, seen };
-    const mediaId = (key: keyof typeof ids) => ids[key] ?? "";
+    const linus = await signedInAs("Linus");
+    await befriend(ada, grace);
+    await befriend(ada, linus);
+    const [all, two, one] = [await film("All three"), await film("Two of us"), await film("Mine")];
+    for (const person of [ada, grace, linus]) await want(person, all);
+    await want(grace, two);
+    await want(linus, two);
+    await want(ada, one);
 
-    // Ada wants three of them, and has seen and rated two.
-    for (const key of ["loved", "liked", "bothWant", "meh"] as const) {
-      await ada.caller.library.save({ mediaId: mediaId(key), status: "want" });
-    }
-    await ada.caller.library.save({
-      mediaId: mediaId("adasFavorite"),
-      status: "finished",
-      rating: 30,
-    });
-    await rate(ada.caller, mediaId("adasFavorite"), 9);
-    await ada.caller.library.save({ mediaId: mediaId("seen"), status: "finished", rating: 30 });
+    const { wanted } = await ada.caller.recommendations.forUs({ usernames: ["grace", "Linus"] });
 
-    // Grace has seen and rated most of them, and wants two.
-    for (const [key, outOfTen] of [
-      ["loved", 9.5],
-      ["liked", 8],
-      ["meh", 7.75],
-      ["gracesFavorite", 8.5],
-      ["gracesGood", 8.25],
-      ["seen", 10],
-    ] as const) {
-      await grace.caller.library.save({ mediaId: mediaId(key), status: "finished", rating: 30 });
-      await rate(grace.caller, mediaId(key), outOfTen);
-    }
-    await grace.caller.library.save({ mediaId: mediaId("bothWant"), status: "want" });
-    await grace.caller.library.save({ mediaId: mediaId("adasFavorite"), status: "want" });
-
-    expect(await reasonsFor(ada.caller, "grace")).toEqual([
-      ["Loved", "you_want_they_rated", 38],
-      ["Liked", "you_want_they_rated", 32],
-      ["Both want", "both_want", null],
-      ["Ada's favorite", "you_rated_they_want", 36],
-      // Not in Ada's library at all, and a favorite of Grace's. 8.25 is not enough for that,
-      // and what Ada has already seen is not suggested back to her.
-      ["Grace's favorite", "they_rated", 34],
+    expect(wanted.map((pick) => [pick.title, pick.wantedBy, pick.everyone])).toEqual([
+      ["All three", ["ada", "grace", "linus"], true],
+      ["Two of us", ["grace", "linus"], false],
+      ["Mine", ["ada"], false],
     ]);
-
-    const [first] = await ada.caller.recommendations.forTwo({ username: "grace" });
-    expect(first).toEqual({
-      mediaId: mediaId("loved"),
-      type: "movie",
-      providerId: expect.any(String),
-      title: "Loved",
-      releaseYear: null,
-      posterUrl: null,
-      backdropUrl: null,
-      artHue: null,
-      artSaturation: null,
-      posterAspect: null,
-      reason: "you_want_they_rated",
-      rating: 38,
-    });
+    expect(wanted[0]).toMatchObject({ type: "movie", mediaId: all });
   });
 
-  it("uses only the entries the other person lets the viewer see", async () => {
+  it("never offers what any of them has finished or dropped", async () => {
     const ada = await signedInAs("Ada");
     const grace = await signedInAs("Grace");
-    const [open, forFriends, secret] = await Promise.all(
-      ["Open", "For friends", "Secret"].map(film),
+    await befriend(ada, grace);
+    const [seen, quit, open] = [await film("Seen"), await film("Quit"), await film("Open")];
+    for (const mediaId of [seen, quit, open]) await want(ada, mediaId);
+    await rate(grace.caller, seen, 9);
+    await grace.caller.library.save({ mediaId: quit, status: "dropped" });
+
+    const { wanted } = await ada.caller.recommendations.forUs({ usernames: ["grace"] });
+
+    expect(wanted.map((pick) => pick.title)).toEqual(["Open"]);
+  });
+
+  it("uses only what each friend lets the viewer see", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    await befriend(ada, grace);
+    const [shown, forFriends, hidden] = [
+      await film("Shown"),
+      await film("For friends"),
+      await film("Hidden"),
+    ];
+    await want(grace, shown);
+    await want(grace, forFriends, "friends");
+    await want(grace, hidden, "private");
+    // The asker's own entries count whatever their visibility.
+    await want(ada, hidden, "private");
+
+    const { wanted } = await ada.caller.recommendations.forUs({ usernames: ["grace"] });
+
+    expect(wanted.map((pick) => [pick.title, pick.wantedBy])).toEqual([
+      ["For friends", ["grace"]],
+      ["Hidden", ["ada"]],
+      ["Shown", ["grace"]],
+    ]);
+  });
+
+  it("then suggests titles like the ones they liked, saying whose taste each comes from", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    await befriend(ada, grace);
+    const matrix = await addTitle(MATRIX);
+    const hades = await addTitle(HADES);
+    await rate(grace.caller, matrix, 9);
+    await rate(ada.caller, hades, 8);
+
+    const { suggested, incomplete } = await ada.caller.recommendations.forUs({
+      usernames: ["grace"],
+    });
+
+    expect(incomplete).toBe(false);
+    expect(suggested.length).toBeGreaterThan(2);
+    expect(suggested).toContainEqual(
+      expect.objectContaining({
+        type: "movie",
+        because: { title: "The Matrix", username: "grace", rating: 36 },
+      }),
     );
-    for (const [mediaId, visibility] of [
-      [open, "public"],
-      [forFriends, "friends"],
-      [secret, "private"],
-    ] as const) {
-      await ada.caller.library.save({ mediaId: mediaId ?? "", status: "want" });
-      await grace.caller.library.save({
-        mediaId: mediaId ?? "",
-        status: "finished",
-        rating: 30,
-        visibility,
-      });
-      await rate(grace.caller, mediaId ?? "", 9);
-    }
-
-    // Ada follows Grace, but Grace does not follow back: they are not friends.
-    await ada.caller.follows.follow({ username: "grace" });
-    expect(await reasonsFor(ada.caller, "grace")).toEqual([["Open", "you_want_they_rated", 36]]);
-
-    await grace.caller.follows.follow({ username: "ada" });
-    expect(await reasonsFor(ada.caller, "grace")).toEqual([
-      ["For friends", "you_want_they_rated", 36],
-      ["Open", "you_want_they_rated", 36],
-    ]);
+    expect(suggested).toContainEqual(
+      expect.objectContaining({
+        type: "game",
+        because: { title: "Hades", username: "ada", rating: 32 },
+      }),
+    );
+    // Nothing either of them already has is suggested, and nothing twice.
+    const keys = suggested.map((title) => `${title.type}:${title.providerId}`);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys).not.toContain("movie:603");
+    expect(keys).not.toContain("game:113112");
   });
 
-  it("does not credit a rating whose title is not in the other person's library", async () => {
+  it("leaves a suggestion out once one of them has it in their library", async () => {
     const ada = await signedInAs("Ada");
     const grace = await signedInAs("Grace");
-    const rated = await film("Rated only");
-    await ada.caller.library.save({ mediaId: rated, status: "want" });
-    await rate(grace.caller, rated, 10);
-    await grace.caller.library.remove({ mediaId: rated });
+    await befriend(ada, grace);
+    const matrix = await addTitle(MATRIX);
+    await rate(ada.caller, matrix, 9);
+    const before = await ada.caller.recommendations.forUs({ usernames: ["grace"] });
+    const first = before.suggested[0];
+    if (!first) throw new Error("Nothing was suggested.");
 
-    expect(await reasonsFor(ada.caller, "grace")).toEqual([]);
+    const stored = await addTitle({
+      type: first.type,
+      title: first.title,
+      provider: "tmdb",
+      providerId: first.providerId,
+    });
+    await rate(grace.caller, stored, 6);
+
+    const after = await ada.caller.recommendations.forUs({ usernames: ["grace"] });
+    expect(after.suggested.map((title) => title.providerId)).not.toContain(first.providerId);
   });
 
-  it("needs signing in, a person who exists, and someone other than the asker", async () => {
-    const { caller } = await signedInAs("Ada");
+  it("is for friends: needs signing in, people who exist, and people who follow back", async () => {
+    const ada = await signedInAs("Ada");
+    await signedInAs("Grace");
+    await ada.caller.follows.follow({ username: "grace" });
 
-    await expect(anonymous.recommendations.forTwo({ username: "ada" })).rejects.toMatchObject({
+    await expect(anonymous.recommendations.forUs({ usernames: ["ada"] })).rejects.toMatchObject({
       code: "UNAUTHORIZED",
     });
-    await expect(caller.recommendations.forTwo({ username: "nobody" })).rejects.toMatchObject({
-      code: "NOT_FOUND",
+    await expect(anonymous.recommendations.friends()).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
     });
-    await expect(caller.recommendations.forTwo({ username: "ada" })).rejects.toMatchObject({
+    await expect(ada.caller.recommendations.forUs({ usernames: ["nobody"] })).rejects.toMatchObject(
+      { code: "NOT_FOUND" },
+    );
+    for (const username of ["grace", "ada"]) {
+      await expect(
+        ada.caller.recommendations.forUs({ usernames: [username] }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    }
+    await expect(ada.caller.recommendations.forUs({ usernames: [] })).rejects.toMatchObject({
       code: "BAD_REQUEST",
     });
+    await expect(
+      ada.caller.recommendations.forUs({ usernames: ["a", "b", "c", "d", "e", "f"] }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 });

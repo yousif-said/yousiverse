@@ -158,7 +158,9 @@ test("sends a merged book to the page of the book it was merged into", async ({ 
 test("narrows a search to one media type and keeps the filter while typing", async ({ page }) => {
   await signIn(page);
   await page.goto("/search?q=hades");
+  // The people who share the name come first, then each medium.
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([
+    "Creators",
     "Movies",
     "TV",
     "Games",
@@ -181,4 +183,33 @@ test("narrows a search to one media type and keeps the filter while typing", asy
 
   await page.getByRole("searchbox", { name: "Search the catalog" }).fill("severance");
   await expect(page).toHaveURL("/search?q=severance&type=game");
+});
+
+test("finds a director by name and opens what they made", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/search?q=lana+wachowski");
+
+  const creators = page.getByRole("region", { name: "Creators" });
+  await expect(creators.getByRole("link", { name: /Lana Wachowski/ })).toContainText("Director");
+  await creators.getByRole("link", { name: /Lana Wachowski/ }).click();
+  await expect(page).toHaveURL("/creators/person/9340");
+  await expect(page.getByRole("heading", { level: 1, name: "Lana Wachowski" })).toBeVisible();
+
+  const matrix = page
+    .getByRole("article")
+    .filter({ hasText: /^The Matrix/ })
+    .first();
+  await expect(matrix).toContainText("Director");
+  await matrix.getByRole("link", { name: "The Matrix", exact: true }).first().click();
+  await expect(page).toHaveURL("/movies/603");
+  await expect(page.getByRole("heading", { level: 1, name: "The Matrix" })).toBeVisible();
+});
+
+test("lists an author's books", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/creators/author/Susanna%20Clarke");
+
+  await expect(page.getByRole("heading", { level: 1, name: "Susanna Clarke" })).toBeVisible();
+  await page.getByRole("link", { name: "Piranesi", exact: true }).first().click();
+  await expect(page).toHaveURL("/books/OL20893680W");
 });

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Average } from "@/components/media/score";
+import { getViewer } from "@/components/shell/viewer";
 import { Icon } from "@/components/ui/icon";
 import type { MediaType } from "@/lib/media";
 import { getQueryClient, trpc } from "@/trpc/server";
@@ -19,30 +20,19 @@ type Props = {
 export async function CollectPanel({ title }: Props) {
   const { mediaId } = title;
   const queryClient = getQueryClient();
-  const [holding, ownLists, covering, ownClubs] = await Promise.all([
+  const [holding, ownLists, clubs, viewer] = await Promise.all([
     queryClient.fetchQuery(trpc.lists.forTitle.queryOptions({ mediaId })),
     queryClient.fetchQuery(trpc.lists.mine.queryOptions()),
     queryClient.fetchQuery(trpc.clubs.forTitle.queryOptions({ mediaId })),
-    queryClient.fetchQuery(trpc.clubs.mine.queryOptions()),
+    // Already fetched for the sidebar, which lists the person's clubs.
+    getViewer(),
   ]);
   const lists = holding.flatMap((held) => {
     const list = ownLists.find((own) => own.id === held.id);
     return list ? { ...held, visibility: list.visibility, itemCount: list.itemCount } : [];
   });
-  const clubs = covering.map((club) => ({
-    ...club,
-    memberCount: ownClubs.find((own) => own.id === club.id)?.memberCount ?? 0,
-  }));
   const on = lists.filter((list) => list.contains);
-  const pickedBy = await Promise.all(
-    clubs
-      .filter((club) => club.picked)
-      .map(async (club) => {
-        const picks = await queryClient.fetchQuery(trpc.clubs.picks.queryOptions({ id: club.id }));
-        const rating = picks.find((pick) => pick.mediaId === mediaId)?.clubRating;
-        return { ...club, average: rating?.average ?? null };
-      }),
-  );
+  const pickedBy = clubs.filter((club) => club.picked);
 
   return (
     <Panel>
@@ -78,7 +68,7 @@ export async function CollectPanel({ title }: Props) {
           mediaId={mediaId}
           type={title.type}
           clubs={clubs}
-          inAClub={ownClubs.length > 0}
+          inAClub={(viewer?.clubs.length ?? 0) > 0}
         />
       </div>
     </Panel>

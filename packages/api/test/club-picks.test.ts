@@ -252,13 +252,21 @@ describe("club picks", () => {
     await grace.caller.clubs.addPick({ id: bookClub, mediaId: titles.dune });
 
     expect(await grace.caller.clubs.forTitle({ mediaId: titles.dune })).toEqual([
-      { id: bookClub, name: "Slow Readers", picked: true },
+      { id: bookClub, name: "Slow Readers", picked: true, memberCount: 2, average: null },
     ]);
-    expect(await grace.caller.clubs.forTitle({ mediaId: titles.piranesi })).toEqual([
+    expect(await grace.caller.clubs.forTitle({ mediaId: titles.piranesi })).toMatchObject([
       { id: bookClub, name: "Slow Readers", picked: false },
     ]);
-    expect(await grace.caller.clubs.forTitle({ mediaId: titles.matrix })).toEqual([
-      { id: films.id, name: "Friday Films", picked: false },
+    expect(await grace.caller.clubs.forTitle({ mediaId: titles.matrix })).toMatchObject([
+      { id: films.id, name: "Friday Films", picked: false, memberCount: 1 },
+    ]);
+
+    // The average is the members' own: someone outside the club does not move it.
+    await ada.caller.ratings.save({ target: { mediaId: titles.dune }, value: 32 });
+    await grace.caller.ratings.save({ target: { mediaId: titles.dune }, value: 36 });
+    await linus.caller.ratings.save({ target: { mediaId: titles.dune }, value: 4 });
+    expect(await grace.caller.clubs.forTitle({ mediaId: titles.dune })).toMatchObject([
+      { id: bookClub, average: 34 },
     ]);
     expect(await grace.caller.clubs.forTitle({ mediaId: titles.hades })).toEqual([]);
     // Linus is in no clubs.

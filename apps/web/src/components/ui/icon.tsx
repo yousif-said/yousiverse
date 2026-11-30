@@ -27,6 +27,13 @@ const SHAPES = {
       <path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.8c1.9.6 3.1 2.2 3.5 4.7" />
     </>
   ),
+  // Two circles overlapping: what several people have in common.
+  together: (
+    <>
+      <circle cx="9" cy="12" r="5.5" />
+      <circle cx="15" cy="12" r="5.5" />
+    </>
+  ),
   list: <path d="M8.5 6.5h11M8.5 12h11M8.5 17.5h11M4.4 6.5h.2M4.4 12h.2M4.4 17.5h.2" />,
   bell: <path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15zM10 20.6a2.2 2.2 0 0 0 4 0" />,
   import: <path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M4.5 19.5h15" />,

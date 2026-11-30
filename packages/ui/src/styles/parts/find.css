@@ -66,4 +66,50 @@
       padding-top: 16px;
     }
   }
+
+  /* For us: the friends to choose from, each a link that puts them in the group or takes them out. */
+  .choose {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .choose__one {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 40px;
+    padding: 6px 14px 6px 7px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--fg-2);
+    transition:
+      background 0.15s,
+      border-color 0.15s,
+      color 0.15s;
+  }
+  a.choose__one:hover {
+    border-color: var(--line-strong);
+    color: var(--fg);
+  }
+  .choose__one[aria-current] {
+    border-color: var(--fg);
+    background: var(--surface-2);
+    color: var(--fg);
+  }
+  .choose__one[aria-disabled] {
+    opacity: 0.45;
+  }
+
+  /* Search: the people behind the titles, a few to a line. */
+  .creators {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 4px 16px;
+  }
+  .creators .row {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
 }

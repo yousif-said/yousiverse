@@ -1,8 +1,11 @@
+import Link from "next/link";
 import type { CSSProperties } from "react";
 import { TitleCard, Wall, YearMeta } from "@/components/media/title-card";
+import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { SectionHead } from "@/components/ui/section-head";
 import { UniverseTile } from "@/components/universe/universe-tile";
+import { authorPath, personPath, tradeOf } from "@/lib/creators";
 import { universeProgress } from "@/lib/links";
 import { MEDIA, MEDIA_TYPES, type MediaType, searchPath } from "@/lib/media";
 import { ratioOf } from "@/lib/titles";
@@ -25,7 +28,7 @@ const SOURCES: Record<MediaType, string> = {
  * One medium's results. Every part of the page that needs them asks through here, and the
  * request's query client answers all but the first from what it already holds.
  */
-function searchTitles(query: string, type: MediaType) {
+export function searchTitles(query: string, type: MediaType) {
   return getQueryClient().fetchQuery(trpc.catalog.search.queryOptions({ query, types: [type] }));
 }
 
@@ -176,6 +179,62 @@ export async function UniverseResults({ query }: { query: string }) {
           />
         ))}
       </div>
+    </section>
+  );
+}
+
+type CreatorsProps = { query: string; types: MediaType[] };
+
+/**
+ * The people a search may have been about: directors, actors, and writers when films or shows
+ * are being searched, authors when books are. Each leads to a page of what they made. It asks
+ * nothing new: the people come back with the titles.
+ */
+export async function CreatorResults({ query, types }: CreatorsProps) {
+  const onScreen = types.includes("movie") || types.includes("tv");
+  const [screen, page] = await Promise.all([
+    onScreen ? searchTitles(query, types.includes("movie") ? "movie" : "tv") : null,
+    types.includes("book") ? searchTitles(query, "book") : null,
+  ]);
+  const people = screen?.creators.people ?? [];
+  const authors = page?.creators.authors ?? [];
+  if (people.length === 0 && authors.length === 0) return null;
+
+  return (
+    <section style={sectionStyle} aria-labelledby="creators-results">
+      <SectionHead
+        id="creators-results"
+        title="Creators"
+        sub="The people behind the titles. Open one to see what they made."
+      />
+      <ul className="creators">
+        {people.map((person) => (
+          <li key={`person:${person.id}`}>
+            <Link className="row" href={personPath(person.id)}>
+              <Avatar username={person.name} name={person.name} size={40} />
+              <span className="min-w-0">
+                <span className="row__title">{person.name}</span>
+                <span className="row__sub block">
+                  {[tradeOf(person.knownFor), person.titles.slice(0, 2).join(", ")]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </span>
+            </Link>
+          </li>
+        ))}
+        {authors.map((author) => (
+          <li key={`author:${author}`}>
+            <Link className="row" href={authorPath(author)}>
+              <Avatar username={author} name={author} size={40} />
+              <span className="min-w-0">
+                <span className="row__title">{author}</span>
+                <span className="row__sub block">Author</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }

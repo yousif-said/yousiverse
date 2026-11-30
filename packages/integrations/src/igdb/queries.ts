@@ -5,7 +5,7 @@ const SEARCHABLE_GAME_TYPES = "(0,8,9,10,11)";
 
 export function searchQuery(query: string): string {
   const escaped = query.replace(/[\\"]/g, "\\$&");
-  return `search "${escaped}"; fields name,first_release_date,cover.image_id; where game_type = ${SEARCHABLE_GAME_TYPES}; limit 20;`;
+  return `search "${escaped}"; fields name,first_release_date,cover.image_id,total_rating_count; where game_type = ${SEARCHABLE_GAME_TYPES}; limit 20;`;
 }
 
 export function gameQuery(providerId: string): string {

@@ -1,7 +1,7 @@
 import type { CatalogBook, CatalogSearchResult } from "../catalog";
 import { ProviderError } from "../errors";
 import { requestJson } from "../http";
-import { AUTHOR_FIELDS, SEARCH_FIELDS, WORK_FIELDS } from "./fields";
+import { AUTHOR_FIELDS, FOUND_FIELDS, SEARCH_FIELDS, WORK_FIELDS } from "./fields";
 import { searchResponse, workResponse } from "./schemas";
 import { plainDescription, readableSubjects } from "./text";
 
@@ -33,7 +33,7 @@ function request<Schema extends Parameters<typeof requestJson>[2]>(
 export async function search(query: string): Promise<CatalogSearchResult[]> {
   const { docs } = await request("/search.json", searchResponse, {
     q: query,
-    fields: SEARCH_FIELDS,
+    fields: FOUND_FIELDS,
     limit: "20",
   });
 
@@ -45,6 +45,7 @@ export async function search(query: string): Promise<CatalogSearchResult[]> {
     posterUrl: coverUrl(doc.cover_i, "M"),
     backdropUrl: null,
     authors: doc.author_name,
+    popularity: doc.edition_count ?? 0,
   }));
 }
 

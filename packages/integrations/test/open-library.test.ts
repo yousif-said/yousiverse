@@ -13,6 +13,7 @@ describe("openLibrary.search", () => {
       posterUrl: expect.stringMatching(/^https:\/\/covers\.openlibrary\.org\/b\/id\/\d+-M\.jpg$/),
       backdropUrl: null,
       authors: ["Susanna Clarke"],
+      popularity: expect.any(Number),
     });
   });
 

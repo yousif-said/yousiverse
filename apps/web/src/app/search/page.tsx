@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { SearchField } from "@/components/find/search-field";
 import {
+  CreatorResults,
   NothingFound,
   ResultCount,
   ResultsPlaceholder,
@@ -74,6 +75,9 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
               <UniverseResults query={query} />
             </Suspense>
           )}
+          <Suspense key={`creators-${query}`}>
+            <CreatorResults query={query} types={sections} />
+          </Suspense>
           {/* Each medium comes from a different source, so each section shows up as soon as
               its own source answers instead of waiting for the slowest one. */}
           {sections.map((section) => (

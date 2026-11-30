@@ -66,6 +66,7 @@ describe("paletteGroups with nothing typed", () => {
           "Library",
           "Youniverses",
           "For you",
+          "For us",
           "Calendar",
           "Feed",
           "People",

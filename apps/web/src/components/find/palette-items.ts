@@ -52,6 +52,7 @@ const PAGES: Page[] = [
   { href: "/library", label: "Library", icon: "library" },
   { href: "/youniverses", label: "Youniverses", icon: "orbit" },
   { href: "/recommendations", label: "For you", icon: "spark" },
+  { href: "/for-us", label: "For us", icon: "together" },
   { href: "/calendar", label: "Calendar", icon: "calendar" },
   { href: "/feed", label: "Feed", icon: "feed" },
   { href: "/people", label: "People", icon: "user" },

@@ -17,6 +17,7 @@ const YOURS: Item[] = [
   { href: "/lists", label: "Lists", icon: "list" },
   { href: "/youniverses", label: "Youniverses", icon: "orbit" },
   { href: "/recommendations", label: "For you", icon: "spark" },
+  { href: "/for-us", label: "For us", icon: "together" },
   { href: "/calendar", label: "Calendar", icon: "calendar" },
 ];
 const TOGETHER: Item[] = [

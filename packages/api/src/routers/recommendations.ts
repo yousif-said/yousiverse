@@ -3,11 +3,11 @@ import { books, libraryEntries, media, ratings, similarTitles } from "@yousivers
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { ensureSimilar } from "../recommendations/similar";
-import { PAGES_PER_HOUR, timeBudgets, titlesForTime } from "../recommendations/time";
-import { companionsOf, titlesForTwo } from "../recommendations/together";
+import { friendsOf, MAX_GROUP, titlesForUs } from "../recommendations/together";
 import { titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
-import { profileOf, requireProfileOwner } from "./profiles";
+import { areFriends } from "../visibility";
+import { requireProfileOwner } from "./profiles";
 
 /** A title counts as liked from 7 out of 10, in quarter points. */
 const LIKED_FROM = 28;
@@ -135,31 +135,42 @@ export const recommendationsRouter = router({
     return { rows, hasLikedTitles: true, incomplete };
   }),
 
-  /**
-   * "How long have you got?": titles from the person's own want list and what they are partway
-   * through that fit a stretch of time. `pagesPerHour` is the reading pace books were sized at.
-   */
-  forTime: protectedProcedure
-    .input(z.object({ budget: z.enum(timeBudgets) }))
-    .query(async ({ ctx, input }) => ({
-      picks: await titlesForTime(ctx.db, ctx.session.user.id, input.budget),
-      pagesPerHour: PAGES_PER_HOUR,
+  /** The signed-in person's friends: the people "For us" can be for. */
+  friends: protectedProcedure.query(async ({ ctx }) =>
+    (await friendsOf(ctx.db, ctx.session.user.id)).map(({ username, name }) => ({
+      username,
+      name,
     })),
-
-  /** The people the signed-in person follows, to choose one for "Something for two". */
-  companions: protectedProcedure.query(({ ctx }) => companionsOf(ctx.db, ctx.session.user.id)),
+  ),
 
   /**
-   * "Something for two": what the signed-in person and one other would both enjoy, each with
-   * its reason. `rating` belongs to the other person, except for `you_rated_they_want`, where
-   * it is the signed-in person's own. Only what the other lets this viewer see is used.
+   * "For us": what the signed-in person and the friends they name would enjoy together, and
+   * none of them has finished. Titles they want come first, then titles like the ones they
+   * liked. Only friends can be named, and only what each lets this viewer see is used.
    */
-  forTwo: protectedProcedure.input(profileOf).query(async ({ ctx, input }) => {
-    const viewerId = ctx.session.user.id;
-    const otherId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
-    if (otherId === viewerId) {
-      throw new TRPCError({ code: "BAD_REQUEST", message: "Choose someone other than yourself." });
-    }
-    return titlesForTwo(ctx.db, viewerId, otherId);
-  }),
+  forUs: protectedProcedure
+    .input(
+      z.object({
+        usernames: z
+          .array(z.string().max(100))
+          .min(1)
+          .max(MAX_GROUP - 1),
+      }),
+    )
+    .query(async ({ ctx, input }) => {
+      const viewerId = ctx.session.user.id;
+      const names = [...new Set(input.usernames.map((name) => name.toLowerCase()))];
+      const otherIds = [];
+      for (const name of names) {
+        const otherId = await requireProfileOwner(ctx.db, name, viewerId);
+        if (!(await areFriends(ctx.db, viewerId, otherId))) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "For us is for you and your friends: people who follow you back.",
+          });
+        }
+        otherIds.push(otherId);
+      }
+      return titlesForUs(ctx.db, viewerId, otherIds);
+    }),
 });
