@@ -1,3 +1,4 @@
+import { withSentryConfig } from "@sentry/nextjs/config";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
@@ -13,4 +14,12 @@ const nextConfig: NextConfig = {
   ],
 };
 
-export default nextConfig;
+// Uploads source maps at build time, so a report names the real file and line. That needs the
+// three SENTRY_ values, which only Vercel has; without them the build goes ahead without it.
+export default withSentryConfig(nextConfig, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+  telemetry: false,
+});

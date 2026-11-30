@@ -15,34 +15,35 @@ Do not swap out or add to the core stack without asking first.
 
 ### Core (use from day one)
 
-| Area                      | Choice                                                                                |
-| ------------------------- | ------------------------------------------------------------------------------------- |
-| Language                  | TypeScript (strict) everywhere                                                        |
-| Package manager / scripts | Bun (installs and script running; the app itself runs on Node, locally and on Vercel) |
-| Monorepo                  | Bun workspaces + Turborepo                                                            |
-| Web framework             | Next.js 16 (App Router, React Server Components)                                      |
-| Styling / UI              | Tailwind CSS v4 + shadcn/ui                                                           |
-| API                       | tRPC, defined in `packages/api`, mounted as a route in the Next.js app                |
-| Validation                | Zod (API inputs, forms, env vars, external API responses)                             |
-| Database                  | Postgres: Docker locally, Neon for preview and production                             |
-| ORM                       | Drizzle ORM + drizzle-kit migrations                                                  |
-| Auth                      | Better Auth (Google, emailed sign-in link; Apple later) stored in our own Postgres    |
-| Email                     | Resend, called over HTTP from `packages/integrations/resend`; plain HTML emails       |
-| Background jobs           | Inngest, defined in `packages/api/src/jobs.ts` and served at `/api/inngest`           |
-| Lint / format             | Biome                                                                                 |
-| Tests                     | Vitest (unit/integration), Playwright (end-to-end)                                    |
-| CI                        | GitHub Actions: typecheck, lint, test on every PR                                     |
-| Hosting                   | Vercel (preview deploy per PR)                                                        |
+| Area                      | Choice                                                                                  |
+| ------------------------- | --------------------------------------------------------------------------------------- |
+| Language                  | TypeScript (strict) everywhere                                                          |
+| Package manager / scripts | Bun (installs and script running; the app itself runs on Node, locally and on Vercel)   |
+| Monorepo                  | Bun workspaces + Turborepo                                                              |
+| Web framework             | Next.js 16 (App Router, React Server Components)                                        |
+| Styling / UI              | Tailwind CSS v4 + shadcn/ui                                                             |
+| API                       | tRPC, defined in `packages/api`, mounted as a route in the Next.js app                  |
+| Validation                | Zod (API inputs, forms, env vars, external API responses)                               |
+| Database                  | Postgres: Docker locally, Neon for preview and production                               |
+| ORM                       | Drizzle ORM + drizzle-kit migrations                                                    |
+| Auth                      | Better Auth (Google, emailed sign-in link; Apple later) stored in our own Postgres      |
+| Email                     | Resend, called over HTTP from `packages/integrations/resend`; plain HTML emails         |
+| Background jobs           | Inngest, defined in `packages/api/src/jobs.ts` and served at `/api/inngest`             |
+| Lint / format             | Biome                                                                                   |
+| Tests                     | Vitest (unit/integration), Playwright (end-to-end)                                      |
+| Error reports             | Sentry (`@sentry/nextjs`): errors only, no session replay, no tracing, no personal data |
+| CI                        | GitHub Actions: typecheck, lint, test on every PR                                       |
+| Hosting                   | Vercel (preview deploy per PR)                                                          |
 
 ### Planned additions (add only when the first feature that needs them is built)
 
-| Tool               | Add when                                                                         |
-| ------------------ | -------------------------------------------------------------------------------- |
-| React Email        | Only if emails outgrow the plain layout in `packages/email`                      |
-| Upstash Redis      | Rate limiting, or caching external API calls beyond what Next.js caching handles |
-| Sentry, PostHog    | Shortly before launching to real users                                           |
-| Expo (Expo Router) | Mobile app, added as `apps/mobile`, reusing `packages/api` and shared validation |
-| Hono               | Only if the API ever needs to run outside Next.js                                |
+| Tool               | Add when                                                                             |
+| ------------------ | ------------------------------------------------------------------------------------ |
+| React Email        | Only if emails outgrow the plain layout in `packages/email`                          |
+| Upstash Redis      | Rate limiting, or caching external API calls beyond what Next.js caching handles     |
+| PostHog            | Only once there are enough people using the app for usage patterns to mean something |
+| Expo (Expo Router) | Mobile app, added as `apps/mobile`, reusing `packages/api` and shared validation     |
+| Hono               | Only if the API ever needs to run outside Next.js                                    |
 
 ### External data sources
 
@@ -121,6 +122,7 @@ The design system is in `apps/web/CLAUDE.md` and the schema rules are in `packag
 - `packages/integrations` throws only `ProviderError`, with a `kind` (`not_found`, `rate_limited`, `unavailable`, `invalid_response`). Its messages must never include credentials or full provider URLs.
 - `packages/api` throws `TRPCError` with an accurate code. `publicProcedure` already converts a `ProviderError` into the matching code, so routers do not catch provider errors just to rethrow them.
 - A page built around one record wraps its query in `orNotFound` (`apps/web/src/trpc/server.ts`). Anything else reaches the nearest `error.tsx`.
+- **Error reports** go to Sentry, set up in one place (`apps/web/src/lib/error-reports.ts`): errors only, with no cookies, headers, bodies, address parameters, or user details, and nothing at all unless `NEXT_PUBLIC_SENTRY_DSN` is set, so never from a developer's machine, tests, or CI. Server rendering reports through `onRequestError`, the two error pages report what reaches them, and the tRPC handler reports only faults (`isFault`: an INTERNAL_SERVER_ERROR), never a refusal the API meant. Never attach a procedure's input, a person's id, or anything they wrote to a report. If what is sent changes, update `/privacy` in the same PR.
 - Never swallow an error. When the app carries on with less (an out-of-date copy, search missing one provider), log the cause and tell the user what is missing.
 - Messages shown to users say what happened and what to do next, in plain words. Never show a provider's raw error text.
 

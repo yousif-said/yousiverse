@@ -1,5 +1,6 @@
 "use client";
 
+import * as Sentry from "@sentry/nextjs";
 import type { ErrorInfo } from "next/error";
 import Link from "next/link";
 import { useEffect } from "react";
@@ -8,6 +9,7 @@ import { NOT_LOADED, Notice } from "@/components/states/notice";
 export default function ErrorPage({ error, retry }: ErrorInfo) {
   useEffect(() => {
     console.error(error);
+    Sentry.captureException(error);
   }, [error]);
 
   return (

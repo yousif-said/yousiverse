@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { TestErrorReport } from "@/components/safety/test-error-report";
 import { getViewer } from "@/components/shell/viewer";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
@@ -82,6 +83,15 @@ export default async function ReviewPage() {
           </li>
         ))}
       </ul>
+      {viewer.isOwner && (
+        <p
+          className="hint"
+          style={{ marginTop: 28, display: "flex", gap: 12, alignItems: "center" }}
+        >
+          <TestErrorReport />
+          <span>Checks that a failure in the app reaches your error reports.</span>
+        </p>
+      )}
     </div>
   );
 }

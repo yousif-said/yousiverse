@@ -22,6 +22,7 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 - **Deleting an account:** from the account page, after typing a word to confirm. It removes the person's library, ratings, reviews, lists, alerts, and follows for good. A club they run passes to its longest-standing other member; a club with nobody else is deleted.
 - **An account is needed for everything:** every page but the front door, the privacy page, and the unsubscribe link in an alert email sends someone who is not signed in to sign in, and brings them back to the page they asked for afterwards. One visitor can ask for at most ten sign-in links an hour.
 - **Privacy page:** says in plain words what is kept, who can see it, which services carry it, and how to download or delete it. Linked from the front door and from the foot of every page.
+- **Error reports:** when the app fails for someone, the owner is told what broke and where (through Sentry), without anything that says who it failed for. The owner's Review page has a button that sends a test error.
 - **Development sign-in:** outside production the sign-in link is printed to the server terminal instead of emailed, and no email is sent.
 
 ### Profiles

@@ -205,6 +205,14 @@ export const safetyRouter = router({
       .orderBy(profiles.username),
   ),
 
+  /**
+   * Fails on purpose, the way an unplanned fault would, so the owner can see that error
+   * reports reach them. It changes nothing.
+   */
+  failOnPurpose: ownerProcedure.mutation(() => {
+    throw new Error("A test error, sent on purpose from the Review page.");
+  }),
+
   /** Makes a person a reviewer, or an ordinary member again. For the owner. */
   setRole: ownerProcedure
     .input(profileOf.extend({ role: z.enum(memberRoles) }))

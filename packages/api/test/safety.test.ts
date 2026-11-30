@@ -134,6 +134,16 @@ describe("reports and reviewers", () => {
     expect(await db.$count(reports)).toBe(2);
   });
 
+  it("lets the owner, and nobody else, fail the server on purpose to test error reports", async () => {
+    const { caller: asOwner } = await owner();
+
+    await expect(ada.caller.safety.failOnPurpose()).rejects.toMatchObject({ code: "FORBIDDEN" });
+    // An ordinary thrown error, which is what reaches the reports as a fault.
+    await expect(asOwner.safety.failOnPurpose()).rejects.toMatchObject({
+      code: "INTERNAL_SERVER_ERROR",
+    });
+  });
+
   it("shows reports to the owner and to reviewers the owner chose, and to nobody else", async () => {
     const { caller: asOwner } = await owner();
     await ada.caller.safety.report({ subject: "person", username: "grace", reason: "Rude." });

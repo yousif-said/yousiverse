@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   description: "What Yousiverse keeps about you, who can see it, and how to take it with you.",
 };
 
-const UPDATED = "November 29, 2026";
+const UPDATED = "November 30, 2026";
 
 /**
  * What the app keeps and who sees it, in plain words. One of the few pages open to someone who
@@ -77,6 +77,12 @@ export default async function PrivacyPage() {
             few services that hold or carry the data in order to do their part: Vercel serves the
             site, Neon stores the database, Resend delivers email, and Google signs you in if you
             choose it.
+          </p>
+          <p className="mt-4">
+            When something in the app fails, a report of the failure goes to Sentry so it can be
+            fixed: what broke and on which page. The report is not tied to your account, and it
+            carries none of what you typed and none of your cookies. Nothing records your screen or
+            how you use the app.
           </p>
           <p className="mt-4">
             Searching sends the words you typed to the catalogs the results come from (TMDB, IGDB,
