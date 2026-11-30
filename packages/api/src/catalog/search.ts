@@ -3,6 +3,7 @@ import type { CatalogPerson, CatalogSearchResult } from "@yousiverse/integration
 import * as igdb from "@yousiverse/integrations/igdb";
 import * as openLibrary from "@yousiverse/integrations/open-library";
 import * as tmdb from "@yousiverse/integrations/tmdb";
+import { remembered } from "../shared-cache";
 
 type Found = { titles: CatalogSearchResult[]; people: CatalogPerson[] };
 type SearchProvider = { types: MediaType[]; search: (query: string) => Promise<Found> };
@@ -24,14 +25,15 @@ const answers = new Map<string, { at: number; found: Promise<Found> }>();
  * Asks a provider, unless the same question was asked in the last few minutes, in which case
  * the answer it gave then is used. One search of the site asks about movies and about shows
  * separately, and both are the same request to TMDB; typing in the palette repeats itself too.
- * Kept in this server's memory only, and a failed answer is not kept at all.
+ * Kept in this server's memory, and in the shared cache when there is one so other servers
+ * reuse it too. A failed answer is not kept at all.
  */
 export function searchOnce(provider: SearchProvider, query: string): Promise<Found> {
   const key = `${provider.types.join("+")}:${query.toLowerCase()}`;
   const kept = answers.get(key);
   if (kept && Date.now() - kept.at < KEPT_FOR_MS) return kept.found;
 
-  const found = provider.search(query);
+  const found = remembered(`search:${key}`, KEPT_FOR_MS / 1000, () => provider.search(query));
   answers.delete(key);
   answers.set(key, { at: Date.now(), found });
   found.catch(() => {

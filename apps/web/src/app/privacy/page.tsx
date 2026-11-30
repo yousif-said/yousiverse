@@ -86,7 +86,9 @@ export default async function PrivacyPage() {
           </p>
           <p className="mt-4">
             Searching sends the words you typed to the catalogs the results come from (TMDB, IGDB,
-            and Open Library). They are not told who is searching.
+            and Open Library). They are not told who is searching. Their answers are kept for five
+            minutes in Upstash, a shared cache, so the next person searching the same words gets
+            them at once; nothing kept there says who searched.
           </p>
           <p className="mt-4">
             One cookie keeps you signed in. Your choice of night or day is kept in your browser.

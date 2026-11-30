@@ -11,9 +11,12 @@ import * as tmdb from "@yousiverse/integrations/tmdb";
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { z } from "zod";
 import { authorsNamed, ranked, searchOnce, searchProviders } from "../catalog/search";
+import { remembered } from "../shared-cache";
 import { type Context, protectedProcedure, publicProcedure, router } from "../trpc";
 
 const MAX_PEOPLE = 4;
+/** A creator's page changes rarely, so what the provider said is reused for a day. */
+const CREATOR_KEPT_SECONDS = 24 * 60 * 60;
 
 type SignedIn = Context & { session: NonNullable<Context["session"]> };
 
@@ -141,7 +144,9 @@ export const catalogRouter = router({
   person: protectedProcedure
     .input(z.object({ id: z.string().regex(/^\d{1,12}$/) }))
     .query(async ({ ctx, input }) => {
-      const person = await tmdb.getPerson(input.id);
+      const person = await remembered(`tmdb-person:${input.id}`, CREATOR_KEPT_SECONDS, () =>
+        tmdb.getPerson(input.id),
+      );
       const credits = await withStatus(ctx, person.credits);
       return { ...person, credits };
     }),
@@ -151,6 +156,13 @@ export const catalogRouter = router({
     .input(z.object({ name: z.string().trim().min(1).max(100) }))
     .query(async ({ ctx, input }) => ({
       name: input.name,
-      books: await withStatus(ctx, await openLibrary.getByAuthor(input.name)),
+      books: await withStatus(
+        ctx,
+        await remembered(
+          `open-library-author:${input.name.toLowerCase()}`,
+          CREATOR_KEPT_SECONDS,
+          () => openLibrary.getByAuthor(input.name),
+        ),
+      ),
     })),
 });
