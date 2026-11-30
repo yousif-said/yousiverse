@@ -4,6 +4,7 @@ import { Icon } from "@/components/ui/icon";
 import { SectionHead } from "@/components/ui/section-head";
 import { UniverseStrip } from "@/components/universe/universe-strip";
 import { usToday } from "@/lib/days";
+import { statusLabel } from "@/lib/library";
 import { ambientOf, type TitleArt, tonedClass, toneStyle } from "@/lib/titles";
 import { getUniverseOf } from "@/lib/universes";
 import { getQueryClient, trpc } from "@/trpc/server";
@@ -68,10 +69,16 @@ export async function TitlePage({ title, meta, by, tagline, facts, season }: Pro
         followed={followed}
         universe={universe}
         entry={entry}
+        rated={summary.mine !== null}
       />
       <div className={cn("tgrid", tonedClass(title))} style={toneStyle(title)}>
         <div className="tmain">
-          {!comingOn && <RatingDial target={target} />}
+          {!comingOn && (
+            <RatingDial
+              target={target}
+              alsoDone={`Marked as ${statusLabel("finished", type).toLowerCase()}`}
+            />
+          )}
           <section aria-label="About">
             <p className="prose whitespace-pre-line">{title.overview ?? "No description yet."}</p>
           </section>

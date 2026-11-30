@@ -6,12 +6,15 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
+import { beforeFirstSave } from "@/components/ui/first-save";
 import { Icon } from "@/components/ui/icon";
+import { toast } from "@/components/ui/toast";
 import { formatRating, pluralize } from "@/lib/format";
 import { profilePath } from "@/lib/profile";
 import type { Target } from "@/lib/targets";
 import { useTRPC } from "@/trpc/client";
-import { MAX_RATING, ratingAfterKey, ratingAlong } from "./rating-dial-scale";
+import { MAX_RATING } from "./rating-dial-scale";
+import { percentAlong, RatingScale } from "./rating-scale";
 
 type Props = {
   target: Target;
@@ -24,22 +27,15 @@ type Props = {
   /** Everyone's average in quarter points, and how many ratings it is made of. */
   average: number | null;
   count: number;
+  /** What a first rating also does, told once it has: "Marked as watched". */
+  alsoDone: string;
+  /** False for a finished title, whose rating can be changed but not cleared. */
+  clearable: boolean;
 };
 
-const SAVE_DELAY_MS = 400;
 const SAVED_SHOWN_MS = 1800;
-
 const HALF_POINTS = Array.from({ length: MAX_RATING / 2 + 1 }, (_, index) => index);
-const QUARTER_POINTS = Array.from({ length: MAX_RATING + 1 }, (_, index) => index);
-const WHOLE_POINTS = Array.from({ length: MAX_RATING / 4 + 1 }, (_, index) => index);
-
-const percentAlong = (quarterPoints: number) => `${quarterPoints * (100 / MAX_RATING)}%`;
 const outOfTen = (quarterPoints: number) => (quarterPoints / 4).toFixed(1);
-
-function ratingUnder(event: React.PointerEvent<HTMLElement>): number {
-  const box = event.currentTarget.getBoundingClientRect();
-  return ratingAlong((event.clientX - box.left) / box.width);
-}
 
 /** Everyone's ratings as 21 bars, lit up to the viewer's own rating. */
 function Histogram({ bars, value }: { bars: number[]; value: number | null }) {
@@ -57,34 +53,10 @@ function Histogram({ bars, value }: { bars: number[]; value: number | null }) {
   );
 }
 
-function Ruler() {
-  return (
-    <>
-      <div className="dial__base" />
-      <div className="dial__ticks">
-        {QUARTER_POINTS.map((quarter) => (
-          <i
-            key={quarter}
-            className={quarter % 4 === 0 ? "whole" : quarter % 2 === 0 ? "half" : undefined}
-            style={{ left: percentAlong(quarter) }}
-          />
-        ))}
-      </div>
-      <div className="dial__nums">
-        {WHOLE_POINTS.map((point) => (
-          <span key={point} style={{ left: percentAlong(point * 4) }}>
-            {point}
-          </span>
-        ))}
-      </div>
-    </>
-  );
-}
-
 /**
- * The rating instrument: drag, click, or use the arrow keys to rate out of 10 in quarter
- * points, on a ruler laid over how everyone else rated. A rating saves on its own once the
- * needle rests.
+ * The rating instrument: your rating on a ruler laid over how everyone else rated. Moving the
+ * needle changes nothing until Save is pressed, on every device, so a slip of the hand is
+ * never a rating.
  */
 export function RatingDialControl({
   target,
@@ -93,34 +65,26 @@ export function RatingDialControl({
   following,
   average,
   count,
+  alsoDone,
+  clearable,
 }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
+  const [stored, setStored] = useState(initialValue);
   const [value, setValue] = useState(initialValue);
-  const [dragging, setDragging] = useState(false);
   const [confirmation, setConfirmation] = useState({ word: "Saved", shown: false });
   const [failed, setFailed] = useState(false);
-  // Pointer moves arrive faster than renders, so the newest value is also kept outside state.
-  const latest = useRef(initialValue);
-  const stored = useRef(initialValue);
-  const pendingSave = useRef<ReturnType<typeof setTimeout>>(undefined);
   const hideConfirmation = useRef<ReturnType<typeof setTimeout>>(undefined);
   const scale = useRef<HTMLDivElement>(null);
   const save = useMutation(trpc.ratings.save.mutationOptions());
   const remove = useMutation(trpc.ratings.remove.mutationOptions());
+  const busy = save.isPending || remove.isPending;
+  const unsaved = value !== stored;
 
-  async function store(next: number | null) {
-    try {
-      if (next === null) await remove.mutateAsync({ target });
-      else await save.mutateAsync({ target, value: next });
-    } catch {
-      latest.current = stored.current;
-      setValue(stored.current);
-      setFailed(true);
-      return;
-    }
-    stored.current = next;
-    setConfirmation({ word: next === null ? "Cleared" : "Saved", shown: true });
+  function settle(next: number | null, word: string) {
+    setStored(next);
+    setValue(next);
+    setConfirmation({ word, shown: true });
     clearTimeout(hideConfirmation.current);
     hideConfirmation.current = setTimeout(
       () => setConfirmation((current) => ({ ...current, shown: false })),
@@ -129,37 +93,36 @@ export function RatingDialControl({
     router.refresh();
   }
 
-  // Dragging passes through many values; only the one it rests on is saved.
-  function change(next: number | null) {
-    if (next === latest.current) return;
-    latest.current = next;
+  async function saveRating() {
+    if (value === null || !unsaved || busy) return;
+    if (!(await beforeFirstSave())) return;
+    setFailed(false);
+    try {
+      const done = await save.mutateAsync({ target, value });
+      if (done.finished || done.watched) toast(alsoDone);
+    } catch {
+      setFailed(true);
+      return;
+    }
+    settle(value, "Saved");
+  }
+
+  async function clear() {
+    setFailed(false);
+    try {
+      await remove.mutateAsync({ target });
+    } catch {
+      setFailed(true);
+      return;
+    }
+    settle(null, "Cleared");
+    scale.current?.focus({ preventScroll: true });
+  }
+
+  function move(next: number) {
     setValue(next);
     setFailed(false);
     setConfirmation((current) => ({ ...current, shown: false }));
-    clearTimeout(pendingSave.current);
-    pendingSave.current = setTimeout(() => store(next), next === null ? 0 : SAVE_DELAY_MS);
-  }
-
-  function startDragging(event: React.PointerEvent<HTMLDivElement>) {
-    if (event.button !== 0) return;
-    event.preventDefault();
-    event.currentTarget.setPointerCapture(event.pointerId);
-    event.currentTarget.focus({ preventScroll: true });
-    setDragging(true);
-    change(ratingUnder(event));
-  }
-
-  function stepWithKeys(event: React.KeyboardEvent) {
-    if (event.metaKey || event.ctrlKey || event.altKey) return;
-    const next = ratingAfterKey(event.key, latest.current);
-    if (next === null) return;
-    event.preventDefault();
-    change(next);
-  }
-
-  function clear() {
-    change(null);
-    scale.current?.focus({ preventScroll: true });
   }
 
   const rated = value !== null;
@@ -167,46 +130,62 @@ export function RatingDialControl({
     following.reduce((sum, rating) => sum + rating.value, 0) / (following.length || 1);
 
   return (
-    <section className={cn("dial", dragging && "dragging")} aria-label="Your rating">
+    <section className="dial" aria-label="Your rating">
       <div className="dial__read">
         <span className="label">Your rating</span>
         <div className={cn("dial__num", !rated && "is-empty")}>
           {rated ? formatRating(value) : "–"}
         </div>
-        <div className="dial__sub">
-          <span className="dial__state">{rated ? "out of 10" : "Not rated yet"}</span>
-          <span className={cn("dial__saved", confirmation.shown && "on")} aria-hidden="true">
-            <Icon name="check" size="sm" />
-            {confirmation.word}
-          </span>
-          <span className="sr-only" role="status">
-            {confirmation.shown && confirmation.word}
-          </span>
-          {rated && (
-            <button type="button" aria-label="Clear rating" onClick={clear}>
-              Clear
+        {unsaved ? (
+          <div className="dial__sub">
+            <button
+              type="button"
+              className="btn btn--primary btn--sm"
+              disabled={busy}
+              onClick={saveRating}
+            >
+              Save rating
             </button>
-          )}
-        </div>
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              disabled={busy}
+              onClick={() => setValue(stored)}
+            >
+              Cancel
+            </button>
+          </div>
+        ) : (
+          <div className="dial__sub">
+            <span className="dial__state">{rated ? "out of 10" : "Not rated yet"}</span>
+            <span className={cn("dial__saved", confirmation.shown && "on")} aria-hidden="true">
+              <Icon name="check" size="sm" />
+              {confirmation.word}
+            </span>
+            {rated && clearable && (
+              <button
+                type="button"
+                className="dial__clear"
+                aria-label="Clear rating"
+                disabled={busy}
+                onClick={clear}
+              >
+                Clear
+              </button>
+            )}
+          </div>
+        )}
+        <span className="sr-only" role="status">
+          {unsaved ? "Not saved yet" : confirmation.shown && confirmation.word}
+        </span>
       </div>
 
-      <div
+      <RatingScale
         ref={scale}
-        className="dial__scale"
-        role="slider"
-        tabIndex={0}
-        aria-label="Your rating out of 10"
-        aria-valuemin={0}
-        aria-valuemax={10}
-        aria-valuenow={rated ? value / 4 : 0}
-        aria-valuetext={rated ? `${formatRating(value)} out of 10` : "Not rated"}
-        onPointerDown={startDragging}
-        onPointerMove={(event) => {
-          if (dragging) change(ratingUnder(event));
-        }}
-        onPointerUp={() => setDragging(false)}
-        onPointerCancel={() => setDragging(false)}
-        onKeyDown={stepWithKeys}
+        value={value}
+        onChange={move}
+        onEnter={saveRating}
+        onEscape={() => setValue(stored)}
       >
         {/*
           A slider's contents are hidden from assistive technology, so these marks are for
@@ -231,13 +210,7 @@ export function RatingDialControl({
           ))}
         </div>
         <Histogram bars={bars} value={value} />
-        <Ruler />
-        <div
-          className="dial__needle"
-          hidden={!rated}
-          style={{ left: percentAlong(value ?? MAX_RATING / 2) }}
-        />
-      </div>
+      </RatingScale>
 
       {failed && (
         <p role="alert" className="error dial__error">
@@ -259,7 +232,9 @@ export function RatingDialControl({
           </span>
         )}
         <span className="dimmer" style={{ marginLeft: "auto" }}>
-          Drag, click, or use the arrow keys
+          {rated && !clearable && !unsaved
+            ? "To clear your rating, change the status first"
+            : "Drag, click, or use the arrow keys, then save"}
         </span>
       </div>
     </section>

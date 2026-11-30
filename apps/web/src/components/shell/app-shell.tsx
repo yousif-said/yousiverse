@@ -1,5 +1,6 @@
 import { Welcome } from "@/components/people/welcome";
 import { Confirmer } from "@/components/ui/confirm";
+import { FirstSave } from "@/components/ui/first-save";
 import { Toaster } from "@/components/ui/toast";
 import { CommandPalette } from "./command-palette";
 import { PhoneBar } from "./phone-bar";
@@ -40,7 +41,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <>
+    <FirstSave usual={viewer.defaultVisibility}>
       <div className="ambient ambient--sky" aria-hidden="true" />
       <Sidebar viewer={viewer} />
       <PhoneBar />
@@ -51,6 +52,6 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       <CommandPalette />
       <Confirmer />
       <Toaster />
-    </>
+    </FirstSave>
   );
 }

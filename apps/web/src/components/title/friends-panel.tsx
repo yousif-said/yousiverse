@@ -13,7 +13,7 @@ export function FriendsPanel({ ratings }: { ratings: FollowedRating[] }) {
   return (
     <div className="panel">
       <div className="panel__head">
-        <h3 className="label">People you follow</h3>
+        <h3 className="panel__title">People you follow</h3>
         <span className="hint">{ratings.length}</span>
       </div>
       <ul className="rows" style={{ margin: "0 -8px" }}>

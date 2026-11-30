@@ -18,6 +18,7 @@ import {
   seasons,
   sentEmails,
   users,
+  visibilities,
 } from "@yousiverse/db/schema";
 import { and, asc, count, desc, eq, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { type AnyPgColumn, alias } from "drizzle-orm/pg-core";
@@ -420,6 +421,8 @@ export const profilesRouter = router({
         username: profiles.username,
         firstName: sql<string>`coalesce(${profiles.firstName}, '')`,
         lastName: profiles.lastName,
+        /** Who sees what they add unless they say otherwise. Null until they have chosen. */
+        defaultVisibility: profiles.defaultVisibility,
       })
       .from(users)
       .leftJoin(profiles, eq(profiles.userId, users.id))
@@ -427,6 +430,22 @@ export const profilesRouter = router({
     if (!me) throw new TRPCError({ code: "NOT_FOUND" });
     return me;
   }),
+
+  /**
+   * Chooses who sees what the person adds from now on, unless they say otherwise for one
+   * thing. What they have already added keeps the visibility it has.
+   */
+  setDefaultVisibility: protectedProcedure
+    .input(z.object({ visibility: z.enum(visibilities) }))
+    .mutation(async ({ ctx, input }) => {
+      const [saved] = await ctx.db
+        .update(profiles)
+        .set({ defaultVisibility: input.visibility })
+        .where(eq(profiles.userId, ctx.session.user.id))
+        .returning({ userId: profiles.userId });
+      // Nobody reaches a page that saves anything before the welcome step makes their profile.
+      if (!saved) throw new TRPCError({ code: "PRECONDITION_FAILED" });
+    }),
 
   /**
    * Sets the person's name and chooses or changes their username. A first name is required and

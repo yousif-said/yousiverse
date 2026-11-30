@@ -36,7 +36,7 @@ async function setUp() {
   ] as const;
   const listIds: Record<string, string> = {};
   for (const { visibility, mediaId } of levels) {
-    await ada.caller.library.save({ mediaId, status: "finished", visibility });
+    await ada.caller.library.save({ mediaId, status: "finished", rating: 30, visibility });
     await ada.caller.reviews.save({
       target: { mediaId },
       body: `${visibility} review`,

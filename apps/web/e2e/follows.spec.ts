@@ -1,4 +1,4 @@
-import { signIn } from "./session";
+import { finish, signIn } from "./session";
 import { expect, test } from "./test";
 
 test("finds a person on the People page, follows them, and is followed back from an alert", async ({
@@ -87,10 +87,8 @@ test("shows friends-only library entries to friends and to no one else", async (
   await signIn(other, undefined, { username: friend, name: "Close Friend" });
 
   await page.goto("/movies/603");
-  let stored = page.waitForResponse(/library\.save/);
-  await page.getByRole("button", { name: "Watched" }).click();
-  await stored;
-  stored = page.waitForResponse(/library\.save/);
+  await finish(page, "Watched");
+  const stored = page.waitForResponse(/library\.save/);
   await page.getByRole("button", { name: "Who can see this in your library: Everyone" }).click();
   await stored;
   await expect(
@@ -116,7 +114,9 @@ test("shows friends-only library entries to friends and to no one else", async (
   await followed;
 
   await other.reload();
-  await expect(other.getByRole("link", { name: /The Matrix/ })).toBeVisible();
+  await expect(
+    other.getByRole("region", { name: "Library" }).getByRole("link", { name: /The Matrix/ }),
+  ).toBeVisible();
   const visitor = await browser.newPage();
   await signIn(visitor);
   await visitor.goto(`/u/${owner}`);

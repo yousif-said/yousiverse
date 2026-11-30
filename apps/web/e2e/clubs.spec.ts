@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { chooseUsername, confirm, signIn } from "./session";
+import { chooseUsername, confirm, rate, signIn } from "./session";
 import { expect, test } from "./test";
 
 async function startClub(page: Page, name: string, covers: string[], inviteOnly = false) {
@@ -147,15 +147,10 @@ test("picks titles for a club from their pages, limited to what the club covers"
   await expect(page.getByRole("button", { name: "Pick for a club" })).toHaveCount(0);
 
   await page.goto("/movies/603");
-  let stored = page.waitForResponse(/ratings\.save/);
-  const slider = page.getByRole("slider", { name: "Your rating" });
-  await slider.focus();
-  await slider.press("End");
-  for (let step = 0; step < 6; step++) await slider.press("ArrowLeft");
+  await rate(page, 6);
   await expect(page.locator(".dial__num")).toHaveText("8.5");
-  await stored;
   await page.getByRole("button", { name: "Pick for a club" }).click();
-  stored = page.waitForResponse(/clubs\.addPick/);
+  let stored = page.waitForResponse(/clubs\.addPick/);
   await page.getByRole("checkbox", { name: new RegExp(`^${clubName}`) }).click();
   await stored;
   await page.getByRole("button", { name: "Done" }).click();

@@ -1,4 +1,4 @@
-import { findConfirmEmailLink, signIn } from "./session";
+import { findConfirmEmailLink, finish, signIn } from "./session";
 import { expect, test } from "./test";
 
 // ADMIN_EMAILS names this address for the tests: whoever signs in with it is the owner.
@@ -87,9 +87,7 @@ test("downloads a person's own data, and only for them", async ({ page, browser 
   const username = `export_${Date.now().toString(36)}`;
   await signIn(page, undefined, { username, name: "Ex Porter" });
   await page.goto("/movies/603");
-  const saved = page.waitForResponse(/library\.save/);
-  await page.getByRole("button", { name: "Watched" }).click();
-  await saved;
+  await finish(page, "Watched");
 
   await page.goto("/account/data");
   const download = page.waitForEvent("download");

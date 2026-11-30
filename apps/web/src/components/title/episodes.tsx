@@ -10,6 +10,7 @@ import { getQueryClient, trpc } from "@/trpc/server";
 import { hasAired, openingSeason, seasonsToShow } from "./episodes-season";
 import { WatchedTick } from "./episodes-watched";
 import { Heatmap } from "./heatmap";
+import { SeasonWatched } from "./season-watched";
 
 type Props = {
   show: { mediaId: string; providerId: string; title: string };
@@ -56,6 +57,7 @@ export async function Episodes({ show, season, linkTo = "show" }: Props) {
   const counted = charted.filter(({ seasonNumber }) => seasonNumber > 0);
   const episodeCount = counted.reduce((count, { episodes }) => count + episodes.length, 0);
   const hasStills = selected.episodes.some((episode) => episode.stillUrl);
+  const airedInSeason = selected.episodes.filter((episode) => hasAired(episode, today));
 
   return (
     <section aria-labelledby="episodes-h">
@@ -79,6 +81,13 @@ export async function Episodes({ show, season, linkTo = "show" }: Props) {
             current: seasonNumber === selected.seasonNumber,
           }))}
         />
+        {airedInSeason.length > 0 && (
+          <SeasonWatched
+            seasonId={selected.id}
+            name={seasonLabel(selected.seasonNumber)}
+            allWatched={airedInSeason.every((episode) => watched.has(episode.id))}
+          />
+        )}
       </div>
 
       {selected.episodes.length === 0 ? (

@@ -1,4 +1,4 @@
-import { confirm, signIn } from "./session";
+import { confirm, rate, signIn } from "./session";
 import { expect, test } from "./test";
 
 test("writes, edits, hides, and deletes a review of a book", async ({ page, browser }) => {
@@ -48,10 +48,7 @@ test("opens an episode from its season, then rates and reviews it", async ({ pag
   await expect(page.getByRole("link", { name: "Severance", exact: true })).toBeVisible();
   await expect(page.getByText("Season 1, episode 3")).toBeVisible();
 
-  const slider = page.getByRole("slider", { name: "Your rating" });
-  await slider.focus();
-  await slider.press("End");
-  for (let step = 0; step < 6; step++) await slider.press("ArrowLeft");
+  await rate(page, 6);
   await expect(page.locator(".dial__num")).toHaveText("8.5");
   const body = `The wellness session. ${Date.now()}`;
   await page.getByLabel("Your review").fill(body);

@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { getSession } from "@/lib/session";
+import type { Visibility } from "@/lib/visibility";
 import { getQueryClient, trpc } from "@/trpc/server";
 
 /** What the shell shows about the signed-in person, on every page. */
@@ -9,6 +10,8 @@ export type Viewer = {
   username: string | null;
   /** True until they have given a first name and chosen a username. */
   needsSetup: boolean;
+  /** Who sees what they add unless they say otherwise. Null until their first save asks. */
+  defaultVisibility: Visibility | null;
   isReviewer: boolean;
   /** May also choose the reviewers. */
   isOwner: boolean;

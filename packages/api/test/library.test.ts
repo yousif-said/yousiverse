@@ -54,7 +54,7 @@ describe("library", () => {
     const { caller } = await signedInAs("Ada");
     await caller.library.save({ mediaId: titles.matrix, status: "want", visibility: "private" });
 
-    await caller.library.save({ mediaId: titles.matrix, status: "finished" });
+    await caller.library.save({ mediaId: titles.matrix, status: "finished", rating: 30 });
 
     expect((await caller.library.list()).entries).toMatchObject([
       { title: "The Matrix", status: "finished", visibility: "private" },
@@ -89,9 +89,9 @@ describe("library", () => {
 
   it("filters by media type and by status", async () => {
     const { caller } = await signedInAs("Ada");
-    await caller.library.save({ mediaId: titles.matrix, status: "finished" });
+    await caller.library.save({ mediaId: titles.matrix, status: "finished", rating: 30 });
     await caller.library.save({ mediaId: titles.hades, status: "in_progress" });
-    await caller.library.save({ mediaId: titles.dune, status: "finished" });
+    await caller.library.save({ mediaId: titles.dune, status: "finished", rating: 30 });
 
     const titlesOf = (list: { entries: { title: string }[] }) =>
       list.entries.map((entry) => entry.title).sort();
@@ -107,7 +107,7 @@ describe("library", () => {
   it("keeps each person's library separate", async () => {
     const ada = await signedInAs("Ada");
     const grace = await signedInAs("Grace");
-    await ada.caller.library.save({ mediaId: titles.matrix, status: "finished" });
+    await ada.caller.library.save({ mediaId: titles.matrix, status: "finished", rating: 30 });
     await grace.caller.library.save({ mediaId: titles.matrix, status: "dropped" });
 
     await grace.caller.library.remove({ mediaId: titles.matrix });

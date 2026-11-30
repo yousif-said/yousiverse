@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { cn } from "cn";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { beforeFirstSave } from "@/components/ui/first-save";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
@@ -20,6 +21,7 @@ function useWatched({ episodeId, episodeNumber, watched: initiallyWatched }: Pro
   async function toggle() {
     if (setWatched.isPending) return;
     const next = !watched;
+    if (next && !(await beforeFirstSave())) return;
     setShown(next);
     try {
       await setWatched.mutateAsync({ episodeId, watched: next });

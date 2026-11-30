@@ -207,7 +207,12 @@ describe("library progress", () => {
 
   it("adds several titles at once without touching ones already there", async () => {
     const { caller } = await signedInAs("Ada");
-    await caller.library.save({ mediaId: ids.movie, status: "finished", visibility: "private" });
+    await caller.library.save({
+      mediaId: ids.movie,
+      status: "finished",
+      rating: 30,
+      visibility: "private",
+    });
 
     const result = await caller.library.saveMany({
       mediaIds: [ids.movie, ids.book, ids.game, missingId],
@@ -233,8 +238,8 @@ describe("library progress", () => {
 
   it("lists the library with counts for the whole of it, whatever the filter", async () => {
     const { caller } = await signedInAs("Ada");
-    await caller.library.save({ mediaId: ids.movie, status: "finished" });
-    await caller.library.save({ mediaId: ids.game, status: "finished" });
+    await caller.library.save({ mediaId: ids.movie, status: "finished", rating: 30 });
+    await caller.library.save({ mediaId: ids.game, status: "finished", rating: 30 });
     await caller.library.save({ mediaId: ids.book, status: "in_progress" });
     await caller.library.setProgress({ mediaId: ids.book, pagesRead: 20 });
 
@@ -256,7 +261,7 @@ describe("library progress", () => {
   it("sorts by the person's own rating, by title, and by year", async () => {
     const { caller } = await signedInAs("Ada");
     for (const mediaId of [ids.movie, ids.game, ids.show]) {
-      await caller.library.save({ mediaId, status: "finished" });
+      await caller.library.save({ mediaId, status: "finished", rating: 30 });
     }
     await caller.ratings.save({ target: { mediaId: ids.game }, value: 38 });
     await caller.ratings.save({ target: { mediaId: ids.movie }, value: 36 });

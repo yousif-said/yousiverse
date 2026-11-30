@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { signIn } from "./session";
+import { finish, signIn } from "./session";
 import { expect, test } from "./test";
 
 /** Runs a click that changes the library and waits until the server has stored the change. */
@@ -68,7 +68,8 @@ test("adds titles to the library, filters it, changes a status, and removes a ti
     "aria-pressed",
     "true",
   );
-  await andSave(page, page.getByRole("button", { name: "Finished" }).click());
+  // Finishing asks for the rating that finishes it.
+  await finish(page, "Finished");
   const visibility = page.getByRole("button", { name: /^Who can see this in your library: / });
   await expect(visibility).toHaveAccessibleName("Who can see this in your library: Everyone");
   await andSave(page, visibility.click());

@@ -4,6 +4,7 @@ import { follows, listItems, lists, media, profiles, visibilities } from "@yousi
 import { and, desc, eq, inArray, isNotNull, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { shownName } from "../people";
+import { usualVisibility } from "../saving";
 import { titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
 import { areFriends, isBlockedBetween, visibleToOthers } from "../visibility";
@@ -197,7 +198,12 @@ export const listsRouter = router({
   create: protectedProcedure.input(z.object(details)).mutation(async ({ ctx, input }) => {
     const [list] = await ctx.db
       .insert(lists)
-      .values({ userId: ctx.session.user.id, ...input, description: input.description || null })
+      .values({
+        userId: ctx.session.user.id,
+        ...input,
+        description: input.description || null,
+        visibility: input.visibility ?? (await usualVisibility(ctx.db, ctx.session.user.id)),
+      })
       .returning({ id: lists.id });
     if (!list) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
     return list;

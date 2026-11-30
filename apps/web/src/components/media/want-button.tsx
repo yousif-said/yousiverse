@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
+import { beforeFirstSave } from "@/components/ui/first-save";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import { statusLabel } from "@/lib/library";
@@ -30,13 +31,15 @@ export function WantButton({ mediaId, type, title }: Props) {
       <button
         type="button"
         className="btn btn--sm btn--soft"
-        aria-label={`Want: ${title}`}
+        aria-label={`${statusLabel("want", type)}: ${title}`}
         // Stays off once saved: the refreshed row shows the status in its place.
         disabled={save.isPending || save.isSuccess}
-        onClick={() => save.mutate({ mediaId, status: "want" })}
+        onClick={async () => {
+          if (await beforeFirstSave()) save.mutate({ mediaId, status: "want" });
+        }}
       >
         <Icon name="plus" size="sm" />
-        Want
+        {statusLabel("want", type)}
       </button>
       {save.isError && (
         <span role="alert" className="error">

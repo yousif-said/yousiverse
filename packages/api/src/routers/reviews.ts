@@ -2,6 +2,7 @@ import { follows, profiles, ratings, reviews, visibilities } from "@yousiverse/d
 import { and, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { shownName } from "../people";
+import { usualVisibility } from "../saving";
 import { resolveTarget, type Target, target } from "../targets";
 import { protectedProcedure, router } from "../trpc";
 import { visibleToOthers } from "../visibility";
@@ -35,10 +36,16 @@ export const reviewsRouter = router({
     )
     .mutation(async ({ ctx, input }) => {
       const ids = await resolveTarget(ctx.db, input.target);
+      const userId = ctx.session.user.id;
       const changes = { body: input.body, visibility: input.visibility };
       await ctx.db
         .insert(reviews)
-        .values({ userId: ctx.session.user.id, ...ids, ...changes })
+        .values({
+          userId,
+          ...ids,
+          body: input.body,
+          visibility: input.visibility ?? (await usualVisibility(ctx.db, userId)),
+        })
         .onConflictDoUpdate({
           target: [reviews.userId, reviews.mediaId, reviews.episodeId],
           set: { ...changes, updatedAt: new Date() },

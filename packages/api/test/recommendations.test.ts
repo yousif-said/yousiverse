@@ -193,7 +193,7 @@ describe("recommendations.forYou", () => {
       provider: "tmdb",
       providerId: "604",
     });
-    await grace.caller.library.save({ mediaId: reloadedId, status: "finished" });
+    await grace.caller.library.save({ mediaId: reloadedId, status: "finished", rating: 30 });
 
     const { rows } = await ada.caller.recommendations.forYou();
 
@@ -379,7 +379,11 @@ describe("recommendations.forTime", () => {
     await want(await addMovie("Epic", 206));
     await want(await addMovie("Not out yet", 100, inDays(20)));
     await want(await addMovie("No length", null));
-    await caller.library.save({ mediaId: await addMovie("Seen", 90), status: "finished" });
+    await caller.library.save({
+      mediaId: await addMovie("Seen", 90),
+      status: "finished",
+      rating: 30,
+    });
     await caller.library.save({ mediaId: await addMovie("Gave up", 90), status: "dropped" });
     await addMovie("Nobody's", 90);
 
@@ -601,9 +605,13 @@ describe("recommendations.companions and forTwo", () => {
     for (const key of ["loved", "liked", "bothWant", "meh"] as const) {
       await ada.caller.library.save({ mediaId: mediaId(key), status: "want" });
     }
-    await ada.caller.library.save({ mediaId: mediaId("adasFavorite"), status: "finished" });
+    await ada.caller.library.save({
+      mediaId: mediaId("adasFavorite"),
+      status: "finished",
+      rating: 30,
+    });
     await rate(ada.caller, mediaId("adasFavorite"), 9);
-    await ada.caller.library.save({ mediaId: mediaId("seen"), status: "finished" });
+    await ada.caller.library.save({ mediaId: mediaId("seen"), status: "finished", rating: 30 });
 
     // Grace has seen and rated most of them, and wants two.
     for (const [key, outOfTen] of [
@@ -614,7 +622,7 @@ describe("recommendations.companions and forTwo", () => {
       ["gracesGood", 8.25],
       ["seen", 10],
     ] as const) {
-      await grace.caller.library.save({ mediaId: mediaId(key), status: "finished" });
+      await grace.caller.library.save({ mediaId: mediaId(key), status: "finished", rating: 30 });
       await rate(grace.caller, mediaId(key), outOfTen);
     }
     await grace.caller.library.save({ mediaId: mediaId("bothWant"), status: "want" });
@@ -659,7 +667,12 @@ describe("recommendations.companions and forTwo", () => {
       [secret, "private"],
     ] as const) {
       await ada.caller.library.save({ mediaId: mediaId ?? "", status: "want" });
-      await grace.caller.library.save({ mediaId: mediaId ?? "", status: "finished", visibility });
+      await grace.caller.library.save({
+        mediaId: mediaId ?? "",
+        status: "finished",
+        rating: 30,
+        visibility,
+      });
       await rate(grace.caller, mediaId ?? "", 9);
     }
 
@@ -680,6 +693,7 @@ describe("recommendations.companions and forTwo", () => {
     const rated = await film("Rated only");
     await ada.caller.library.save({ mediaId: rated, status: "want" });
     await rate(grace.caller, rated, 10);
+    await grace.caller.library.remove({ mediaId: rated });
 
     expect(await reasonsFor(ada.caller, "grace")).toEqual([]);
   });

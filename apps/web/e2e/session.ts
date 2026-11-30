@@ -35,6 +35,11 @@ type NewPerson = {
   name?: string;
   /** False stops at the welcome step, for a test about that step. */
   setUp?: boolean;
+  /**
+   * False leaves them still to be asked who sees what they add, for a test about that question.
+   * Everyone else has answered "everyone" already, so their first save goes straight through.
+   */
+  privacyChosen?: boolean;
 };
 
 const WELCOME = "Who are you here?";
@@ -78,6 +83,41 @@ export async function signIn(page: Page, email?: string, person: NewPerson = {})
   await fillProfile(page, username, person.name ?? "Test Person");
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(welcome).toBeHidden();
+  if (person.privacyChosen === false) return;
+  const chosen = await page.request.post("/api/trpc/profiles.setDefaultVisibility", {
+    data: { visibility: "public" },
+  });
+  expect(chosen.ok()).toBe(true);
+}
+
+/** Moves the rating dial with the keyboard to so many quarter points under 10. Saves nothing. */
+export async function setDial(page: Page, quartersUnderTen: number): Promise<void> {
+  const slider = page.getByRole("slider", { name: "Your rating" });
+  await slider.focus();
+  await slider.press("End");
+  for (let step = 0; step < quartersUnderTen; step++) await slider.press("ArrowLeft");
+}
+
+/** Rates what the open page is about: sets the dial, then presses Save. */
+export async function rate(page: Page, quartersUnderTen: number): Promise<void> {
+  await setDial(page, quartersUnderTen);
+  const stored = page.waitForResponse(/ratings\.save/);
+  await page.getByRole("button", { name: "Save rating" }).click();
+  await stored;
+}
+
+/**
+ * Finishes the title on the open page: presses its finished status (by its word, such as
+ * "Watched"), gives the rating the dialog asks for, and saves.
+ */
+export async function finish(page: Page, word: string, quartersUnderTen = 8): Promise<void> {
+  await page.getByRole("button", { name: word, exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await setDial(page, quartersUnderTen);
+  const stored = page.waitForResponse(/library\.save/);
+  await dialog.getByRole("button", { name: /^Save and mark as/ }).click();
+  await stored;
+  await expect(dialog).toBeHidden();
 }
 
 /** Changes the signed-in person's username and name on the account page. */

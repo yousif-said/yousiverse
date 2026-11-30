@@ -74,7 +74,7 @@ describe("catalog.search", () => {
       .values({ type: "movie", title: "Same id", provider: "tmdb", providerId: HADES })
       .returning({ id: media.id });
     await ada.caller.library.save({ mediaId, status: "in_progress" });
-    await grace.caller.library.save({ mediaId: sameId?.id ?? "", status: "finished" });
+    await grace.caller.library.save({ mediaId: sameId?.id ?? "", status: "finished", rating: 30 });
 
     const statusOfHades = async (searcher: typeof caller) => {
       const { results } = await searcher.catalog.search({ query: "hades" });

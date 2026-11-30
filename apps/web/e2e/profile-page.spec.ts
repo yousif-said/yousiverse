@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { signIn } from "./session";
+import { finish, signIn } from "./session";
 import { expect, test } from "./test";
 
 async function andStore(page: Page, request: RegExp, action: Promise<unknown>) {
@@ -17,18 +17,11 @@ test("a public profile shows what its owner made public and nothing private", as
 
   // A public library entry with a rating and a review, and a private library entry.
   await page.goto("/movies/603");
-  await andStore(page, /library\.save/, page.getByRole("button", { name: "Watched" }).click());
-  const slider = page.getByRole("slider", { name: "Your rating" });
-  await andStore(
-    page,
-    /ratings\.save/,
-    (async () => {
-      await slider.focus();
-      await slider.press("End");
-      for (let step = 0; step < 4; step++) await slider.press("ArrowLeft");
-    })(),
+  await finish(page, "Watched", 4);
+  await expect(page.getByRole("slider", { name: "Your rating" })).toHaveAttribute(
+    "aria-valuenow",
+    "9",
   );
-  await expect(slider).toHaveAttribute("aria-valuenow", "9");
   await page.getByLabel("Your review").fill(`Profile review by ${username}`);
   await page.getByRole("button", { name: "Post review" }).click();
   await expect(page.getByRole("heading", { name: "Your review", exact: true })).toBeVisible();

@@ -1,3 +1,4 @@
+import { TRPCError } from "@trpc/server";
 import {
   episodes,
   follows,
@@ -10,6 +11,7 @@ import {
 import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { shownName } from "../people";
+import { ratingValue, usualVisibility, watchEpisode } from "../saving";
 import { resolveTarget, type Target, target } from "../targets";
 import { protectedProcedure, router } from "../trpc";
 import { visibleToOthers } from "../visibility";
@@ -17,9 +19,6 @@ import { visibleToOthers } from "../visibility";
 const MAX_TITLES_ASKED = 300;
 /** Ratings are grouped by half point for charts: 0, 0.5, 1 ... 10. */
 const HALF_POINTS = MAX_RATING / 2 + 1;
-
-/** Ratings are whole numbers of quarter points: 33 is shown as 8.25. */
-const value = z.number().int().min(0).max(MAX_RATING);
 
 /** Ratings of a whole title leave out ratings of its episodes. */
 function ratingsOf(target: Target) {
@@ -38,21 +37,72 @@ function summaryFields(userId: string) {
 }
 
 export const ratingsRouter = router({
-  save: protectedProcedure.input(z.object({ target, value })).mutation(async ({ ctx, input }) => {
-    const ids = await resolveTarget(ctx.db, input.target);
-    await ctx.db
-      .insert(ratings)
-      .values({ userId: ctx.session.user.id, ...ids, value: input.value })
-      .onConflictDoUpdate({
-        target: [ratings.userId, ratings.mediaId, ratings.episodeId],
-        set: { value: input.value, updatedAt: new Date() },
+  /**
+   * Rates a title or an episode. Rating is also how something is finished: a rated title
+   * becomes finished in the person's library, unless they dropped it, which it stays; a rated
+   * episode is marked watched. `finished` and `watched` say whether this rating did that.
+   */
+  save: protectedProcedure
+    .input(z.object({ target, value: ratingValue }))
+    .mutation(async ({ ctx, input }) => {
+      const userId = ctx.session.user.id;
+      const ids = await resolveTarget(ctx.db, input.target);
+      return ctx.db.transaction(async (tx) => {
+        await tx
+          .insert(ratings)
+          .values({ userId, ...ids, value: input.value })
+          .onConflictDoUpdate({
+            target: [ratings.userId, ratings.mediaId, ratings.episodeId],
+            set: { value: input.value, updatedAt: new Date() },
+          });
+        if (ids.episodeId) {
+          const watched = await watchEpisode(tx, userId, {
+            id: ids.episodeId,
+            mediaId: ids.mediaId,
+          });
+          return { finished: false, watched };
+        }
+        const moved = await tx
+          .insert(libraryEntries)
+          .values({
+            userId,
+            mediaId: ids.mediaId,
+            status: "finished",
+            visibility: await usualVisibility(tx, userId),
+          })
+          .onConflictDoUpdate({
+            target: [libraryEntries.userId, libraryEntries.mediaId],
+            set: { status: "finished", updatedAt: new Date() },
+            setWhere: inArray(libraryEntries.status, ["want", "in_progress"]),
+          })
+          .returning({ id: libraryEntries.id });
+        return { finished: moved.length > 0, watched: false };
       });
-  }),
+    }),
 
+  /**
+   * Clears a rating. A finished title keeps its rating, so this answers PRECONDITION_FAILED
+   * for one: the person moves it out of finished first.
+   */
   remove: protectedProcedure.input(z.object({ target })).mutation(async ({ ctx, input }) => {
-    await ctx.db
-      .delete(ratings)
-      .where(and(eq(ratings.userId, ctx.session.user.id), ratingsOf(input.target)));
+    const userId = ctx.session.user.id;
+    if ("mediaId" in input.target) {
+      const finished = await ctx.db.$count(
+        libraryEntries,
+        and(
+          eq(libraryEntries.userId, userId),
+          eq(libraryEntries.mediaId, input.target.mediaId),
+          eq(libraryEntries.status, "finished"),
+        ),
+      );
+      if (finished > 0) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "A finished title keeps its rating. Change its status first, then clear it.",
+        });
+      }
+    }
+    await ctx.db.delete(ratings).where(and(eq(ratings.userId, userId), ratingsOf(input.target)));
   }),
 
   summary: protectedProcedure.input(z.object({ target })).query(async ({ ctx, input }) => {

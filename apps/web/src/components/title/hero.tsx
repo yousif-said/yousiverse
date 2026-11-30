@@ -42,6 +42,8 @@ type Props = {
   universe: { id: string; name: string } | null;
   /** The viewer's library entry, or null when the title is not in their library. */
   entry: LibraryEntry | null;
+  /** Whether the viewer has rated it, which is what finishing it takes. */
+  rated: boolean;
 };
 
 /**
@@ -59,6 +61,7 @@ export function Hero({
   followed,
   universe,
   entry,
+  rated,
 }: Props) {
   const isShow = title.type === "tv";
   const behind = title.backdropUrl ?? title.posterUrl;
@@ -100,6 +103,7 @@ export function Hero({
               type={title.type}
               title={title.title}
               entry={entry && { status: entry.status, visibility: entry.visibility }}
+              rated={rated}
             />
           </div>
           {entry && <ProgressLine title={title} entry={entry} />}

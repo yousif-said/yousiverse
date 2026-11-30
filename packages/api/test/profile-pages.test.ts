@@ -52,7 +52,7 @@ async function finishAndRate(
   value: number,
   visibility: "public" | "friends" | "private" = "public",
 ) {
-  await person.caller.library.save({ mediaId, status: "finished", visibility });
+  await person.caller.library.save({ mediaId, status: "finished", rating: 30, visibility });
   await person.caller.ratings.save({ target: { mediaId }, value });
 }
 
@@ -104,7 +104,7 @@ describe("public profiles", () => {
 
   it("shows only the public part of a library, even to its owner", async () => {
     const ada = await signedInAs("Ada");
-    await ada.caller.library.save({ mediaId: ids.matrix, status: "finished" });
+    await ada.caller.library.save({ mediaId: ids.matrix, status: "finished", rating: 30 });
     await ada.caller.library.save({ mediaId: ids.hades, status: "want", visibility: "private" });
 
     for (const reader of [signedIn, ada.caller]) {
@@ -117,7 +117,7 @@ describe("public profiles", () => {
 
   it("filters a public library by type and status", async () => {
     const ada = await signedInAs("Ada");
-    await ada.caller.library.save({ mediaId: ids.matrix, status: "finished" });
+    await ada.caller.library.save({ mediaId: ids.matrix, status: "finished", rating: 30 });
     await ada.caller.library.save({ mediaId: ids.hades, status: "in_progress" });
 
     const titlesOf = async (filter: Parameters<typeof signedIn.profiles.library>[0]) =>
@@ -130,7 +130,7 @@ describe("public profiles", () => {
   it("keeps one person's library off another person's profile", async () => {
     const ada = await signedInAs("Ada");
     await signedInAs("Grace");
-    await ada.caller.library.save({ mediaId: ids.matrix, status: "finished" });
+    await ada.caller.library.save({ mediaId: ids.matrix, status: "finished", rating: 30 });
 
     expect(await signedIn.profiles.library({ username: "grace" })).toEqual([]);
   });
@@ -350,7 +350,9 @@ describe("public profiles", () => {
       const ada = await signedInAs("Ada");
       await ada.caller.library.save({ mediaId: ids.show, status: "in_progress" });
       await ada.caller.ratings.save({ target: { episodeId: ids.episode }, value: 40 });
+      // Rating a title puts it in the library; taking it out again leaves the rating behind.
       await ada.caller.ratings.save({ target: { mediaId: ids.matrix }, value: 40 });
+      await ada.caller.library.remove({ mediaId: ids.matrix });
 
       const stats = await signedIn.profiles.stats({ username: "ada" });
 

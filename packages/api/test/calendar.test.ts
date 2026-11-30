@@ -242,6 +242,7 @@ describe("calendar.upcoming", () => {
     await ada.caller.library.save({
       mediaId: following,
       status: "finished",
+      rating: 30,
       visibility: "private",
     });
     await grace.caller.library.save({ mediaId: graces, status: "want" });

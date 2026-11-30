@@ -18,6 +18,7 @@ import { type DragEvent, useEffect, useRef, useState } from "react";
 import { Medium } from "@/components/media/medium";
 import { Score } from "@/components/media/score";
 import { TitleRow } from "@/components/media/title-row";
+import { FinishDialog } from "@/components/title/finish-dialog";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import {
@@ -112,6 +113,7 @@ export function LibraryBoard({ entries, sort, totals, more, seeAll }: Props) {
   const [dragged, setDragged] = useState<string | null>(null);
   const [over, setOver] = useState<LibraryStatus | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const [finishing, setFinishing] = useState<LibraryListEntry | null>(null);
   // Where the keyboard's focus goes after a move from a menu, which unmounts the row it was on.
   const focusAfterMove = useRef<string | null>(null);
 
@@ -131,6 +133,11 @@ export function LibraryBoard({ entries, sort, totals, more, seeAll }: Props) {
 
   async function move(entry: LibraryListEntry, status: LibraryStatus | null) {
     if (status === entry.status) return;
+    // Finishing takes a rating, so an unrated title is asked for one instead of being moved.
+    if (status === "finished" && entry.rating === null) {
+      setFinishing(entry);
+      return;
+    }
     const { mediaId, title, type } = entry;
     setFailure(null);
     setMoves((current) => withMove(current, mediaId, status));
@@ -279,6 +286,16 @@ export function LibraryBoard({ entries, sort, totals, more, seeAll }: Props) {
       <p className="hint mt-3.5">
         Drag a title to another column to change its status, or use the menu on its row.
       </p>
+      <FinishDialog
+        title={finishing}
+        onClose={(finished) => {
+          if (finished && finishing) {
+            setMoves((current) => withMove(current, finishing.mediaId, "finished"));
+            router.refresh();
+          }
+          setFinishing(null);
+        }}
+      />
     </>
   );
 }

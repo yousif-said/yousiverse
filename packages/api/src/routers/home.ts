@@ -400,6 +400,7 @@ export const homeRouter = router({
           name: users.name,
           username: profiles.username,
           firstName: profiles.firstName,
+          defaultVisibility: profiles.defaultVisibility,
         })
         .from(users)
         .leftJoin(profiles, eq(profiles.userId, users.id))
@@ -429,6 +430,8 @@ export const homeRouter = router({
       username: me?.username ?? null,
       /** True until the person has given a first name and chosen a username. */
       needsSetup: !me?.username || !me.firstName,
+      /** Who sees what they add unless they say otherwise. Null until their first save asks. */
+      defaultVisibility: me?.defaultVisibility ?? null,
       /** May review links and reports: the owner, or someone the owner made a reviewer. */
       isReviewer,
       /** May also choose the reviewers. */

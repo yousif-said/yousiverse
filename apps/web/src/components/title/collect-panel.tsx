@@ -86,7 +86,7 @@ function Panel({ children }: { children: React.ReactNode }) {
   return (
     <div className="panel">
       <div className="panel__head">
-        <h3 className="label">Lists and clubs</h3>
+        <h3 className="panel__title">Lists and clubs</h3>
       </div>
       <div className="flex flex-col gap-2">{children}</div>
     </div>

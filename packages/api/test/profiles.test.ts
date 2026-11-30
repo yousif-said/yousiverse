@@ -33,6 +33,7 @@ describe("profiles", () => {
       username: null,
       firstName: "",
       lastName: null,
+      defaultVisibility: null,
     });
     expect(await caller.home.shell()).toMatchObject({ needsSetup: true });
   });
@@ -51,6 +52,7 @@ describe("profiles", () => {
       username: "ada_l",
       firstName: "Ada",
       lastName: "Lovelace",
+      defaultVisibility: null,
     });
     expect(await caller.home.shell()).toMatchObject({ needsSetup: false });
   });
@@ -123,7 +125,7 @@ describe("profiles.deleteAccount", () => {
       .returning({ id: media.id });
     const mediaId = title?.id ?? "";
     for (const person of [ada, grace]) {
-      await person.caller.library.save({ mediaId, status: "finished" });
+      await person.caller.library.save({ mediaId, status: "finished", rating: 30 });
       await person.caller.ratings.save({ target: { mediaId }, value: 32 });
     }
     await ada.caller.follows.follow({ username: "grace" });

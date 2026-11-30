@@ -12,6 +12,12 @@ export const VISIBILITY: Record<Visibility, { label: string; icon: IconName }> =
 
 export const VISIBILITIES = Object.keys(VISIBILITY) as Visibility[];
 
+/** The choices as a control offers them. */
+export const VISIBILITY_CHOICES = VISIBILITIES.map((visibility) => ({
+  value: visibility,
+  ...VISIBILITY[visibility],
+}));
+
 export function isVisibility(value: unknown): value is Visibility {
   return VISIBILITIES.includes(value as Visibility);
 }

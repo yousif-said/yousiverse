@@ -9,7 +9,7 @@ import {
   seasons,
   tvShows,
 } from "@yousiverse/db/schema";
-import { and, asc, count, desc, eq, isNotNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { ensureImported } from "../catalog/import";
 import { type Context, protectedProcedure, router } from "../trpc";
@@ -190,6 +190,7 @@ export const mediaRouter = router({
     .query(async ({ ctx, input }) => {
       const rows = await ctx.db
         .select({
+          seasonId: seasons.id,
           seasonNumber: seasons.seasonNumber,
           seasonName: seasons.name,
           episode: episodeFields,
@@ -202,10 +203,11 @@ export const mediaRouter = router({
       type Episode = NonNullable<(typeof rows)[number]["episode"]>;
       const bySeason = new Map<
         number,
-        { seasonNumber: number; name: string; episodes: Episode[] }
+        { id: string; seasonNumber: number; name: string; episodes: Episode[] }
       >();
-      for (const { seasonNumber, seasonName, episode } of rows) {
+      for (const { seasonId, seasonNumber, seasonName, episode } of rows) {
         const season = bySeason.get(seasonNumber) ?? {
+          id: seasonId,
           seasonNumber,
           name: seasonName,
           episodes: [],
@@ -216,7 +218,11 @@ export const mediaRouter = router({
       return [...bySeason.values()];
     }),
 
-  /** One episode, with the numbers of the episodes before and after it in its season. */
+  /**
+   * One episode, with the episodes before and after it. Those cross from one season into the
+   * next, so the last episode of a season leads to the first of the one after. Specials
+   * (season 0) only lead to other specials.
+   */
   episode: protectedProcedure
     .input(z.object({ providerId, seasonNumber: positionNumber, episodeNumber: positionNumber }))
     .query(async ({ ctx, input }) => {
@@ -224,7 +230,6 @@ export const mediaRouter = router({
       const [episode] = await ctx.db
         .select({
           ...episodeFields,
-          seasonId: episodes.seasonId,
           season: { seasonNumber: seasons.seasonNumber, name: seasons.name },
           show: showFields,
         })
@@ -240,24 +245,36 @@ export const mediaRouter = router({
         );
       if (!episode) throw new TRPCError({ code: "NOT_FOUND" });
 
-      const { seasonId, show, ...found } = episode;
-      const [neighbors] = await ctx.db
-        .select({
-          previous: sql<
-            number | null
-          >`max(${episodes.episodeNumber}) filter (where ${episodes.episodeNumber} < ${input.episodeNumber})`,
-          next: sql<
-            number | null
-          >`min(${episodes.episodeNumber}) filter (where ${episodes.episodeNumber} > ${input.episodeNumber})`,
-        })
-        .from(episodes)
-        .where(eq(episodes.seasonId, seasonId));
+      const { show, ...found } = episode;
+      const position = sql`(${seasons.seasonNumber}, ${episodes.episodeNumber})`;
+      const here = sql`(${input.seasonNumber}::int, ${input.episodeNumber}::int)`;
+      const neighbor = async (side: "before" | "after") => {
+        const [found] = await ctx.db
+          .select({ seasonNumber: seasons.seasonNumber, episodeNumber: episodes.episodeNumber })
+          .from(episodes)
+          .innerJoin(seasons, eq(seasons.id, episodes.seasonId))
+          .where(
+            and(
+              eq(seasons.mediaId, mediaId),
+              input.seasonNumber === 0 ? eq(seasons.seasonNumber, 0) : gt(seasons.seasonNumber, 0),
+              side === "before" ? sql`${position} < ${here}` : sql`${position} > ${here}`,
+            ),
+          )
+          .orderBy(
+            ...(side === "before"
+              ? [desc(seasons.seasonNumber), desc(episodes.episodeNumber)]
+              : [asc(seasons.seasonNumber), asc(episodes.episodeNumber)]),
+          )
+          .limit(1);
+        return found ?? null;
+      };
+      const [previous, next] = await Promise.all([neighbor("before"), neighbor("after")]);
       return {
         ...found,
         show: { ...show, providerId: input.providerId },
-        /** Episode numbers within the same season. Null at either end of it. */
-        previous: neighbors?.previous ?? null,
-        next: neighbors?.next ?? null,
+        /** Null at the very start and the very end of the show. */
+        previous,
+        next,
       };
     }),
 });

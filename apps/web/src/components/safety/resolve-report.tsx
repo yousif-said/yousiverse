@@ -23,7 +23,7 @@ export function ResolveReport({ reportId, hasReview }: Props) {
       setFailed(true);
       return;
     }
-    toast(removeReview ? "Review removed and report closed" : "Report closed");
+    toast(removeReview ? "Review deleted and report closed" : "Report closed");
     router.refresh();
   }
 
@@ -44,7 +44,7 @@ export function ResolveReport({ reportId, hasReview }: Props) {
           disabled={resolve.isPending}
           onClick={() => close(true)}
         >
-          Remove the review and close
+          Delete the review and close
         </button>
       )}
       {failed && (

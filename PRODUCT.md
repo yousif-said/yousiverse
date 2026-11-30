@@ -9,7 +9,7 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 - **App shell:** a sidebar with every section and the person's clubs, which becomes a tab bar on a phone. Night and day looks, night by default, chosen from the person's menu. Keyboard navigable. Every medium keeps its own shape wherever it is shown: a movie is a poster, a show a wide screen with its name on it, a game a case, a book a book.
 - **Search palette:** Search in the sidebar (or ⌘K) opens a palette over any page. Empty, it offers what the person has in progress, the sections, and their lists and clubs; typing finds titles, people, and universes, with a way through to the full search page.
 - **Front door:** someone who is not signed in sees what the app is, over a wall of artwork from the catalog, with sign-in on the page. There is no way further in without an account.
-- **Getting around:** a sidebar lists every place in the app, with a person's clubs under Clubs. Below a wide screen it becomes a drawer opened from a menu button in a bar along the top, beside search, so a phone reaches exactly the same places. The account area is split into pages (profile, subscriptions, appearance, emails, blocked people, your data, sign-in).
+- **Getting around:** a sidebar lists every place in the app, with a person's clubs under Clubs. Below a wide screen it becomes a drawer opened from a menu button in a bar along the top, beside search, so a phone reaches exactly the same places. The account area is split into pages (profile, privacy, subscriptions, appearance, emails, blocked people, your data, sign-in).
 - **Look:** a galaxy mark that turns slowly, a faint sky of stars behind the night look, and artwork that settles slightly off level when lifted. All of it stops for anyone who asks their device for less motion.
 - **Shared links** show a preview. A link to a title shows its name and artwork even though the page itself asks whoever opens it to sign in; any other link shows the galaxy and the app's name.
 - **Confirming and undoing:** deleting something asks first in the app's own dialog. Taking a title out of the library or off a list is one click with Undo offered for a few seconds.
@@ -56,16 +56,18 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 ### Library
 
 - **Personal library** across all four media types. Each title page has a status control: want, in progress, finished, or dropped, worded for the type (want to read, playing). A title can be shown to everyone, friends only, or its owner alone, and removed again.
+- **Who sees what a person adds:** the first time someone saves anything (a status, a rating, an episode), they are asked once who should see what they add: everyone, friends, or only them. That becomes the starting choice for every new library entry, review, and list, and can be changed on the account's Privacy page. Each thing can still be set on its own, and a review's visibility is chosen where it is written.
 - **Library page** showing everything in the library on a shelf per status, filterable by media type and by status, and sorted by most recently changed, by the person's rating, or by name.
 - **Board:** the library can also be seen as four columns, one per status. A title is moved by dragging it to another column or from its menu, and can be removed there.
-- **Progress:** a show's episodes can each be ticked as watched, from the show's page, an episode's page, or Home, and the show then says which episode is next. A book records the page reached and a game the hours played. Ticking an episode of a show that is not in the library, or only wanted, puts it in progress.
+- **Progress:** a show's episodes can each be ticked as watched, from the show's page, an episode's page, or Home, and the show then says which episode is next. A whole season's aired episodes can be marked watched at once, or cleared at once, from the season's list. An episode's page leads to the episodes either side of it, across the end of one season into the start of the next. A book records the page reached and a game the hours played. Ticking an episode of a show that is not in the library, or only wanted, puts it in progress.
 - Library entries are public by default and appear on their owner's profile.
 
 ### Ratings
 
-- **Ratings out of 10 in 0.25 steps** on every title, set on the title's page by dragging, clicking, or the arrow keys along a scale, and saved automatically. A rating can be changed or cleared.
+- **Ratings out of 10 in 0.25 steps** on every title, set on the title's page by dragging, clicking, or the arrow keys along a scale. Moving the needle changes nothing until **Save rating** is pressed, on a phone and on a computer alike; Cancel puts it back.
+- **Finishing and rating are one act.** Marking a title finished asks for its rating in a dialog, with room for a review that is optional, and saves nothing until its button is pressed. Rating a title marks it finished, unless the person dropped it, which it stays. A finished title's rating can be changed but not cleared; moving the title out of finished allows clearing it. Imports are exempt: an imported title can be finished without a rating.
 - The scale is drawn over how everyone's ratings of the title spread from 0 to 10, and marks where the people the viewer follows rated it. A followed person's rating is shown only where their library entry for the title is visible to the viewer.
-- **TV episode ratings:** each episode can be rated from its own page, separately from the rating for the whole show.
+- **TV episode ratings:** each episode can be rated from its own page, separately from the rating for the whole show. Rating an episode marks it watched. Ticking an episode watched never asks for a rating.
 - Title and episode pages show the average rating and how many people rated, to everyone.
 
 ### Reviews

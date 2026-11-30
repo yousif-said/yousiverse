@@ -62,7 +62,7 @@ describe("blocking", () => {
 
   it("hides each from the other: profile, library, reviews, lists, and search", async () => {
     for (const person of [ada, grace]) {
-      await person.caller.library.save({ mediaId, status: "finished" });
+      await person.caller.library.save({ mediaId, status: "finished", rating: 30 });
       await person.caller.reviews.save({ target: { mediaId }, body: `By ${person.user.name}` });
     }
     const list = await grace.caller.lists.create({ name: "Grace's list", description: "" });
@@ -200,7 +200,7 @@ describe("reports and reviewers", () => {
 
 describe("profiles.export", () => {
   it("gives a person everything of theirs and nothing of anyone else's", async () => {
-    await ada.caller.library.save({ mediaId, status: "finished" });
+    await ada.caller.library.save({ mediaId, status: "finished", rating: 30 });
     await ada.caller.ratings.save({ target: { mediaId }, value: 34 });
     await ada.caller.reviews.save({ target: { mediaId }, body: "Still holds up." });
     const list = await ada.caller.lists.create({ name: "Favorites", description: "" });

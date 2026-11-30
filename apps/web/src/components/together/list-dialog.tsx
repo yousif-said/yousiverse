@@ -15,18 +15,14 @@ import { Textarea } from "@yousiverse/ui/components/textarea";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { confirmAction } from "@/components/ui/confirm";
+import { useUsualVisibility } from "@/components/ui/first-save";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
-import { VISIBILITIES, VISIBILITY, type Visibility } from "@/lib/visibility";
+import { VISIBILITY_CHOICES, type Visibility } from "@/lib/visibility";
 import { useTRPC } from "@/trpc/client";
 import { Segmented } from "./segmented";
 
 type List = Pick<RouterOutputs["lists"]["get"], "id" | "name" | "description" | "visibility">;
-
-const VISIBILITY_CHOICES = VISIBILITIES.map((visibility) => ({
-  value: visibility,
-  ...VISIBILITY[visibility],
-}));
 
 type FormProps = {
   /** The list being edited. Left out to make a new one. */
@@ -39,7 +35,8 @@ function ListForm({ list, onSaved }: FormProps) {
   const trpc = useTRPC();
   const router = useRouter();
   const id = useId();
-  const [visibility, setVisibility] = useState<Visibility>(list?.visibility ?? "public");
+  const usual = useUsualVisibility();
+  const [visibility, setVisibility] = useState<Visibility>(list?.visibility ?? usual);
   const [problem, setProblem] = useState<string>();
   const create = useMutation(trpc.lists.create.mutationOptions());
   const update = useMutation(trpc.lists.update.mutationOptions());

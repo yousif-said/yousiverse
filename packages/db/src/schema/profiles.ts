@@ -1,5 +1,6 @@
 import { pgEnum, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import { users } from "./auth";
+import { visibility } from "./library";
 
 /**
  * What a person may do beyond their own things. A reviewer approves franchise links and reads
@@ -26,5 +27,8 @@ export const profiles = pgTable("profiles", {
   firstName: text().notNull().default(""),
   lastName: text(),
   role: memberRole().notNull().default("member"),
+  // Who sees what the person adds unless they say otherwise for one thing. Null until they
+  // are asked, which is the first time they save anything.
+  defaultVisibility: visibility(),
   createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
 });

@@ -1366,6 +1366,21 @@
     background: var(--surface);
     padding: 20px;
   }
+  .panel__title {
+    font: 460 19px / 1.2 var(--display);
+    letter-spacing: -0.01em;
+    color: var(--fg);
+  }
+  .facts__source {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    font: 500 10.5px / 1.2 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-align: right;
+    color: var(--fg-3);
+  }
   .panel__head {
     display: flex;
     align-items: center;
@@ -1421,7 +1436,7 @@
     font-size: 13px;
     color: var(--fg-3);
   }
-  .dial__sub button {
+  .dial__clear {
     font-weight: 600;
     color: var(--fg-2);
     text-decoration: underline;
@@ -1539,7 +1554,7 @@
     background: var(--fg);
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone) 35%, transparent);
   }
-  .dial.dragging .dial__needle {
+  .dial__scale[data-dragging] .dial__needle {
     transition: none;
   }
   .dial__friends {
@@ -2192,6 +2207,10 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+  }
+  /* Beside the lead a card is as tall as what it holds, not a share of the lead's height. */
+  .resume__side .prog {
+    flex: none;
   }
   .prog {
     display: grid;

@@ -115,6 +115,7 @@ describe("ratings", () => {
     await ada.caller.ratings.save({ target: { mediaId: ids.movie }, value: 40 });
     await grace.caller.ratings.save({ target: { mediaId: ids.movie }, value: 20 });
 
+    await grace.caller.library.save({ mediaId: ids.movie, status: "dropped" });
     await grace.caller.ratings.remove({ target: { mediaId: ids.movie } });
 
     expect(await grace.caller.ratings.summary({ target: { mediaId: ids.movie } })).toEqual({
@@ -216,7 +217,7 @@ describe("ratings", () => {
     it("credits a rating to someone followed whose library entry is public", async () => {
       const { ada, grace, linus, marie } = await people();
       for (const person of [grace, linus, marie]) {
-        await person.caller.library.save({ mediaId: ids.movie, status: "finished" });
+        await person.caller.library.save({ mediaId: ids.movie, status: "finished", rating: 30 });
       }
       await grace.caller.ratings.save({ target: { mediaId: ids.movie }, value: 30 });
       await linus.caller.ratings.save({ target: { mediaId: ids.movie }, value: 38 });
@@ -235,6 +236,7 @@ describe("ratings", () => {
       await grace.caller.library.save({
         mediaId: ids.movie,
         status: "finished",
+        rating: 30,
         visibility: "friends",
       });
       await grace.caller.ratings.save({ target: { mediaId: ids.movie }, value: 30 });
@@ -250,11 +252,12 @@ describe("ratings", () => {
       await grace.caller.library.save({
         mediaId: ids.movie,
         status: "finished",
+        rating: 30,
         visibility: "private",
       });
-      await grace.caller.ratings.save({ target: { mediaId: ids.movie }, value: 30 });
-      // Linus rated without adding the title, so nothing says who may see that he did.
+      // Linus took the title out of his library, so nothing says who may see that he rated it.
       await linus.caller.ratings.save({ target: { mediaId: ids.movie }, value: 38 });
+      await linus.caller.library.remove({ mediaId: ids.movie });
 
       expect(await fromFollowing(ada.caller)).toEqual([]);
       expect((await ada.caller.ratings.summary({ target: { mediaId: ids.movie } })).count).toBe(2);
@@ -273,7 +276,7 @@ describe("ratings", () => {
 
     it("is empty for someone who follows nobody", async () => {
       const { grace } = await people();
-      await grace.caller.library.save({ mediaId: ids.movie, status: "finished" });
+      await grace.caller.library.save({ mediaId: ids.movie, status: "finished", rating: 30 });
       await grace.caller.ratings.save({ target: { mediaId: ids.movie }, value: 30 });
 
       expect(await fromFollowing(signedIn)).toEqual([]);

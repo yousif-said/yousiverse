@@ -82,7 +82,7 @@ test("shows a shared title's name and artwork to a link preview, and nothing mor
   expect(html).not.toContain("Where to watch");
 
   // A title nobody has opened has nothing to show, and is not fetched for a stranger.
-  const unknown = await stranger.request.get("/movies/27205");
+  const unknown = await stranger.request.get("/movies/999999998");
   expect(await unknown.text()).not.toMatch(/property="og:image" content="https:\/\/image\.tmdb/);
   await stranger.close();
 });

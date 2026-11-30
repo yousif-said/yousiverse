@@ -53,7 +53,7 @@ describe("feed.following", () => {
   it("is empty, and says so, for someone who follows nobody", async () => {
     const ada = await signedInAs("Ada");
     const grace = await signedInAs("Grace");
-    await grace.caller.library.save({ mediaId: ids.matrix, status: "finished" });
+    await grace.caller.library.save({ mediaId: ids.matrix, status: "finished", rating: 30 });
 
     expect(await ada.caller.feed.following()).toEqual({
       followedCount: 0,
@@ -67,7 +67,7 @@ describe("feed.following", () => {
     const grace = await signedInAs("Grace");
     await ada.caller.follows.follow({ username: "grace" });
 
-    await grace.caller.library.save({ mediaId: ids.matrix, status: "finished" });
+    await grace.caller.library.save({ mediaId: ids.matrix, status: "finished", rating: 30 });
     await grace.caller.ratings.save({ target: { mediaId: ids.matrix }, value: 36 });
     await grace.caller.reviews.save({ target: { episodeId: ids.episode }, body: "Tense." });
     await grace.caller.lists.create({ name: "Weekend" });
@@ -244,6 +244,7 @@ describe("feed.following", () => {
     await grace.caller.library.save({
       mediaId: ids.matrix,
       status: "finished",
+      rating: 30,
       visibility: "friends",
     });
     await grace.caller.reviews.save({
@@ -293,6 +294,7 @@ describe("feed.following", () => {
     await grace.caller.library.save({
       mediaId: ids.hades,
       status: "finished",
+      rating: 30,
       visibility: "private",
     });
     await grace.caller.ratings.save({ target: { mediaId: ids.hades }, value: 12 });
@@ -304,7 +306,7 @@ describe("feed.following", () => {
     const ada = await signedInAs("Ada");
     const grace = await signedInAs("Grace");
     await ada.caller.follows.follow({ username: "grace" });
-    await grace.caller.library.save({ mediaId: ids.matrix, status: "finished" });
+    await grace.caller.library.save({ mediaId: ids.matrix, status: "finished", rating: 30 });
     await grace.caller.library.save({ mediaId: ids.hades, status: "want" });
     await db
       .update(libraryEntries)

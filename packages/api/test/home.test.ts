@@ -191,7 +191,7 @@ describe("home.summary", () => {
         await touched(ada, id, minutesAgo(index));
       }
       const finished = await addTitle(MATRIX);
-      await ada.caller.library.save({ mediaId: finished, status: "finished" });
+      await ada.caller.library.save({ mediaId: finished, status: "finished", rating: 30 });
 
       const { inProgress } = await ada.caller.home.summary();
 
@@ -252,7 +252,7 @@ describe("home.summary", () => {
       await ada.caller.library.save({ mediaId: dropped, status: "dropped" });
       await grace.caller.library.save({ mediaId: graces, status: "want" });
       await ada.caller.library.save({ mediaId: farOff, status: "want" });
-      await ada.caller.library.save({ mediaId: alreadyOut, status: "finished" });
+      await ada.caller.library.save({ mediaId: alreadyOut, status: "finished", rating: 30 });
 
       expect((await ada.caller.home.summary()).comingUp).toEqual([]);
     });
@@ -295,7 +295,7 @@ describe("home.summary", () => {
       await subscribe(ada, adasService);
       await ada.caller.library.save({ mediaId: notSubscribed, status: "want" });
       await ada.caller.library.save({ mediaId: rented, status: "want" });
-      await ada.caller.library.save({ mediaId: finished, status: "finished" });
+      await ada.caller.library.save({ mediaId: finished, status: "finished", rating: 30 });
 
       expect((await ada.caller.home.summary()).ready).toEqual([]);
     });
@@ -353,6 +353,7 @@ describe("home.summary", () => {
         await grace.caller.library.save({
           mediaId: titles[visibility],
           status: "finished",
+          rating: 30,
           visibility,
         });
       }
@@ -388,7 +389,7 @@ describe("home.summary", () => {
 
     it("shows a title finished and then reviewed once, by the review a viewer may see", async () => {
       const { ada, grace, linus, titles } = await setUp();
-      await grace.caller.library.save({ mediaId: titles.public, status: "finished" });
+      await grace.caller.library.save({ mediaId: titles.public, status: "finished", rating: 30 });
       await touched(grace, titles.public, minutesAgo(10));
       await grace.caller.reviews.save({
         target: { mediaId: titles.public },
@@ -420,7 +421,7 @@ describe("home.summary", () => {
 
       await grace.caller.library.save({ mediaId: piranesi, status: "want" });
       await grace.caller.library.save({ mediaId: hades, status: "in_progress" });
-      await grace.caller.library.save({ mediaId: matrix, status: "finished" });
+      await grace.caller.library.save({ mediaId: matrix, status: "finished", rating: 30 });
       await grace.caller.ratings.save({ target: { mediaId: matrix }, value: 36 });
       await touched(grace, piranesi, minutesAgo(40));
       await touched(grace, hades, minutesAgo(30));
@@ -646,6 +647,7 @@ describe("home.shell", () => {
       name: "Ada",
       username: null,
       needsSetup: true,
+      defaultVisibility: null,
       isReviewer: false,
       isOwner: false,
       openReports: 0,

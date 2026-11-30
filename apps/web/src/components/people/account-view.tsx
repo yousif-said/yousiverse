@@ -13,10 +13,12 @@ import { DeleteAccount } from "./delete-account";
 import { ProfileForm } from "./profile-form";
 import { SignOutButton } from "./sign-out-button";
 import { SubscriptionTiles } from "./subscription-tiles";
+import { UsualVisibility } from "./usual-visibility";
 
 /** The pages of the account area, in the order its menu lists them. The first is `/account`. */
 export const ACCOUNT_SECTIONS = [
   { id: "profile", title: "Profile" },
+  { id: "privacy", title: "Privacy" },
   { id: "subscriptions", title: "Subscriptions" },
   { id: "appearance", title: "Appearance" },
   { id: "emails", title: "Emails" },
@@ -37,6 +39,8 @@ export const accountPath = (section: AccountSection) =>
 const SUBS: Partial<Record<AccountSection, string>> = {
   profile:
     "Your reviews and lists are credited to your username, and your profile shows your name. Your email is never shown.",
+  privacy:
+    "Who sees what you add from now on, unless you choose differently for one thing. What you have already added keeps the setting it has.",
   subscriptions:
     "Tick the services you pay for. Movie and show pages then put what you can already watch first. Only you can see this.",
   blocked:
@@ -50,6 +54,20 @@ async function Profile() {
     headers(),
   ]);
   return <ProfileForm initialProfile={profile} host={requestHeaders.get("host")} />;
+}
+
+async function Privacy() {
+  const me = await getQueryClient().fetchQuery(trpc.profiles.me.queryOptions());
+  return (
+    <>
+      <UsualVisibility initial={me.defaultVisibility} />
+      <p className="hint" style={{ marginTop: 16 }}>
+        <Link className="link" href="/privacy">
+          What Yousiverse keeps about you, and who can see it
+        </Link>
+      </p>
+    </>
+  );
 }
 
 async function Subscriptions() {
@@ -163,6 +181,7 @@ export async function AccountView({ section }: { section: AccountSection }) {
             {sub && <p className="sh__sub">{sub}</p>}
           </div>
           {section === "profile" && <Profile />}
+          {section === "privacy" && <Privacy />}
           {section === "subscriptions" && <Subscriptions />}
           {section === "appearance" && <AppearanceChoice />}
           {section === "emails" && <Emails />}

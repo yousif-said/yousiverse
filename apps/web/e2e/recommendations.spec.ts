@@ -1,4 +1,4 @@
-import { signIn } from "./session";
+import { rate, signIn } from "./session";
 import { expect, test } from "./test";
 
 test("suggests titles like one rated highly, and none before anything is rated", async ({
@@ -14,13 +14,11 @@ test("suggests titles like one rated highly, and none before anything is rated",
   ).toBeVisible();
 
   await page.goto("/books/OL20893680W");
-  const slider = page.getByRole("slider", { name: "Your rating" });
-  const stored = page.waitForResponse(/ratings\.save/);
-  await slider.focus();
-  await slider.press("End");
-  for (let step = 0; step < 6; step++) await slider.press("ArrowLeft");
-  await stored;
-  await expect(slider).toHaveAttribute("aria-valuenow", "8.5");
+  await rate(page, 6);
+  await expect(page.getByRole("slider", { name: "Your rating" })).toHaveAttribute(
+    "aria-valuenow",
+    "8.5",
+  );
 
   await page.goto("/recommendations");
   const row = page.getByRole("region", { name: "More by Susanna Clarke Piranesi 8.5" });
