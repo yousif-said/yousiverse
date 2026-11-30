@@ -70,20 +70,23 @@ test("asks for a rating before marking a title watched, and saves nothing if it 
   );
 });
 
-test("rates one episode from its page, which marks it watched", async ({ page }) => {
+test("rates one episode in a dialog from its season, which marks it watched", async ({ page }) => {
   await signIn(page);
   await page.goto("/tv/95396/seasons/1");
 
-  await page.getByRole("link", { name: "Rate episode 2" }).click();
-  await expect(page).toHaveURL("/tv/95396/seasons/1/episodes/2");
+  await page.getByRole("button", { name: "Rate episode 2" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Season 1, episode 2")).toBeVisible();
   await rate(page, 2);
-  await expect(page.locator(".dial__num")).toHaveText("9.5");
+  await expect(dialog.locator(".dial__num")).toHaveText("9.5");
   await expect(page.getByText("Episode marked watched")).toBeVisible();
+  await dialog.getByRole("button", { name: "Done" }).click();
 
-  await page.goto("/tv/95396/seasons/1");
+  // Rating it never left the season.
+  await expect(page).toHaveURL("/tv/95396/seasons/1");
   await expect(page.getByText("Your rating: 9.5")).toBeVisible();
   await expect(page.getByRole("button", { name: "Watched: episode 2" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Rate episode 1" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Rate episode 1" })).toBeVisible();
 
   // Rating an episode does not rate the show.
   await page.goto("/tv/95396");

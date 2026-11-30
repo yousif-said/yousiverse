@@ -62,7 +62,7 @@ export function EpisodeRating({ episodeId, name, place, href, children }: Props)
             following={[]}
             average={summary.data.average}
             count={summary.data.count}
-            alsoDone="Marked as watched"
+            alsoDone="Episode marked watched"
             clearable
           />
         ) : summary.isError || bars.isError ? (
