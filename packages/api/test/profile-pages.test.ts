@@ -309,7 +309,7 @@ describe("public profiles", () => {
       ]);
       expect(stats.ratings.count).toBe(3);
       expect(stats.ratings.average).toBeCloseTo(97 / 3);
-      expect(stats.counts).toEqual({ titles: 4, reviews: 0, lists: 0 });
+      expect(stats.counts).toEqual({ titles: 4, reviews: 0, lists: 0, clubs: 0 });
     });
 
     it("spreads ratings over 21 half points, a quarter point counting with the half below", async () => {
@@ -386,7 +386,7 @@ describe("public profiles", () => {
         expect(stats.ratings).toMatchObject({ count: 1, average: 36 });
         expect(stats.ratings.histogram[4]).toBe(0);
         expect(stats.highestRated.map((title) => title.title)).toEqual(["The Matrix"]);
-        expect(stats.counts).toEqual({ titles: 1, reviews: 0, lists: 0 });
+        expect(stats.counts).toEqual({ titles: 1, reviews: 0, lists: 0, clubs: 0 });
       }
     });
 
@@ -408,12 +408,12 @@ describe("public profiles", () => {
       const friend = await grace.caller.profiles.stats({ username: "ada" });
       expect(friend.ratings).toMatchObject({ count: 2, average: 28 });
       expect(friend.highestRated.map((title) => title.title)).toEqual(["The Matrix", "Hades"]);
-      expect(friend.counts).toEqual({ titles: 2, reviews: 1, lists: 1 });
+      expect(friend.counts).toEqual({ titles: 2, reviews: 1, lists: 1, clubs: 0 });
 
       for (const reader of [signedIn, linus.caller, ada.caller]) {
         const stats = await reader.profiles.stats({ username: "ada" });
         expect(stats.ratings).toMatchObject({ count: 1, average: 36 });
-        expect(stats.counts).toEqual({ titles: 1, reviews: 0, lists: 0 });
+        expect(stats.counts).toEqual({ titles: 1, reviews: 0, lists: 0, clubs: 0 });
       }
     });
 
