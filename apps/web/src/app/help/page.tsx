@@ -49,9 +49,8 @@ const SECTIONS: Section[] = [
         </p>
         <p>
           Tick a show's episodes as you watch, or a whole season at once, and it tells you what is
-          next. A book keeps the page you reached and a game the hours you played. Home opens on
-          whatever you are in the middle of. Lists hold any mix of titles you like, with a note
-          beside each.
+          next. Home opens on whatever you are in the middle of. Lists hold any mix of titles you
+          like.
         </p>
       </>
     ),
@@ -148,8 +147,9 @@ const SECTIONS: Section[] = [
           has no release dates.
         </p>
         <p>
-          For you suggests titles like the ones you rated 7 or higher, one row for each, and leaves
-          out anything already in your library.
+          For you suggests titles like the ones you rated 7 or higher. What several of your
+          favourites agree on comes first, then a row for each, and anything already in your
+          library is left out.
         </p>
       </>
     ),
@@ -195,8 +195,8 @@ const SECTIONS: Section[] = [
           anyone, or invite only.
         </p>
         <p>
-          For us: choose up to five friends and see what you could enjoy together, starting with
-          what more of you want.
+          For us: choose up to five friends and see what you could all enjoy, best for the whole
+          group first, then what more of you want. You can keep it to some kinds of title.
         </p>
       </>
     ),
