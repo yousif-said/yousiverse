@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { shortDate } from "@/lib/days";
 import { formatRating } from "@/lib/format";
+import { EpisodeRating } from "./episode-rating";
 import { hasAired } from "./episodes-season";
 
 type Episode = { id: string; episodeNumber: number; name: string; airDate: string | null };
@@ -48,22 +49,42 @@ function Cell({ href, place, episode, rating, aired }: CellProps) {
         ? `${episode.name}: no ratings yet`
         : `${episode.name}, ${episode.airDate ? shortDate(episode.airDate) : "date to be announced"}`;
 
+  const className = cn(
+    "heat__cell",
+    average === null && "none",
+    strength > DARK_TEXT_ABOVE && "hi",
+    mine !== null && "mine",
+  );
+  const style = { "--q": strength.toFixed(2) } as CSSProperties;
+  const shown = average !== null ? average.toFixed(1) : aired ? "–" : "·";
+
+  // An episode that is out is rated from here, in a dialog; one still to come only has a page.
+  if (!aired) {
+    return (
+      <Link
+        className={className}
+        style={style}
+        href={href}
+        title={says}
+        aria-label={`${place}, ${says}`}
+        prefetch={false}
+      >
+        {shown}
+      </Link>
+    );
+  }
   return (
-    <Link
-      className={cn(
-        "heat__cell",
-        average === null && "none",
-        strength > DARK_TEXT_ABOVE && "hi",
-        mine !== null && "mine",
-      )}
-      style={{ "--q": strength.toFixed(2) } as CSSProperties}
-      href={href}
-      title={says}
-      aria-label={`${place}, ${says}`}
-      prefetch={false}
-    >
-      {average !== null ? average.toFixed(1) : aired ? "–" : "·"}
-    </Link>
+    <EpisodeRating episodeId={episode.id} name={episode.name} place={place} href={href}>
+      <button
+        type="button"
+        className={className}
+        style={style}
+        title={says}
+        aria-label={`${place}, ${says}. Rate it`}
+      >
+        {shown}
+      </button>
+    </EpisodeRating>
   );
 }
 

@@ -128,6 +128,11 @@
   .choose__one[aria-disabled] {
     opacity: 0.45;
   }
+  /* Without an avatar at its start, a media type's choice is evenly padded. */
+  .choose__one--type {
+    min-height: 36px;
+    padding: 5px 14px;
+  }
 
   /* Search: the people behind the titles, a few to a line. */
   .creators {

@@ -254,7 +254,7 @@ test("members discuss in a club: start a discussion, reply, and delete", async (
   await guest.close();
 
   await page.goto(clubUrl);
-  await expect(discussions.getByText(`Started by talk_host_${stamp}`)).toContainText("last reply");
+  await expect(discussions.getByText(`talk_host_${stamp} ·`)).toContainText("last reply");
   await discussions.getByRole("link", { name: "Chapter one" }).click();
   // The owner can delete anyone's reply, and the discussion itself.
   await page.getByRole("button", { name: `Delete the reply by talk_guest_${stamp}` }).click();

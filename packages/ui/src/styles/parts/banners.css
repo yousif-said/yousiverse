@@ -1,13 +1,12 @@
-/* A club's banner, drawn from what it covers: a patch of sky with one world for each medium, in
-   that medium's color, all lit from the same unseen sun at the top left. Each medium also has a
-   mark of its own, so worlds differ by shape as well as color:
-     movie  a star with the long, flat flare of a cinema lens
-     tv     a planet crossed by scan lines
-     game   a planet with a small moon beside it, a second player
-     book   a crescent, like a page turning
-   Where the worlds sit depends only on how many there are, so all fifteen combinations are
-   composed rather than stacked. The sky has no edge: it fades into whatever it lies on. Nothing
-   here moves. */
+/* A club's banner, drawn from what it covers: a patch of sky with one object for each medium,
+   in that medium's color, all lit from the same unseen sun at the top left:
+     movie  a film reel, its film running off it, with the long flat flare of a cinema lens
+     tv     a set with a rounded screen, two dials and an aerial
+     game   a controller
+     book   a book lying open
+   Each floats at a slight tilt of its own. Where they sit depends only on how many there are,
+   so all fifteen combinations are composed rather than stacked. The sky has no edge: it fades
+   into whatever it lies on. Nothing here moves. */
 
 @layer components {
   .banner {
@@ -111,8 +110,8 @@
     --size: 11%;
   }
 
-  /* ---------- how a world is drawn ---------- */
-  /* Its light, spilling into the sky around it, and anything that sits beside it. */
+  /* ---------- how an object is drawn ---------- */
+  /* Its light, spilling into the sky around it. */
   .banner__world::before {
     content: "";
     position: absolute;
@@ -123,23 +122,35 @@
       transparent
     );
   }
-  /* The world itself, shaded from its lit side to its far one. */
-  .banner__world::after {
-    content: "";
+  .banner__world svg {
     position: absolute;
     inset: 0;
-    border-radius: 50%;
-    background: radial-gradient(
-      circle at 34% 30%,
-      color-mix(in oklab, var(--hue) 55%, var(--lit)),
-      var(--hue) 48%,
-      color-mix(in oklab, var(--hue) 50%, var(--unlit))
-    );
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    rotate: var(--tilt, 0deg);
+    color: var(--hue);
+    fill: currentColor;
+  }
+  .banner__world :is(.lit, .dark) {
+    color: color-mix(in oklab, var(--hue) 55%, var(--lit));
+  }
+  .banner__world .dark {
+    color: color-mix(in oklab, var(--hue) 50%, var(--unlit));
+  }
+  .banner__world .faint {
+    opacity: 0.45;
+  }
+  .banner__world [stroke-width] {
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
   }
 
   .banner__world--movie {
     --hue: var(--movie);
   }
+  /* The flare of a lens, flat across the light. */
   .banner__world--movie::before {
     background:
       linear-gradient(
@@ -155,68 +166,17 @@
         transparent
       );
   }
-  /* A star burns from the middle out, where a planet is lit from one side. */
-  .banner__world--movie::after {
-    background: radial-gradient(
-      circle at 42% 40%,
-      color-mix(in oklab, var(--hue) 35%, var(--lit)),
-      var(--hue) 62%,
-      color-mix(in oklab, var(--hue) 78%, var(--unlit))
-    );
-  }
-
   .banner__world--tv {
     --hue: var(--tv);
+    --tilt: -8deg;
   }
-  .banner__world--tv::after {
-    background:
-      repeating-linear-gradient(
-        180deg,
-        transparent 0 7%,
-        color-mix(in oklab, var(--unlit) 22%, transparent) 7% 10%
-      ),
-      radial-gradient(
-        circle at 34% 30%,
-        color-mix(in oklab, var(--hue) 55%, var(--lit)),
-        var(--hue) 48%,
-        color-mix(in oklab, var(--hue) 50%, var(--unlit))
-      );
-  }
-
   .banner__world--game {
     --hue: var(--game);
+    --tilt: 9deg;
   }
-  .banner__world--game::before {
-    background:
-      radial-gradient(
-        4.6% 4.6% at 76% 31%,
-        color-mix(in oklab, var(--hue) 50%, var(--lit)) 80%,
-        transparent
-      ),
-      radial-gradient(
-        closest-side,
-        color-mix(in oklab, var(--hue) var(--glow), transparent),
-        transparent
-      );
-  }
-
   .banner__world--book {
     --hue: var(--book);
-  }
-  /* The unlit part keeps a trace of the world's color, as the dark of a moon does. */
-  .banner__world--book::after {
-    background:
-      radial-gradient(
-        50% 50% at 66% 62%,
-        color-mix(in oklab, var(--hue) 18%, var(--bg)) 97%,
-        transparent
-      ),
-      radial-gradient(
-        circle at 34% 30%,
-        color-mix(in oklab, var(--hue) 55%, var(--lit)),
-        var(--hue) 48%,
-        color-mix(in oklab, var(--hue) 50%, var(--unlit))
-      );
+    --tilt: -6deg;
   }
 
   /* ---------- where banners go ---------- */

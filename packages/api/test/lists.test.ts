@@ -97,10 +97,10 @@ describe("lists", () => {
     expect(await caller.lists.mine()).toMatchObject([{ name: "Favorites", itemCount: 2 }]);
   });
 
-  it("returns what is needed to draw each title, and its note", async () => {
+  it("returns what is needed to draw each title", async () => {
     const { caller } = await signedInAs("Ada");
     const { id } = await caller.lists.create({ name: "Favorites" });
-    await caller.lists.addItem({ listId: id, mediaId: titles.matrix, note: "  Still the one. " });
+    await caller.lists.addItem({ listId: id, mediaId: titles.matrix });
     await caller.lists.addItem({ listId: id, mediaId: titles.hades });
 
     expect((await signedIn.lists.get({ id })).items).toEqual([
@@ -115,59 +115,9 @@ describe("lists", () => {
         artHue: 140,
         artSaturation: 60,
         posterAspect: null,
-        note: "Still the one.",
       },
-      expect.objectContaining({ title: "Hades", note: null }),
+      expect.objectContaining({ title: "Hades" }),
     ]);
-  });
-
-  it("keeps the note a title already has when the title is added again", async () => {
-    const { caller } = await signedInAs("Ada");
-    const { id } = await caller.lists.create({ name: "Favorites" });
-    await caller.lists.addItem({ listId: id, mediaId: titles.matrix, note: "First thought." });
-
-    await caller.lists.addItem({ listId: id, mediaId: titles.matrix, note: "Second thought." });
-    await caller.lists.addItem({ listId: id, mediaId: titles.matrix });
-
-    expect((await caller.lists.get({ id })).items).toMatchObject([{ note: "First thought." }]);
-  });
-
-  it("writes, changes, and clears a note", async () => {
-    const { caller } = await signedInAs("Ada");
-    const { id } = await caller.lists.create({ name: "Favorites" });
-    await caller.lists.addItem({ listId: id, mediaId: titles.matrix });
-    const noteNow = async () => (await caller.lists.get({ id })).items[0]?.note;
-
-    await caller.lists.setNote({ listId: id, mediaId: titles.matrix, note: " Rewatch yearly. " });
-    expect(await noteNow()).toBe("Rewatch yearly.");
-
-    await caller.lists.setNote({ listId: id, mediaId: titles.matrix, note: "Every spring." });
-    expect(await noteNow()).toBe("Every spring.");
-
-    await caller.lists.setNote({ listId: id, mediaId: titles.matrix, note: null });
-    expect(await noteNow()).toBeNull();
-
-    // A note of nothing but spaces is no note.
-    await caller.lists.setNote({ listId: id, mediaId: titles.matrix, note: "   " });
-    expect(await noteNow()).toBeNull();
-  });
-
-  it("refuses a note longer than 280 characters, or for a title that is not on the list", async () => {
-    const { caller } = await signedInAs("Ada");
-    const { id } = await caller.lists.create({ name: "Favorites" });
-    await caller.lists.addItem({ listId: id, mediaId: titles.matrix });
-    const tooLong = "x".repeat(281);
-
-    await expect(
-      caller.lists.setNote({ listId: id, mediaId: titles.matrix, note: tooLong }),
-    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
-    await expect(
-      caller.lists.addItem({ listId: id, mediaId: titles.hades, note: tooLong }),
-    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
-    await expect(
-      caller.lists.setNote({ listId: id, mediaId: titles.hades, note: "Not here." }),
-    ).rejects.toMatchObject({ code: "NOT_FOUND" });
-    await caller.lists.setNote({ listId: id, mediaId: titles.matrix, note: "x".repeat(280) });
   });
 
   it("shows each of a person's lists with its description and its first four titles", async () => {
@@ -346,16 +296,13 @@ describe("lists", () => {
       grace.caller.lists.removeItem({ listId: id, mediaId: titles.matrix }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
     await expect(
-      grace.caller.lists.setNote({ listId: id, mediaId: titles.matrix, note: "Hijacked" }),
-    ).rejects.toMatchObject({ code: "NOT_FOUND" });
-    await expect(
-      anonymous.lists.setNote({ listId: id, mediaId: titles.matrix, note: "Hijacked" }),
+      anonymous.lists.removeItem({ listId: id, mediaId: titles.matrix }),
     ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     await grace.caller.lists.remove({ id });
 
     expect(await ada.caller.lists.get({ id })).toMatchObject({
       name: "Favorites",
-      items: [{ title: "The Matrix", note: null }],
+      items: [{ title: "The Matrix" }],
     });
     expect(await grace.caller.lists.mine()).toEqual([]);
   });

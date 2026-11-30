@@ -200,7 +200,7 @@ describe("a club's details and its discussions", () => {
     const { id } = await ada.caller.discussions.start({ ...opening, mediaId: titles.dune });
 
     expect(await grace.caller.discussions.list({ clubId: club.id })).toMatchObject([
-      { id, about: "Dune" },
+      { id, about: { mediaId: titles.dune, title: "Dune", type: "book" } },
     ]);
     expect((await grace.caller.discussions.get({ id })).about).toMatchObject({
       mediaId: titles.dune,

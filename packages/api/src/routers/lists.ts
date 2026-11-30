@@ -25,7 +25,6 @@ const TILE_TITLES = 4;
 
 const listId = z.uuid();
 const mediaId = z.uuid();
-const note = z.string().trim().max(280);
 const details = {
   name: z.string().trim().min(1).max(100),
   description: z.string().trim().max(500).optional(),
@@ -57,11 +56,8 @@ function requireCovered(list: { mediaTypes: MediaType[] }, type: MediaType) {
   }
 }
 
-async function putOnList(db: Database, listId: string, mediaId: string, note?: string) {
-  await db
-    .insert(listItems)
-    .values({ listId, mediaId, note: note || null })
-    .onConflictDoNothing();
+async function putOnList(db: Database, listId: string, mediaId: string) {
+  await db.insert(listItems).values({ listId, mediaId }).onConflictDoNothing();
   await db.update(lists).set({ updatedAt: new Date() }).where(eq(lists.id, listId));
 }
 
@@ -218,11 +214,7 @@ export const listsRouter = router({
     if (!allowed) throw new TRPCError({ code: "NOT_FOUND" });
 
     const items = await ctx.db
-      .select({
-        ...titleSummary,
-        /** Why the title is on the list, in its maker's words. */
-        note: listItems.note,
-      })
+      .select(titleSummary)
       .from(listItems)
       .innerJoin(media, eq(media.id, listItems.mediaId))
       .where(eq(listItems.listId, list.id))
@@ -282,11 +274,11 @@ export const listsRouter = router({
   }),
 
   /**
-   * Puts a title on a list, with a note if one is given. A title already there is left alone.
+   * Puts a title on a list. A title already there is left alone.
    * A list that is for some media types refuses the others.
    */
   addItem: protectedProcedure
-    .input(z.object({ listId, mediaId, note: note.optional() }))
+    .input(z.object({ listId, mediaId }))
     .mutation(async ({ ctx, input }) => {
       const list = await requireOwnList(ctx.db, ctx.session.user.id, input.listId);
       const [title] = await ctx.db
@@ -295,7 +287,7 @@ export const listsRouter = router({
         .where(eq(media.id, input.mediaId));
       if (!title) throw new TRPCError({ code: "NOT_FOUND" });
       requireCovered(list, title.type);
-      await putOnList(ctx.db, input.listId, input.mediaId, input.note);
+      await putOnList(ctx.db, input.listId, input.mediaId);
     }),
 
   /**
@@ -313,19 +305,6 @@ export const listsRouter = router({
       });
       await putOnList(ctx.db, input.listId, found);
       return { mediaId: found };
-    }),
-
-  /** Writes, changes, or (with null) clears the note on one of a list's titles. */
-  setNote: protectedProcedure
-    .input(z.object({ listId, mediaId, note: note.nullable() }))
-    .mutation(async ({ ctx, input }) => {
-      await requireOwnList(ctx.db, ctx.session.user.id, input.listId);
-      const [item] = await ctx.db
-        .update(listItems)
-        .set({ note: input.note || null })
-        .where(and(eq(listItems.listId, input.listId), eq(listItems.mediaId, input.mediaId)))
-        .returning({ id: listItems.id });
-      if (!item) throw new TRPCError({ code: "NOT_FOUND" });
     }),
 
   removeItem: protectedProcedure

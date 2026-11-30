@@ -8,7 +8,7 @@ import { MemberName } from "@/components/member-name";
 import { AddListTitles } from "@/components/together/add-found";
 import { CopyLinkButton } from "@/components/together/copy-link-button";
 import { ListDialog } from "@/components/together/list-dialog";
-import { NoteEditor, RemoveListItemButton } from "@/components/together/list-item-controls";
+import { RemoveListItemButton } from "@/components/together/list-item-controls";
 import { Ambient } from "@/components/ui/ambient";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
@@ -127,15 +127,6 @@ export default async function ListPage({ params }: Props) {
                     <Medium type={item.type} />
                     <span>{item.releaseYear ?? ""}</span>
                   </div>
-                  {item.note && <p className="rank__note">{item.note}</p>}
-                  {list.isOwner && (
-                    <NoteEditor
-                      listId={list.id}
-                      mediaId={item.mediaId}
-                      title={item.title}
-                      note={item.note}
-                    />
-                  )}
                 </div>
                 <div className="row__end">
                   <Score value={marks.rating.get(item.mediaId)} />
@@ -150,11 +141,6 @@ export default async function ListPage({ params }: Props) {
               </li>
             ))}
           </ol>
-        )}
-        {list.isOwner && list.items.length > 0 && (
-          <p className="hint" style={{ marginTop: 18 }}>
-            Titles appear here in the order you add them, from here or from their own pages.
-          </p>
         )}
       </div>
     </>

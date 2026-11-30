@@ -7,6 +7,7 @@ import { untilLabel, usToday } from "@/lib/days";
 import { formatDate, formatRuntime, pluralize } from "@/lib/format";
 import { mediaPath } from "@/lib/media";
 import { getQueryClient, trpc } from "@/trpc/server";
+import { EpisodeRating } from "./episode-rating";
 import { hasAired, openingSeason, seasonsToShow } from "./episodes-season";
 import { WatchedTick } from "./episodes-watched";
 import { Heatmap } from "./heatmap";
@@ -141,12 +142,27 @@ export async function Episodes({ show, season, linkTo = "show" }: Props) {
                   {episode.overview && <p className="ep__text">{episode.overview}</p>}
                 </div>
                 <div className="ep__end">
-                  {rating?.mine != null ? (
-                    <Score value={rating.mine} large />
-                  ) : out ? (
-                    <Link className="btn btn--sm btn--ghost" href={href} prefetch={false}>
-                      Rate<span className="sr-only"> episode {episodeNumber}</span>
-                    </Link>
+                  {out ? (
+                    <EpisodeRating
+                      episodeId={episode.id}
+                      name={episode.name}
+                      place={`${seasonLabel(selected.seasonNumber)}, episode ${episodeNumber}`}
+                      href={href}
+                    >
+                      {rating?.mine != null ? (
+                        <button
+                          type="button"
+                          className="ep__rated"
+                          aria-label={`Change your rating of episode ${episodeNumber}`}
+                        >
+                          <Score value={rating.mine} large />
+                        </button>
+                      ) : (
+                        <button type="button" className="btn btn--sm btn--ghost">
+                          Rate<span className="sr-only"> episode {episodeNumber}</span>
+                        </button>
+                      )}
+                    </EpisodeRating>
                   ) : (
                     <span className="chip chip--line">
                       {episode.airDate ? untilLabel(episode.airDate, today) : "To be announced"}

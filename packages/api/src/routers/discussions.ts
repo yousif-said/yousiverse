@@ -29,7 +29,7 @@ export const discussionsRouter = router({
    */
   list: protectedProcedure.input(z.object({ clubId: z.uuid() })).query(async ({ ctx, input }) => {
     await requireVisibleClub(ctx.db, input.clubId, ctx.session.user.id);
-    return ctx.db
+    const threads = await ctx.db
       .select({
         id: clubThreads.id,
         title: clubThreads.title,
@@ -37,8 +37,7 @@ export const discussionsRouter = router({
         authorName: shownName,
         activeAt: clubThreads.activeAt,
         replyCount,
-        /** The name of the pick it is about, if it is about one. */
-        about: media.title,
+        about: titleSummary,
       })
       .from(clubThreads)
       .leftJoin(profiles, eq(profiles.userId, clubThreads.authorId))
@@ -46,6 +45,11 @@ export const discussionsRouter = router({
       .where(eq(clubThreads.clubId, input.clubId))
       .orderBy(desc(clubThreads.activeAt), desc(clubThreads.id))
       .limit(MAX_THREADS_LISTED);
+    return threads.map((thread) => ({
+      ...thread,
+      /** The pick it is about, ready to draw and link, if it is about one. */
+      about: thread.about ? (withPages([thread.about])[0] ?? null) : null,
+    }));
   }),
 
   /** One discussion with its replies, oldest first. */

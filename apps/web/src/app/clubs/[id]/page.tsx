@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { FollowButton } from "@/components/follow-button";
+import { Thumb } from "@/components/media/artwork";
+import { Medium } from "@/components/media/medium";
 import { Meter } from "@/components/media/score";
 import { Shelf, TitleCard } from "@/components/media/title-card";
 import { MemberName } from "@/components/member-name";
@@ -83,18 +85,41 @@ function ClubRating({ rating }: { rating: ClubPick["clubRating"] }) {
   );
 }
 
+/**
+ * One discussion in a club's list. What it is about leads, with the pick's artwork and name;
+ * who started it and how lively it is come after, in small type.
+ */
 function DiscussionRow({ clubId, discussion }: { clubId: string; discussion: Discussion }) {
+  const { about } = discussion;
   const lastActive = midSentence(agoLabel(dayOf(new Date(discussion.activeAt))));
   return (
     <li>
       <Link className="thread" href={discussionPath(clubId, discussion.id)}>
-        <Avatar username={discussion.author} name={discussion.authorName} size={40} />
+        {about ? (
+          <Thumb title={about} link={false} />
+        ) : (
+          <span className="thread__open" aria-hidden="true">
+            <Icon name="msg" />
+          </span>
+        )}
         <div className="min-w-0">
+          <div className="thread__about">
+            {about ? (
+              <>
+                <Medium type={about.type} label={false} />
+                <span>{about.title}</span>
+              </>
+            ) : (
+              <span>Open discussion</span>
+            )}
+          </div>
           <div className="thread__t">{discussion.title}</div>
           <div className="thread__s">
-            Started by {discussion.author ?? "a former member"}
-            {discussion.about && ` · about ${discussion.about}`} ·{" "}
-            {discussion.replyCount > 0 ? `last reply ${lastActive}` : "no replies yet"}
+            <Avatar username={discussion.author} name={discussion.authorName} size={18} />
+            <span>
+              {discussion.author ?? "A former member"} ·{" "}
+              {discussion.replyCount > 0 ? `last reply ${lastActive}` : "no replies yet"}
+            </span>
           </div>
         </div>
         <PostCount replies={discussion.replyCount} />
