@@ -80,7 +80,9 @@ test("shows what a game costs in PC stores", async ({ page }) => {
   await expect(steam).toHaveAttribute("target", "_blank");
   await expect(whereToBuy.getByText(/The lowest it has ever been is \$6\.24\./)).toBeVisible();
   await expect(
-    whereToBuy.getByText(/US PC stores\. Console prices are not covered yet\./),
+    whereToBuy.getByText(
+      /US PC stores, with prices from IsThereAnyDeal\. Console prices are not covered yet\./,
+    ),
   ).toBeVisible();
 
   await page.goto("/movies/603");
