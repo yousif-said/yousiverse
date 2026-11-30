@@ -291,7 +291,6 @@ test("a member invites a friend, who accepts from their alerts", async ({ page, 
 
   await page.goto("/clubs");
   const form = await startClub(page, clubName, ["Books"], true);
-  await form.getByRole("button", { name: "Tide" }).click();
   await form.getByRole("button", { name: "Start club" }).click();
   await expect(page.getByRole("heading", { level: 1, name: clubName })).toBeVisible();
   const clubUrl = page.url();
