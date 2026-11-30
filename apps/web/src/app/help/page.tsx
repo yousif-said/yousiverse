@@ -148,8 +148,8 @@ const SECTIONS: Section[] = [
         </p>
         <p>
           For you suggests titles like the ones you rated 7 or higher. What several of your
-          favourites agree on comes first, then a row for each, and anything already in your
-          library is left out.
+          favourites agree on comes first, then a row for each, and anything already in your library
+          is left out.
         </p>
       </>
     ),
