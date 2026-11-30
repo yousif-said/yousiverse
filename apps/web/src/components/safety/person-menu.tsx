@@ -69,8 +69,8 @@ export function PersonMenu({ username, name }: Props) {
           <DialogTitle>Block {name}?</DialogTitle>
           <DialogDescription>
             You will stop following each other, and neither of you will see the other’s profile,
-            reviews, lists, or activity. {name} is not told. You can unblock them from your account
-            page.
+            reviews, lists, or activity. {name} is not told. You can unblock them in Settings, under
+            Blocked people.
           </DialogDescription>
           {failed && (
             <p className="error" role="alert">

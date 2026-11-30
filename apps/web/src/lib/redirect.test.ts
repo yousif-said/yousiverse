@@ -3,7 +3,7 @@ import { safeRedirectPath } from "./redirect";
 
 describe("safeRedirectPath", () => {
   it("keeps paths on this site", () => {
-    expect(safeRedirectPath("/account")).toBe("/account");
+    expect(safeRedirectPath("/settings")).toBe("/settings");
     expect(safeRedirectPath("/lists?sort=recent")).toBe("/lists?sort=recent");
   });
 
@@ -17,7 +17,7 @@ describe("safeRedirectPath", () => {
     "//evil.example",
     "/\\evil.example",
     "javascript:alert(1)",
-    "account",
+    "settings",
   ])("rejects %s", (path) => {
     expect(safeRedirectPath(path)).toBe("/");
   });

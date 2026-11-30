@@ -27,11 +27,11 @@ test("greets a new account and offers three ways to start, then switches theme",
   await expect(page.getByRole("link", { name: "Find people to follow" })).toBeVisible();
 
   await expect(page.locator("html")).toHaveClass(/dark/);
-  await page.getByRole("button", { name: "Your profile, account, and more" }).click();
+  await page.getByRole("button", { name: "Your profile, settings, and more" }).click();
   await page.getByRole("menuitem", { name: "Switch to day" }).click();
   await expect(page.locator("html")).not.toHaveClass(/dark/);
 
-  await page.getByRole("button", { name: "Your profile, account, and more" }).click();
+  await page.getByRole("button", { name: "Your profile, settings, and more" }).click();
   await expect(page.getByRole("menuitem", { name: "Switch to night" })).toBeVisible();
 });
 

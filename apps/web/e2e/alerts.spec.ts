@@ -64,7 +64,7 @@ test("offers streaming alerts on a movie only when they can be set", async ({ pa
   await expect(watch.getByRole("link", { name: "Tick your subscriptions" })).toBeVisible();
   await expect(watch.getByRole("button", { name: /^Tell me when/ })).toHaveCount(0);
 
-  await page.goto("/account/subscriptions");
+  await page.goto("/settings/subscriptions");
   const saved = page.waitForResponse(/subscriptions\.set/);
   await page.getByRole("button", { name: "Netflix", exact: true }).click();
   await saved;

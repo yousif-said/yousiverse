@@ -98,7 +98,7 @@ export const alertsRouter = router({
         if (subscriptions === 0) {
           throw new TRPCError({
             code: "PRECONDITION_FAILED",
-            message: "Tick the services you subscribe to on your account page first.",
+            message: "Tick the services you subscribe to in Settings first.",
           });
         }
       }

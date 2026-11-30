@@ -99,7 +99,7 @@ async function Offers({ title }: Props) {
   const leadAction = hasSubscriptions ? (
     alertToggle("on_my_subscriptions")
   ) : canBeStreamed ? (
-    <Link className="btn btn--sm btn--soft" href="/account/subscriptions">
+    <Link className="btn btn--sm btn--soft" href="/settings/subscriptions">
       Tick your subscriptions
     </Link>
   ) : (
@@ -108,10 +108,10 @@ async function Offers({ title }: Props) {
   // The lead holds one action. When that is the alert about the viewer's own services and
   // nothing streams the title at all, the wider alert goes in the footer.
   const alsoStreamable = hasSubscriptions && !lead && !canBeStreamed;
-  // "Tick your subscriptions" in the lead already goes to the account page.
+  // "Tick your subscriptions" in the lead already goes to Settings.
   const accountLinked = hasSubscriptions || !canBeStreamed;
   const accountLink = (
-    <Link className="link" href="/account/subscriptions">
+    <Link className="link" href="/settings/subscriptions">
       Your subscriptions
     </Link>
   );

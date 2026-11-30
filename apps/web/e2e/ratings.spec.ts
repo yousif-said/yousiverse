@@ -152,7 +152,7 @@ test("asks once who should see what a person adds, at their first save", async (
   ).toBeVisible();
   await expect(page.getByLabel("Who can read this review")).toHaveValue("friends");
 
-  await page.goto("/account/privacy");
+  await page.goto("/settings/privacy");
   const choice = page.getByRole("group", { name: "Who sees what you add" });
   await expect(choice.getByRole("button", { name: "Friends" })).toHaveAttribute(
     "aria-pressed",

@@ -22,7 +22,7 @@ test("asks someone new for a name and a username before anything else", async ({
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
 
-  await page.goto("/account");
+  await page.goto("/settings");
   await expect(page.getByLabel("Username")).toHaveValue(username);
   await expect(page.getByLabel("First name")).toHaveValue("Eve");
   await expect(page.getByLabel("Last name")).toHaveValue("Tester");
@@ -59,7 +59,7 @@ test("refuses a username that someone else has", async ({ page, browser }) => {
 
 test("deletes an account after typing the word, and signs the person out", async ({ page }) => {
   await signIn(page);
-  await page.goto("/account/sign-in");
+  await page.goto("/settings/sign-in");
   await page.getByRole("button", { name: "Delete account" }).click();
 
   const dialog = page.getByRole("dialog", { name: "Delete your account?" });
@@ -69,6 +69,6 @@ test("deletes an account after typing the word, and signs the person out", async
   await confirm.click();
 
   await expect(page.getByRole("button", { name: "Send sign-in link" })).toBeVisible();
-  await page.goto("/account");
-  await expect(page).toHaveURL("/sign-in?next=%2Faccount");
+  await page.goto("/settings");
+  await expect(page).toHaveURL("/sign-in?next=%2Fsettings");
 });

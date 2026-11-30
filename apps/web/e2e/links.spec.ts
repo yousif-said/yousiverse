@@ -9,8 +9,8 @@ test("hides the review page from people who are not reviewers", async ({ page })
 
   expect((await page.goto("/admin/links"))?.status()).toBe(404);
   expect((await page.goto("/admin"))?.status()).toBe(404);
-  await page.goto("/account");
-  await expect(page.getByRole("heading", { name: "Account" })).toBeVisible();
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Review", exact: true })).toHaveCount(0);
 });
 

@@ -69,7 +69,7 @@ export function FirstSave({ usual: stored, children }: Props) {
     () => waiting !== null,
     () => false,
   );
-  // The account page changes it too; a fresh page brings the new value.
+  // Settings change it too; a fresh page brings the new value.
   const [seen, setSeen] = useState(stored);
   if (seen !== stored) {
     setSeen(stored);
@@ -103,7 +103,7 @@ export function FirstSave({ usual: stored, children }: Props) {
           <DialogTitle>Who should see what you add?</DialogTitle>
           <DialogDescription>
             This is your usual setting for your library, reviews, and lists. You can choose
-            differently for any one thing, and change this on your account's Privacy page.
+            differently for any one thing, and change this in Settings, under Privacy.
           </DialogDescription>
           <span id={choiceId} className="sr-only">
             Who should see what you add

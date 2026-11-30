@@ -24,8 +24,8 @@ const INSIDE = [
   "/alerts",
   "/import",
   `/import/${SOME_ID}`,
-  "/account",
-  "/account/data",
+  "/settings",
+  "/settings/data",
   "/admin",
   "/admin/links",
   "/admin/reports",
@@ -67,6 +67,21 @@ test("keeps the privacy page and the unsubscribe page open", async ({ page }) =>
 
   await page.goto("/alerts/unsubscribe");
   await expect(page.getByRole("heading", { level: 1, name: "Stop alert emails" })).toBeVisible();
+
+  await page.goto("/help");
+  await expect(page.getByRole("heading", { level: 1, name: "How Yousiverse works" })).toBeVisible();
+});
+
+test("sends the old Account addresses on to Settings", async ({ page }) => {
+  await page.goto("/account/data");
+  await expect(page).toHaveURL(`/sign-in?next=${encodeURIComponent("/settings/data")}`);
+
+  await signIn(page);
+  await page.goto("/account");
+  await expect(page).toHaveURL("/settings");
+  await page.goto("/account/subscriptions");
+  await expect(page).toHaveURL("/settings/subscriptions");
+  await expect(page.getByRole("heading", { level: 2, name: "Subscriptions" })).toBeVisible();
 });
 
 test("shows a shared title's name and artwork to a link preview, and nothing more", async ({

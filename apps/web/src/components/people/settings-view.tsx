@@ -15,8 +15,8 @@ import { SignOutButton } from "./sign-out-button";
 import { SubscriptionTiles } from "./subscription-tiles";
 import { UsualVisibility } from "./usual-visibility";
 
-/** The pages of the account area, in the order its menu lists them. The first is `/account`. */
-export const ACCOUNT_SECTIONS = [
+/** The pages of Settings, in the order its menu lists them. The first is `/settings`. */
+export const SETTINGS_SECTIONS = [
   { id: "profile", title: "Profile" },
   { id: "privacy", title: "Privacy" },
   { id: "subscriptions", title: "Subscriptions" },
@@ -26,17 +26,17 @@ export const ACCOUNT_SECTIONS = [
   { id: "data", title: "Your data" },
   { id: "sign-in", title: "Sign-in" },
 ] as const;
-export type AccountSection = (typeof ACCOUNT_SECTIONS)[number]["id"];
+export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]["id"];
 
-export function isAccountSection(value: unknown): value is AccountSection {
-  return ACCOUNT_SECTIONS.some((section) => section.id === value);
+export function isSettingsSection(value: unknown): value is SettingsSection {
+  return SETTINGS_SECTIONS.some((section) => section.id === value);
 }
 
-export const accountPath = (section: AccountSection) =>
-  section === "profile" ? "/account" : `/account/${section}`;
+export const settingsPath = (section: SettingsSection) =>
+  section === "profile" ? "/settings" : `/settings/${section}`;
 
 /** What each page is for, under its heading. */
-const SUBS: Partial<Record<AccountSection, string>> = {
+const SUBS: Partial<Record<SettingsSection, string>> = {
   profile:
     "Your reviews and lists are credited to your username, and your profile shows your name. Your email is never shown.",
   privacy:
@@ -105,7 +105,7 @@ async function Blocked() {
 function Data() {
   return (
     <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-      <a className="btn btn--soft" href="/account/export" download>
+      <a className="btn btn--soft" href="/settings/export" download>
         <Icon name="upload" />
         Download your data
       </a>
@@ -150,32 +150,32 @@ function SignIn({ user }: { user: { email: string; createdAt: Date } }) {
 }
 
 /**
- * One page of the account area, with the menu of all of them beside it. Each has its own
+ * One page of Settings, with the menu of all of them beside it. Each has its own
  * address, so nothing is reached by scrolling past everything else.
  */
-export async function AccountView({ section }: { section: AccountSection }) {
-  const { user } = await requireSession(accountPath(section));
-  const title = ACCOUNT_SECTIONS.find((each) => each.id === section)?.title;
+export async function SettingsView({ section }: { section: SettingsSection }) {
+  const { user } = await requireSession(settingsPath(section));
+  const title = SETTINGS_SECTIONS.find((each) => each.id === section)?.title;
   const sub = SUBS[section];
 
   return (
     <div className="page">
-      <PageHeader title="Account" />
+      <PageHeader title="Settings" />
       <div className="set">
-        <nav className="set__nav" aria-label="Account">
-          {ACCOUNT_SECTIONS.map((each) => (
+        <nav className="set__nav" aria-label="Settings">
+          {SETTINGS_SECTIONS.map((each) => (
             <Link
               key={each.id}
-              href={accountPath(each.id)}
+              href={settingsPath(each.id)}
               aria-current={each.id === section ? "page" : undefined}
             >
               {each.title}
             </Link>
           ))}
         </nav>
-        <section className="set__sec" aria-labelledby="account-section">
+        <section className="set__sec" aria-labelledby="settings-section">
           <div>
-            <h2 className="d3" id="account-section">
+            <h2 className="d3" id="settings-section">
               {title}
             </h2>
             {sub && <p className="sh__sub">{sub}</p>}

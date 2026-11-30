@@ -38,19 +38,19 @@ test("reaches every place from the menu on a phone", async ({ page }) => {
   await expect(page).toHaveURL("/library");
   await expect(drawer(page)).toBeHidden();
 
-  // Escape closes it too, and the profile, account, theme and sign out are in it.
+  // Escape closes it too, and the profile, settings, help, theme and sign out are in it.
   await menu(page).click();
   await page.keyboard.press("Escape");
   await expect(drawer(page)).toBeHidden();
   await menu(page).click();
   await drawer(page)
-    .getByRole("button", { name: /your profile, account, and more/ })
+    .getByRole("button", { name: /your profile, settings, and more/ })
     .click();
-  for (const item of ["Your profile", "Account", /Switch to (day|night)/, "Sign out"]) {
+  for (const item of ["Your profile", "Settings", "Help", /Switch to (day|night)/, "Sign out"]) {
     await expect(page.getByRole("menuitem", { name: item })).toBeVisible();
   }
-  await page.getByRole("menuitem", { name: "Account" }).click();
-  await expect(page).toHaveURL("/account");
+  await page.getByRole("menuitem", { name: "Settings" }).click();
+  await expect(page).toHaveURL("/settings");
 
   // Search has its own button beside the menu.
   await page.getByRole("banner").getByRole("button", { name: "Search" }).click();
@@ -77,8 +77,9 @@ test("fits every main page on a phone without scrolling sideways", async ({ page
     "/clubs",
     "/alerts",
     "/import",
-    "/account",
-    "/account/sign-in",
+    "/settings",
+    "/settings/sign-in",
+    "/help",
     "/search?q=matrix",
     "/movies/603",
     "/tv/95396",

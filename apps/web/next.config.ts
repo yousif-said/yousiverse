@@ -12,6 +12,13 @@ const nextConfig: NextConfig = {
     "@yousiverse/integrations",
     "@yousiverse/ui",
   ],
+  // Settings used to be called Account. Old emails and bookmarks still point there.
+  async redirects() {
+    return [
+      { source: "/account", destination: "/settings", permanent: true },
+      { source: "/account/:path*", destination: "/settings/:path*", permanent: true },
+    ];
+  },
 };
 
 // Uploads source maps at build time, so a report names the real file and line. That needs the

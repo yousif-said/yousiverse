@@ -118,7 +118,7 @@ async function requireUsername(db: Database, userId: string) {
   if (!profile) {
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
-      message: "Choose a username on your account page first. Clubs show members by username.",
+      message: "Choose a username in Settings first. Clubs show members by username.",
     });
   }
 }

@@ -100,7 +100,7 @@ export default async function PrivacyPage() {
           <p>
             Yousiverse emails you a link when you ask to sign in or change your address, and when an
             alert you set comes through. Every alert email has a link that stops them, and you can
-            turn them off on your account's Emails page.
+            turn them off in Settings, under Emails.
           </p>
         </div>
       </section>
@@ -109,11 +109,11 @@ export default async function PrivacyPage() {
         <SectionHead title="Taking it with you, or removing it" id="yours-h" />
         <div className="prose">
           <p>
-            <Link className="link" href="/account/data">
+            <Link className="link" href="/settings/data">
               Your data
             </Link>{" "}
-            in your account downloads everything you have put here as one file.{" "}
-            <Link className="link" href="/account/sign-in">
+            in Settings downloads everything you have put here as one file.{" "}
+            <Link className="link" href="/settings/sign-in">
               Sign-in
             </Link>{" "}
             is where you delete your account. Deleting it removes your library, ratings, reviews,

@@ -60,7 +60,7 @@ export function ProfileHeader({ profile, open }: Props) {
       </div>
       <div className="ph__actions">
         {profile.isOwner ? (
-          <Link className="btn btn--soft" href="/account">
+          <Link className="btn btn--soft" href="/settings">
             <Icon name="pencil" />
             Edit profile
           </Link>

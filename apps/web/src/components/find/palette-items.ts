@@ -60,7 +60,8 @@ const PAGES: Page[] = [
   { href: "/lists", label: "Lists", icon: "list" },
   { href: "/alerts", label: "Alerts", icon: "bell" },
   { href: "/import", label: "Import", icon: "import" },
-  { href: "/account", label: "Account", icon: "sliders" },
+  { href: "/settings", label: "Settings", icon: "sliders" },
+  { href: "/help", label: "Help", icon: "help" },
 ];
 
 const titleKey = (title: TitleArt) => `title:${title.type}:${title.providerId}`;

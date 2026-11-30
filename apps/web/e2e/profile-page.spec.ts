@@ -74,7 +74,7 @@ test("a public profile shows what its owner made public and nothing private", as
   await visitor.close();
 
   // The owner sees the same public view, with a note saying so.
-  await page.goto("/account");
+  await page.goto("/settings");
   await page.getByRole("link", { name: "View your profile" }).click();
   await expect(page).toHaveURL(`/u/${username}`);
   await expect(page.getByText("This is your profile as everyone sees it.")).toBeVisible();

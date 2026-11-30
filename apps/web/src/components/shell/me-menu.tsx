@@ -21,7 +21,7 @@ type Props = {
   username: string | null;
 };
 
-/** The signed-in person at the foot of the sidebar: their profile, settings, look, and way out. */
+/** The signed-in person at the foot of the sidebar: their profile, settings, help, look, and way out. */
 export function MeMenu({ name, username }: Props) {
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
@@ -38,7 +38,7 @@ export function MeMenu({ name, username }: Props) {
       <DropdownMenuTrigger
         className="me"
         aria-label={
-          name ? `${name}: your profile, account, and more` : "Your profile, account, and more"
+          name ? `${name}: your profile, settings, and more` : "Your profile, settings, and more"
         }
       >
         <Avatar username={username} name={name} size={34} />
@@ -58,9 +58,15 @@ export function MeMenu({ name, username }: Props) {
           </DropdownMenuItem>
         )}
         <DropdownMenuItem asChild>
-          <Link href="/account">
+          <Link href="/settings">
             <Icon name="sliders" />
-            Account
+            Settings
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/help">
+            <Icon name="help" />
+            Help
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />

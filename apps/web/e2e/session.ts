@@ -44,7 +44,7 @@ type NewPerson = {
 
 const WELCOME = "Who are you here?";
 
-/** Fills in the name and username fields, on the welcome step or the account page. */
+/** Fills in the name and username fields, on the welcome step or in Settings. */
 async function fillProfile(page: Page, username: string, name: string) {
   const [firstName = name, ...rest] = name.split(" ");
   await page.getByLabel("First name").fill(firstName);
@@ -120,9 +120,9 @@ export async function finish(page: Page, word: string, quartersUnderTen = 8): Pr
   await expect(dialog).toBeHidden();
 }
 
-/** Changes the signed-in person's username and name on the account page. */
+/** Changes the signed-in person's username and name in Settings. */
 export async function chooseUsername(page: Page, username: string, name: string): Promise<void> {
-  await page.goto("/account");
+  await page.goto("/settings");
   await fillProfile(page, username, name);
   await page.getByRole("button", { name: "Save profile" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
