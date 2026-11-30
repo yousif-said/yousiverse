@@ -211,6 +211,13 @@
       "when": 1796015214855,
       "tag": "0029_slippery_inhumans",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796016790561,
+      "tag": "0030_smooth_carmella_unuscione",
+      "breakpoints": true
     }
   ]
 }

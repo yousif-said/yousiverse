@@ -5,8 +5,18 @@ import { Input } from "@yousiverse/ui/components/input";
 import { Textarea } from "@yousiverse/ui/components/textarea";
 import { useId, useState } from "react";
 import { Icon } from "@/components/ui/icon";
-import { ACCESS, CLUB_ACCESS_LEVELS, type Club, type ClubAccess } from "@/lib/clubs";
-import { MEDIA, MEDIA_TYPES, type MediaType } from "@/lib/media";
+import {
+  ACCESS,
+  BANNERS,
+  CLUB_ACCESS_LEVELS,
+  CLUB_BANNERS,
+  type Club,
+  type ClubAccess,
+  type ClubBanner,
+  FIRST_BANNER,
+} from "@/lib/clubs";
+import type { MediaType } from "@/lib/media";
+import { MediaPicks } from "./media-picks";
 import { problemFrom } from "./problem";
 import { Segmented } from "./segmented";
 
@@ -15,12 +25,13 @@ export type ClubDetails = {
   description: string;
   access: ClubAccess;
   mediaTypes: MediaType[];
+  banner: ClubBanner;
 };
 
 type Props = {
   heading: string;
   /** The club being edited. Left out to start a new one. */
-  club?: Pick<Club, "name" | "description" | "access" | "mediaTypes">;
+  club?: Pick<Club, "name" | "description" | "access" | "mediaTypes" | "banner">;
   submitLabel: string;
   /** Stores the details. If it throws, the form says the club could not be saved. */
   save: (details: ClubDetails) => Promise<void>;
@@ -34,25 +45,26 @@ const ACCESS_CHOICES = CLUB_ACCESS_LEVELS.map((level) => ({
   icon: ACCESS[level].icon,
 }));
 
-/** The inside of a dialog that starts a club or changes one: name, what it covers, who can join. */
+/**
+ * The inside of a dialog that starts a club or changes one: name, what it covers, who can join,
+ * and its banner. A new club starts with nothing chosen but the first banner.
+ */
 export function ClubForm({ heading, club, submitLabel, save, children }: Props) {
   const id = useId();
-  // One kind is chosen from the start, so a club can be started by typing only its name.
-  const [mediaTypes, setMediaTypes] = useState<MediaType[]>(club?.mediaTypes ?? ["book"]);
-  const [access, setAccess] = useState<ClubAccess>(club?.access ?? "public");
+  const [mediaTypes, setMediaTypes] = useState<MediaType[]>(club?.mediaTypes ?? []);
+  const [access, setAccess] = useState<ClubAccess | undefined>(club?.access);
+  const [banner, setBanner] = useState<ClubBanner>(club?.banner ?? FIRST_BANNER);
   const [problem, setProblem] = useState<string>();
   const [isSaving, setIsSaving] = useState(false);
-
-  function toggle(type: MediaType) {
-    setMediaTypes((chosen) =>
-      chosen.includes(type) ? chosen.filter((other) => other !== type) : [...chosen, type],
-    );
-  }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (mediaTypes.length === 0) {
       setProblem("Choose at least one kind of title for the club to cover.");
+      return;
+    }
+    if (!access) {
+      setProblem("Choose who can join the club.");
       return;
     }
     const form = new FormData(event.currentTarget);
@@ -64,6 +76,7 @@ export function ClubForm({ heading, club, submitLabel, save, children }: Props) 
         description: String(form.get("description")),
         access,
         mediaTypes,
+        banner,
       });
     } catch (error) {
       setProblem(problemFrom(error, "The club could not be saved. Check the name and try again."));
@@ -99,21 +112,7 @@ export function ClubForm({ heading, club, submitLabel, save, children }: Props) 
       </div>
       <div className="field">
         <span id={`${id}-covers`}>What it covers</span>
-        <fieldset className="picks min-w-0" aria-labelledby={`${id}-covers`}>
-          {MEDIA_TYPES.map((type) => (
-            <button
-              key={type}
-              type="button"
-              aria-pressed={mediaTypes.includes(type)}
-              onClick={() => toggle(type)}
-            >
-              <span className={`c-${type}`}>
-                <Icon name={MEDIA[type].icon} size="lg" />
-              </span>
-              {MEDIA[type].label}
-            </button>
-          ))}
-        </fieldset>
+        <MediaPicks labelledBy={`${id}-covers`} value={mediaTypes} onChange={setMediaTypes} />
         <span className="hint">Members can only pick these kinds of titles.</span>
       </div>
       <div className="field">
@@ -124,6 +123,30 @@ export function ClubForm({ heading, club, submitLabel, save, children }: Props) 
           value={access}
           onChange={setAccess}
         />
+      </div>
+      <div className="field">
+        <span id={`${id}-banner`}>Banner</span>
+        <fieldset className="banners min-w-0" aria-labelledby={`${id}-banner`}>
+          {CLUB_BANNERS.map((name) => (
+            <button
+              key={name}
+              type="button"
+              className={`banner banner--${name}`}
+              aria-pressed={name === banner}
+              title={BANNERS[name]}
+              onClick={() => setBanner(name)}
+            >
+              <span className="sr-only">{BANNERS[name]}</span>
+              {name === banner && (
+                // The pictures are dark in day mode too, so the tick on one is always light.
+                <span className="night">
+                  <Icon name="check" />
+                </span>
+              )}
+            </button>
+          ))}
+        </fieldset>
+        <span className="hint">The picture across the top of the club’s page.</span>
       </div>
       {children}
       {problem && (

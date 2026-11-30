@@ -345,6 +345,7 @@ export const profilesRouter = router({
         name: lists.name,
         description: lists.description,
         visibility: lists.visibility,
+        mediaTypes: lists.mediaTypes,
         itemCount: count(listItems.id),
       })
       .from(lists)

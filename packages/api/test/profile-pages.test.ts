@@ -194,6 +194,7 @@ describe("public profiles", () => {
         name: "Empty",
         description: null,
         visibility: "public",
+        mediaTypes: [],
         itemCount: 0,
         artwork: [],
       },
@@ -202,6 +203,7 @@ describe("public profiles", () => {
         name: "Favorites",
         description: "Watched more than once.",
         visibility: "public",
+        mediaTypes: [],
         itemCount: 4,
         artwork: [
           expect.objectContaining({ mediaId: ids.hades, title: "Hades", providerId: "113112" }),

@@ -9,23 +9,27 @@ import { Shelf, TitleCard } from "@/components/media/title-card";
 import { MemberName } from "@/components/member-name";
 import { PersonRow } from "@/components/people/person-row";
 import { getViewer } from "@/components/shell/viewer";
+import { AddClubPick } from "@/components/together/add-found";
+import { DeclineInvitationButton } from "@/components/together/club-invitation";
 import { ClubMembership } from "@/components/together/club-membership";
 import { AccessChip, PostCount } from "@/components/together/club-parts";
 import { ClubSettings } from "@/components/together/club-settings";
 import { CopyLinkButton } from "@/components/together/copy-link-button";
+import { InviteFriendsButton } from "@/components/together/invite-friends-button";
 import { RemovePickButton } from "@/components/together/remove-pick-button";
 import { StartDiscussionButton } from "@/components/together/start-discussion-button";
 import { Ambient } from "@/components/ui/ambient";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
+import { LinkSegmented } from "@/components/ui/link-tabs";
 import { Crumb } from "@/components/ui/page-header";
 import { SectionHead } from "@/components/ui/section-head";
-import { clubPath, coveredTypes, discussionPath } from "@/lib/clubs";
+import { clubPath, discussionPath } from "@/lib/clubs";
 import { agoLabel, dayOf, midSentence } from "@/lib/days";
 import { formatRating, pluralize } from "@/lib/format";
 import { getMarks } from "@/lib/marks";
-import { MEDIA } from "@/lib/media";
-import { ambientOf, tonedClass, toneStyle } from "@/lib/titles";
+import { isMediaType, MEDIA, type MediaType } from "@/lib/media";
+import { ambientOf, titleKey, tonedClass, toneStyle } from "@/lib/titles";
 import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
 
 type Props = PageProps<"/clubs/[id]">;
@@ -36,14 +40,14 @@ type Discussion = RouterOutputs["discussions"]["list"][number];
 const MEMBERS_IN_HEAD = 6;
 
 async function getClub({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
-  const [{ id }, { invite }] = await Promise.all([params, searchParams]);
+  const [{ id }, { invite, type }] = await Promise.all([params, searchParams]);
   const code = typeof invite === "string" ? invite : undefined;
   const club = await orNotFound(
     getQueryClient().fetchQuery(trpc.clubs.get.queryOptions({ id, invite: code })),
     // Someone opening an invitation comes back to it, code and all, once they have signed in.
     code ? `/clubs/${id}?invite=${encodeURIComponent(code)}` : `/clubs/${id}`,
   );
-  return { club, invite: code };
+  return { club, invite: code, type: isMediaType(type) ? type : undefined };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -87,7 +91,8 @@ function DiscussionRow({ clubId, discussion }: { clubId: string; discussion: Dis
         <div className="min-w-0">
           <div className="thread__t">{discussion.title}</div>
           <div className="thread__s">
-            Started by {discussion.author ?? "a former member"} ·{" "}
+            Started by {discussion.author ?? "a former member"}
+            {discussion.about && ` · about ${discussion.about}`} ·{" "}
             {discussion.replyCount > 0 ? `last reply ${lastActive}` : "no replies yet"}
           </div>
         </div>
@@ -98,7 +103,7 @@ function DiscussionRow({ clubId, discussion }: { clubId: string; discussion: Dis
 }
 
 export default async function ClubPage(props: Props) {
-  const [{ club, invite }, viewer] = await Promise.all([getClub(props), getViewer()]);
+  const [{ club, invite, type }, viewer] = await Promise.all([getClub(props), getViewer()]);
   const inside = club.isMember || club.access === "public";
   // Someone only holding an invite is not shown the club's picks or discussions.
   const [picks, discussions] = inside
@@ -109,6 +114,11 @@ export default async function ClubPage(props: Props) {
     : [[], []];
   const marks = await getMarks(picks.map((pick) => pick.mediaId));
   const lead = picks[0];
+  // The filter is one of the club's own media; anything else in the address shows every pick.
+  const only = type && club.mediaTypes.includes(type) ? type : undefined;
+  const shown = only ? picks.filter((pick) => pick.type === only) : picks;
+  const picksOf = (medium?: MediaType) =>
+    medium ? `${clubPath(club.id)}?type=${medium}` : clubPath(club.id);
 
   const pickedBy = (pick: ClubPick) => {
     if (!pick.addedBy) return "a former member";
@@ -120,7 +130,8 @@ export default async function ClubPage(props: Props) {
       <Ambient src={lead ? ambientOf(lead) : null} />
       <div className={cn("page", tonedClass(lead))} style={toneStyle(lead)}>
         <Crumb href="/clubs">Clubs</Crumb>
-        <header className="clubhead" style={{ marginTop: 14 }}>
+        <div className={`banner banner--${club.banner} night clubbanner`} aria-hidden="true" />
+        <header className="clubhead">
           <div className="ph__text">
             <div className="tile__meta">
               <span className="inline-flex gap-3">
@@ -149,12 +160,13 @@ export default async function ClubPage(props: Props) {
                 </span>
               )}
               <span>
-                {pluralize(club.memberCount, "member")}, run by{" "}
+                {pluralize(club.memberCount, "member")} · Admin:{" "}
                 {club.isOwner ? "you" : <MemberName username={club.owner} />}
               </span>
             </div>
           </div>
           <div className="ph__actions">
+            {club.isMember && <InviteFriendsButton clubId={club.id} />}
             {club.isOwner ? (
               <>
                 <CopyLinkButton path={clubPath(club.id, club.inviteCode)}>
@@ -175,8 +187,19 @@ export default async function ClubPage(props: Props) {
                 />
               )
             )}
+            {club.invitation && (
+              <DeclineInvitationButton club={{ id: club.id, name: club.name }} leaveTo="/clubs" />
+            )}
           </div>
         </header>
+        {club.invitation && (
+          <p className="note" style={{ marginTop: 20 }}>
+            <Icon name="clubs" />
+            <span>
+              <MemberName username={club.invitation.by} /> invited you to this club.
+            </span>
+          </p>
+        )}
 
         {inside ? (
           <>
@@ -184,17 +207,44 @@ export default async function ClubPage(props: Props) {
               <SectionHead
                 title="Picks"
                 id="picks-h"
-                sub={club.isMember ? "Pick a title for this club from its own page" : undefined}
+                sub={club.isMember ? "Add one here, or from a title’s own page" : undefined}
+                action={
+                  club.isMember ? (
+                    <AddClubPick
+                      clubId={club.id}
+                      types={club.mediaTypes}
+                      added={picks.map(titleKey)}
+                    />
+                  ) : undefined
+                }
               />
+              {club.mediaTypes.length > 1 && picks.length > 0 && (
+                <LinkSegmented
+                  small
+                  label="Filter picks by medium"
+                  className="mb-4"
+                  choices={[
+                    { href: picksOf(), label: "All", current: !only },
+                    ...club.mediaTypes.map((medium) => ({
+                      href: picksOf(medium),
+                      label: MEDIA[medium].label,
+                      current: medium === only,
+                      icon: MEDIA[medium].icon,
+                      iconClassName: `c-${medium}`,
+                    })),
+                  ]}
+                />
+              )}
               {picks.length === 0 ? (
                 <div className="empty">
                   No picks yet.
-                  {club.isMember &&
-                    ` Open the page of any of the ${coveredTypes(club.mediaTypes).toLowerCase()} this club covers and choose “Pick for a club”.`}
+                  {club.isMember && " Choose “Add a pick” to search for the first one."}
                 </div>
+              ) : shown.length === 0 && only ? (
+                <div className="empty">No {MEDIA[only].plural} picked yet.</div>
               ) : (
                 <Shelf>
-                  {picks.map((pick) => {
+                  {shown.map((pick) => {
                     const mine = marks.rating.get(pick.mediaId);
                     return (
                       <TitleCard
@@ -228,7 +278,14 @@ export default async function ClubPage(props: Props) {
               <SectionHead
                 title="Discussions"
                 id="discussions-h"
-                action={club.isMember ? <StartDiscussionButton clubId={club.id} /> : undefined}
+                action={
+                  club.isMember ? (
+                    <StartDiscussionButton
+                      clubId={club.id}
+                      picks={picks.map(({ mediaId, title }) => ({ mediaId, title }))}
+                    />
+                  ) : undefined
+                }
               />
               {discussions.length === 0 ? (
                 <div className="empty">
@@ -260,7 +317,7 @@ export default async function ClubPage(props: Props) {
                   <PersonRow
                     key={member.username}
                     person={member}
-                    note={member.username === club.owner ? "Runs this club" : undefined}
+                    note={member.username === club.owner ? "Admin" : undefined}
                   >
                     {member.isViewer ? (
                       <span className="chip">You</span>

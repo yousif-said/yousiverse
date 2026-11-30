@@ -37,6 +37,7 @@ describe("discussions", () => {
         authorName: "Ada",
         activeAt: expect.any(Date),
         replyCount: 0,
+        about: null,
       },
     ]);
   });
@@ -174,7 +175,7 @@ describe("discussions", () => {
     await ada.caller.discussions.start({ clubId: closed.id, title: "Members only", body: "Shh." });
 
     expect(await signedIn.clubs.discover()).toMatchObject([
-      { id: open.id, latestDiscussion: { id: newer.id, title: "Chapter two", replyCount: 0 } },
+      { id: open.id, discussionCount: 2, latestDiscussion: { id: newer.id, title: "Chapter two" } },
     ]);
 
     await ada.caller.discussions.reply({ threadId: older.id, body: "Back to this." });
@@ -183,13 +184,14 @@ describe("discussions", () => {
     // A reply makes a discussion the latest. The invite-only club is listed for members alone.
     const listed = await grace.caller.clubs.discover();
     expect(listed).toMatchObject([
-      { id: open.id, latestDiscussion: { id: older.id, title: "Chapter one", replyCount: 2 } },
+      { id: open.id, discussionCount: 2, latestDiscussion: { id: older.id, title: "Chapter one" } },
     ]);
     expect(JSON.stringify(listed)).not.toContain("Members only");
     expect(await grace.caller.clubs.mine()).toEqual([]);
     const mine = await ada.caller.clubs.mine();
     expect(mine.find((club) => club.id === closed.id)).toMatchObject({
-      latestDiscussion: { title: "Members only", replyCount: 0 },
+      discussionCount: 1,
+      latestDiscussion: { title: "Members only" },
     });
   });
 

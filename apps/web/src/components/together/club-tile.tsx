@@ -7,20 +7,21 @@ import { Avatar } from "@/components/ui/avatar";
 import { clubPath } from "@/lib/clubs";
 import { pluralize } from "@/lib/format";
 import { tonedClass, toneStyle } from "@/lib/titles";
-import { AccessChip, PostCount } from "./club-parts";
+import { AccessChip } from "./club-parts";
 
 type Props = {
   club: RouterOutputs["clubs"]["discover"][number];
-  /** Whether the viewer is a member, and so cares more about what is being said than who runs it. */
+  /** Whether the viewer is a member, and so cares more about what is being said than who its admin is. */
   joined: boolean;
 };
 
-/** A club in a grid of clubs: its latest picks, what it covers, who is in it. */
+/** A club in a grid of clubs: its banner, its latest picks, what it covers, who is in it. */
 export function ClubTile({ club, joined }: Props) {
   const lead = club.picks[0];
   const latest = club.latestDiscussion;
   return (
     <Link className={cn("tile", tonedClass(lead))} href={clubPath(club.id)} style={toneStyle(lead)}>
+      <div className={`banner banner--${club.banner} tile__banner`} aria-hidden="true" />
       {club.picks.length > 0 && (
         <div className="tile__art">
           {club.picks.map((pick) => (
@@ -55,16 +56,16 @@ export function ClubTile({ club, joined }: Props) {
           latest ? (
             <>
               <span className="min-w-0 truncate">{latest.title}</span>
-              <PostCount replies={latest.replyCount} />
+              <span className="whitespace-nowrap">
+                {pluralize(club.discussionCount, "discussion")}
+              </span>
             </>
           ) : (
             <span>No discussions yet</span>
           )
         ) : (
           <>
-            <span className="min-w-0 truncate">
-              {club.owner ? `Run by ${club.owner}` : "Run by a Yousiverse member"}
-            </span>
+            <span className="min-w-0 truncate">Admin: {club.owner ?? "a Yousiverse member"}</span>
             <span className="btn btn--sm btn--primary">Open</span>
           </>
         )}

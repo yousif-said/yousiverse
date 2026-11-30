@@ -1,0 +1,127 @@
+/* The eight pictures a club can fly over its page. Drawn here, in gradients, so a club needs no upload and every banner belongs to the app's night sky. A banner stays dark in day mode: add `night` beside it when type sits on it. */
+
+@layer components {
+  .banner {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: 24px;
+    background-color: #07080d;
+    background-repeat: no-repeat;
+    box-shadow: var(--shadow-art);
+  }
+  /* A few stars over every banner, sparse and uneven like the app's own sky. */
+  .banner::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    opacity: 0.7;
+    background-image:
+      radial-gradient(1px 1px at 12% 22%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 31% 68%, #fff 50%, transparent 51%),
+      radial-gradient(1.4px 1.4px at 47% 14%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 58% 82%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 69% 37%, #fff 50%, transparent 51%),
+      radial-gradient(1.4px 1.4px at 83% 71%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 93% 19%, #fff 50%, transparent 51%),
+      radial-gradient(1px 1px at 22% 88%, #fff 50%, transparent 51%);
+  }
+  /* Grain, so the gradients read as paint rather than a screen. */
+  .banner::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    opacity: 0.18;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  /* Two clouds of gas, violet and blue, drifting apart. */
+  .banner--nebula {
+    background-image:
+      radial-gradient(55% 95% at 18% 30%, hsl(276 70% 52% / 0.62), transparent 70%),
+      radial-gradient(48% 85% at 78% 72%, hsl(214 80% 54% / 0.55), transparent 70%),
+      radial-gradient(30% 50% at 52% 48%, hsl(326 70% 60% / 0.28), transparent 75%);
+  }
+  /* Curtains of green light hanging from the top. */
+  .banner--aurora {
+    background-image:
+      linear-gradient(178deg, hsl(158 78% 48% / 0.55) 0%, transparent 46%),
+      radial-gradient(70% 60% at 28% 0%, hsl(172 80% 52% / 0.5), transparent 72%),
+      radial-gradient(60% 70% at 82% 8%, hsl(128 62% 50% / 0.4), transparent 70%),
+      linear-gradient(0deg, hsl(250 50% 14% / 0.9), transparent 60%);
+  }
+  /* A dark disc with a thin ring of light and its glow. */
+  .banner--eclipse {
+    background-image:
+      radial-gradient(
+        circle at 74% 50%,
+        #05060a 0 15.5%,
+        hsl(42 100% 88%) 16%,
+        hsl(34 92% 66% / 0.7) 17.5%,
+        hsl(26 80% 52% / 0.22) 27%,
+        transparent 46%
+      ),
+      radial-gradient(80% 120% at 74% 50%, hsl(24 60% 30% / 0.35), transparent 70%);
+  }
+  /* One bright head and the long tail behind it. */
+  .banner--comet {
+    background-image:
+      radial-gradient(circle at 78% 34%, #fff 0 0.5%, hsl(200 100% 86% / 0.9) 1.4%, transparent 5%),
+      /* Nothing ahead of the head, and the tail thins out behind it. */
+      linear-gradient(90deg, transparent 0 77%, #07080d 79%),
+      linear-gradient(90deg, #07080d 8%, transparent 62%),
+      linear-gradient(
+        180deg,
+        transparent 0 26%,
+        hsl(212 84% 62% / 0.12) 31%,
+        hsl(200 92% 84% / 0.7) 34%,
+        hsl(212 84% 62% / 0.12) 37%,
+        transparent 42%
+      ),
+      radial-gradient(60% 90% at 30% 100%, hsl(226 68% 34% / 0.5), transparent 72%);
+  }
+  /* Deep water under a pale moon: bands of blue rising. */
+  .banner--tide {
+    background-image:
+      radial-gradient(120% 60% at 50% 118%, hsl(196 84% 54% / 0.6), transparent 62%),
+      radial-gradient(120% 60% at 50% 138%, hsl(214 86% 46% / 0.75), transparent 60%),
+      radial-gradient(90% 40% at 50% 100%, hsl(180 70% 70% / 0.25), transparent 70%),
+      linear-gradient(180deg, transparent 30%, hsl(218 62% 16% / 0.9));
+  }
+  /* The last of a fire: red and orange low in the frame. */
+  .banner--ember {
+    background-image:
+      radial-gradient(60% 90% at 24% 110%, hsl(16 96% 54% / 0.7), transparent 68%),
+      radial-gradient(45% 70% at 70% 105%, hsl(38 98% 58% / 0.5), transparent 70%),
+      radial-gradient(70% 60% at 50% 0%, hsl(348 60% 24% / 0.5), transparent 75%);
+  }
+  /* The sky just after sunset, from violet down to a warm horizon. */
+  .banner--dusk {
+    background-image: linear-gradient(
+      180deg,
+      hsl(248 46% 14%) 0%,
+      hsl(268 44% 28% / 0.9) 42%,
+      hsl(330 56% 46% / 0.75) 74%,
+      hsl(24 92% 62% / 0.85) 100%
+    );
+  }
+  /* The paths of planets round a small sun. */
+  .banner--orbit {
+    background-image:
+      radial-gradient(
+        circle at 68% 54%,
+        hsl(44 100% 80%) 0 1.1%,
+        hsl(40 96% 62% / 0.5) 2.4%,
+        transparent 7%
+      ),
+      repeating-radial-gradient(
+        circle at 68% 54%,
+        transparent 0 38px,
+        hsl(220 40% 80% / 0.2) 38px 39px
+      ),
+      radial-gradient(70% 100% at 68% 54%, hsl(232 60% 30% / 0.5), transparent 72%);
+  }
+}

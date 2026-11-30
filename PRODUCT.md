@@ -78,9 +78,10 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 
 ### Lists
 
-- **Custom lists** holding any mix of movies, shows, games, and books, each with a name and an optional description. Titles are added and removed from their own pages, or removed from the list's page, and appear in the order they were added. The owner can write a note beside each title.
-- **Lists page** showing a person's lists and how many titles each holds, with a way to create a new one, and the lists made by people they follow.
-- Lists are public by default: anyone with the link can open one. A list can be limited to friends or made private, renamed, or deleted by its owner.
+- **Custom lists** holding any mix of movies, shows, games, and books, each with a name and an optional description. A list can be made for some kinds of title only (a list of games, a list of films and shows); it then takes only those, and a kind cannot be unticked while the list holds titles of it. Titles appear in the order they were added, and the owner can write a note beside each.
+- **Adding to a list** two ways: from the list's own page, by searching (the search looks only for the kinds the list is for), or from a title's page, where ticking lists changes nothing until Done is pressed and lists that are not for that kind of title are shown but cannot be ticked.
+- **Lists page** showing a person's lists and how many titles each holds, with a way to create a new one, the lists made by people they follow, and "From everyone": public lists by people they do not follow, the most recently changed first.
+- A new list starts on the person's usual visibility: everyone with an account, friends, or only them. It can be changed, renamed, or deleted by its owner.
 
 ### Where to watch
 
@@ -107,12 +108,13 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 
 ### Clubs
 
-- **Clubs** are groups around some kinds of titles. Whoever starts a club names it, describes it, and picks which media types it covers (a book club covers only books).
-- A club is **public**, so anyone can find and join it, or **invite only**, so it can be seen and joined only through its invite link. The owner can make a new link, which stops the old one working.
-- The clubs page lists a person's clubs and the public clubs they could join. A club's page shows what it covers, who runs it, and its members.
-- **Club picks:** any member can pick a title for a club from the title's page, as long as it is a kind the club covers; the page only offers clubs that do. The club's page shows its picks with the average of its members' ratings. A member can remove their own picks and the owner any pick. If a club stops covering a media type, picks of that type stop showing.
-- **Club discussions:** any member can start a discussion with a title and an opening post, and members reply underneath. A club lists its discussions with the most recently active first. Anyone can read a public club's discussions; an invite-only club's are for its members. A post can be deleted by whoever wrote it or by the club's owner, and it stays, without a name, if its author's account is deleted. Posts cannot be edited.
-- Members can leave. The owner can change the club's details, remove members, and delete the club. Starting or joining a club needs a username, because members are shown by username.
+- **Clubs** are groups around some kinds of titles. Whoever starts a club names it, describes it, picks which media types it covers (a book club covers only books), who can join, and one of eight banners drawn by the app to fly over its page. Nothing is chosen for them in advance. They become its admin.
+- A club is **public**, so anyone can find and join it, or **invite only**, so it can be seen and joined only through its invite link or a member's invitation. The admin can make a new link, which stops the old one working.
+- **Inviting friends:** any member can invite their own friends (people who follow them and whom they follow). The friend finds the invitation on their Alerts page and on the club's page, and is not a member until they accept; declining is silent.
+- The clubs page lists a person's clubs and the public clubs they could join, each under its banner with how many discussions it has. A club's page shows what it covers, its admin, and its members.
+- **Club picks:** any member can pick a title for a club, either by searching on the club's page (only for the kinds the club covers) or from the title's page. The title's page always offers "Pick for a club" and says so when none of the person's clubs cover that kind; ticking clubs changes nothing until Done is pressed. The club's page shows its picks with the average of its members' ratings, and can be narrowed to one medium. A member can remove their own picks and the admin any pick. If a club stops covering a media type, picks of that type stop showing.
+- **Club discussions:** any member can start a discussion with a title and an opening post, and members reply underneath. A discussion can be about one of the club's picks, which it then shows and links to. A club lists its discussions with the most recently active first. Anyone with an account can read a public club's discussions; an invite-only club's are for its members. A post can be deleted by whoever wrote it or by the club's admin, and it stays, without a name, if its author's account is deleted. Posts cannot be edited.
+- Members can leave. The admin can change the club's details, remove members, and delete the club. Starting or joining a club needs a username, because members are shown by username.
 
 ### Youniverses
 

@@ -22,6 +22,8 @@ export type Viewer = {
   alertsCameThrough: number;
   /** People who followed them since they last looked at their alerts. */
   newFollowers: number;
+  /** Clubs a friend has invited them to, waiting for an answer. */
+  clubInvitations: number;
 };
 
 /** The signed-in person as the shell needs them, or null for a visitor. */

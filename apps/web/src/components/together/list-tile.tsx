@@ -2,6 +2,7 @@ import type { RouterOutputs } from "@yousiverse/api";
 import { cn } from "cn";
 import Link from "next/link";
 import { Thumb } from "@/components/media/artwork";
+import { Medium } from "@/components/media/medium";
 import { VisibilityChip } from "@/components/ui/visibility-chip";
 import { pluralize } from "@/lib/format";
 import { tonedClass, toneStyle } from "@/lib/titles";
@@ -38,9 +39,14 @@ export function ListTile({ list }: Props) {
         )}
       </div>
       <div className="tile__foot">
-        <span>
-          {pluralize(list.itemCount, "title")}
-          {list.owner && ` · by ${list.owner}`}
+        <span className="inline-flex min-w-0 items-center gap-2">
+          {list.mediaTypes.map((type) => (
+            <Medium key={type} type={type} label={false} />
+          ))}
+          <span className="min-w-0 truncate">
+            {pluralize(list.itemCount, "title")}
+            {list.owner && ` · by ${list.owner}`}
+          </span>
         </span>
         <VisibilityChip visibility={list.visibility} />
       </div>

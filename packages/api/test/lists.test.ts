@@ -64,6 +64,7 @@ describe("lists", () => {
       name: "Comfort rewatches",
       description: null,
       visibility: "public",
+      mediaTypes: [],
       owner: "ada",
       ownerName: "Ada",
       isOwner: false,

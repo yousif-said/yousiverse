@@ -4,12 +4,18 @@ import { type CSSProperties, Suspense } from "react";
 import { AlertEmailsSwitch } from "@/components/alerts/alert-emails-switch";
 import { CameCard } from "@/components/alerts/came-card";
 import { WaitingRow } from "@/components/alerts/waiting-row";
+import { MemberName } from "@/components/member-name";
 import { MarkFollowersSeen } from "@/components/people/mark-followers-seen";
 import { NewFollowers } from "@/components/people/new-followers";
 import { AlertsSkeleton } from "@/components/states/page-skeletons";
+import {
+  AcceptInvitationButton,
+  DeclineInvitationButton,
+} from "@/components/together/club-invitation";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionHead } from "@/components/ui/section-head";
+import { clubPath } from "@/lib/clubs";
 import { pluralize } from "@/lib/format";
 import { requireSession } from "@/lib/session";
 import { getQueryClient, trpc } from "@/trpc/server";
@@ -27,11 +33,13 @@ export default async function AlertsPage() {
 
 async function Alerts({ email }: { email: string }) {
   const queryClient = getQueryClient();
-  const [{ alerts, emails, limit, checkedPerDay }, followers, subscriptions] = await Promise.all([
-    queryClient.fetchQuery(trpc.alerts.mine.queryOptions()),
-    queryClient.fetchQuery(trpc.follows.news.queryOptions()),
-    queryClient.fetchQuery(trpc.subscriptions.mine.queryOptions()),
-  ]);
+  const [{ alerts, emails, limit, checkedPerDay }, followers, subscriptions, invitations] =
+    await Promise.all([
+      queryClient.fetchQuery(trpc.alerts.mine.queryOptions()),
+      queryClient.fetchQuery(trpc.follows.news.queryOptions()),
+      queryClient.fetchQuery(trpc.subscriptions.mine.queryOptions()),
+      queryClient.fetchQuery(trpc.clubs.invitations.queryOptions()),
+    ]);
   const cameThrough = alerts.flatMap((alert) =>
     alert.triggeredAt ? { ...alert, triggeredAt: new Date(alert.triggeredAt) } : [],
   );
@@ -56,6 +64,39 @@ async function Alerts({ email }: { email: string }) {
               />
               <NewFollowers followers={followers} />
               {followers.some((follower) => follower.isNew) && <MarkFollowersSeen />}
+            </section>
+          )}
+          {invitations.length > 0 && (
+            <section aria-labelledby="club-invitations-heading" style={{ marginBottom: 36 }}>
+              <SectionHead
+                title="Club invitations"
+                sub="Accept one and you are a member."
+                id="club-invitations-heading"
+              />
+              <ul>
+                {invitations.map((club) => (
+                  <li key={club.id} className="invite">
+                    <Link href={clubPath(club.id)} aria-hidden="true" tabIndex={-1}>
+                      <span className={`banner banner--${club.banner}`} />
+                    </Link>
+                    <div className="min-w-0">
+                      <Link className="row__title block" href={clubPath(club.id)}>
+                        {club.name}
+                      </Link>
+                      <div className="row__sub">
+                        <span>
+                          Invited by <MemberName username={club.by} />
+                        </span>
+                        <span>{pluralize(club.memberCount, "member")}</span>
+                      </div>
+                    </div>
+                    <div className="row__end">
+                      <AcceptInvitationButton club={{ id: club.id, name: club.name }} />
+                      <DeclineInvitationButton club={{ id: club.id, name: club.name }} />
+                    </div>
+                  </li>
+                ))}
+              </ul>
             </section>
           )}
           {alerts.length === 0 && (

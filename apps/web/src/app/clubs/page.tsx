@@ -17,7 +17,7 @@ export default async function ClubsPage() {
     <div className="page">
       <PageHeader
         title="Clubs"
-        lede="A group around some kinds of titles: a book club, a film club, a club for everything. Each keeps to the kinds its owner chose."
+        lede="A group around some kinds of titles: a book club, a film club, a club for everything. Each keeps to the kinds its admin chose."
         actions={<StartClubButton />}
       />
       <Suspense fallback={<TilesBones count={3} />}>

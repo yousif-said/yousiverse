@@ -16,6 +16,11 @@ export type TitleArt = {
   posterAspect?: number | null;
 };
 
+/** A title in one word, for telling whether it is among some others: "movie:603". */
+export function titleKey(title: Pick<TitleArt, "type" | "providerId">): string {
+  return `${title.type}:${title.providerId}`;
+}
+
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 const BOOK_RATIO = 0.66;

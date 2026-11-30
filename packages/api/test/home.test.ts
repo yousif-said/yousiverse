@@ -654,6 +654,7 @@ describe("home.shell", () => {
       clubs: [],
       alertsCameThrough: 0,
       newFollowers: 0,
+      clubInvitations: 0,
     });
   });
 

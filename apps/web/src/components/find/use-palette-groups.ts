@@ -7,11 +7,11 @@ import { useTRPC } from "@/trpc/client";
 import { type PaletteGroup, paletteGroups } from "./palette-items";
 
 /** Titles are searched from this many characters on. */
-const MIN_SEARCH_LENGTH = 2;
-const DEBOUNCE_MS = 300;
+export const MIN_SEARCH_LENGTH = 2;
+export const DEBOUNCE_MS = 300;
 
 /** The value as it was once it had stopped changing for a moment. */
-function useSettled<Value>(value: Value, delayMs: number): Value {
+export function useSettled<Value>(value: Value, delayMs: number): Value {
   const [settled, setSettled] = useState(value);
   useEffect(() => {
     const timer = setTimeout(() => setSettled(value), delayMs);

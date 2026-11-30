@@ -1,6 +1,7 @@
 import type { Database } from "@yousiverse/db";
 import {
   alerts,
+  clubInvites,
   clubMembers,
   clubPicks,
   clubReplies,
@@ -394,35 +395,37 @@ export const homeRouter = router({
    */
   shell: protectedProcedure.query(async ({ ctx }) => {
     const userId = ctx.session.user.id;
-    const [[me], joined, alertsCameThrough, newFollowers, isReviewer] = await Promise.all([
-      ctx.db
-        .select({
-          name: users.name,
-          username: profiles.username,
-          firstName: profiles.firstName,
-          defaultVisibility: profiles.defaultVisibility,
-        })
-        .from(users)
-        .leftJoin(profiles, eq(profiles.userId, users.id))
-        .where(eq(users.id, userId)),
-      ctx.db
-        .select({ id: clubs.id, name: clubs.name, hue: newestPickHue })
-        .from(clubs)
-        .innerJoin(clubMembers, eq(clubMembers.clubId, clubs.id))
-        .where(eq(clubMembers.userId, userId))
-        .orderBy(asc(clubs.name)),
-      // The alerts page lists only alerts whose title has a page, so only those are counted.
-      ctx.db.$count(
-        alerts,
-        and(
-          eq(alerts.userId, userId),
-          isNotNull(alerts.triggeredAt),
-          sql`exists (select 1 from ${media} where ${media.id} = ${alerts.mediaId} and ${media.providerId} is not null)`,
+    const [[me], joined, alertsCameThrough, newFollowers, isReviewer, clubInvitations] =
+      await Promise.all([
+        ctx.db
+          .select({
+            name: users.name,
+            username: profiles.username,
+            firstName: profiles.firstName,
+            defaultVisibility: profiles.defaultVisibility,
+          })
+          .from(users)
+          .leftJoin(profiles, eq(profiles.userId, users.id))
+          .where(eq(users.id, userId)),
+        ctx.db
+          .select({ id: clubs.id, name: clubs.name, hue: newestPickHue })
+          .from(clubs)
+          .innerJoin(clubMembers, eq(clubMembers.clubId, clubs.id))
+          .where(eq(clubMembers.userId, userId))
+          .orderBy(asc(clubs.name)),
+        // The alerts page lists only alerts whose title has a page, so only those are counted.
+        ctx.db.$count(
+          alerts,
+          and(
+            eq(alerts.userId, userId),
+            isNotNull(alerts.triggeredAt),
+            sql`exists (select 1 from ${media} where ${media.id} = ${alerts.mediaId} and ${media.providerId} is not null)`,
+          ),
         ),
-      ),
-      ctx.db.$count(follows, and(eq(follows.followedId, userId), isNull(follows.seenAt))),
-      canReview(ctx),
-    ]);
+        ctx.db.$count(follows, and(eq(follows.followedId, userId), isNull(follows.seenAt))),
+        canReview(ctx),
+        ctx.db.$count(clubInvites, eq(clubInvites.userId, userId)),
+      ]);
     const openReports = isReviewer ? await ctx.db.$count(reports, isNull(reports.resolvedAt)) : 0;
     return {
       name: me?.name ?? "",
@@ -442,6 +445,8 @@ export const homeRouter = router({
       alertsCameThrough,
       /** People who followed them since they last looked at their alerts. */
       newFollowers,
+      /** Clubs a friend has invited them to, waiting for an answer. */
+      clubInvitations,
     };
   }),
 

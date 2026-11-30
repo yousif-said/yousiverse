@@ -56,6 +56,13 @@
     width: 100%;
     text-align: left;
   }
+  .row[role="checkbox"]:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .row[role="checkbox"]:disabled:hover {
+    background: none;
+  }
   .row[role="checkbox"] .tick {
     width: 26px;
     height: 26px;

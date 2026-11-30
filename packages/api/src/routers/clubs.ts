@@ -3,6 +3,8 @@ import { TRPCError } from "@trpc/server";
 import type { Database } from "@yousiverse/db";
 import {
   clubAccessLevels,
+  clubBanners,
+  clubInvites,
   clubMembers,
   clubPicks,
   clubs,
@@ -17,9 +19,11 @@ import {
 import { and, asc, count, desc, eq, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
+import { ensureImported } from "../catalog/import";
 import { shownName } from "../people";
 import { titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
+import { areFriends, isBlockedBetween, notBlocked } from "../visibility";
 
 const MAX_CLUBS_LISTED = 50;
 /** How many picks, and how many members, a club's tile shows. */
@@ -32,6 +36,8 @@ const details = {
   name: z.string().trim().min(1).max(80),
   description: z.string().trim().max(500).optional(),
   access: z.enum(clubAccessLevels),
+  // Left out, a new club gets the first banner and an existing one keeps its own.
+  banner: z.enum(clubBanners).optional(),
   // Listed in the order of `mediaTypes`, once each, however they were sent.
   mediaTypes: z
     .array(z.enum(mediaTypes))
@@ -48,6 +54,14 @@ async function findClub(db: Database, id: string): Promise<Club> {
   const [club] = await db.select().from(clubs).where(eq(clubs.id, id));
   if (!club) throw new TRPCError({ code: "NOT_FOUND" });
   return club;
+}
+
+async function isInvited(db: Database, id: string, userId: string) {
+  const [invite] = await db
+    .select({ id: clubInvites.id })
+    .from(clubInvites)
+    .where(and(eq(clubInvites.clubId, id), eq(clubInvites.userId, userId)));
+  return Boolean(invite);
 }
 
 export async function isMember(db: Database, id: string, userId: string | undefined) {
@@ -86,6 +100,15 @@ async function requireOwnClub(db: Database, id: string, userId: string): Promise
   return club;
 }
 
+function requireCovered(club: Club, type: Club["mediaTypes"][number]) {
+  if (!club.mediaTypes.includes(type)) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "This club does not cover that kind of title.",
+    });
+  }
+}
+
 /** Club members are shown by username, so a person needs one before making or joining a club. */
 async function requireUsername(db: Database, userId: string) {
   const [profile] = await db
@@ -107,13 +130,18 @@ const memberCount = sql<number>`(select count(*)::int from "club_members" where 
 // Written out with table names for the same reason, in a query that starts from `club_threads`.
 export const replyCount = sql<number>`(select count(*)::int from "club_replies" where "club_replies"."thread_id" = "club_threads"."id")`;
 
+// Written out with table names, like `memberCount`.
+const discussionCount = sql<number>`(select count(*)::int from "club_threads" where "club_threads"."club_id" = "clubs"."id")`;
+
 const summaryFields = {
   id: clubs.id,
   name: clubs.name,
   description: clubs.description,
   access: clubs.access,
+  banner: clubs.banner,
   mediaTypes: clubs.mediaTypes,
   memberCount,
+  discussionCount,
   // The person who runs the club.
   owner: profiles.username,
   ownerName: shownName,
@@ -126,8 +154,8 @@ const followsBack = alias(follows, "follows_back");
 const coveredByClub = sql`${media.type} = any(${clubs.mediaTypes})`;
 
 /**
- * Adds what a club's tile shows: its latest picks' artwork, its first members, and its most
- * recently active discussion. Only for clubs the viewer may look inside: their own, or public.
+ * Adds what a club's tile shows: its latest picks' artwork, its first members, and the name of
+ * its most recently active discussion. Only for clubs the viewer may look inside: their own, or public.
  */
 async function withTileDetails<Summary extends { id: string }>(db: Database, found: Summary[]) {
   if (found.length === 0) return [];
@@ -177,7 +205,6 @@ async function withTileDetails<Summary extends { id: string }>(db: Database, fou
         clubId: clubThreads.clubId,
         id: clubThreads.id,
         title: clubThreads.title,
-        replyCount,
       })
       .from(clubThreads)
       .where(inArray(clubThreads.clubId, ids))
@@ -198,9 +225,7 @@ async function withTileDetails<Summary extends { id: string }>(db: Database, fou
       members: members
         .filter((member) => member.clubId === club.id)
         .map(({ username, name }) => ({ username, name })),
-      latestDiscussion: latest
-        ? { id: latest.id, title: latest.title, replyCount: latest.replyCount }
-        : null,
+      latestDiscussion: latest ? { id: latest.id, title: latest.title } : null,
     };
   });
 }
@@ -267,7 +292,16 @@ export const clubsRouter = router({
       const userId = ctx.session.user.id;
       const club = await findClub(ctx.db, input.id);
       const member = await isMember(ctx.db, club.id, userId);
-      const invited = input.invite !== undefined && input.invite === club.inviteCode;
+      const [invitation] = member
+        ? []
+        : await ctx.db
+            .select({ by: profiles.username, byName: shownName })
+            .from(clubInvites)
+            .leftJoin(profiles, eq(profiles.userId, clubInvites.invitedBy))
+            .where(and(eq(clubInvites.clubId, club.id), eq(clubInvites.userId, userId)));
+      const invited =
+        invitation !== undefined ||
+        (input.invite !== undefined && input.invite === club.inviteCode);
       if (club.access === "invite_only" && !member && !invited) {
         throw new TRPCError({ code: "NOT_FOUND" });
       }
@@ -317,8 +351,11 @@ export const clubsRouter = router({
         name: club.name,
         description: club.description,
         access: club.access,
+        banner: club.banner,
         mediaTypes: club.mediaTypes,
         owner: owner?.username ?? null,
+        /** Who invited the viewer, when a member has and they have not answered yet. */
+        invitation: invitation ?? null,
         memberCount: members?.count ?? 0,
         members: people.map(({ userId: memberId, ...person }) => ({
           ...person,
@@ -333,18 +370,127 @@ export const clubsRouter = router({
       };
     }),
 
-  /** Joins a club. An invite-only club needs its invite code. */
+  /**
+   * Joins a club. An invite-only club needs its invite code, or an invitation from a member.
+   * Joining answers any invitation the person had.
+   */
   join: protectedProcedure
     .input(z.object({ id: clubId, invite: z.string().max(100).optional() }))
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id;
       const club = await findClub(ctx.db, input.id);
-      if (club.access === "invite_only" && input.invite !== club.inviteCode) {
+      if (
+        club.access === "invite_only" &&
+        input.invite !== club.inviteCode &&
+        !(await isInvited(ctx.db, club.id, userId))
+      ) {
         // The same answer as for a club that does not exist.
         throw new TRPCError({ code: "NOT_FOUND" });
       }
       await requireUsername(ctx.db, userId);
-      await ctx.db.insert(clubMembers).values({ clubId: club.id, userId }).onConflictDoNothing();
+      await ctx.db.transaction(async (tx) => {
+        await tx.insert(clubMembers).values({ clubId: club.id, userId }).onConflictDoNothing();
+        await tx
+          .delete(clubInvites)
+          .where(and(eq(clubInvites.clubId, club.id), eq(clubInvites.userId, userId)));
+      });
+    }),
+
+  /**
+   * The viewer's friends, for a member to invite: each says whether they are in the club
+   * already or have been invited. Friends are people who follow each other.
+   */
+  friendsToInvite: protectedProcedure
+    .input(z.object({ id: clubId }))
+    .query(async ({ ctx, input }) => {
+      const userId = ctx.session.user.id;
+      const club = await requireMembership(ctx.db, input.id, userId);
+      return ctx.db
+        .select({
+          username: profiles.username,
+          name: shownName,
+          isMember: sql<boolean>`${clubMembers.id} is not null`,
+          invited: sql<boolean>`${clubInvites.id} is not null`,
+        })
+        .from(follows)
+        .innerJoin(
+          followsBack,
+          and(
+            eq(followsBack.followerId, follows.followedId),
+            eq(followsBack.followedId, follows.followerId),
+          ),
+        )
+        .innerJoin(profiles, eq(profiles.userId, follows.followedId))
+        .leftJoin(
+          clubMembers,
+          and(eq(clubMembers.clubId, club.id), eq(clubMembers.userId, follows.followedId)),
+        )
+        .leftJoin(
+          clubInvites,
+          and(eq(clubInvites.clubId, club.id), eq(clubInvites.userId, follows.followedId)),
+        )
+        .where(and(eq(follows.followerId, userId), notBlocked(userId, follows.followedId)))
+        .orderBy(asc(profiles.username));
+    }),
+
+  /**
+   * Invites a friend to a club. Any member can, and only their own friends, so nobody is
+   * invited by a stranger. The friend is not a member until they accept.
+   */
+  invite: protectedProcedure
+    .input(z.object({ id: clubId, username: z.string().max(100) }))
+    .mutation(async ({ ctx, input }) => {
+      const userId = ctx.session.user.id;
+      const club = await requireMembership(ctx.db, input.id, userId);
+      const [friend] = await ctx.db
+        .select({ userId: profiles.userId })
+        .from(profiles)
+        .where(eq(profiles.username, input.username.toLowerCase()));
+      if (
+        !friend ||
+        !(await areFriends(ctx.db, userId, friend.userId)) ||
+        (await isBlockedBetween(ctx.db, userId, friend.userId))
+      ) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "You can invite people who follow you and whom you follow.",
+        });
+      }
+      if (await isMember(ctx.db, club.id, friend.userId)) return;
+      await ctx.db
+        .insert(clubInvites)
+        .values({ clubId: club.id, userId: friend.userId, invitedBy: userId })
+        .onConflictDoNothing();
+    }),
+
+  /** The clubs the viewer has been invited to and has not answered, newest first. */
+  invitations: protectedProcedure.query(({ ctx }) =>
+    ctx.db
+      .select({
+        id: clubs.id,
+        name: clubs.name,
+        description: clubs.description,
+        banner: clubs.banner,
+        mediaTypes: clubs.mediaTypes,
+        memberCount,
+        // Null when the member who invited them has since deleted their account.
+        by: profiles.username,
+        byName: shownName,
+      })
+      .from(clubInvites)
+      .innerJoin(clubs, eq(clubs.id, clubInvites.clubId))
+      .leftJoin(profiles, eq(profiles.userId, clubInvites.invitedBy))
+      .where(eq(clubInvites.userId, ctx.session.user.id))
+      .orderBy(desc(clubInvites.createdAt)),
+  ),
+
+  /** Turns an invitation down. The member who sent it is not told. */
+  declineInvitation: protectedProcedure
+    .input(z.object({ id: clubId }))
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db
+        .delete(clubInvites)
+        .where(and(eq(clubInvites.clubId, input.id), eq(clubInvites.userId, ctx.session.user.id)));
     }),
 
   /** Leaves a club. Its owner cannot leave; they delete the club instead. */
@@ -354,7 +500,7 @@ export const clubsRouter = router({
     if (club.ownerId === userId) {
       throw new TRPCError({
         code: "BAD_REQUEST",
-        message: "You run this club, so you cannot leave it. Delete it instead.",
+        message: "You are this club's admin, so you cannot leave it. Delete it instead.",
       });
     }
     await ctx.db
@@ -500,16 +646,34 @@ export const clubsRouter = router({
         .from(media)
         .where(eq(media.id, input.mediaId));
       if (!title) throw new TRPCError({ code: "NOT_FOUND" });
-      if (!club.mediaTypes.includes(title.type)) {
-        throw new TRPCError({
-          code: "BAD_REQUEST",
-          message: "This club does not cover that kind of title.",
-        });
-      }
+      requireCovered(club, title.type);
       await ctx.db
         .insert(clubPicks)
         .values({ clubId: club.id, mediaId: input.mediaId, addedBy: userId })
         .onConflictDoNothing();
+    }),
+
+  /**
+   * Picks a search result for a club: a title named by its provider's id, which is stored the
+   * first time anyone needs it, as when its page is opened.
+   */
+  addFoundPick: protectedProcedure
+    .input(
+      z.object({ id: clubId, type: z.enum(mediaTypes), providerId: z.string().min(1).max(20) }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const userId = ctx.session.user.id;
+      const club = await requireMembership(ctx.db, input.id, userId);
+      requireCovered(club, input.type);
+      const found = await ensureImported(ctx.db, {
+        type: input.type,
+        providerId: input.providerId,
+      });
+      await ctx.db
+        .insert(clubPicks)
+        .values({ clubId: club.id, mediaId: found, addedBy: userId })
+        .onConflictDoNothing();
+      return { mediaId: found };
     }),
 
   /** Takes a pick back. The club's owner can remove any pick; a member only their own. */
@@ -526,7 +690,7 @@ export const clubsRouter = router({
       if (club.ownerId !== userId && pick.addedBy !== userId) {
         throw new TRPCError({
           code: "FORBIDDEN",
-          message: "Only the member who picked it, or the club's owner, can remove a pick.",
+          message: "Only the member who picked it, or the club's admin, can remove a pick.",
         });
       }
       await ctx.db.delete(clubPicks).where(eq(clubPicks.id, pick.id));

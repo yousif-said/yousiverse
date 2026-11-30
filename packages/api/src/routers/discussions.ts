@@ -1,9 +1,10 @@
 import { TRPCError } from "@trpc/server";
 import type { Database } from "@yousiverse/db";
-import { clubReplies, clubThreads, profiles } from "@yousiverse/db/schema";
-import { asc, desc, eq } from "drizzle-orm";
+import { clubPicks, clubReplies, clubThreads, media, profiles } from "@yousiverse/db/schema";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { shownName } from "../people";
+import { titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
 import { replyCount, requireMembership, requireVisibleClub } from "./clubs";
 
@@ -19,7 +20,7 @@ async function findThread(db: Database, id: string) {
   return thread;
 }
 
-const ONLY_AUTHOR_OR_OWNER = "Only the member who wrote it, or the club's owner, can delete it.";
+const ONLY_AUTHOR_OR_OWNER = "Only the member who wrote it, or the club's admin, can delete it.";
 
 export const discussionsRouter = router({
   /**
@@ -36,9 +37,12 @@ export const discussionsRouter = router({
         authorName: shownName,
         activeAt: clubThreads.activeAt,
         replyCount,
+        /** The name of the pick it is about, if it is about one. */
+        about: media.title,
       })
       .from(clubThreads)
       .leftJoin(profiles, eq(profiles.userId, clubThreads.authorId))
+      .leftJoin(media, eq(media.id, clubThreads.mediaId))
       .where(eq(clubThreads.clubId, input.clubId))
       .orderBy(desc(clubThreads.activeAt), desc(clubThreads.id))
       .limit(MAX_THREADS_LISTED);
@@ -52,11 +56,14 @@ export const discussionsRouter = router({
     const mayRemove = (authorId: string | null) =>
       member && viewerId !== undefined && (viewerId === authorId || viewerId === club.ownerId);
 
-    const [[author], replies] = await Promise.all([
+    const [[author], about, replies] = await Promise.all([
       ctx.db
         .select({ username: profiles.username, name: shownName })
         .from(profiles)
         .where(eq(profiles.userId, thread.authorId ?? "")),
+      thread.mediaId
+        ? ctx.db.select(titleSummary).from(media).where(eq(media.id, thread.mediaId))
+        : [],
       ctx.db
         .select({
           id: clubReplies.id,
@@ -77,6 +84,8 @@ export const discussionsRouter = router({
       club: { id: club.id, name: club.name },
       title: thread.title,
       body: thread.body,
+      /** The title the discussion is about, ready to draw and link, if it is about one. */
+      about: withPages(about)[0] ?? null,
       author: author?.username ?? null,
       authorName: author?.name ?? null,
       createdAt: thread.createdAt,
@@ -90,12 +99,34 @@ export const discussionsRouter = router({
     };
   }),
 
-  /** Starts a discussion in a club the signed-in person belongs to. */
+  /**
+   * Starts a discussion in a club the signed-in person belongs to. It can be about one of the
+   * club's picks, which its page then shows and links.
+   */
   start: protectedProcedure
-    .input(z.object({ clubId: z.uuid(), title: z.string().trim().min(1).max(120), body }))
+    .input(
+      z.object({
+        clubId: z.uuid(),
+        title: z.string().trim().min(1).max(120),
+        body,
+        mediaId: z.uuid().optional(),
+      }),
+    )
     .mutation(async ({ ctx, input }) => {
       const authorId = ctx.session.user.id;
       await requireMembership(ctx.db, input.clubId, authorId);
+      if (input.mediaId) {
+        const picked = await ctx.db.$count(
+          clubPicks,
+          and(eq(clubPicks.clubId, input.clubId), eq(clubPicks.mediaId, input.mediaId)),
+        );
+        if (picked === 0) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "A discussion can be about one of the club's picks.",
+          });
+        }
+      }
       const [thread] = await ctx.db
         .insert(clubThreads)
         .values({ ...input, authorId })

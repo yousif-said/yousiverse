@@ -8,6 +8,7 @@
 @import "./parts/people.css";
 @import "./parts/rest.css";
 @import "./parts/cosmos.css";
+@import "./parts/banners.css";
 
 @custom-variant dark (&:is(.dark *));
 

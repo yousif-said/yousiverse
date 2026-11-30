@@ -25,11 +25,9 @@ export async function CollectPanel({ title }: Props) {
     queryClient.fetchQuery(trpc.clubs.forTitle.queryOptions({ mediaId })),
     queryClient.fetchQuery(trpc.clubs.mine.queryOptions()),
   ]);
-  const lists = holding.flatMap(({ id, name, contains }) => {
-    const list = ownLists.find((own) => own.id === id);
-    return list
-      ? { id, name, contains, visibility: list.visibility, itemCount: list.itemCount }
-      : [];
+  const lists = holding.flatMap((held) => {
+    const list = ownLists.find((own) => own.id === held.id);
+    return list ? { ...held, visibility: list.visibility, itemCount: list.itemCount } : [];
   });
   const clubs = covering.map((club) => ({
     ...club,
@@ -75,8 +73,13 @@ export async function CollectPanel({ title }: Props) {
         className="flex flex-wrap gap-2"
         style={{ marginTop: on.length > 0 || pickedBy.length > 0 ? 8 : 0 }}
       >
-        <AddToList mediaId={mediaId} title={title.title} lists={lists} />
-        {clubs.length > 0 && <PickForClub mediaId={mediaId} type={title.type} clubs={clubs} />}
+        <AddToList mediaId={mediaId} title={title.title} type={title.type} lists={lists} />
+        <PickForClub
+          mediaId={mediaId}
+          type={title.type}
+          clubs={clubs}
+          inAClub={ownClubs.length > 0}
+        />
       </div>
     </Panel>
   );

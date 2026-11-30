@@ -5,6 +5,7 @@ import { Thumb } from "@/components/media/artwork";
 import { Medium } from "@/components/media/medium";
 import { Score } from "@/components/media/score";
 import { MemberName } from "@/components/member-name";
+import { AddListTitles } from "@/components/together/add-found";
 import { CopyLinkButton } from "@/components/together/copy-link-button";
 import { ListDialog } from "@/components/together/list-dialog";
 import { NoteEditor, RemoveListItemButton } from "@/components/together/list-item-controls";
@@ -15,9 +16,9 @@ import { Crumb } from "@/components/ui/page-header";
 import { VisibilityChip } from "@/components/ui/visibility-chip";
 import { pluralize } from "@/lib/format";
 import { getMarks } from "@/lib/marks";
-import { mediaPath } from "@/lib/media";
+import { MEDIA, mediaPath } from "@/lib/media";
 import { previewOf } from "@/lib/preview";
-import { ambientOf, tonedClass, toneStyle } from "@/lib/titles";
+import { ambientOf, titleKey, tonedClass, toneStyle } from "@/lib/titles";
 import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
 
 type Props = PageProps<"/lists/[id]">;
@@ -51,6 +52,16 @@ export default async function ListPage({ params }: Props) {
         <Crumb href="/lists">Lists</Crumb>
         <header className="ph" style={{ marginTop: 14 }}>
           <div className="ph__text">
+            {list.mediaTypes.length > 0 && (
+              <div className="tile__meta">
+                {list.mediaTypes.map((type) => (
+                  <span key={type} className={`med med--${type}`}>
+                    <Icon name={MEDIA[type].icon} size="sm" />
+                    {MEDIA[type].label}
+                  </span>
+                ))}
+              </div>
+            )}
             <h1 className="d1">{list.name}</h1>
             {list.description && <p className="lede whitespace-pre-line">{list.description}</p>}
             <div className="tile__meta" style={{ marginTop: 4 }}>
@@ -70,6 +81,11 @@ export default async function ListPage({ params }: Props) {
           </div>
           {list.isOwner && (
             <div className="ph__actions">
+              <AddListTitles
+                listId={list.id}
+                types={list.mediaTypes}
+                added={list.items.map(titleKey)}
+              />
               <CopyLinkButton path={`/lists/${list.id}`}>
                 <Icon name="link" />
                 Copy link
@@ -80,6 +96,7 @@ export default async function ListPage({ params }: Props) {
                   name: list.name,
                   description: list.description,
                   visibility: list.visibility,
+                  mediaTypes: list.mediaTypes,
                 }}
               />
             </div>
@@ -89,7 +106,8 @@ export default async function ListPage({ params }: Props) {
         {list.items.length === 0 ? (
           <div className="empty">
             This list is empty.
-            {list.isOwner && " Open any title’s page and choose “Add to a list” to put it here."}
+            {list.isOwner &&
+              " Choose “Add titles” to search for one, or open a title’s page and choose “Add to a list”."}
           </div>
         ) : (
           <ol>
@@ -135,7 +153,7 @@ export default async function ListPage({ params }: Props) {
         )}
         {list.isOwner && list.items.length > 0 && (
           <p className="hint" style={{ marginTop: 18 }}>
-            Add titles from their own pages. They appear here in the order you add them.
+            Titles appear here in the order you add them, from here or from their own pages.
           </p>
         )}
       </div>

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { YearMeta } from "@/components/media/title-card";
+import { TitleRow } from "@/components/media/title-row";
 import { MemberName } from "@/components/member-name";
 import { getViewer } from "@/components/shell/viewer";
 import { DeletePostButton } from "@/components/together/delete-post-button";
@@ -70,6 +72,17 @@ export default async function DiscussionPage({ params }: Props) {
         <p className="dim">
           {pluralize(thread.replies.length, "reply", "replies")} · started {started}
         </p>
+        {thread.about && (
+          <div>
+            <p className="label">About</p>
+            <TitleRow
+              // Drawn out by its own padding, so the artwork lines up with the heading.
+              className="-mx-3"
+              title={thread.about}
+              sub={<YearMeta title={thread.about} />}
+            />
+          </div>
+        )}
       </PageHeader>
       <ol>
         <Message

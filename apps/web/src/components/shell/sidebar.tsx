@@ -41,6 +41,7 @@ function Items({ items, children }: { items: Item[]; children?: React.ReactNode 
 
 /** Every place in the app, grouped: yours, together (with your clubs), and what is waiting for you. */
 export function Sidebar({ viewer }: { viewer: Viewer }) {
+  const waiting = viewer.alertsCameThrough + viewer.newFollowers + viewer.clubInvitations;
   return (
     <aside className="side" id={SIDE_ID}>
       <Link className="brand" href="/" aria-label="Yousiverse, home">
@@ -74,9 +75,9 @@ export function Sidebar({ viewer }: { viewer: Viewer }) {
           <NavLink href="/alerts">
             <Icon name="bell" />
             <span>Alerts</span>
-            {viewer.alertsCameThrough + viewer.newFollowers > 0 && (
+            {waiting > 0 && (
               <span className="badge">
-                {viewer.alertsCameThrough + viewer.newFollowers}
+                {waiting}
                 <span className="sr-only"> new</span>
               </span>
             )}

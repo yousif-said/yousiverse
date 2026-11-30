@@ -4,7 +4,8 @@ type Props<Value extends string> = {
   /** The id of the text that says what is being chosen: "Who can see it". */
   labelledBy: string;
   options: { value: Value; label: string; icon?: IconName }[];
-  value: Value;
+  /** Undefined while nothing has been chosen yet. */
+  value: Value | undefined;
   onChange: (value: Value) => void;
 };
 

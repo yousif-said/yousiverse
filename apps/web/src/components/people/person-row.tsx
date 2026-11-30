@@ -4,7 +4,7 @@ import { profilePath } from "@/lib/profile";
 
 type Props = {
   person: { username: string; name: string };
-  /** What to say under the name instead of the username: "Friends", "Runs this club". */
+  /** What to say under the name instead of the username: "Friends", "Admin". */
   note?: string;
   /** What sits at the far end: a follow button, or a mark that this is the viewer. */
   children?: React.ReactNode;
