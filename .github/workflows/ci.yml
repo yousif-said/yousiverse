@@ -18,11 +18,14 @@ env:
   TURBO_TEAM: ${{ vars.TURBO_TEAM }}
 
 jobs:
+  # Lint, types, and the unit and integration tests: a minute or two, so their failures show
+  # long before the browser tests finish.
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     services:
-      postgres:
+      # The e2e job uses the same Postgres.
+      postgres: &postgres
         image: postgres:17
         env:
           POSTGRES_USER: yousiverse
@@ -52,15 +55,40 @@ jobs:
         run: bun run db:migrate && bun run db:seed
       - name: Unit and integration tests
         run: bun run test
+
+  # The browser tests, split across machines that run at the same time. Each has its own
+  # database and dev server.
+  e2e:
+    name: e2e (${{ matrix.shard }}/${{ strategy.job-total }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    services:
+      postgres: *postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: bun install --frozen-lockfile
+      - name: Migrate and seed database
+        run: bun run db:migrate && bun run db:seed
       - name: Install Playwright browser
         run: bunx playwright install --with-deps chromium
         working-directory: apps/web
       - name: End-to-end tests
-        run: bun run e2e
+        run: bun run e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+        working-directory: apps/web
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.shard }}
           path: |
             apps/web/playwright-report
             apps/web/test-results
