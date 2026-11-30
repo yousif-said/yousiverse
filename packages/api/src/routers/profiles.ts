@@ -20,13 +20,27 @@ import {
   users,
   visibilities,
 } from "@yousiverse/db/schema";
-import { and, asc, count, desc, eq, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  isNull,
+  ne,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { type AnyPgColumn, alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { exportOf } from "../export";
 import { titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
 import { isBlockedBetween, notBlocked, visibleFrom } from "../visibility";
+import { summaryFields as clubSummary, withTileDetails } from "./clubs";
 import { withArtwork } from "./lists";
 
 const MAX_REVIEWS_SHOWN = 50;
@@ -54,6 +68,18 @@ const username = z
   .trim()
   .toLowerCase()
   .regex(/^[a-z0-9_]{3,20}$/);
+
+/**
+ * Which of a person's clubs a profile names to the viewer: public ones, and invite-only ones
+ * the viewer is a member of too. On their own profile a person sees what others see.
+ */
+function clubsShown(viewerId: string, ownerId: string): SQL {
+  const isPublic = eq(clubs.access, "public");
+  if (viewerId === ownerId) return isPublic;
+  // Written out with table names: the query this sits in already joins "club_members".
+  const viewerIsMember = sql`exists (select 1 from "club_members" as "viewer_clubs" where "viewer_clubs"."club_id" = "clubs"."id" and "viewer_clubs"."user_id" = ${viewerId})`;
+  return or(isPublic, viewerIsMember) as SQL;
+}
 
 /** Finds whose profile a username names. Capitals in the address do not matter. */
 export async function requireProfileOwner(
@@ -185,7 +211,7 @@ export const profilesRouter = router({
    * titles of each medium and what they rate them on average, how their ratings spread over
    * the half points from 0 to 10, and the titles they rated highest. A rating counts only
    * where the library entry for its title is visible to the viewer. Averages are in quarter
-   * points. Also how many reviews and lists of theirs the viewer may see.
+   * points. Also how many reviews, lists, and clubs of theirs the viewer may see.
    */
   stats: protectedProcedure.input(profileOf).query(async ({ ctx, input }) => {
     const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
@@ -198,7 +224,7 @@ export const profilesRouter = router({
     const theirEntries = and(eq(libraryEntries.userId, userId), visibleEntry);
     const halfPoint = sql<number>`floor(${ratings.value} / 2.0)::int`;
 
-    const [byType, spread, highestRated, reviewCount, listCount] = await Promise.all([
+    const [byType, spread, highestRated, reviewCount, listCount, clubCount] = await Promise.all([
       ctx.db
         .select({
           type: media.type,
@@ -227,6 +253,11 @@ export const profilesRouter = router({
         .limit(HIGHEST_RATED_SHOWN),
       ctx.db.$count(reviews, and(eq(reviews.userId, userId), visibleReview)),
       ctx.db.$count(lists, and(eq(lists.userId, userId), visibleList)),
+      ctx.db
+        .select({ count: count() })
+        .from(clubMembers)
+        .innerJoin(clubs, eq(clubs.id, clubMembers.clubId))
+        .where(and(eq(clubMembers.userId, userId), clubsShown(viewerId, userId))),
     ]);
 
     const average = (points: number, rated: number) => (rated > 0 ? points / rated : null);
@@ -250,6 +281,7 @@ export const profilesRouter = router({
         titles: byType.reduce((sum, row) => sum + row.titles, 0),
         reviews: reviewCount,
         lists: listCount,
+        clubs: clubCount[0]?.count ?? 0,
       },
     };
   }),
@@ -359,6 +391,30 @@ export const profilesRouter = router({
       .groupBy(lists.id)
       .orderBy(desc(lists.updatedAt), lists.name);
     return withArtwork(ctx.db, found);
+  }),
+
+  /**
+   * The clubs a person is in that the viewer may see, by name, each with what its tile shows
+   * and whether the viewer is a member too.
+   */
+  clubs: protectedProcedure.input(profileOf).query(async ({ ctx, input }) => {
+    const viewerId = ctx.session.user.id;
+    const userId = await requireProfileOwner(ctx.db, input.username, viewerId);
+    const viewerMembership = alias(clubMembers, "viewer_membership");
+    return withTileDetails(
+      ctx.db,
+      await ctx.db
+        .select({ ...clubSummary, isMember: sql<boolean>`${viewerMembership.id} is not null` })
+        .from(clubs)
+        .innerJoin(clubMembers, eq(clubMembers.clubId, clubs.id))
+        .leftJoin(
+          viewerMembership,
+          and(eq(viewerMembership.clubId, clubs.id), eq(viewerMembership.userId, viewerId)),
+        )
+        .leftJoin(profiles, eq(profiles.userId, clubs.ownerId))
+        .where(and(eq(clubMembers.userId, userId), clubsShown(viewerId, userId)))
+        .orderBy(asc(clubs.name)),
+    );
   }),
 
   /** A person's reviews that the viewer may see, newest first, each with what it is about. */

@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { getProfile, ProfileView } from "@/components/people/profile-view";
 import { isLibraryStatus } from "@/lib/library";
 import { isMediaType } from "@/lib/media";
-import { isProfileTab, shownFrom } from "@/lib/profile";
+import { isProfilePeopleSide, isProfileTab, shownFrom } from "@/lib/profile";
 
 type Props = PageProps<"/u/[username]">;
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const profile = await getProfile((await params).username);
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const [{ username }, { people }] = await Promise.all([params, searchParams]);
+  const profile = await getProfile(username, isProfilePeopleSide(people) ? people : undefined);
   return { title: `${profile.name} (${profile.username})` };
 }
 
@@ -21,6 +22,7 @@ export default async function ProfilePage({ params, searchParams }: Props) {
       type={isMediaType(query.type) ? query.type : undefined}
       status={isLibraryStatus(query.status) ? query.status : undefined}
       show={shownFrom(query.show)}
+      people={isProfilePeopleSide(query.people) ? query.people : undefined}
     />
   );
 }

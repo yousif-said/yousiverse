@@ -7,6 +7,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { clubPath } from "@/lib/clubs";
 import { pluralize } from "@/lib/format";
 import { tonedClass, toneStyle } from "@/lib/titles";
+import { ClubBanner } from "./club-banner";
 import { AccessChip } from "./club-parts";
 
 type Props = {
@@ -21,7 +22,7 @@ export function ClubTile({ club, joined }: Props) {
   const latest = club.latestDiscussion;
   return (
     <Link className={cn("tile", tonedClass(lead))} href={clubPath(club.id)} style={toneStyle(lead)}>
-      <div className={`banner banner--${club.banner} tile__banner`} aria-hidden="true" />
+      <ClubBanner types={club.mediaTypes} className="tile__banner" />
       {club.picks.length > 0 && (
         <div className="tile__art">
           {club.picks.map((pick) => (
@@ -64,10 +65,7 @@ export function ClubTile({ club, joined }: Props) {
             <span>No discussions yet</span>
           )
         ) : (
-          <>
-            <span className="min-w-0 truncate">Admin: {club.owner ?? "a Yousiverse member"}</span>
-            <span className="btn btn--sm btn--primary">Open</span>
-          </>
+          <span className="min-w-0 truncate">Admin: {club.owner ?? "a Yousiverse member"}</span>
         )}
       </div>
     </Link>

@@ -4,11 +4,14 @@ import { FollowButton } from "@/components/follow-button";
 import { PersonMenu } from "@/components/safety/person-menu";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
-import { type ProfilePeopleSide, profilePath, profilePeoplePath } from "@/lib/profile";
+import type { ProfilePeopleSide } from "@/lib/profile";
+import { ProfilePeopleCount } from "./profile-people";
 
 type Props = {
   profile: RouterOutputs["profiles"]["get"];
-  /** The list of people showing under the header, if one is. Its count closes it again. */
+  /** The signed-in person's username. */
+  viewer: string | null;
+  /** The list of people to open over the profile from the start, if the address asked for one. */
   open?: ProfilePeopleSide;
 };
 
@@ -18,12 +21,9 @@ const joinedFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
-const counted = (count: number) => count.toLocaleString("en-US");
-
 /** The top of a profile: who this is, who follows whom, and the way to follow them. */
-export function ProfileHeader({ profile, open }: Props) {
-  const { username, followerCount, followingCount } = profile;
-  const path = profilePath(username);
+export function ProfileHeader({ profile, viewer, open }: Props) {
+  const { username } = profile;
 
   return (
     <header className="prof">
@@ -34,20 +34,20 @@ export function ProfileHeader({ profile, open }: Props) {
           @{username} · joined {joinedFormat.format(new Date(profile.joinedAt))}
         </p>
         <div className="prof__counts">
-          <Link
-            href={open === "followers" ? path : profilePeoplePath(username, "followers")}
-            aria-expanded={open === "followers"}
-            scroll={false}
-          >
-            <b>{counted(followerCount)}</b> {followerCount === 1 ? "follower" : "followers"}
-          </Link>
-          <Link
-            href={open === "following" ? path : profilePeoplePath(username, "following")}
-            aria-expanded={open === "following"}
-            scroll={false}
-          >
-            <b>{counted(followingCount)}</b> following
-          </Link>
+          <ProfilePeopleCount
+            username={username}
+            side="followers"
+            count={profile.followerCount}
+            viewer={viewer}
+            initiallyOpen={open === "followers"}
+          />
+          <ProfilePeopleCount
+            username={username}
+            side="following"
+            count={profile.followingCount}
+            viewer={viewer}
+            initiallyOpen={open === "following"}
+          />
           {profile.isFollowing && profile.followsYou ? (
             <span className="chip chip--good">
               <Icon name="check" size="sm" />

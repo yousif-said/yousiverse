@@ -10,6 +10,7 @@ import { MemberName } from "@/components/member-name";
 import { PersonRow } from "@/components/people/person-row";
 import { getViewer } from "@/components/shell/viewer";
 import { AddClubPick } from "@/components/together/add-found";
+import { ClubBanner } from "@/components/together/club-banner";
 import { DeclineInvitationButton } from "@/components/together/club-invitation";
 import { ClubMembership } from "@/components/together/club-membership";
 import { AccessChip, PostCount } from "@/components/together/club-parts";
@@ -130,7 +131,7 @@ export default async function ClubPage(props: Props) {
       <Ambient src={lead ? ambientOf(lead) : null} />
       <div className={cn("page", tonedClass(lead))} style={toneStyle(lead)}>
         <Crumb href="/clubs">Clubs</Crumb>
-        <div className={`banner banner--${club.banner} night clubbanner`} aria-hidden="true" />
+        <ClubBanner types={club.mediaTypes} className="clubsky" />
         <header className="clubhead">
           <div className="ph__text">
             <div className="tile__meta">

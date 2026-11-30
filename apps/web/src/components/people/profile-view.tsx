@@ -1,4 +1,5 @@
 import { Shelf, TitleCard } from "@/components/media/title-card";
+import { getViewer } from "@/components/shell/viewer";
 import { Icon } from "@/components/ui/icon";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { SectionHead } from "@/components/ui/section-head";
@@ -13,7 +14,7 @@ import {
 import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
 import { MatchPanel } from "./match-panel";
 import { ProfileHeader } from "./profile-header";
-import { ProfileLibrary, ProfileLists, ProfilePeople, ProfileReviews } from "./profile-tabs";
+import { ProfileClubs, ProfileLibrary, ProfileLists, ProfileReviews } from "./profile-tabs";
 import { TasteStrip } from "./taste-strip";
 import { TheirScore } from "./their-score";
 
@@ -21,6 +22,7 @@ const TAB_LABELS: Record<ProfileTab, string> = {
   library: "Library",
   reviews: "Reviews",
   lists: "Lists",
+  clubs: "Clubs",
 };
 
 /** The profile a username in an address names, or the not-found page when nobody has it. */
@@ -29,7 +31,7 @@ export function getProfile(username: string, people?: ProfilePeopleSide) {
     getQueryClient().fetchQuery(
       trpc.profiles.get.queryOptions({ username: decodeURIComponent(username) }),
     ),
-    people ? `/u/${username}/${people}` : `/u/${username}`,
+    people ? `/u/${username}?people=${people}` : `/u/${username}`,
   );
 }
 
@@ -40,9 +42,9 @@ type Props = {
   /** Filters for the library tab. */
   type?: MediaType;
   status?: LibraryStatus;
-  /** One of the two lists of people, opened from the counts in the header. */
+  /** One of the two lists of people, to open over the profile from the start. */
   people?: ProfilePeopleSide;
-  /** How many rows of the open list to show, once "Show more" has been used. */
+  /** How many rows of the library or reviews to show, once "Show more" has been used. */
   show?: number;
 };
 
@@ -54,22 +56,23 @@ export async function ProfileView({ username: asked, tab, type, status, people, 
   const profile = await getProfile(asked, people);
   const { username, isOwner } = profile;
   const queryClient = getQueryClient();
-  const [stats, match] = await Promise.all([
+  const [stats, match, viewer] = await Promise.all([
     queryClient.fetchQuery(trpc.profiles.stats.queryOptions({ username })),
     queryClient.fetchQuery(trpc.profiles.match.queryOptions({ username })),
+    getViewer(),
   ]);
 
   const counts: Record<ProfileTab, number> = {
     library: stats.counts.titles,
     reviews: stats.counts.reviews,
     lists: stats.counts.lists,
+    clubs: stats.counts.clubs,
   };
   const [firstName = profile.name] = profile.name.split(" ");
 
   return (
     <div className="page">
-      <ProfileHeader profile={profile} open={people} />
-      {people && <ProfilePeople username={username} side={people} show={show} />}
+      <ProfileHeader profile={profile} viewer={viewer?.username ?? null} open={people} />
       {isOwner && (
         <div className="note" style={{ marginTop: 22 }}>
           <Icon name="globe" />
@@ -119,13 +122,14 @@ export async function ProfileView({ username: asked, tab, type, status, people, 
               isOwner={isOwner}
               type={type}
               status={status}
-              show={people ? undefined : show}
+              show={show}
             />
           )}
           {tab === "reviews" && (
             <ProfileReviews username={username} isOwner={isOwner} show={show} />
           )}
           {tab === "lists" && <ProfileLists username={username} isOwner={isOwner} />}
+          {tab === "clubs" && <ProfileClubs username={username} isOwner={isOwner} />}
         </section>
       </section>
     </div>

@@ -3,7 +3,7 @@ import type { MediaType } from "./media";
 
 /** How many rows a long list on a profile shows at first, and each "Show more" adds. */
 export const PROFILE_STEP = 60;
-const MAX_SHOWN = 3000;
+export const MAX_SHOWN = 3000;
 
 /** The `show` choice from an address: more than the first step, or nothing. */
 export function shownFrom(value: unknown): number | undefined {
@@ -28,16 +28,20 @@ export function profilePath(
 }
 
 /** The two lists of people a profile can open from its counts. */
-export type ProfilePeopleSide = "followers" | "following";
+export const PROFILE_PEOPLE_SIDES = ["followers", "following"] as const;
+export type ProfilePeopleSide = (typeof PROFILE_PEOPLE_SIDES)[number];
 
-/** A profile with one of its lists of people open. */
-export function profilePeoplePath(username: string, side: ProfilePeopleSide, show?: number) {
-  const path = `/u/${encodeURIComponent(username)}/${side}`;
-  return show ? `${path}?show=${show}` : path;
+export function isProfilePeopleSide(value: unknown): value is ProfilePeopleSide {
+  return PROFILE_PEOPLE_SIDES.includes(value as ProfilePeopleSide);
+}
+
+/** A profile with one of its lists of people open over it. */
+export function profilePeoplePath(username: string, side: ProfilePeopleSide): string {
+  return `${profilePath(username)}?people=${side}`;
 }
 
 /** The sections of a profile, in the order its tabs show them. */
-export const PROFILE_TABS = ["library", "reviews", "lists"] as const;
+export const PROFILE_TABS = ["library", "reviews", "lists", "clubs"] as const;
 export type ProfileTab = (typeof PROFILE_TABS)[number];
 
 export function isProfileTab(value: unknown): value is ProfileTab {

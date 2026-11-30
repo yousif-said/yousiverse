@@ -1,127 +1,255 @@
-/* The eight pictures a club can fly over its page. Drawn here, in gradients, so a club needs no upload and every banner belongs to the app's night sky. A banner stays dark in day mode: add `night` beside it when type sits on it. */
+/* A club's banner, drawn from what it covers: a patch of sky with one world for each medium, in
+   that medium's color, all lit from the same unseen sun at the top left. Each medium also has a
+   mark of its own, so worlds differ by shape as well as color:
+     movie  a star with the long, flat flare of a cinema lens
+     tv     a planet crossed by scan lines
+     game   a planet with a small moon beside it, a second player
+     book   a crescent, like a page turning
+   Where the worlds sit depends only on how many there are, so all fifteen combinations are
+   composed rather than stacked. The sky has no edge: it fades into whatever it lies on. Nothing
+   here moves. */
 
 @layer components {
   .banner {
+    /* The light and the dark a world is shaded towards. */
+    --lit: var(--bg-raised);
+    --unlit: var(--fg);
+    --glow: 20%;
     position: relative;
     overflow: hidden;
     isolation: isolate;
-    border-radius: 24px;
-    background-color: #07080d;
-    background-repeat: no-repeat;
-    box-shadow: var(--shadow-art);
+    -webkit-mask-image:
+      linear-gradient(90deg, transparent, #000 8% 92%, transparent),
+      linear-gradient(transparent, #000 22% 64%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(90deg, transparent, #000 8% 92%, transparent),
+      linear-gradient(transparent, #000 22% 64%, transparent);
+    mask-composite: intersect;
   }
-  /* A few stars over every banner, sparse and uneven like the app's own sky. */
-  .banner::before {
+  :is(.dark, .night) .banner {
+    --lit: var(--fg);
+    --unlit: var(--bg);
+    --glow: 34%;
+  }
+  /* A few faint stars, at night only, sparse and uneven like the app's own sky. */
+  :is(.dark, .night) .banner::before {
+    --star: color-mix(in oklab, var(--fg) 55%, transparent);
     content: "";
     position: absolute;
     inset: 0;
     z-index: -1;
-    opacity: 0.7;
     background-image:
-      radial-gradient(1px 1px at 12% 22%, #fff 50%, transparent 51%),
-      radial-gradient(1px 1px at 31% 68%, #fff 50%, transparent 51%),
-      radial-gradient(1.4px 1.4px at 47% 14%, #fff 50%, transparent 51%),
-      radial-gradient(1px 1px at 58% 82%, #fff 50%, transparent 51%),
-      radial-gradient(1px 1px at 69% 37%, #fff 50%, transparent 51%),
-      radial-gradient(1.4px 1.4px at 83% 71%, #fff 50%, transparent 51%),
-      radial-gradient(1px 1px at 93% 19%, #fff 50%, transparent 51%),
-      radial-gradient(1px 1px at 22% 88%, #fff 50%, transparent 51%);
-  }
-  /* Grain, so the gradients read as paint rather than a screen. */
-  .banner::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    opacity: 0.18;
-    mix-blend-mode: overlay;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      radial-gradient(1px 1px at 9% 34%, var(--star) 99%, transparent),
+      radial-gradient(1.3px 1.3px at 23% 18%, var(--star) 99%, transparent),
+      radial-gradient(1px 1px at 37% 52%, var(--star) 99%, transparent),
+      radial-gradient(1px 1px at 51% 27%, var(--star) 99%, transparent),
+      radial-gradient(1.3px 1.3px at 58% 71%, var(--star) 99%, transparent),
+      radial-gradient(1px 1px at 71% 14%, var(--star) 99%, transparent),
+      radial-gradient(1px 1px at 84% 79%, var(--star) 99%, transparent),
+      radial-gradient(1.2px 1.2px at 96% 41%, var(--star) 99%, transparent);
   }
 
-  /* Two clouds of gas, violet and blue, drifting apart. */
-  .banner--nebula {
-    background-image:
-      radial-gradient(55% 95% at 18% 30%, hsl(276 70% 52% / 0.62), transparent 70%),
-      radial-gradient(48% 85% at 78% 72%, hsl(214 80% 54% / 0.55), transparent 70%),
-      radial-gradient(30% 50% at 52% 48%, hsl(326 70% 60% / 0.28), transparent 75%);
+  /* ---------- where the worlds sit: across the right of the sky, largest first ---------- */
+  .banner__world {
+    --hue: var(--fg);
+    position: absolute;
+    left: calc(var(--x) - var(--pull, 0%));
+    top: var(--y);
+    height: var(--size);
+    aspect-ratio: 1;
+    translate: -50% -50%;
   }
-  /* Curtains of green light hanging from the top. */
-  .banner--aurora {
-    background-image:
-      linear-gradient(178deg, hsl(158 78% 48% / 0.55) 0%, transparent 46%),
-      radial-gradient(70% 60% at 28% 0%, hsl(172 80% 52% / 0.5), transparent 72%),
-      radial-gradient(60% 70% at 82% 8%, hsl(128 62% 50% / 0.4), transparent 70%),
-      linear-gradient(0deg, hsl(250 50% 14% / 0.9), transparent 60%);
+  .banner[data-worlds="1"] .banner__world {
+    --x: 78%;
+    --y: 46%;
+    --size: 52%;
   }
-  /* A dark disc with a thin ring of light and its glow. */
-  .banner--eclipse {
-    background-image:
-      radial-gradient(
-        circle at 74% 50%,
-        #05060a 0 15.5%,
-        hsl(42 100% 88%) 16%,
-        hsl(34 92% 66% / 0.7) 17.5%,
-        hsl(26 80% 52% / 0.22) 27%,
-        transparent 46%
-      ),
-      radial-gradient(80% 120% at 74% 50%, hsl(24 60% 30% / 0.35), transparent 70%);
+  .banner[data-worlds="2"] .banner__world:nth-child(1) {
+    --x: 71%;
+    --y: 52%;
+    --size: 46%;
   }
-  /* One bright head and the long tail behind it. */
-  .banner--comet {
-    background-image:
-      radial-gradient(circle at 78% 34%, #fff 0 0.5%, hsl(200 100% 86% / 0.9) 1.4%, transparent 5%),
-      /* Nothing ahead of the head, and the tail thins out behind it. */
-      linear-gradient(90deg, transparent 0 77%, #07080d 79%),
-      linear-gradient(90deg, #07080d 8%, transparent 62%),
-      linear-gradient(
-        180deg,
-        transparent 0 26%,
-        hsl(212 84% 62% / 0.12) 31%,
-        hsl(200 92% 84% / 0.7) 34%,
-        hsl(212 84% 62% / 0.12) 37%,
-        transparent 42%
-      ),
-      radial-gradient(60% 90% at 30% 100%, hsl(226 68% 34% / 0.5), transparent 72%);
+  .banner[data-worlds="2"] .banner__world:nth-child(2) {
+    --x: 85%;
+    --y: 30%;
+    --size: 22%;
   }
-  /* Deep water under a pale moon: bands of blue rising. */
-  .banner--tide {
-    background-image:
-      radial-gradient(120% 60% at 50% 118%, hsl(196 84% 54% / 0.6), transparent 62%),
-      radial-gradient(120% 60% at 50% 138%, hsl(214 86% 46% / 0.75), transparent 60%),
-      radial-gradient(90% 40% at 50% 100%, hsl(180 70% 70% / 0.25), transparent 70%),
-      linear-gradient(180deg, transparent 30%, hsl(218 62% 16% / 0.9));
+  .banner[data-worlds="3"] .banner__world:nth-child(1) {
+    --x: 66%;
+    --y: 54%;
+    --size: 42%;
   }
-  /* The last of a fire: red and orange low in the frame. */
-  .banner--ember {
-    background-image:
-      radial-gradient(60% 90% at 24% 110%, hsl(16 96% 54% / 0.7), transparent 68%),
-      radial-gradient(45% 70% at 70% 105%, hsl(38 98% 58% / 0.5), transparent 70%),
-      radial-gradient(70% 60% at 50% 0%, hsl(348 60% 24% / 0.5), transparent 75%);
+  .banner[data-worlds="3"] .banner__world:nth-child(2) {
+    --x: 80%;
+    --y: 30%;
+    --size: 24%;
   }
-  /* The sky just after sunset, from violet down to a warm horizon. */
-  .banner--dusk {
-    background-image: linear-gradient(
-      180deg,
-      hsl(248 46% 14%) 0%,
-      hsl(268 44% 28% / 0.9) 42%,
-      hsl(330 56% 46% / 0.75) 74%,
-      hsl(24 92% 62% / 0.85) 100%
+  .banner[data-worlds="3"] .banner__world:nth-child(3) {
+    --x: 89%;
+    --y: 58%;
+    --size: 14%;
+  }
+  .banner[data-worlds="4"] .banner__world:nth-child(1) {
+    --x: 62%;
+    --y: 52%;
+    --size: 40%;
+  }
+  .banner[data-worlds="4"] .banner__world:nth-child(2) {
+    --x: 75%;
+    --y: 28%;
+    --size: 22%;
+  }
+  .banner[data-worlds="4"] .banner__world:nth-child(3) {
+    --x: 85%;
+    --y: 58%;
+    --size: 17%;
+  }
+  .banner[data-worlds="4"] .banner__world:nth-child(4) {
+    --x: 92%;
+    --y: 31%;
+    --size: 11%;
+  }
+
+  /* ---------- how a world is drawn ---------- */
+  /* Its light, spilling into the sky around it, and anything that sits beside it. */
+  .banner__world::before {
+    content: "";
+    position: absolute;
+    inset: -90%;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in oklab, var(--hue) var(--glow), transparent),
+      transparent
     );
   }
-  /* The paths of planets round a small sun. */
-  .banner--orbit {
-    background-image:
+  /* The world itself, shaded from its lit side to its far one. */
+  .banner__world::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle at 34% 30%,
+      color-mix(in oklab, var(--hue) 55%, var(--lit)),
+      var(--hue) 48%,
+      color-mix(in oklab, var(--hue) 50%, var(--unlit))
+    );
+  }
+
+  .banner__world--movie {
+    --hue: var(--movie);
+  }
+  .banner__world--movie::before {
+    background:
+      linear-gradient(
+        90deg,
+        transparent 6%,
+        color-mix(in oklab, var(--hue) 45%, var(--lit)) 50%,
+        transparent 94%
+      )
+      center / 100% 1.6% no-repeat,
       radial-gradient(
-        circle at 68% 54%,
-        hsl(44 100% 80%) 0 1.1%,
-        hsl(40 96% 62% / 0.5) 2.4%,
-        transparent 7%
+        closest-side,
+        color-mix(in oklab, var(--hue) calc(var(--glow) * 1.4), transparent),
+        transparent
+      );
+  }
+  /* A star burns from the middle out, where a planet is lit from one side. */
+  .banner__world--movie::after {
+    background: radial-gradient(
+      circle at 42% 40%,
+      color-mix(in oklab, var(--hue) 35%, var(--lit)),
+      var(--hue) 62%,
+      color-mix(in oklab, var(--hue) 78%, var(--unlit))
+    );
+  }
+
+  .banner__world--tv {
+    --hue: var(--tv);
+  }
+  .banner__world--tv::after {
+    background:
+      repeating-linear-gradient(
+        180deg,
+        transparent 0 7%,
+        color-mix(in oklab, var(--unlit) 22%, transparent) 7% 10%
       ),
-      repeating-radial-gradient(
-        circle at 68% 54%,
-        transparent 0 38px,
-        hsl(220 40% 80% / 0.2) 38px 39px
+      radial-gradient(
+        circle at 34% 30%,
+        color-mix(in oklab, var(--hue) 55%, var(--lit)),
+        var(--hue) 48%,
+        color-mix(in oklab, var(--hue) 50%, var(--unlit))
+      );
+  }
+
+  .banner__world--game {
+    --hue: var(--game);
+  }
+  .banner__world--game::before {
+    background:
+      radial-gradient(
+        4.6% 4.6% at 76% 31%,
+        color-mix(in oklab, var(--hue) 50%, var(--lit)) 80%,
+        transparent
       ),
-      radial-gradient(70% 100% at 68% 54%, hsl(232 60% 30% / 0.5), transparent 72%);
+      radial-gradient(
+        closest-side,
+        color-mix(in oklab, var(--hue) var(--glow), transparent),
+        transparent
+      );
+  }
+
+  .banner__world--book {
+    --hue: var(--book);
+  }
+  /* The unlit part keeps a trace of the world's color, as the dark of a moon does. */
+  .banner__world--book::after {
+    background:
+      radial-gradient(
+        50% 50% at 66% 62%,
+        color-mix(in oklab, var(--hue) 18%, var(--bg)) 97%,
+        transparent
+      ),
+      radial-gradient(
+        circle at 34% 30%,
+        color-mix(in oklab, var(--hue) 55%, var(--lit)),
+        var(--hue) 48%,
+        color-mix(in oklab, var(--hue) 50%, var(--unlit))
+      );
+  }
+
+  /* ---------- where banners go ---------- */
+  /* Across the top of a club's page, running into the header under it. */
+  .banner.clubsky {
+    height: 200px;
+    margin: 0 0 -64px;
+  }
+  .clubsky + .clubhead {
+    position: relative;
+  }
+  /* A strip along the top edge of a club's tile. */
+  .banner.tile__banner {
+    flex: none;
+    height: 60px;
+    margin: -20px -20px -6px;
+  }
+  /* A small framed piece of sky beside an invitation, its worlds drawn to the middle. */
+  .invite .banner {
+    --pull: 26%;
+    display: block;
+    width: 84px;
+    height: 52px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  @media (max-width: 760px) {
+    .banner.clubsky {
+      height: 150px;
+      margin-bottom: -44px;
+    }
   }
 }

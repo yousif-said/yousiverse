@@ -69,7 +69,6 @@ describe("inviting friends to a club", () => {
         id: club.id,
         name: "Quiet Club",
         description: null,
-        banner: "nebula",
         mediaTypes: ["book"],
         memberCount: 1,
         by: "ada",
@@ -163,31 +162,26 @@ describe("inviting friends to a club", () => {
   });
 });
 
-describe("a club's banner and its discussions", () => {
-  it("flies the first banner unless another is chosen, and keeps it when other details change", async () => {
+describe("a club's details and its discussions", () => {
+  it("ignores a banner sent by an older page, and lists media in the app's order", async () => {
     const club = await ada.caller.clubs.create({
       name: "Readers",
       access: "public",
       mediaTypes: ["book"],
+      // A page from before banners were drawn from the media types may still send one.
+      ...{ banner: "eclipse" },
     });
-    expect(await ada.caller.clubs.get({ id: club.id })).toMatchObject({ banner: "nebula" });
+    expect(await ada.caller.clubs.get({ id: club.id })).not.toHaveProperty("banner");
 
-    await ada.caller.clubs.update({
-      id: club.id,
-      name: "Readers",
-      access: "public",
-      mediaTypes: ["book"],
-      banner: "eclipse",
-    });
     await ada.caller.clubs.update({
       id: club.id,
       name: "Slow Readers",
       access: "public",
-      mediaTypes: ["book"],
+      mediaTypes: ["book", "movie"],
     });
 
     expect(await ada.caller.clubs.mine()).toMatchObject([
-      { name: "Slow Readers", banner: "eclipse", discussionCount: 0 },
+      { name: "Slow Readers", mediaTypes: ["movie", "book"], discussionCount: 0 },
     ]);
   });
 
@@ -307,5 +301,73 @@ describe("lists for some kinds of title", () => {
       grace.caller.lists.addFound({ listId: list.id, type: "movie", providerId: MATRIX }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect(await db.$count(media)).toBe(2);
+  });
+});
+
+describe("the clubs on a person's profile", () => {
+  async function startClubs() {
+    const open = await grace.caller.clubs.create({
+      name: "Open Shelf",
+      access: "public",
+      mediaTypes: ["book"],
+    });
+    const closed = await grace.caller.clubs.create({
+      name: "Quiet Club",
+      access: "invite_only",
+      mediaTypes: ["game"],
+    });
+    return { open, closed };
+  }
+
+  it("shows a person's public clubs, and leaves invite-only ones out for anyone outside them", async () => {
+    await startClubs();
+
+    expect(await ada.caller.profiles.clubs({ username: "grace" })).toMatchObject([
+      { name: "Open Shelf", access: "public", mediaTypes: ["book"], isMember: false },
+    ]);
+    expect(await ada.caller.profiles.stats({ username: "grace" })).toMatchObject({
+      counts: { clubs: 1 },
+    });
+  });
+
+  it("shows an invite-only club to someone who is a member of it too", async () => {
+    const { closed } = await startClubs();
+    const { inviteCode } = await grace.caller.clubs.resetInvite({ id: closed.id });
+    await ada.caller.clubs.join({ id: closed.id, invite: inviteCode });
+
+    expect(await ada.caller.profiles.clubs({ username: "grace" })).toMatchObject([
+      { name: "Open Shelf", isMember: false },
+      { name: "Quiet Club", access: "invite_only", isMember: true },
+    ]);
+    expect(await ada.caller.profiles.stats({ username: "grace" })).toMatchObject({
+      counts: { clubs: 2 },
+    });
+    // Someone in neither still sees only the public one.
+    expect(await linus.caller.profiles.clubs({ username: "grace" })).toMatchObject([
+      { name: "Open Shelf" },
+    ]);
+  });
+
+  it("shows a person the clubs on their own profile as others see them", async () => {
+    await startClubs();
+
+    expect(await grace.caller.profiles.clubs({ username: "grace" })).toMatchObject([
+      { name: "Open Shelf", isMember: true },
+    ]);
+    expect(await grace.caller.profiles.stats({ username: "grace" })).toMatchObject({
+      counts: { clubs: 1 },
+    });
+  });
+
+  it("finds nobody across a block, either way round", async () => {
+    await startClubs();
+    await ada.caller.safety.block({ username: "grace" });
+
+    await expect(ada.caller.profiles.clubs({ username: "grace" })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    await expect(grace.caller.profiles.clubs({ username: "ada" })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
   });
 });

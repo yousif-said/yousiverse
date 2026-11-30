@@ -8,6 +8,7 @@ import { MemberName } from "@/components/member-name";
 import { MarkFollowersSeen } from "@/components/people/mark-followers-seen";
 import { NewFollowers } from "@/components/people/new-followers";
 import { AlertsSkeleton } from "@/components/states/page-skeletons";
+import { ClubBanner } from "@/components/together/club-banner";
 import {
   AcceptInvitationButton,
   DeclineInvitationButton,
@@ -77,7 +78,7 @@ async function Alerts({ email }: { email: string }) {
                 {invitations.map((club) => (
                   <li key={club.id} className="invite">
                     <Link href={clubPath(club.id)} aria-hidden="true" tabIndex={-1}>
-                      <span className={`banner banner--${club.banner}`} />
+                      <ClubBanner types={club.mediaTypes} />
                     </Link>
                     <div className="min-w-0">
                       <Link className="row__title block" href={clubPath(club.id)}>

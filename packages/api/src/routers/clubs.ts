@@ -3,7 +3,6 @@ import { TRPCError } from "@trpc/server";
 import type { Database } from "@yousiverse/db";
 import {
   clubAccessLevels,
-  clubBanners,
   clubInvites,
   clubMembers,
   clubPicks,
@@ -36,8 +35,6 @@ const details = {
   name: z.string().trim().min(1).max(80),
   description: z.string().trim().max(500).optional(),
   access: z.enum(clubAccessLevels),
-  // Left out, a new club gets the first banner and an existing one keeps its own.
-  banner: z.enum(clubBanners).optional(),
   // Listed in the order of `mediaTypes`, once each, however they were sent.
   mediaTypes: z
     .array(z.enum(mediaTypes))
@@ -133,12 +130,11 @@ export const replyCount = sql<number>`(select count(*)::int from "club_replies" 
 // Written out with table names, like `memberCount`.
 const discussionCount = sql<number>`(select count(*)::int from "club_threads" where "club_threads"."club_id" = "clubs"."id")`;
 
-const summaryFields = {
+export const summaryFields = {
   id: clubs.id,
   name: clubs.name,
   description: clubs.description,
   access: clubs.access,
-  banner: clubs.banner,
   mediaTypes: clubs.mediaTypes,
   memberCount,
   discussionCount,
@@ -157,7 +153,10 @@ const coveredByClub = sql`${media.type} = any(${clubs.mediaTypes})`;
  * Adds what a club's tile shows: its latest picks' artwork, its first members, and the name of
  * its most recently active discussion. Only for clubs the viewer may look inside: their own, or public.
  */
-async function withTileDetails<Summary extends { id: string }>(db: Database, found: Summary[]) {
+export async function withTileDetails<Summary extends { id: string }>(
+  db: Database,
+  found: Summary[],
+) {
   if (found.length === 0) return [];
   const ids = found.map((club) => club.id);
   const latestPicks = db
@@ -351,7 +350,6 @@ export const clubsRouter = router({
         name: club.name,
         description: club.description,
         access: club.access,
-        banner: club.banner,
         mediaTypes: club.mediaTypes,
         owner: owner?.username ?? null,
         /** Who invited the viewer, when a member has and they have not answered yet. */
@@ -470,7 +468,6 @@ export const clubsRouter = router({
         id: clubs.id,
         name: clubs.name,
         description: clubs.description,
-        banner: clubs.banner,
         mediaTypes: clubs.mediaTypes,
         memberCount,
         // Null when the member who invited them has since deleted their account.

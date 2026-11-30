@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   averageLabel,
   histogramLabel,
+  isProfilePeopleSide,
   isProfileTab,
   profilePath,
   profilePeoplePath,
@@ -22,8 +23,22 @@ describe("profileTabPath", () => {
     expect(profileTabPath("ada", "library")).toBe("/u/ada");
     expect(profileTabPath("ada", "reviews")).toBe("/u/ada?tab=reviews");
     expect(profileTabPath("ada", "reviews", 120)).toBe("/u/ada?tab=reviews&show=120");
-    expect(profilePeoplePath("ada", "followers")).toBe("/u/ada/followers");
-    expect(profilePeoplePath("ada", "following", 120)).toBe("/u/ada/following?show=120");
+  });
+});
+
+describe("profilePeoplePath", () => {
+  it("opens a profile with one of its lists of people over it", () => {
+    expect(profilePeoplePath("ada", "followers")).toBe("/u/ada?people=followers");
+    expect(profilePeoplePath("ada", "following")).toBe("/u/ada?people=following");
+  });
+});
+
+describe("isProfilePeopleSide", () => {
+  it("accepts the two lists of people and nothing else", () => {
+    expect(isProfilePeopleSide("followers")).toBe(true);
+    expect(isProfilePeopleSide("following")).toBe(true);
+    expect(isProfilePeopleSide("friends")).toBe(false);
+    expect(isProfilePeopleSide(undefined)).toBe(false);
   });
 });
 
@@ -38,8 +53,8 @@ describe("shownFrom", () => {
 });
 
 describe("isProfileTab", () => {
-  it("accepts the three tabs and nothing else", () => {
-    expect(["library", "reviews", "lists"].every(isProfileTab)).toBe(true);
+  it("accepts the four tabs and nothing else", () => {
+    expect(["library", "reviews", "lists", "clubs"].every(isProfileTab)).toBe(true);
     expect(isProfileTab("followers")).toBe(false);
     expect(isProfileTab(undefined)).toBe(false);
     expect(isProfileTab(["reviews"])).toBe(false);

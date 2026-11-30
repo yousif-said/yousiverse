@@ -37,8 +37,7 @@ const INSIDE = [
   "/games/113112",
   "/books/OL20893680W",
   "/u/somebody",
-  "/u/somebody/followers",
-  "/u/somebody/following",
+  "/u/somebody?people=followers",
 ];
 
 test("sends someone without an account to sign in from every page", async ({ page }) => {

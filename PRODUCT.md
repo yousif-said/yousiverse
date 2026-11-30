@@ -28,7 +28,7 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 
 ### Profiles
 
-- **Public profile pages** at `/u/<username>` for everyone who has chosen a username, showing their display name, library (filterable by type and status), lists, and reviews. Visitors see what is public, friends also see what is friends only, and the owner sees their own profile as the public does.
+- **Public profile pages** at `/u/<username>` for everyone who has chosen a username, showing their display name, library (filterable by type and status), lists, reviews, and clubs. Visitors see what is public, friends also see what is friends only, and the owner sees their own profile as the public does.
 - **Taste in numbers:** a profile shows how many titles of each medium the person has and what they rate them on average, how their ratings spread from 0 to 10, and the titles they rated highest. It counts only what the viewer may see.
 - **In tune:** on someone else's profile a signed-in person sees how closely their ratings agree, as a percentage over the titles both rated, and titles both loved. It appears once they share enough rated titles to mean something.
 - Usernames on reviews and lists link to the author's profile.
@@ -36,7 +36,7 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 ### Following
 
 - **Follow anyone with a profile**, with no approval needed, and unfollow again. Two people who follow each other are friends.
-- Profiles show how many followers a person has and how many people they follow. Each count opens that list under the profile's header, at its own address.
+- Profiles show how many followers a person has and how many people they follow. Each count opens that list in a window over the profile, with a way to follow each person; a link can open it directly (`/u/<username>?people=followers`).
 - **Friends-only privacy:** a library entry, review, or list can be shown to everyone, to friends only, or to its owner alone. Friends-only content appears to friends on the owner's profile, on title pages, and at a list's link; everyone else sees nothing.
 - **Feed:** a page listing what the people a person follows have lately added to their libraries (with their rating), reviewed, and made lists of, newest first, 40 at a time with a link to older activity. It only includes what the viewer is allowed to see.
 - **People page:** people are searched for on their own page, by name or username, never mixed in with titles. The same page lists a person's friends, who they follow, who follows them, and people they may know. The title search and the quick search each offer a way across.
@@ -111,10 +111,11 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 
 ### Clubs
 
-- **Clubs** are groups around some kinds of titles. Whoever starts a club names it, describes it, picks which media types it covers (a book club covers only books), who can join, and one of eight banners drawn by the app to fly over its page. Nothing is chosen for them in advance. They become its admin.
+- **Clubs** are groups around some kinds of titles. Whoever starts a club names it, describes it, picks which media types it covers (a book club covers only books) and who can join. Its banner is drawn by the app from what it covers: a patch of sky with one world for each kind of title, in that medium's color. Nothing is chosen for them in advance. They become its admin.
 - A club is **public**, so anyone can find and join it, or **invite only**, so it can be seen and joined only through its invite link or a member's invitation. The admin can make a new link, which stops the old one working.
 - **Inviting friends:** any member can invite their own friends (people who follow them and whom they follow). The friend finds the invitation on their Alerts page and on the club's page, and is not a member until they accept; declining is silent.
-- The clubs page lists a person's clubs and the public clubs they could join, each under its banner with how many discussions it has. A club's page shows what it covers, its admin, and its members.
+- The clubs page lists a person's clubs and the public clubs they could join, each under its banner with how many discussions it has. A club's page shows what it covers under its banner, its admin, and its members.
+- **Clubs on profiles:** a profile's Clubs tab lists the clubs the person is in: public ones, and invite-only ones only to someone who is a member too. On their own profile a person sees what others see.
 - **Club picks:** any member can pick a title for a club, either by searching on the club's page (only for the kinds the club covers) or from the title's page. The title's page always offers "Pick for a club" and says so when none of the person's clubs cover that kind; ticking clubs changes nothing until Done is pressed. The club's page shows its picks with the average of its members' ratings, and can be narrowed to one medium. A member can remove their own picks and the admin any pick. If a club stops covering a media type, picks of that type stop showing.
 - **Club discussions:** any member can start a discussion with a title and an opening post, and members reply underneath. A discussion can be about one of the club's picks, which it then shows and links to. A club lists its discussions with the most recently active first. Anyone with an account can read a public club's discussions; an invite-only club's are for its members. A post can be deleted by whoever wrote it or by the club's admin, and it stays, without a name, if its author's account is deleted. Posts cannot be edited.
 - Members can leave. The admin can change the club's details, remove members, and delete the club. Starting or joining a club needs a username, because members are shown by username.

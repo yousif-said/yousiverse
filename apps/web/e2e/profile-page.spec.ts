@@ -61,6 +61,11 @@ test("a public profile shows what its owner made public and nothing private", as
   const reviews = visitor.getByRole("region", { name: "Reviews" });
   await expect(reviews.getByRole("listitem")).toContainText(`Profile review by ${username}`);
   await expect(reviews.getByRole("listitem")).toContainText("Rated 9 out of 10");
+  await sections.getByRole("link", { name: /^Clubs/ }).click();
+  await expect(visitor).toHaveURL(`/u/${username}?tab=clubs`);
+  await expect(
+    visitor.getByRole("region", { name: "Clubs" }).getByText("No clubs yet."),
+  ).toBeVisible();
   await visitor.goto(`/u/${username}`);
 
   await visitor.getByRole("link", { name: "Games", exact: true }).click();

@@ -9,7 +9,11 @@ export type ClubAccess = (typeof clubAccessLevels)[number];
 
 export const clubAccess = pgEnum("club_access", clubAccessLevels);
 
-/** The pictures a club can fly over its page. They are drawn by the app, so there are no uploads. */
+/**
+ * The pictures a club once chose to fly over its page. No longer read or written: a club's
+ * banner is now drawn from its media types. Kept so the previous deploy still works; drop the
+ * column and this enum in a later migration.
+ */
 export const clubBanners = [
   "nebula",
   "aurora",

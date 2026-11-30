@@ -11,43 +11,6 @@
     margin: 0 0 -14px -8px;
   }
 
-  /* A club's banner across the top of its page, over its name. These are named with `.banner`
-     so they outweigh its own rules, which come later in the layer. */
-  .banner.clubbanner {
-    height: 180px;
-    margin: 14px 0 26px;
-  }
-  /* The same banner as a slim strip along the top edge of the club's tile, which cuts its corners. */
-  .banner.tile__banner {
-    flex: none;
-    height: 44px;
-    margin: -20px -20px 0;
-    border-radius: 0;
-    box-shadow: none;
-  }
-
-  /* The eight banners to choose from in a club's form. */
-  .banners {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
-  }
-  .banners .banner {
-    display: grid;
-    place-items: center;
-    height: 46px;
-    border-radius: 11px;
-    box-shadow: none;
-  }
-  .banners .banner[aria-pressed="true"] {
-    outline: 2px solid var(--fg);
-    outline-offset: 2px;
-  }
-  .banners .night {
-    display: grid;
-    color: var(--fg);
-  }
-
   /* An invitation to a club: its banner, its name and who sent it, and the two answers. */
   .invite {
     display: grid;
@@ -57,20 +20,7 @@
     padding: 12px 0;
     border-top: 1px solid var(--line);
   }
-  .invite .banner {
-    display: block;
-    width: 84px;
-    height: 52px;
-    border-radius: 10px;
-    box-shadow: none;
-  }
-
   @media (max-width: 760px) {
-    .banner.clubbanner {
-      height: 120px;
-      margin-bottom: 20px;
-      border-radius: 18px;
-    }
     /* The answers drop under the club's name, where there is room for both. */
     .invite {
       grid-template-columns: auto minmax(0, 1fr);

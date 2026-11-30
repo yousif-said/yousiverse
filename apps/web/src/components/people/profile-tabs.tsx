@@ -1,23 +1,16 @@
 import Link from "next/link";
-import { FollowButton } from "@/components/follow-button";
 import { Thumb } from "@/components/media/artwork";
 import { Medium } from "@/components/media/medium";
 import { TitleCard, Wall } from "@/components/media/title-card";
+import { ClubTile } from "@/components/together/club-tile";
 import { ListTile } from "@/components/together/list-tile";
 import { LinkSegmented } from "@/components/ui/link-tabs";
 import { agoLabel, dayOf } from "@/lib/days";
 import { formatRating } from "@/lib/format";
 import { LIBRARY_STATUSES, type LibraryStatus, STATUS_LABELS, statusLabel } from "@/lib/library";
 import { MEDIA, MEDIA_TYPES, type MediaType, mediaPath } from "@/lib/media";
-import {
-  PROFILE_STEP,
-  type ProfilePeopleSide,
-  profilePath,
-  profilePeoplePath,
-  profileTabPath,
-} from "@/lib/profile";
+import { PROFILE_STEP, profilePath, profileTabPath } from "@/lib/profile";
 import { getQueryClient, trpc } from "@/trpc/server";
-import { PersonRow } from "./person-row";
 import { TheirScore } from "./their-score";
 
 /** Whose profile a tab belongs to, and whether the person looking is its owner. */
@@ -210,73 +203,27 @@ export async function ProfileLists({ username, isOwner }: Owner) {
   );
 }
 
-type PeopleProps = { username: string; side: ProfilePeopleSide; show?: number };
-
-const PEOPLE_HEADINGS: Record<ProfilePeopleSide, string> = {
-  followers: "Followers",
-  following: "Following",
-};
-
-/**
- * Who follows a person, or who they follow, each with a way to follow them too. Opened from
- * the counts in the profile's header, and shown under it.
- */
-export async function ProfilePeople({ username, side, show }: PeopleProps) {
-  const queryClient = getQueryClient();
-  const shown = show ?? PROFILE_STEP;
-  const follows = side === "followers" ? trpc.follows.followers : trpc.follows.following;
-  const found = await queryClient.fetchQuery(follows.queryOptions({ username, limit: shown + 1 }));
-  const people = found.people.slice(0, shown);
-  const headingId = `profile-${side}`;
-
-  const [me, relations] =
-    people.length > 0
-      ? await Promise.all([
-          queryClient.fetchQuery(trpc.profiles.me.queryOptions()),
-          queryClient.fetchQuery(
-            trpc.profiles.relations.queryOptions({
-              usernames: people.map((person) => person.username),
-            }),
-          ),
-        ])
-      : [null, null];
+/** The clubs a person is in that the viewer may see, as tiles. */
+export async function ProfileClubs({ username, isOwner }: Owner) {
+  const clubs = await getQueryClient().fetchQuery(trpc.profiles.clubs.queryOptions({ username }));
+  if (clubs.length === 0) {
+    return (
+      <div className="empty">
+        <p>No clubs yet.</p>
+        {isOwner && (
+          <Link className="btn btn--soft btn--sm mt-4" href="/clubs">
+            Find a club
+          </Link>
+        )}
+      </div>
+    );
+  }
 
   return (
-    <section className="panel" style={{ marginTop: 22, maxWidth: 640 }} aria-labelledby={headingId}>
-      <div className="panel__head">
-        <h2 className="label" id={headingId}>
-          {PEOPLE_HEADINGS[side]}
-        </h2>
-        <Link className="link" href={profilePath(username)} scroll={false}>
-          Close
-        </Link>
-      </div>
-      {people.length === 0 ? (
-        <p className="dim">
-          {side === "followers" ? "No followers yet." : "Not following anyone yet."}
-        </p>
-      ) : (
-        <ul>
-          {people.map((person) => (
-            <PersonRow key={person.username} person={person}>
-              {relations &&
-                (person.username === me?.username ? (
-                  <span className="chip">You</span>
-                ) : (
-                  <FollowButton
-                    username={person.username}
-                    name={person.name}
-                    initiallyFollowing={relations.following.includes(person.username)}
-                    followsYou={relations.followedBy.includes(person.username)}
-                  />
-                ))}
-            </PersonRow>
-          ))}
-        </ul>
-      )}
-      {found.people.length > shown && (
-        <ShowMore href={profilePeoplePath(username, side, shown + PROFILE_STEP)} />
-      )}
-    </section>
+    <div className="tiles">
+      {clubs.map((club) => (
+        <ClubTile key={club.id} club={club} joined={club.isMember} />
+      ))}
+    </div>
   );
 }
