@@ -41,8 +41,9 @@ test("makes a list, fills it from title pages, shares it, then hides and deletes
   await expect(titles.first()).toContainText("Hades");
   await expect(titles.last()).toContainText("The Matrix");
 
-  // A public list can be opened by someone who is not signed in, but not changed.
+  // A public list can be opened by anyone else with an account, but not changed.
   const visitor = await browser.newPage();
+  await signIn(visitor);
   await visitor.goto(listUrl);
   await expect(visitor.getByText(new RegExp(`By\\s*${listMaker}`))).toBeVisible();
   await expect(visitor.getByRole("main").getByRole("listitem")).toHaveCount(2);
@@ -75,10 +76,4 @@ test("makes a list, fills it from title pages, shares it, then hides and deletes
   await confirm(page, "Delete list");
   await expect(page).toHaveURL("/lists");
   await expect(page.getByText("You have no lists yet.")).toBeVisible();
-});
-
-test("sends a signed-out visitor to sign in before showing their lists", async ({ page }) => {
-  await page.goto("/lists");
-
-  await expect(page).toHaveURL("/sign-in?next=%2Flists");
 });

@@ -13,18 +13,15 @@ const LINK_PREVIEWERS = [
 ];
 
 /**
- * Crawlers stay out of title pages and search: there are millions of possible addresses, and
- * nothing a crawler would find there is ours to be found for. The fetchers that draw a shared
- * link's preview may read the one page they were sent; a signed-out visit reads stored data only.
+ * The app is for people with an account, so there is nothing inside for a crawler: only the
+ * front door and the privacy page are theirs to read. The fetchers that draw a shared link's
+ * preview may follow the one link they were sent, which takes them to the sign-in page.
  */
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
-      { userAgent: LINK_PREVIEWERS, allow: "/", disallow: ["/api/", "/search"] },
-      {
-        userAgent: "*",
-        disallow: ["/movies/", "/tv/", "/games/", "/books/", "/search", "/api/"],
-      },
+      { userAgent: LINK_PREVIEWERS, allow: "/", disallow: ["/api/"] },
+      { userAgent: "*", allow: ["/$", "/privacy$"], disallow: "/" },
     ],
   };
 }

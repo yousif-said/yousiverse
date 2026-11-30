@@ -118,21 +118,16 @@ test("shows friends-only library entries to friends and to no one else", async (
   await other.reload();
   await expect(other.getByRole("link", { name: /The Matrix/ })).toBeVisible();
   const visitor = await browser.newPage();
+  await signIn(visitor);
   await visitor.goto(`/u/${owner}`);
   await expect(visitor.getByText("Nothing in this library yet.")).toBeVisible();
   await visitor.close();
   await other.close();
 });
 
-test("asks a signed-out visitor to sign in before following", async ({ page, browser }) => {
+test("says so when someone follows nobody", async ({ page }) => {
   const username = `solo_${Date.now().toString(36)}`;
-  const owner = await browser.newPage();
-  await signIn(owner, undefined, { username, name: "Solo Shelf" });
-  await owner.close();
-
-  await page.goto(`/u/${username}`);
-  await expect(page.getByText("to follow Solo Shelf.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Follow", exact: true })).toHaveCount(0);
+  await signIn(page, undefined, { username, name: "Solo Shelf" });
 
   await page.goto(`/u/${username}/following`);
   await expect(page.getByText("Not following anyone yet.")).toBeVisible();

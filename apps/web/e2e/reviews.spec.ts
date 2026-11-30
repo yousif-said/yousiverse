@@ -11,11 +11,11 @@ test("writes, edits, hides, and deletes a review of a book", async ({ page, brow
   await expect(page.getByRole("heading", { name: "Your review", exact: true })).toBeVisible();
   await expect(page.getByText(body)).toBeVisible();
 
-  // Someone who is not signed in can read a public review.
+  // Anyone else with an account can read a public review.
   const visitor = await browser.newPage();
+  await signIn(visitor);
   await visitor.goto("/books/OL20893680W");
   await expect(visitor.getByText(body)).toBeVisible();
-  await expect(visitor.getByText("to write a review.")).toBeVisible();
 
   await page.getByRole("button", { name: "Edit review" }).click();
   await page.getByLabel("Your review").fill(`${body} Edited.`);

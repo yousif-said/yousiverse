@@ -2,7 +2,7 @@ import { db } from "@yousiverse/db";
 import { follows, users } from "@yousiverse/db/schema";
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { anonymous, signedInAs } from "./helpers";
+import { anonymous, signedIn, signedInAs } from "./helpers";
 
 describe("follows", () => {
   beforeEach(async () => {
@@ -34,7 +34,7 @@ describe("follows", () => {
       isFollowing: true,
       followsYou: false,
     });
-    expect(await anonymous.profiles.get({ username: "ada" })).toMatchObject({
+    expect(await signedIn.profiles.get({ username: "ada" })).toMatchObject({
       followerCount: 0,
       followingCount: 1,
       isFollowing: false,
@@ -63,7 +63,7 @@ describe("follows", () => {
     await ada.caller.follows.unfollow({ username: "linus" });
     await ada.caller.follows.unfollow({ username: "linus" });
 
-    expect(await anonymous.follows.followers({ username: "linus" })).toEqual({
+    expect(await signedIn.follows.followers({ username: "linus" })).toEqual({
       people: [{ username: "grace", name: "Grace" }],
       unnamed: 0,
     });
@@ -78,7 +78,7 @@ describe("follows", () => {
     await expect(ada.caller.follows.follow({ username: "nobody" })).rejects.toMatchObject({
       code: "NOT_FOUND",
     });
-    await expect(anonymous.follows.followers({ username: "nobody" })).rejects.toMatchObject({
+    await expect(signedIn.follows.followers({ username: "nobody" })).rejects.toMatchObject({
       code: "NOT_FOUND",
     });
   });
@@ -92,15 +92,15 @@ describe("follows", () => {
     await quiet.caller.follows.follow({ username: "ada" });
     await ada.caller.follows.follow({ username: "linus" });
 
-    expect(await anonymous.follows.followers({ username: "ada" })).toEqual({
+    expect(await signedIn.follows.followers({ username: "ada" })).toEqual({
       people: [{ username: "grace", name: "Grace" }],
       unnamed: 1,
     });
-    expect(await anonymous.follows.following({ username: "ada" })).toEqual({
+    expect(await signedIn.follows.following({ username: "ada" })).toEqual({
       people: [{ username: "linus", name: "Linus" }],
       unnamed: 0,
     });
-    expect(JSON.stringify(await anonymous.follows.followers({ username: "ada" }))).not.toContain(
+    expect(JSON.stringify(await signedIn.follows.followers({ username: "ada" }))).not.toContain(
       "example.com",
     );
   });
@@ -205,29 +205,29 @@ describe("profiles.search", () => {
     await signedInAs("Grace");
     await signedInAs("Hidden", { username: false });
 
-    expect(await anonymous.profiles.search({ query: "AD" })).toEqual([
+    expect(await signedIn.profiles.search({ query: "AD" })).toEqual([
       { username: "ada", name: "Ada" },
       { username: "adam", name: "Adam" },
     ]);
-    expect(await anonymous.profiles.search({ query: "race" })).toEqual([
+    expect(await signedIn.profiles.search({ query: "race" })).toEqual([
       { username: "grace", name: "Grace" },
     ]);
     // A person without a username has no profile to find.
-    expect(await anonymous.profiles.search({ query: "hidden" })).toEqual([]);
+    expect(await signedIn.profiles.search({ query: "hidden" })).toEqual([]);
   });
 
   it("treats % and _ as ordinary characters, not wildcards", async () => {
     await signedInAs("Ada");
 
-    expect(await anonymous.profiles.search({ query: "%" })).toEqual([]);
-    expect(await anonymous.profiles.search({ query: "a_a" })).toEqual([]);
+    expect(await signedIn.profiles.search({ query: "%" })).toEqual([]);
+    expect(await signedIn.profiles.search({ query: "a_a" })).toEqual([]);
   });
 
   it("never returns an email address", async () => {
     await signedInAs("Ada");
 
-    expect(JSON.stringify(await anonymous.profiles.search({ query: "example" }))).toBe("[]");
-    expect(JSON.stringify(await anonymous.profiles.search({ query: "ada" }))).not.toContain("@");
+    expect(JSON.stringify(await signedIn.profiles.search({ query: "example" }))).toBe("[]");
+    expect(JSON.stringify(await signedIn.profiles.search({ query: "ada" }))).not.toContain("@");
   });
 
   it("tells someone about a new follower once, until they have been shown it", async () => {
@@ -276,7 +276,7 @@ describe("profiles.search", () => {
       await follower.caller.follows.follow({ username: "ada" });
     }
 
-    const { people } = await anonymous.follows.followers({ username: "ada", limit: 2 });
+    const { people } = await signedIn.follows.followers({ username: "ada", limit: 2 });
 
     expect(people.map((person) => person.username)).toEqual(["marie", "linus"]);
     expect((await ada.caller.follows.followers({ username: "ada" })).people).toHaveLength(3);

@@ -3,12 +3,10 @@ import { ServiceMark } from "@/components/media/service-mark";
 import { Icon } from "@/components/ui/icon";
 import { usToday } from "@/lib/days";
 import { formatDay, formatPrice } from "@/lib/format";
-import { getSession } from "@/lib/session";
 import { getQueryClient, trpc } from "@/trpc/server";
 import { ComingOut, NewTab, OffersLoading, OffersNote, OUTBOUND } from "./offers";
 import { PriceAlert } from "./offers-alert";
 import { suggestedTarget } from "./offers-prices";
-import { SignInButton } from "./offers-sign-in";
 import { PriceBar } from "./price-bar";
 
 type Props = {
@@ -17,10 +15,9 @@ type Props = {
 
 async function Prices({ title }: Props) {
   const queryClient = getQueryClient();
-  const [session, prices] = await Promise.all([
-    getSession(),
-    queryClient.fetchQuery(trpc.availability.gamePrices.queryOptions({ mediaId: title.mediaId })),
-  ]);
+  const prices = await queryClient.fetchQuery(
+    trpc.availability.gamePrices.queryOptions({ mediaId: title.mediaId }),
+  );
 
   const [best] = prices.deals ?? [];
   if (!best && title.releaseDate && title.releaseDate > usToday()) {
@@ -29,13 +26,6 @@ async function Prices({ title }: Props) {
     );
   }
   if (!prices.deals) {
-    if (!session) {
-      return (
-        <OffersNote>
-          <SignInButton>Sign in to see what this costs</SignInButton>
-        </OffersNote>
-      );
-    }
     return (
       <OffersNote>Prices could not be checked right now. Try again in a little while.</OffersNote>
     );
@@ -50,11 +40,11 @@ async function Prices({ title }: Props) {
     );
   }
 
-  const alerts = session
-    ? await queryClient.fetchQuery(trpc.alerts.forTitle.queryOptions({ mediaId: title.mediaId }))
-    : null;
+  const alerts = await queryClient.fetchQuery(
+    trpc.alerts.forTitle.queryOptions({ mediaId: title.mediaId }),
+  );
   // An alert that already came through is done; it is on the alerts page, not here.
-  const waiting = alerts?.alerts.find(
+  const waiting = alerts.alerts.find(
     (alert) => alert.kind === "price_at_most" && !alert.triggeredAt,
   );
   const target = waiting?.targetCents ?? null;
@@ -125,7 +115,7 @@ async function Prices({ title }: Props) {
           {prices.outOfDate &&
             ` These prices are from ${formatDay(new Date(prices.checkedAt))}; they could not be checked again just now.`}
         </span>
-        {session && best.priceCents > 0 && (
+        {best.priceCents > 0 && (
           <PriceAlert
             mediaId={title.mediaId}
             alert={waiting && target !== null ? { id: waiting.id, targetCents: target } : null}

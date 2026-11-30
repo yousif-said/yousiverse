@@ -5,7 +5,6 @@ import { SectionHead } from "@/components/ui/section-head";
 import { UniverseTile } from "@/components/universe/universe-tile";
 import { universeProgress } from "@/lib/links";
 import { MEDIA, MEDIA_TYPES, type MediaType, searchPath } from "@/lib/media";
-import { getSession } from "@/lib/session";
 import { ratioOf } from "@/lib/titles";
 import { getMarksOfAll } from "@/lib/universes";
 import { getQueryClient, trpc } from "@/trpc/server";
@@ -162,10 +161,9 @@ export async function UniverseResults({ query }: { query: string }) {
   const universes = await searchUniverses(query);
   if (universes.length === 0) return null;
 
-  const [session, { status }] = await Promise.all([
-    getSession(),
-    getMarksOfAll(universes.flatMap(({ titles }) => titles.map((title) => title.mediaId))),
-  ]);
+  const { status } = await getMarksOfAll(
+    universes.flatMap(({ titles }) => titles.map((title) => title.mediaId)),
+  );
   return (
     <section style={sectionStyle} aria-labelledby="universe-results">
       <SectionHead id="universe-results" title="Youniverses" />
@@ -174,7 +172,7 @@ export async function UniverseResults({ query }: { query: string }) {
           <UniverseTile
             key={universe.id}
             universe={universe}
-            finished={session ? universeProgress(universe.titles, status).finished : undefined}
+            finished={universeProgress(universe.titles, status).finished}
           />
         ))}
       </div>

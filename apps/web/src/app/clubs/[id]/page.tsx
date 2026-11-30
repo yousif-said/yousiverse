@@ -40,6 +40,8 @@ async function getClub({ params, searchParams }: Pick<Props, "params" | "searchP
   const code = typeof invite === "string" ? invite : undefined;
   const club = await orNotFound(
     getQueryClient().fetchQuery(trpc.clubs.get.queryOptions({ id, invite: code })),
+    // Someone opening an invitation comes back to it, code and all, once they have signed in.
+    code ? `/clubs/${id}?invite=${encodeURIComponent(code)}` : `/clubs/${id}`,
   );
   return { club, invite: code };
 }
@@ -164,7 +166,7 @@ export default async function ClubPage(props: Props) {
                   inviteLink={`${await siteOrigin()}${clubPath(club.id, club.inviteCode)}`}
                 />
               </>
-            ) : viewer ? (
+            ) : (
               (club.isMember || club.canJoin) && (
                 <ClubMembership
                   club={{ id: club.id, name: club.name, access: club.access }}
@@ -172,13 +174,6 @@ export default async function ClubPage(props: Props) {
                   invite={invite}
                 />
               )
-            ) : (
-              <Link
-                className="btn btn--primary btn--lg"
-                href={`/sign-in?next=${encodeURIComponent(clubPath(club.id, invite))}`}
-              >
-                Sign in to join
-              </Link>
             )}
           </div>
         </header>
@@ -270,14 +265,12 @@ export default async function ClubPage(props: Props) {
                     {member.isViewer ? (
                       <span className="chip">You</span>
                     ) : (
-                      viewer && (
-                        <FollowButton
-                          username={member.username}
-                          name={member.name}
-                          followsYou={member.followsYou}
-                          initiallyFollowing={member.isFollowing}
-                        />
-                      )
+                      <FollowButton
+                        username={member.username}
+                        name={member.name}
+                        followsYou={member.followsYou}
+                        initiallyFollowing={member.isFollowing}
+                      />
                     )}
                   </PersonRow>
                 ))}

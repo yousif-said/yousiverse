@@ -16,7 +16,6 @@ import {
   profilePeoplePath,
   profileTabPath,
 } from "@/lib/profile";
-import { getSession } from "@/lib/session";
 import { getQueryClient, trpc } from "@/trpc/server";
 import { PersonRow } from "./person-row";
 import { TheirScore } from "./their-score";
@@ -226,16 +225,12 @@ export async function ProfilePeople({ username, side, show }: PeopleProps) {
   const queryClient = getQueryClient();
   const shown = show ?? PROFILE_STEP;
   const follows = side === "followers" ? trpc.follows.followers : trpc.follows.following;
-  const [found, session] = await Promise.all([
-    queryClient.fetchQuery(follows.queryOptions({ username, limit: shown + 1 })),
-    getSession(),
-  ]);
+  const found = await queryClient.fetchQuery(follows.queryOptions({ username, limit: shown + 1 }));
   const people = found.people.slice(0, shown);
   const headingId = `profile-${side}`;
 
-  // A visitor cannot follow anyone, so their rows end with nothing.
   const [me, relations] =
-    session && people.length > 0
+    people.length > 0
       ? await Promise.all([
           queryClient.fetchQuery(trpc.profiles.me.queryOptions()),
           queryClient.fetchQuery(

@@ -19,7 +19,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { shownName } from "../people";
 import { titleSummary, withPages } from "../titles";
-import { protectedProcedure, publicProcedure, router } from "../trpc";
+import { protectedProcedure, router } from "../trpc";
 
 const MAX_CLUBS_LISTED = 50;
 /** How many picks, and how many members, a club's tile shows. */
@@ -244,7 +244,7 @@ export const clubsRouter = router({
    * Public clubs anyone can join, largest first and newest first among clubs of a size, each
    * with what its tile shows. Invite-only clubs are never listed.
    */
-  discover: publicProcedure.query(async ({ ctx }) =>
+  discover: protectedProcedure.query(async ({ ctx }) =>
     withTileDetails(
       ctx.db,
       await ctx.db
@@ -261,10 +261,10 @@ export const clubsRouter = router({
    * A club and its members. An invite-only club exists only for its members, except that
    * someone holding its invite code is shown enough to decide whether to join.
    */
-  get: publicProcedure
+  get: protectedProcedure
     .input(z.object({ id: clubId, invite: z.string().max(100).optional() }))
     .query(async ({ ctx, input }) => {
-      const userId = ctx.session?.user.id;
+      const userId = ctx.session.user.id;
       const club = await findClub(ctx.db, input.id);
       const member = await isMember(ctx.db, club.id, userId);
       const invited = input.invite !== undefined && input.invite === club.inviteCode;
@@ -408,8 +408,8 @@ export const clubsRouter = router({
    * The titles a club has picked, newest first, each with the average of its members' ratings.
    * Only titles of the media types the club covers are returned, even if it covered more once.
    */
-  picks: publicProcedure.input(z.object({ id: clubId })).query(async ({ ctx, input }) => {
-    const userId = ctx.session?.user.id;
+  picks: protectedProcedure.input(z.object({ id: clubId })).query(async ({ ctx, input }) => {
+    const userId = ctx.session.user.id;
     const { club } = await requireVisibleClub(ctx.db, input.id, userId);
 
     const [picked, memberRatings] = await Promise.all([

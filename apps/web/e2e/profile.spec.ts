@@ -33,6 +33,7 @@ test("asks someone new for a name and a username before anything else", async ({
   await page.getByRole("button", { name: "Post review" }).click();
   await expect(page.getByRole("heading", { name: "Your review", exact: true })).toBeVisible();
   const visitor = await browser.newPage();
+  await signIn(visitor);
   await visitor.goto("/games/113112");
   await expect(visitor.getByRole("listitem").filter({ hasText: body })).toContainText(username);
   await visitor.close();

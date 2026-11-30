@@ -1,11 +1,6 @@
 import { signIn } from "./session";
 import { expect, test } from "./test";
 
-test("asks a signed-out visitor to sign in before showing recommendations", async ({ page }) => {
-  await page.goto("/recommendations");
-  await expect(page).toHaveURL("/sign-in?next=%2Frecommendations");
-});
-
 test("suggests titles like one rated highly, and none before anything is rated", async ({
   page,
 }) => {

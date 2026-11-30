@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 /** The credit each data provider's terms require, on every page. */
 export function SiteFooter() {
   return (
@@ -14,6 +16,9 @@ export function SiteFooter() {
         <a href="https://www.watchmode.com">Watchmode</a>. PC game prices come from{" "}
         <a href="https://isthereanydeal.com">IsThereAnyDeal</a>. Book data and covers come from{" "}
         <a href="https://openlibrary.org">Open Library</a>.
+      </p>
+      <p>
+        <Link href="/privacy">Privacy</Link>
       </p>
     </footer>
   );

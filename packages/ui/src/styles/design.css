@@ -341,7 +341,8 @@
     display: none;
   }
   body:has(.door) .main,
-  body:has(.welcome) .main {
+  body:has(.welcome) .main,
+  .main--bare {
     margin-left: 0;
     padding-bottom: 0;
   }

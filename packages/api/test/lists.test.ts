@@ -1,7 +1,7 @@
 import { db } from "@yousiverse/db";
 import { media, users } from "@yousiverse/db/schema";
 import { beforeEach, describe, expect, it } from "vitest";
-import { anonymous, signedInAs } from "./helpers";
+import { anonymous, signedIn, signedInAs } from "./helpers";
 
 async function addTitles() {
   const [matrix, hades, dune, piranesi, severance] = await db
@@ -59,7 +59,7 @@ describe("lists", () => {
 
     const { id } = await caller.lists.create({ name: "  Comfort rewatches ", description: "" });
 
-    expect(await anonymous.lists.get({ id })).toEqual({
+    expect(await signedIn.lists.get({ id })).toEqual({
       id,
       name: "Comfort rewatches",
       description: null,
@@ -102,7 +102,7 @@ describe("lists", () => {
     await caller.lists.addItem({ listId: id, mediaId: titles.matrix, note: "  Still the one. " });
     await caller.lists.addItem({ listId: id, mediaId: titles.hades });
 
-    expect((await anonymous.lists.get({ id })).items).toEqual([
+    expect((await signedIn.lists.get({ id })).items).toEqual([
       {
         mediaId: titles.matrix,
         type: "movie",
@@ -304,7 +304,7 @@ describe("lists", () => {
       isOwner: true,
     });
     await expect(grace.caller.lists.get({ id })).rejects.toMatchObject({ code: "NOT_FOUND" });
-    await expect(anonymous.lists.get({ id })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(signedIn.lists.get({ id })).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 
   it("hides a public list once its owner makes it private", async () => {
@@ -313,7 +313,7 @@ describe("lists", () => {
 
     await caller.lists.update({ id, name: "Favorites", visibility: "private" });
 
-    await expect(anonymous.lists.get({ id })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(signedIn.lists.get({ id })).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 
   it("renames a list and keeps who can see it", async () => {

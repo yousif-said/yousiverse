@@ -1,4 +1,3 @@
-import { TRPCError } from "@trpc/server";
 import type { Database } from "@yousiverse/db";
 import {
   books,
@@ -203,15 +202,11 @@ async function fetchAndSave(
 /**
  * Returns the media id for a provider item, importing it on first use and refreshing it once
  * the stored copy is older than a week, or than `maxAgeMs`.
- *
- * With `storedOnly` (a signed-out visitor) no provider is asked: the stored copy is returned
- * however old it is, and a title with no stored copy answers UNAUTHORIZED. That keeps strangers
- * and crawlers from growing the catalog or spending a provider's quota.
  */
 export async function ensureImported(
   db: Database,
   ref: CatalogRef,
-  { maxAgeMs = REFRESH_AFTER_MS, storedOnly = false } = {},
+  { maxAgeMs = REFRESH_AFTER_MS } = {},
 ): Promise<string> {
   const provider = PROVIDER_FOR[ref.type];
   const [stored] = await db
@@ -229,13 +224,6 @@ export async function ensureImported(
         eq(media.providerId, ref.providerId),
       ),
     );
-  if (storedOnly) {
-    if (stored?.syncedAt) return stored.id;
-    throw new TRPCError({
-      code: "UNAUTHORIZED",
-      message: "Sign in to open a title that is not in the catalog yet.",
-    });
-  }
   if (stored?.syncedAt && Date.now() - stored.syncedAt.getTime() < maxAgeMs) {
     // Titles saved before posters were measured are measured the next time they are opened.
     if (stored.posterUrl && stored.artHue === null) {

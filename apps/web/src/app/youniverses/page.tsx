@@ -5,7 +5,7 @@ import { TilesBones } from "@/components/states/skeleton";
 import { PageHeader } from "@/components/ui/page-header";
 import { UniverseTile } from "@/components/universe/universe-tile";
 import { universeProgress } from "@/lib/links";
-import { getSession } from "@/lib/session";
+import { requireSession } from "@/lib/session";
 import { getMarksOfAll } from "@/lib/universes";
 import { getQueryClient, trpc } from "@/trpc/server";
 
@@ -37,22 +37,22 @@ async function NoUniverses() {
 }
 
 export default async function YouniversesPage() {
-  const session = await getSession();
+  await requireSession("/youniverses");
   return (
     <div className="page">
       <PageHeader
         title="Youniverses"
-        lede={`A story rarely stays in one medium. These are the books, films, shows, and games that belong together${session ? ", and how far through each you are" : ""}.`}
+        lede="A story rarely stays in one medium. These are the books, films, shows, and games that belong together, and how far through each you are."
       />
       <Suspense fallback={<TilesBones />}>
-        <Universes signedIn={Boolean(session)} />
+        <Universes />
       </Suspense>
     </div>
   );
 }
 
 /** Every universe as a tile, with how far through each the viewer is. */
-async function Universes({ signedIn }: { signedIn: boolean }) {
+async function Universes() {
   const universes = await getQueryClient().fetchQuery(trpc.links.universes.queryOptions());
   const { status } = await getMarksOfAll(
     universes.flatMap((universe) => universe.titles.map((title) => title.mediaId)),
@@ -69,7 +69,7 @@ async function Universes({ signedIn }: { signedIn: boolean }) {
               key={universe.id}
               universe={universe}
               heading="h2"
-              finished={signedIn ? universeProgress(universe.titles, status).finished : undefined}
+              finished={universeProgress(universe.titles, status).finished}
             />
           ))}
         </div>

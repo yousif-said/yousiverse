@@ -3,7 +3,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { cn } from "cn";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
@@ -24,7 +24,6 @@ type Props = {
   /** Everyone's average in quarter points, and how many ratings it is made of. */
   average: number | null;
   count: number;
-  signedIn: boolean;
 };
 
 const SAVE_DELAY_MS = 400;
@@ -85,7 +84,7 @@ function Ruler() {
 /**
  * The rating instrument: drag, click, or use the arrow keys to rate out of 10 in quarter
  * points, on a ruler laid over how everyone else rated. A rating saves on its own once the
- * needle rests. A visitor sees the same picture, and the ruler takes them to sign in.
+ * needle rests.
  */
 export function RatingDialControl({
   target,
@@ -94,11 +93,9 @@ export function RatingDialControl({
   following,
   average,
   count,
-  signedIn,
 }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
-  const pathname = usePathname();
   const [value, setValue] = useState(initialValue);
   const [dragging, setDragging] = useState(false);
   const [confirmation, setConfirmation] = useState({ word: "Saved", shown: false });
@@ -166,7 +163,6 @@ export function RatingDialControl({
   }
 
   const rated = value !== null;
-  const signInPath = `/sign-in?next=${encodeURIComponent(pathname)}`;
   const followingAverage =
     following.reduce((sum, rating) => sum + rating.value, 0) / (following.length || 1);
 
@@ -178,88 +174,70 @@ export function RatingDialControl({
           {rated ? formatRating(value) : "–"}
         </div>
         <div className="dial__sub">
-          {signedIn ? (
-            <>
-              <span className="dial__state">{rated ? "out of 10" : "Not rated yet"}</span>
-              <span className={cn("dial__saved", confirmation.shown && "on")} aria-hidden="true">
-                <Icon name="check" size="sm" />
-                {confirmation.word}
-              </span>
-              <span className="sr-only" role="status">
-                {confirmation.shown && confirmation.word}
-              </span>
-              {rated && (
-                <button type="button" aria-label="Clear rating" onClick={clear}>
-                  Clear
-                </button>
-              )}
-            </>
-          ) : (
-            <Link href={signInPath}>Sign in to rate</Link>
+          <span className="dial__state">{rated ? "out of 10" : "Not rated yet"}</span>
+          <span className={cn("dial__saved", confirmation.shown && "on")} aria-hidden="true">
+            <Icon name="check" size="sm" />
+            {confirmation.word}
+          </span>
+          <span className="sr-only" role="status">
+            {confirmation.shown && confirmation.word}
+          </span>
+          {rated && (
+            <button type="button" aria-label="Clear rating" onClick={clear}>
+              Clear
+            </button>
           )}
         </div>
       </div>
 
-      {signedIn ? (
-        <div
-          ref={scale}
-          className="dial__scale"
-          role="slider"
-          tabIndex={0}
-          aria-label="Your rating out of 10"
-          aria-valuemin={0}
-          aria-valuemax={10}
-          aria-valuenow={rated ? value / 4 : 0}
-          aria-valuetext={rated ? `${formatRating(value)} out of 10` : "Not rated"}
-          onPointerDown={startDragging}
-          onPointerMove={(event) => {
-            if (dragging) change(ratingUnder(event));
-          }}
-          onPointerUp={() => setDragging(false)}
-          onPointerCancel={() => setDragging(false)}
-          onKeyDown={stepWithKeys}
-        >
-          {/*
-            A slider's contents are hidden from assistive technology, so these marks are for
-            the pointer only. The footer says the same in words.
-          */}
-          <div className="dial__friends">
-            {following.map(({ username, name, value: theirs }) => (
-              <Link
-                key={username}
-                href={profilePath(username)}
-                tabIndex={-1}
-                aria-hidden="true"
-                style={{ position: "absolute", left: percentAlong(theirs) }}
-                onPointerDown={(event) => event.stopPropagation()}
-              >
-                <Avatar
-                  username={username}
-                  name={name}
-                  title={`${name ?? `@${username}`} rated it ${formatRating(theirs)}`}
-                />
-              </Link>
-            ))}
-          </div>
-          <Histogram bars={bars} value={value} />
-          <Ruler />
-          <div
-            className="dial__needle"
-            hidden={!rated}
-            style={{ left: percentAlong(value ?? MAX_RATING / 2) }}
-          />
+      <div
+        ref={scale}
+        className="dial__scale"
+        role="slider"
+        tabIndex={0}
+        aria-label="Your rating out of 10"
+        aria-valuemin={0}
+        aria-valuemax={10}
+        aria-valuenow={rated ? value / 4 : 0}
+        aria-valuetext={rated ? `${formatRating(value)} out of 10` : "Not rated"}
+        onPointerDown={startDragging}
+        onPointerMove={(event) => {
+          if (dragging) change(ratingUnder(event));
+        }}
+        onPointerUp={() => setDragging(false)}
+        onPointerCancel={() => setDragging(false)}
+        onKeyDown={stepWithKeys}
+      >
+        {/*
+          A slider's contents are hidden from assistive technology, so these marks are for
+          the pointer only. The footer says the same in words.
+        */}
+        <div className="dial__friends">
+          {following.map(({ username, name, value: theirs }) => (
+            <Link
+              key={username}
+              href={profilePath(username)}
+              tabIndex={-1}
+              aria-hidden="true"
+              style={{ position: "absolute", left: percentAlong(theirs) }}
+              onPointerDown={(event) => event.stopPropagation()}
+            >
+              <Avatar
+                username={username}
+                name={name}
+                title={`${name ?? `@${username}`} rated it ${formatRating(theirs)}`}
+              />
+            </Link>
+          ))}
         </div>
-      ) : (
-        <Link
-          className="dial__scale dial__scale--locked"
-          href={signInPath}
-          tabIndex={-1}
-          aria-hidden="true"
-        >
-          <Histogram bars={bars} value={null} />
-          <Ruler />
-        </Link>
-      )}
+        <Histogram bars={bars} value={value} />
+        <Ruler />
+        <div
+          className="dial__needle"
+          hidden={!rated}
+          style={{ left: percentAlong(value ?? MAX_RATING / 2) }}
+        />
+      </div>
 
       {failed && (
         <p role="alert" className="error dial__error">
@@ -280,11 +258,9 @@ export function RatingDialControl({
             People you follow <b>{outOfTen(followingAverage)}</b> from {following.length}
           </span>
         )}
-        {signedIn && (
-          <span className="dimmer" style={{ marginLeft: "auto" }}>
-            Drag, click, or use the arrow keys
-          </span>
-        )}
+        <span className="dimmer" style={{ marginLeft: "auto" }}>
+          Drag, click, or use the arrow keys
+        </span>
       </div>
     </section>
   );

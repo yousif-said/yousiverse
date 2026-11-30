@@ -9,7 +9,7 @@ import {
 } from "@yousiverse/db/schema";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { anonymous, signedIn } from "./helpers";
+import { signedIn } from "./helpers";
 
 async function addTitle(values: typeof media.$inferInsert) {
   const [title] = await db.insert(media).values(values).returning({ id: media.id });
@@ -198,46 +198,6 @@ async function addGame(steamAppId: string | null) {
   await db.insert(games).values({ mediaId, steamAppId });
   return mediaId;
 }
-
-describe("availability for a signed-out visitor", () => {
-  beforeEach(async () => {
-    await db.delete(media);
-    await db.delete(streamingServices);
-  });
-
-  it("does not ask the provider about a title nobody signed in has opened", async () => {
-    const mediaId = await addTitle({
-      type: "movie",
-      title: "The Matrix",
-      provider: "tmdb",
-      providerId: "603",
-    });
-
-    expect(await anonymous.availability.streaming({ mediaId })).toEqual({ offers: null });
-    expect(await db.$count(availabilityChecks)).toBe(0);
-  });
-
-  it("shows the stored offers, and says so once they are over a week old", async () => {
-    const mediaId = await addTitle({
-      type: "movie",
-      title: "The Matrix",
-      provider: "tmdb",
-      providerId: "603",
-    });
-    const fetched = await signedIn.availability.streaming({ mediaId });
-
-    const seen = await anonymous.availability.streaming({ mediaId });
-    expect(seen.offers).toHaveLength(fetched.offers?.length ?? 0);
-    expect(seen).toMatchObject({ outOfDate: false, subscriptionCount: null });
-
-    const lastChecked = new Date(Date.now() - 8 * DAY_MS);
-    await db.update(availabilityChecks).set({ checkedAt: lastChecked });
-    expect(await anonymous.availability.streaming({ mediaId })).toMatchObject({
-      outOfDate: true,
-      checkedAt: lastChecked,
-    });
-  });
-});
 
 describe("availability.gamePrices", () => {
   beforeEach(async () => {

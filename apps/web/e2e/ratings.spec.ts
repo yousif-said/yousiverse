@@ -1,4 +1,4 @@
-import { signIn, storedTitles } from "./session";
+import { signIn } from "./session";
 import { expect, test } from "./test";
 
 test("rates a movie in quarter points, keeps the rating, and clears it", async ({ page }) => {
@@ -53,12 +53,4 @@ test("rates one episode of a show from its season page", async ({ page }) => {
     "aria-valuetext",
     "Not rated",
   );
-});
-
-test("shows ratings to signed-out visitors without letting them rate", async ({ page }) => {
-  await storedTitles(page, "/tv/95396");
-  await page.goto("/tv/95396/seasons/1");
-
-  await expect(page.getByRole("heading", { name: /Good News About Hell/ })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Rate episode/ })).toHaveCount(0);
 });

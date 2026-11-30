@@ -11,7 +11,7 @@ import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { shownName } from "../people";
 import { resolveTarget, type Target, target } from "../targets";
-import { type Context, protectedProcedure, publicProcedure, router } from "../trpc";
+import { protectedProcedure, router } from "../trpc";
 import { visibleToOthers } from "../visibility";
 
 const MAX_TITLES_ASKED = 300;
@@ -29,9 +29,7 @@ function ratingsOf(target: Target) {
 }
 
 /** Everyone's ratings summed up, plus the asking person's own. Averages are in quarter points. */
-function summaryFields(ctx: Context) {
-  // No user has an empty id, so a signed-out visitor matches no rating.
-  const userId = ctx.session?.user.id ?? "";
+function summaryFields(userId: string) {
   return {
     average: sql<number | null>`avg(${ratings.value})::float`,
     count: count(ratings.id),
@@ -57,9 +55,9 @@ export const ratingsRouter = router({
       .where(and(eq(ratings.userId, ctx.session.user.id), ratingsOf(input.target)));
   }),
 
-  summary: publicProcedure.input(z.object({ target })).query(async ({ ctx, input }) => {
+  summary: protectedProcedure.input(z.object({ target })).query(async ({ ctx, input }) => {
     const [summary] = await ctx.db
-      .select(summaryFields(ctx))
+      .select(summaryFields(ctx.session.user.id))
       .from(ratings)
       .where(ratingsOf(input.target));
     return summary ?? { average: null, count: 0, mine: null };
@@ -69,7 +67,7 @@ export const ratingsRouter = router({
    * How many people gave each half point, 0 to 10: 21 counts. A rating between half points
    * is counted with the half point below it.
    */
-  distribution: publicProcedure.input(z.object({ target })).query(async ({ ctx, input }) => {
+  distribution: protectedProcedure.input(z.object({ target })).query(async ({ ctx, input }) => {
     const halfPoint = sql<number>`floor(${ratings.value} / 2.0)::int`;
     const rows = await ctx.db
       .select({ halfPoint, count: count() })
@@ -86,7 +84,7 @@ export const ratingsRouter = router({
    * to them only where their library entry for the title is visible to the viewer; otherwise it
    * counts in the average and nowhere else. Empty for a visitor who is not signed in.
    */
-  fromFollowing: publicProcedure.input(z.object({ target })).query(async ({ ctx, input }) => {
+  fromFollowing: protectedProcedure.input(z.object({ target })).query(async ({ ctx, input }) => {
     const viewerId = ctx.session?.user.id;
     if (!viewerId) return [];
     const followed = ctx.db
@@ -129,7 +127,7 @@ export const ratingsRouter = router({
     }),
 
   /** Everyone's average for each of these titles. Titles nobody has rated are left out. */
-  averages: publicProcedure
+  averages: protectedProcedure
     .input(z.object({ mediaIds: z.array(z.uuid()).max(MAX_TITLES_ASKED) }))
     .query(async ({ ctx, input }) => {
       if (input.mediaIds.length === 0) return [];
@@ -147,22 +145,24 @@ export const ratingsRouter = router({
   /**
    * Ratings of every episode of a show, in one go. Episodes nobody has rated are left out.
    */
-  forShow: publicProcedure.input(z.object({ mediaId: z.uuid() })).query(async ({ ctx, input }) => {
-    return ctx.db
-      .select({ episodeId: episodes.id, ...summaryFields(ctx) })
-      .from(ratings)
-      .innerJoin(episodes, eq(episodes.id, ratings.episodeId))
-      .innerJoin(seasons, eq(seasons.id, episodes.seasonId))
-      .where(eq(seasons.mediaId, input.mediaId))
-      .groupBy(episodes.id);
-  }),
+  forShow: protectedProcedure
+    .input(z.object({ mediaId: z.uuid() }))
+    .query(async ({ ctx, input }) => {
+      return ctx.db
+        .select({ episodeId: episodes.id, ...summaryFields(ctx.session.user.id) })
+        .from(ratings)
+        .innerJoin(episodes, eq(episodes.id, ratings.episodeId))
+        .innerJoin(seasons, eq(seasons.id, episodes.seasonId))
+        .where(eq(seasons.mediaId, input.mediaId))
+        .groupBy(episodes.id);
+    }),
 
   /** Ratings of each episode in a season. Episodes nobody has rated are left out. */
-  forSeason: publicProcedure
+  forSeason: protectedProcedure
     .input(z.object({ seasonId: z.uuid() }))
     .query(async ({ ctx, input }) => {
       return ctx.db
-        .select({ episodeId: episodes.id, ...summaryFields(ctx) })
+        .select({ episodeId: episodes.id, ...summaryFields(ctx.session.user.id) })
         .from(ratings)
         .innerJoin(episodes, eq(episodes.id, ratings.episodeId))
         .where(eq(episodes.seasonId, input.seasonId))

@@ -5,7 +5,6 @@ import { Thumb } from "@/components/media/artwork";
 import { Medium } from "@/components/media/medium";
 import { Score } from "@/components/media/score";
 import { MemberName } from "@/components/member-name";
-import { getViewer } from "@/components/shell/viewer";
 import { CopyLinkButton } from "@/components/together/copy-link-button";
 import { ListDialog } from "@/components/together/list-dialog";
 import { NoteEditor, RemoveListItemButton } from "@/components/together/list-item-controls";
@@ -25,7 +24,10 @@ type Props = PageProps<"/lists/[id]">;
 
 async function getList(params: Props["params"]) {
   const { id } = await params;
-  return orNotFound(getQueryClient().fetchQuery(trpc.lists.get.queryOptions({ id })));
+  return orNotFound(
+    getQueryClient().fetchQuery(trpc.lists.get.queryOptions({ id })),
+    `/lists/${id}`,
+  );
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -38,7 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ListPage({ params }: Props) {
-  const [list, viewer] = await Promise.all([getList(params), getViewer()]);
+  const list = await getList(params);
   const marks = await getMarks(list.items.map((item) => item.mediaId));
   const lead = list.items[0];
 
@@ -46,8 +48,7 @@ export default async function ListPage({ params }: Props) {
     <>
       <Ambient src={lead ? ambientOf(lead) : null} />
       <div className={cn("page page--narrow", tonedClass(lead))} style={toneStyle(lead)}>
-        {/* The index of lists is a signed-in person's own; a visitor has none to go back to. */}
-        {viewer && <Crumb href="/lists">Lists</Crumb>}
+        <Crumb href="/lists">Lists</Crumb>
         <header className="ph" style={{ marginTop: 14 }}>
           <div className="ph__text">
             <h1 className="d1">{list.name}</h1>

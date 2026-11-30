@@ -11,7 +11,10 @@ export const metadata: Metadata = { title: "Import" };
 export default async function ImportDetailPage({ params }: PageProps<"/import/[id]">) {
   const { id } = await params;
   await requireSession(`/import/${id}`);
-  const job = await orNotFound(getQueryClient().fetchQuery(trpc.imports.get.queryOptions({ id })));
+  const job = await orNotFound(
+    getQueryClient().fetchQuery(trpc.imports.get.queryOptions({ id })),
+    `/import/${id}`,
+  );
 
   return (
     <div className="page page--narrow">

@@ -8,10 +8,10 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 
 - **App shell:** a sidebar with every section and the person's clubs, which becomes a tab bar on a phone. Night and day looks, night by default, chosen from the person's menu. Keyboard navigable. Every medium keeps its own shape wherever it is shown: a movie is a poster, a show a wide screen with its name on it, a game a case, a book a book.
 - **Search palette:** Search in the sidebar (or ⌘K) opens a palette over any page. Empty, it offers what the person has in progress, the sections, and their lists and clubs; typing finds titles, people, and universes, with a way through to the full search page.
-- **Front door:** a signed-out visitor to the home page sees what the app is, over a wall of artwork from the catalog, with sign-in on the page and a quiet link to browse without an account, which opens the release calendar.
+- **Front door:** someone who is not signed in sees what the app is, over a wall of artwork from the catalog, with sign-in on the page. There is no way further in without an account.
 - **Getting around:** a sidebar lists every place in the app, with a person's clubs under Clubs. Below a wide screen it becomes a drawer opened from a menu button in a bar along the top, beside search, so a phone reaches exactly the same places. The account area is split into pages (profile, subscriptions, appearance, emails, blocked people, your data, sign-in).
 - **Look:** a galaxy mark that turns slowly, a faint sky of stars behind the night look, and artwork that settles slightly off level when lifted. All of it stops for anyone who asks their device for less motion.
-- **Shared links** show a preview: a title's, list's, or universe's own artwork, or the galaxy and the name.
+- **Shared links** show a preview. A link to a title shows its name and artwork even though the page itself asks whoever opens it to sign in; any other link shows the galaxy and the app's name.
 - **Confirming and undoing:** deleting something asks first in the app's own dialog. Taking a title out of the library or off a list is one click with Undo offered for a few seconds.
 - **Home:** a signed-in person's home page opens on the title they are in the middle of, with its next episode (which can be marked watched there), their progress, and their other titles in progress. Below it: what is coming up from their library in the next 90 days, "Ready when you are" (titles they want that are on a service they pay for, from availability the app already holds), what the people they follow did lately, alerts that came through, their clubs' latest discussions, and a shelf of suggestions. A new account sees three ways to start: search, import, and people to follow.
 - **Sign-in:** with Google, or with a link sent by email. Entering an email address sends a link that signs the person in, creating their account the first time; there is no password. The link works once and for 10 minutes, and the database keeps only a hash of it. After sending, the form is replaced by "Check your email" with the address, a "Send again" button that unlocks after 30 seconds, and a way to use a different email. A protected account page shows email and join date, with sign out.
@@ -20,7 +20,8 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 - **Changing email:** on the account page. A link goes to the new address and the email changes when it is opened.
 - **Your data:** the account page downloads everything a person has put in (library, ratings, watched episodes, reviews, lists, follows, alerts) as one file.
 - **Deleting an account:** from the account page, after typing a word to confirm. It removes the person's library, ratings, reviews, lists, alerts, and follows for good. A club they run passes to its longest-standing other member; a club with nobody else is deleted.
-- **Signed-out visitors can look but not add:** they see titles already in the catalog, with the availability already stored for them, and search looks through those titles only. Opening a title nobody has opened yet asks them to sign in. One visitor can ask for at most ten sign-in links an hour.
+- **An account is needed for everything:** every page but the front door, the privacy page, and the unsubscribe link in an alert email sends someone who is not signed in to sign in, and brings them back to the page they asked for afterwards. One visitor can ask for at most ten sign-in links an hour.
+- **Privacy page:** says in plain words what is kept, who can see it, which services carry it, and how to download or delete it. Linked from the front door and from the foot of every page.
 - **Development sign-in:** outside production the sign-in link is printed to the server terminal instead of emailed, and no email is sent.
 
 ### Profiles
@@ -89,7 +90,7 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 ### Release calendar
 
 - **A calendar of the next 90 days**, by week and then by month: movies and games on their release dates, and shows by episode, with a show's episodes on one day listed together. Each entry links to its title and says how far off it is; one that is not in the person's library can be put on their want list from there. Small month grids beside the list mark the days with something on them. Dates are US calendar days.
-- A signed-in person sees the titles in their library that they have not dropped, and can switch to the whole catalog. Signed-out visitors see the whole catalog. Both can be filtered by movies, TV, or games.
+- A person sees the titles in their library that they have not dropped, and can switch to the whole catalog. Both can be filtered by movies, TV, or games.
 - Every morning the app fetches fresh details for up to 150 library titles whose dates could still change: shows that have not ended, and movies and games not yet out, just out, or undated. That is how new seasons and moved dates reach the calendar.
 - Books are not on the calendar: their source gives no release dates.
 

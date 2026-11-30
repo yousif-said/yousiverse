@@ -6,7 +6,6 @@ import { SectionHead } from "@/components/ui/section-head";
 import { untilLabel, usToday } from "@/lib/days";
 import { formatDate, formatRuntime, pluralize } from "@/lib/format";
 import { mediaPath } from "@/lib/media";
-import { getSession } from "@/lib/session";
 import { getQueryClient, trpc } from "@/trpc/server";
 import { hasAired, openingSeason, seasonsToShow } from "./episodes-season";
 import { WatchedTick } from "./episodes-watched";
@@ -30,12 +29,11 @@ const seasonLabel = (seasonNumber: number) =>
 export async function Episodes({ show, season, linkTo = "show" }: Props) {
   const queryClient = getQueryClient();
   const { mediaId } = show;
-  const session = await getSession();
   const [stored, ratings, watchedIds, entry] = await Promise.all([
     queryClient.fetchQuery(trpc.media.episodes.queryOptions({ mediaId })),
     queryClient.fetchQuery(trpc.ratings.forShow.queryOptions({ mediaId })),
-    session ? queryClient.fetchQuery(trpc.library.watchedEpisodes.queryOptions({ mediaId })) : [],
-    session ? queryClient.fetchQuery(trpc.library.entry.queryOptions({ mediaId })) : null,
+    queryClient.fetchQuery(trpc.library.watchedEpisodes.queryOptions({ mediaId })),
+    queryClient.fetchQuery(trpc.library.entry.queryOptions({ mediaId })),
   ]);
 
   const today = usToday();
@@ -68,13 +66,7 @@ export async function Episodes({ show, season, linkTo = "show" }: Props) {
       />
 
       {charted.length > 0 && charted.length <= MOST_SEASONS_IN_HEATMAP && (
-        <Heatmap
-          showPath={showPath}
-          seasons={charted}
-          ratings={ratingOf}
-          today={today}
-          signedIn={session !== null}
-        />
+        <Heatmap showPath={showPath} seasons={charted} ratings={ratingOf} today={today} />
       )}
 
       <div className="toolbar" style={{ margin: "28px 0 6px" }}>
@@ -143,17 +135,15 @@ export async function Episodes({ show, season, linkTo = "show" }: Props) {
                   {rating?.mine != null ? (
                     <Score value={rating.mine} large />
                   ) : out ? (
-                    session && (
-                      <Link className="btn btn--sm btn--ghost" href={href} prefetch={false}>
-                        Rate<span className="sr-only"> episode {episodeNumber}</span>
-                      </Link>
-                    )
+                    <Link className="btn btn--sm btn--ghost" href={href} prefetch={false}>
+                      Rate<span className="sr-only"> episode {episodeNumber}</span>
+                    </Link>
                   ) : (
                     <span className="chip chip--line">
                       {episode.airDate ? untilLabel(episode.airDate, today) : "To be announced"}
                     </span>
                   )}
-                  {out && session && (
+                  {out && (
                     <WatchedTick
                       episodeId={episode.id}
                       episodeNumber={episodeNumber}

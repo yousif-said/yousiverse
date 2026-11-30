@@ -4,7 +4,7 @@ import { follows, profiles, users } from "@yousiverse/db/schema";
 import { and, count, desc, eq, gte, inArray, isNull, ne, notInArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
-import { protectedProcedure, publicProcedure, router } from "../trpc";
+import { protectedProcedure, router } from "../trpc";
 import { notBlocked } from "../visibility";
 import { howMany, profileOf, requireProfileOwner } from "./profiles";
 
@@ -74,7 +74,7 @@ export function findLatestFollowers(db: Database, userId: string, limit = MAX_NE
 export const followsRouter = router({
   /** Starts following the person with this username. Following twice changes nothing. */
   follow: protectedProcedure.input(profileOf).mutation(async ({ ctx, input }) => {
-    const followedId = await requireProfileOwner(ctx.db, input.username, ctx.session?.user.id);
+    const followedId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
     const followerId = ctx.session.user.id;
     if (followedId === followerId) {
       throw new TRPCError({ code: "BAD_REQUEST", message: "You cannot follow yourself." });
@@ -83,21 +83,21 @@ export const followsRouter = router({
   }),
 
   unfollow: protectedProcedure.input(profileOf).mutation(async ({ ctx, input }) => {
-    const followedId = await requireProfileOwner(ctx.db, input.username, ctx.session?.user.id);
+    const followedId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
     await ctx.db
       .delete(follows)
       .where(and(eq(follows.followerId, ctx.session.user.id), eq(follows.followedId, followedId)));
   }),
 
   /** Who follows a person. */
-  followers: publicProcedure.input(listOf).query(async ({ ctx, input }) => {
-    const userId = await requireProfileOwner(ctx.db, input.username, ctx.session?.user.id);
+  followers: protectedProcedure.input(listOf).query(async ({ ctx, input }) => {
+    const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
     return people(ctx.db, userId, "followers", input.limit);
   }),
 
   /** Who a person follows. */
-  following: publicProcedure.input(listOf).query(async ({ ctx, input }) => {
-    const userId = await requireProfileOwner(ctx.db, input.username, ctx.session?.user.id);
+  following: protectedProcedure.input(listOf).query(async ({ ctx, input }) => {
+    const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
     return people(ctx.db, userId, "following", input.limit);
   }),
 

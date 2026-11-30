@@ -2,7 +2,7 @@ import { db } from "@yousiverse/db";
 import { clubPicks, media, users } from "@yousiverse/db/schema";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { anonymous, signedInAs } from "./helpers";
+import { anonymous, signedIn, signedInAs } from "./helpers";
 
 type Member = Awaited<ReturnType<typeof signedInAs>>;
 
@@ -47,7 +47,7 @@ describe("club picks", () => {
     await grace.caller.clubs.addPick({ id: bookClub, mediaId: titles.dune });
     await ada.caller.clubs.addPick({ id: bookClub, mediaId: titles.dune });
 
-    expect(await anonymous.clubs.picks({ id: bookClub })).toEqual([
+    expect(await signedIn.clubs.picks({ id: bookClub })).toEqual([
       {
         mediaId: titles.dune,
         type: "book",
@@ -101,7 +101,7 @@ describe("club picks", () => {
       mediaTypes: ["book"],
     });
 
-    const picks = await anonymous.clubs.picks({ id: club.id });
+    const picks = await signedIn.clubs.picks({ id: club.id });
     expect(picks.map((pick) => pick.title)).toEqual(["Dune"]);
   });
 
@@ -112,12 +112,12 @@ describe("club picks", () => {
     // Linus is not a member, so his rating does not count.
     await linus.caller.ratings.save({ target: { mediaId: titles.dune }, value: 0 });
 
-    expect(await anonymous.clubs.picks({ id: bookClub })).toMatchObject([
+    expect(await signedIn.clubs.picks({ id: bookClub })).toMatchObject([
       { title: "Dune", clubRating: { average: 35, count: 2 } },
     ]);
 
     await grace.caller.clubs.leave({ id: bookClub });
-    expect(await anonymous.clubs.picks({ id: bookClub })).toMatchObject([
+    expect(await signedIn.clubs.picks({ id: bookClub })).toMatchObject([
       { clubRating: { average: 40, count: 1 } },
     ]);
   });
@@ -143,7 +143,7 @@ describe("club picks", () => {
     await ada.caller.clubs.removePick({ id: bookClub, mediaId: titles.piranesi });
     await ada.caller.clubs.removePick({ id: bookClub, mediaId: titles.piranesi });
 
-    expect(await anonymous.clubs.picks({ id: bookClub })).toEqual([]);
+    expect(await signedIn.clubs.picks({ id: bookClub })).toEqual([]);
   });
 
   it("keeps an invite-only club's picks from everyone outside it", async () => {
@@ -155,7 +155,7 @@ describe("club picks", () => {
     await ada.caller.clubs.addPick({ id: club.id, mediaId: titles.dune });
     const { inviteCode } = await ada.caller.clubs.get({ id: club.id });
 
-    for (const caller of [anonymous, linus.caller]) {
+    for (const caller of [signedIn, linus.caller]) {
       await expect(caller.clubs.picks({ id: club.id })).rejects.toMatchObject({
         code: "NOT_FOUND",
       });
@@ -191,7 +191,7 @@ describe("club picks", () => {
         .where(eq(clubPicks.mediaId, mediaId));
     }
 
-    const [tile] = await anonymous.clubs.discover();
+    const [tile] = await signedIn.clubs.discover();
 
     expect(tile?.picks.map((pick) => pick.title)).toEqual([
       "Ulysses",
@@ -273,7 +273,7 @@ describe("club picks", () => {
 
     await db.delete(users).where(eq(users.id, grace.user.id));
 
-    expect(await anonymous.clubs.picks({ id: bookClub })).toMatchObject([
+    expect(await signedIn.clubs.picks({ id: bookClub })).toMatchObject([
       { title: "Dune", addedBy: null },
     ]);
   });

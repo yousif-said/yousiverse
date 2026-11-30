@@ -61,12 +61,6 @@ const PAGES: Page[] = [
   { href: "/import", label: "Import", icon: "import" },
   { href: "/account", label: "Account", icon: "sliders" },
 ];
-/** What a visitor can open without an account, and the way in. */
-const OPEN_TO_ALL = new Set(["/", "/youniverses", "/calendar", "/clubs"]);
-const PAGES_FOR_VISITORS: Page[] = [
-  ...PAGES.filter(({ href }) => OPEN_TO_ALL.has(href)),
-  { href: "/sign-in", label: "Sign in", icon: "user" },
-];
 
 const titleKey = (title: TitleArt) => `title:${title.type}:${title.providerId}`;
 
@@ -81,15 +75,15 @@ function namesOf(types: MediaType[]): string {
  * What the palette lists for the text typed so far. With nothing typed: what the person has
  * under way, the places in the app, and their lists and clubs. With text: matching titles,
  * youniverses, lists, clubs, and places, and last the rows that take the text to the search
- * page for titles or, for someone signed in, to the search for people. People are never mixed
- * in with titles. A group with nothing in it is left out.
+ * page for titles or to the search for people. People are never mixed in with titles. A group
+ * with nothing in it is left out.
  */
 export function paletteGroups(
   query: string,
   sources: PaletteSources,
-  viewer: { signedIn: boolean; today: string },
+  today: string,
 ): PaletteGroup[] {
-  const pages = (viewer.signedIn ? PAGES : PAGES_FOR_VISITORS).map(
+  const pages = PAGES.map(
     ({ href, label, icon }): PaletteItem => ({
       key: `page:${href}`,
       href,
@@ -127,9 +121,7 @@ export function paletteGroups(
         href: mediaPath(title.type, title.providerId),
         lead: { kind: "title", title },
         name: title.title,
-        sub: title.progress
-          ? progressLine(title.progress, viewer.today).text
-          : MEDIA[title.type].one,
+        sub: title.progress ? progressLine(title.progress, today).text : MEDIA[title.type].one,
       }),
     );
     return [
@@ -194,17 +186,13 @@ export function paletteGroups(
           name: `Search everything for “${query}”`,
           sub: "Movies, shows, games, and books",
         },
-        ...(viewer.signedIn
-          ? [
-              {
-                key: "people",
-                href: `/people?q=${encodeURIComponent(query.slice(0, 50))}`,
-                lead: { kind: "icon" as const, icon: "user" as const },
-                name: `Find people named “${query}”`,
-                sub: "By name or username",
-              },
-            ]
-          : []),
+        {
+          key: "people",
+          href: `/people?q=${encodeURIComponent(query.slice(0, 50))}`,
+          lead: { kind: "icon" as const, icon: "user" as const },
+          name: `Find people named “${query}”`,
+          sub: "By name or username",
+        },
       ],
     },
   ].filter(shown);

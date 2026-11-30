@@ -22,7 +22,7 @@ import {
   STREAMING_REFRESHES_PER_RUN,
   triggerMetAlerts,
 } from "../src/alerts/run";
-import { anonymous, signedInAs } from "./helpers";
+import { anonymous, signedIn, signedInAs } from "./helpers";
 
 type Person = Awaited<ReturnType<typeof signedInAs>>;
 
@@ -383,7 +383,7 @@ describe("alerts", () => {
       expect((await caller.alerts.mine()).emails).toBe(true);
 
       const [preferences] = await db.select().from(emailPreferences);
-      await anonymous.alerts.unsubscribe({ token: preferences?.unsubscribeToken ?? "" });
+      await signedIn.alerts.unsubscribe({ token: preferences?.unsubscribeToken ?? "" });
       expect((await caller.alerts.mine()).emails).toBe(false);
     });
 
@@ -391,7 +391,7 @@ describe("alerts", () => {
       const { caller } = await signedInAs("Ada");
       await caller.alerts.setEmails({ enabled: true });
 
-      await anonymous.alerts.unsubscribe({ token: "not-a-real-token" });
+      await signedIn.alerts.unsubscribe({ token: "not-a-real-token" });
 
       expect((await caller.alerts.mine()).emails).toBe(true);
     });

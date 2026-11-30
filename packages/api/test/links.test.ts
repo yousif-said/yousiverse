@@ -11,7 +11,7 @@ import {
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { parseTitleAddress } from "../src/links/address";
-import { anonymous, signedInAs } from "./helpers";
+import { anonymous, signedIn, signedInAs } from "./helpers";
 
 async function addTitle(values: typeof media.$inferInsert) {
   const [title] = await db.insert(media).values(values).returning({ id: media.id });
@@ -47,7 +47,7 @@ describe("links", () => {
       expect(await first.caller.links.canReview()).toBe(true);
       expect(await second.caller.links.canReview()).toBe(true);
       expect(await visitor.caller.links.canReview()).toBe(false);
-      expect(await anonymous.links.canReview()).toBe(false);
+      expect(await signedIn.links.canReview()).toBe(false);
     });
 
     it("does not trust an email address that was never confirmed", async () => {
@@ -117,7 +117,7 @@ describe("links", () => {
       const matrixId = await addTitle(MATRIX);
       await caller.links.check();
 
-      expect(await anonymous.links.universeOf({ mediaId: matrixId })).toBeNull();
+      expect(await signedIn.links.universeOf({ mediaId: matrixId })).toBeNull();
       expect(await db.select().from(mediaLinks)).toHaveLength(0);
     });
 
@@ -270,7 +270,7 @@ describe("links", () => {
 
       const [reloaded] = await db.select().from(media).where(eq(media.providerId, "604"));
       expect(reloaded).toMatchObject({ title: "The Matrix Reloaded", releaseYear: 2003 });
-      const universe = await anonymous.links.universe({ id: matrixId });
+      const universe = await signedIn.links.universe({ id: matrixId });
       expect(universe.titles).toHaveLength(2);
       expect(universe.titles).toContainEqual(
         expect.objectContaining({
@@ -284,8 +284,8 @@ describe("links", () => {
       expect(universe.links).toEqual([
         { fromMediaId: reloaded?.id, toMediaId: matrixId, kind: "sequel_of" },
       ]);
-      expect(await anonymous.links.universe({ id: reloaded?.id ?? "" })).toEqual(universe);
-      expect(await anonymous.links.universes()).toHaveLength(1);
+      expect(await signedIn.links.universe({ id: reloaded?.id ?? "" })).toEqual(universe);
+      expect(await signedIn.links.universes()).toHaveLength(1);
       expect(await db.select().from(mediaLinks)).toMatchObject([
         { fromMediaId: reloaded?.id, toMediaId: matrixId, source: "wikidata", verifiedBy: user.id },
       ]);
@@ -298,7 +298,7 @@ describe("links", () => {
 
       await caller.links.reject({ id: suggestionId });
 
-      expect(await anonymous.links.universeOf({ mediaId: matrixId })).toBeNull();
+      expect(await signedIn.links.universeOf({ mediaId: matrixId })).toBeNull();
       await caller.links.check();
       const sequel = (await pendingFor(matrixId)).filter((row) => row.targetProviderId === "604");
       expect(sequel).toMatchObject([{ state: "rejected" }]);
@@ -361,7 +361,7 @@ describe("links", () => {
       });
 
       const [matrix] = await db.select().from(media).where(eq(media.providerId, "603"));
-      expect(await anonymous.links.universe({ id: matrix?.id ?? "" })).toMatchObject({
+      expect(await signedIn.links.universe({ id: matrix?.id ?? "" })).toMatchObject({
         titles: [{ title: "The Matrix" }, { title: "The Matrix Reloaded" }],
         links: [{ toMediaId: matrix?.id, kind: "sequel_of" }],
       });
@@ -382,7 +382,7 @@ describe("links", () => {
       const [matrix] = await db.select().from(media).where(eq(media.providerId, "603"));
       const [hades] = await db.select().from(media).where(eq(media.providerId, "113112"));
       for (const title of [matrix, hades]) {
-        const universe = await anonymous.links.universe({ id: title?.id ?? "" });
+        const universe = await signedIn.links.universe({ id: title?.id ?? "" });
         expect(universe.links).toEqual([
           { fromMediaId: matrix?.id, toMediaId: hades?.id, kind: "adaptation_of" },
         ]);
@@ -499,7 +499,7 @@ describe("universes", () => {
     it("joins titles linked directly or through others, oldest first", async () => {
       const dune = await addDune();
 
-      const universe = await anonymous.links.universe({ id: dune.novel });
+      const universe = await signedIn.links.universe({ id: dune.novel });
 
       // The novel has only a year, and still comes before the films that have full dates.
       expect(universe).toMatchObject({ id: dune.novel, name: "Dune", description: null });
@@ -527,14 +527,14 @@ describe("universes", () => {
 
     it("answers for the whole universe whichever of its titles is asked about", async () => {
       const dune = await addDune();
-      const fromOldest = await anonymous.links.universe({ id: dune.novel });
+      const fromOldest = await signedIn.links.universe({ id: dune.novel });
 
       for (const mediaId of [dune.messiah, dune.film, dune.partTwo]) {
-        const universe = await anonymous.links.universe({ id: mediaId });
+        const universe = await signedIn.links.universe({ id: mediaId });
         expect(universe.id).toBe(dune.novel);
         expect(universe.titles).toEqual(fromOldest.titles);
         expect(universe.links).toHaveLength(4);
-        expect(await anonymous.links.universeOf({ mediaId })).toEqual({
+        expect(await signedIn.links.universeOf({ mediaId })).toEqual({
           id: dune.novel,
           name: "Dune",
         });
@@ -546,7 +546,7 @@ describe("universes", () => {
       const older = await addPaged({ type: "book", title: "Dune World", releaseYear: 1963 });
       await link(dune.novel, older);
 
-      const universe = await anonymous.links.universe({ id: dune.novel });
+      const universe = await signedIn.links.universe({ id: dune.novel });
 
       expect(universe).toMatchObject({ id: older, name: "Dune World" });
       expect(universe.titles).toHaveLength(5);
@@ -557,12 +557,12 @@ describe("universes", () => {
       const nothing = crypto.randomUUID();
 
       for (const id of [alone, nothing]) {
-        await expect(anonymous.links.universe({ id })).rejects.toMatchObject({
+        await expect(signedIn.links.universe({ id })).rejects.toMatchObject({
           code: "NOT_FOUND",
         });
-        expect(await anonymous.links.universeOf({ mediaId: id })).toBeNull();
+        expect(await signedIn.links.universeOf({ mediaId: id })).toBeNull();
       }
-      expect(await anonymous.links.universes()).toEqual([]);
+      expect(await signedIn.links.universes()).toEqual([]);
     });
 
     it("orders a year by date, then by name: a bare year first, no year at all last", async () => {
@@ -589,7 +589,7 @@ describe("universes", () => {
       const earlier = await addPaged({ type: "game", title: "Earlier", releaseYear: 2019 });
       for (const other of [yearOnly, june, zed, alpha, earlier]) await link(undated, other);
 
-      const universe = await anonymous.links.universe({ id: undated });
+      const universe = await signedIn.links.universe({ id: undated });
 
       expect(idsOf(universe.titles)).toEqual([earlier, yearOnly, alpha, zed, june, undated]);
       expect(universe.id).toBe(earlier);
@@ -602,7 +602,7 @@ describe("universes", () => {
       const alone = await addTitle(MATRIX);
       await link(alone, pageless, "same_franchise");
 
-      const universe = await anonymous.links.universe({ id: dune.novel });
+      const universe = await signedIn.links.universe({ id: dune.novel });
 
       expect(universe.titles).toHaveLength(5);
       expect(idsOf(universe.titles)).not.toContain(pageless);
@@ -619,8 +619,8 @@ describe("universes", () => {
 
       await caller.links.remove({ id: toMessiah?.id ?? "" });
 
-      expect(await anonymous.links.universeOf({ mediaId: dune.messiah })).toBeNull();
-      expect((await anonymous.links.universe({ id: dune.novel })).titles).toHaveLength(3);
+      expect(await signedIn.links.universeOf({ mediaId: dune.messiah })).toBeNull();
+      expect((await signedIn.links.universe({ id: dune.novel })).titles).toHaveLength(3);
     });
   });
 
@@ -647,7 +647,7 @@ describe("universes", () => {
         { ...suggestion, mediaId: matrix, state: "pending" },
       ]);
 
-      const all = await anonymous.links.universes();
+      const all = await signedIn.links.universes();
 
       expect(all).toHaveLength(1);
       expect(idsOf(all[0]?.titles ?? [])).toEqual([
@@ -656,12 +656,12 @@ describe("universes", () => {
         dune.film,
         dune.partTwo,
       ]);
-      expect(idsOf((await anonymous.links.universe({ id: dune.film })).titles)).not.toContain(
+      expect(idsOf((await signedIn.links.universe({ id: dune.film })).titles)).not.toContain(
         prophecy,
       );
       for (const mediaId of [prophecy, matrix]) {
-        expect(await anonymous.links.universeOf({ mediaId })).toBeNull();
-        await expect(anonymous.links.universe({ id: mediaId })).rejects.toMatchObject({
+        expect(await signedIn.links.universeOf({ mediaId })).toBeNull();
+        await expect(signedIn.links.universe({ id: mediaId })).rejects.toMatchObject({
           code: "NOT_FOUND",
         });
       }
@@ -679,7 +679,7 @@ describe("universes", () => {
         description: "Hyrule, twice over.",
       });
 
-      const all = await anonymous.links.universes();
+      const all = await signedIn.links.universes();
 
       expect(all.map(({ id, name, description }) => ({ id, name, description }))).toEqual([
         { id: dune.novel, name: "Dune", description: null },
@@ -710,12 +710,12 @@ describe("universes", () => {
       await addDune();
       await addPair("Hades", "Hades II");
 
-      for (const listed of await anonymous.links.universes()) {
+      for (const listed of await signedIn.links.universes()) {
         const {
           links: _links,
           named: _named,
           ...itself
-        } = await anonymous.links.universe({
+        } = await signedIn.links.universe({
           id: listed.id,
         });
         expect(listed).toEqual(itself);
@@ -729,7 +729,7 @@ describe("universes", () => {
     it("lets a reviewer name a universe from any of its titles", async () => {
       const { caller, user } = await reviewer();
       const dune = await addDune();
-      expect(await anonymous.links.universe({ id: dune.film })).toMatchObject({ named: false });
+      expect(await signedIn.links.universe({ id: dune.film })).toMatchObject({ named: false });
 
       const saved = await caller.links.nameUniverse({
         mediaId: dune.film,
@@ -738,13 +738,13 @@ describe("universes", () => {
       });
 
       expect(saved).toEqual({ id: dune.novel, name: "Arrakis", description: NAMING.description });
-      expect(await anonymous.links.universe({ id: dune.partTwo })).toMatchObject({
+      expect(await signedIn.links.universe({ id: dune.partTwo })).toMatchObject({
         id: dune.novel,
         name: "Arrakis",
         description: NAMING.description,
         named: true,
       });
-      expect(await anonymous.links.universeOf({ mediaId: dune.messiah })).toEqual({
+      expect(await signedIn.links.universeOf({ mediaId: dune.messiah })).toEqual({
         id: dune.novel,
         name: "Arrakis",
       });
@@ -763,7 +763,7 @@ describe("universes", () => {
       expect(await db.select().from(universes)).toMatchObject([
         { mediaId: dune.film, name: "Arrakis", description: null },
       ]);
-      expect(await anonymous.links.universe({ id: dune.novel })).toMatchObject({
+      expect(await signedIn.links.universe({ id: dune.novel })).toMatchObject({
         name: "Arrakis",
         description: null,
       });
@@ -779,14 +779,14 @@ describe("universes", () => {
       ]);
       await link(second.earlier, first.later, "same_franchise");
 
-      expect(await anonymous.links.universes()).toMatchObject([{ name: "Hallownest" }]);
-      expect(await anonymous.links.universe({ id: second.later })).toMatchObject({
+      expect(await signedIn.links.universes()).toMatchObject([{ name: "Hallownest" }]);
+      expect(await signedIn.links.universe({ id: second.later })).toMatchObject({
         name: "Hallownest",
       });
 
       await caller.links.nameUniverse({ mediaId: second.later, name: "Both", description: null });
 
-      expect(await anonymous.links.universe({ id: first.earlier })).toMatchObject({ name: "Both" });
+      expect(await signedIn.links.universe({ id: first.earlier })).toMatchObject({ name: "Both" });
       expect(await db.select().from(universes)).toMatchObject([
         { mediaId: first.earlier, name: "Both" },
       ]);
@@ -797,7 +797,7 @@ describe("universes", () => {
       const hades = await addPair("Hades", "Hades II");
       await db.insert(universes).values({ ...NAMING, name: "Arrakis", mediaId: dune.partTwo });
 
-      expect(await anonymous.links.universe({ id: hades.later })).toMatchObject({
+      expect(await signedIn.links.universe({ id: hades.later })).toMatchObject({
         name: "Hades",
         description: null,
         named: false,

@@ -25,7 +25,7 @@ function useSettled<Value>(value: Value, delayMs: number): Value {
  * pauses; youniverses, the person's lists and clubs, and the places in the app are
  * matched by name as each letter is typed.
  */
-export function usePaletteGroups(typed: string, signedIn: boolean): PaletteGroup[] {
+export function usePaletteGroups(typed: string): PaletteGroup[] {
   const trpc = useTRPC();
   const query = typed.trim();
   const settled = useSettled(query, DEBOUNCE_MS);
@@ -38,10 +38,10 @@ export function usePaletteGroups(typed: string, signedIn: boolean): PaletteGroup
     trpc.catalog.search.queryOptions(searching ? { query: settled } : skipToken, whileTyping),
   );
   const universes = useQuery(trpc.links.universes.queryOptions(query ? undefined : skipToken));
-  const lists = useQuery(trpc.lists.mine.queryOptions(signedIn ? undefined : skipToken));
-  const clubs = useQuery(trpc.clubs.mine.queryOptions(signedIn ? undefined : skipToken));
+  const lists = useQuery(trpc.lists.mine.queryOptions());
+  const clubs = useQuery(trpc.clubs.mine.queryOptions());
   const underWay = useQuery(
-    trpc.library.list.queryOptions(signedIn && !query ? { status: "in_progress" } : skipToken),
+    trpc.library.list.queryOptions(query ? skipToken : { status: "in_progress" }),
   );
 
   return paletteGroups(
@@ -55,6 +55,6 @@ export function usePaletteGroups(typed: string, signedIn: boolean): PaletteGroup
       clubs: clubs.data,
       underWay: underWay.data?.entries,
     },
-    { signedIn, today: usToday() },
+    usToday(),
   );
 }

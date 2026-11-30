@@ -8,8 +8,6 @@ import { type ProfilePeopleSide, profilePath, profilePeoplePath } from "@/lib/pr
 
 type Props = {
   profile: RouterOutputs["profiles"]["get"];
-  /** Whether anyone is signed in: a visitor is asked to sign in before following. */
-  signedIn: boolean;
   /** The list of people showing under the header, if one is. Its count closes it again. */
   open?: ProfilePeopleSide;
 };
@@ -23,7 +21,7 @@ const joinedFormat = new Intl.DateTimeFormat("en-US", {
 const counted = (count: number) => count.toLocaleString("en-US");
 
 /** The top of a profile: who this is, who follows whom, and the way to follow them. */
-export function ProfileHeader({ profile, signedIn, open }: Props) {
+export function ProfileHeader({ profile, open }: Props) {
   const { username, followerCount, followingCount } = profile;
   const path = profilePath(username);
 
@@ -66,7 +64,7 @@ export function ProfileHeader({ profile, signedIn, open }: Props) {
             <Icon name="pencil" />
             Edit profile
           </Link>
-        ) : signedIn ? (
+        ) : (
           <>
             <FollowButton
               key={username}
@@ -78,13 +76,6 @@ export function ProfileHeader({ profile, signedIn, open }: Props) {
             />
             <PersonMenu username={username} name={profile.name} />
           </>
-        ) : (
-          <p className="hint">
-            <Link className="link" href={`/sign-in?next=${encodeURIComponent(path)}`}>
-              Sign in
-            </Link>{" "}
-            to follow {profile.name}.
-          </p>
         )}
       </div>
     </header>

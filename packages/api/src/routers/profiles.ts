@@ -24,7 +24,7 @@ import { type AnyPgColumn, alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { exportOf } from "../export";
 import { titleSummary, withPages } from "../titles";
-import { protectedProcedure, publicProcedure, router } from "../trpc";
+import { protectedProcedure, router } from "../trpc";
 import { isBlockedBetween, notBlocked, visibleFrom } from "../visibility";
 import { withArtwork } from "./lists";
 
@@ -92,8 +92,8 @@ const ratingOfEntry = (rated: RatingColumns) =>
 
 export const profilesRouter = router({
   /** A person's public profile. */
-  get: publicProcedure.input(profileOf).query(async ({ ctx, input }) => {
-    const userId = await requireProfileOwner(ctx.db, input.username, ctx.session?.user.id);
+  get: protectedProcedure.input(profileOf).query(async ({ ctx, input }) => {
+    const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
     const [profile] = await ctx.db
       .select({ username: profiles.username, name: users.name, joinedAt: users.createdAt })
       .from(profiles)
@@ -101,7 +101,7 @@ export const profilesRouter = router({
       .where(eq(profiles.userId, userId));
     if (!profile) throw new TRPCError({ code: "NOT_FOUND" });
 
-    const viewerId = ctx.session?.user.id;
+    const viewerId = ctx.session.user.id;
     const isOwner = userId === viewerId;
     const follow = (followerId: string, followedId: string) =>
       ctx.db
@@ -126,7 +126,7 @@ export const profilesRouter = router({
   }),
 
   /** People whose username or display name contains the text, for finding someone to follow. */
-  search: publicProcedure
+  search: protectedProcedure
     .input(z.object({ query: z.string().trim().min(1).max(50) }))
     .query(({ ctx, input }) => {
       // The text is matched literally: % and _ would otherwise match anything.
@@ -138,7 +138,7 @@ export const profilesRouter = router({
         .where(
           and(
             or(ilike(profiles.username, pattern), ilike(users.name, pattern)),
-            notBlocked(ctx.session?.user.id, profiles.userId),
+            notBlocked(ctx.session.user.id, profiles.userId),
           ),
         )
         .orderBy(profiles.username)
@@ -151,7 +151,7 @@ export const profilesRouter = router({
    * everyone, and the owner sees their own profile as the public does. Each entry carries the
    * person's own rating of the title, in quarter points.
    */
-  library: publicProcedure
+  library: protectedProcedure
     .input(
       profileOf.extend({
         type: z.enum(mediaTypes).optional(),
@@ -160,7 +160,7 @@ export const profilesRouter = router({
       }),
     )
     .query(async ({ ctx, input }) => {
-      const userId = await requireProfileOwner(ctx.db, input.username, ctx.session?.user.id);
+      const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
       const entries = await ctx.db
         .select({ ...titleSummary, status: libraryEntries.status, rating: ratings.value })
         .from(libraryEntries)
@@ -169,7 +169,7 @@ export const profilesRouter = router({
         .where(
           and(
             eq(libraryEntries.userId, userId),
-            await visibleFrom(ctx.db, ctx.session?.user.id, userId, libraryEntries.visibility),
+            await visibleFrom(ctx.db, ctx.session.user.id, userId, libraryEntries.visibility),
             input.type && eq(media.type, input.type),
             input.status && eq(libraryEntries.status, input.status),
           ),
@@ -186,9 +186,9 @@ export const profilesRouter = router({
    * where the library entry for its title is visible to the viewer. Averages are in quarter
    * points. Also how many reviews and lists of theirs the viewer may see.
    */
-  stats: publicProcedure.input(profileOf).query(async ({ ctx, input }) => {
-    const userId = await requireProfileOwner(ctx.db, input.username, ctx.session?.user.id);
-    const viewerId = ctx.session?.user.id;
+  stats: protectedProcedure.input(profileOf).query(async ({ ctx, input }) => {
+    const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
+    const viewerId = ctx.session.user.id;
     const [visibleEntry, visibleReview, visibleList] = await Promise.all([
       visibleFrom(ctx.db, viewerId, userId, libraryEntries.visibility),
       visibleFrom(ctx.db, viewerId, userId, reviews.visibility),
@@ -259,9 +259,9 @@ export const profilesRouter = router({
    * entry for it is visible to the viewer. Null for a visitor, for one's own profile, and until
    * the two share `MIN_SHARED_RATINGS` rated titles, because fewer say nothing about taste.
    */
-  match: publicProcedure.input(profileOf).query(async ({ ctx, input }) => {
-    const userId = await requireProfileOwner(ctx.db, input.username, ctx.session?.user.id);
-    const viewerId = ctx.session?.user.id;
+  match: protectedProcedure.input(profileOf).query(async ({ ctx, input }) => {
+    const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
+    const viewerId = ctx.session.user.id;
     if (!viewerId || viewerId === userId) return null;
 
     const theirs = alias(ratings, "theirs");
@@ -306,10 +306,10 @@ export const profilesRouter = router({
    * Which of these people the signed-in person follows, and which of them follow back, for
    * drawing follow buttons beside a list of people. Both are empty for a visitor.
    */
-  relations: publicProcedure
+  relations: protectedProcedure
     .input(z.object({ usernames: z.array(z.string().max(100)).max(MAX_PEOPLE_ASKED) }))
     .query(async ({ ctx, input }) => {
-      const viewerId = ctx.session?.user.id;
+      const viewerId = ctx.session.user.id;
       const usernames = input.usernames.map((name) => name.toLowerCase());
       if (!viewerId || usernames.length === 0) return { following: [], followedBy: [] };
 
@@ -336,8 +336,8 @@ export const profilesRouter = router({
    * A person's lists that the viewer may see, most recently changed first, each with the first
    * few of its titles for its artwork: the same shape as the viewer's own lists.
    */
-  lists: publicProcedure.input(profileOf).query(async ({ ctx, input }) => {
-    const userId = await requireProfileOwner(ctx.db, input.username, ctx.session?.user.id);
+  lists: protectedProcedure.input(profileOf).query(async ({ ctx, input }) => {
+    const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
     const found = await ctx.db
       .select({
         id: lists.id,
@@ -351,7 +351,7 @@ export const profilesRouter = router({
       .where(
         and(
           eq(lists.userId, userId),
-          await visibleFrom(ctx.db, ctx.session?.user.id, userId, lists.visibility),
+          await visibleFrom(ctx.db, ctx.session.user.id, userId, lists.visibility),
         ),
       )
       .groupBy(lists.id)
@@ -360,10 +360,10 @@ export const profilesRouter = router({
   }),
 
   /** A person's reviews that the viewer may see, newest first, each with what it is about. */
-  reviews: publicProcedure
+  reviews: protectedProcedure
     .input(profileOf.extend({ limit: howMany }))
     .query(async ({ ctx, input }) => {
-      const userId = await requireProfileOwner(ctx.db, input.username, ctx.session?.user.id);
+      const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
       const found = await ctx.db
         .select({
           ...titleSummary,
@@ -391,7 +391,7 @@ export const profilesRouter = router({
         .where(
           and(
             eq(reviews.userId, userId),
-            await visibleFrom(ctx.db, ctx.session?.user.id, userId, reviews.visibility),
+            await visibleFrom(ctx.db, ctx.session.user.id, userId, reviews.visibility),
           ),
         )
         .orderBy(desc(reviews.createdAt))

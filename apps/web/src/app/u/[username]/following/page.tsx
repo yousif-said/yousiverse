@@ -5,7 +5,7 @@ import { shownFrom } from "@/lib/profile";
 type Props = PageProps<"/u/[username]/following">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const profile = await getProfile((await params).username);
+  const profile = await getProfile((await params).username, "following");
   return { title: `People ${profile.name} follows` };
 }
 

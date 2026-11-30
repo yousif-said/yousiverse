@@ -16,7 +16,6 @@ type Props = {
   ratings: Map<string, Rating>;
   /** Today in the US, to tell an episode that has aired from one that has not. */
   today: string;
-  signedIn: boolean;
 };
 
 // The two ends of the scale, out of 10. Most episodes of most shows average between them, so
@@ -72,7 +71,7 @@ function Cell({ href, place, episode, rating, aired }: CellProps) {
  * Every episode's average as a grid, one row per season, so a show's high and low points can
  * be seen at a glance. Each cell is a link to its episode and says in words what it shows.
  */
-export function Heatmap({ showPath, seasons, ratings, today, signedIn }: Props) {
+export function Heatmap({ showPath, seasons, ratings, today }: Props) {
   const columns = Math.max(...seasons.map((season) => season.episodes.length));
 
   return (
@@ -111,8 +110,7 @@ export function Heatmap({ showPath, seasons, ratings, today, signedIn }: Props) 
         <i aria-hidden="true" />
         <span>Higher</span>
         <span style={{ marginLeft: 14 }}>
-          Everyone's average for each episode.
-          {signedIn && " A white underline marks the ones you rated."}
+          Everyone's average for each episode. A white underline marks the ones you rated.
         </span>
       </div>
     </>

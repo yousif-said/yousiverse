@@ -71,19 +71,19 @@ function Lead({ lead }: { lead: PaletteLead }) {
   }
 }
 
-type ResultsProps = { signedIn: boolean; onClose: () => void };
+type ResultsProps = { onClose: () => void };
 
 /**
  * The palette's field and its results, as a combobox: focus stays in the field while the arrow
  * keys move through the list, Enter opens what is selected, and pointing at a row selects it.
  */
-function Results({ signedIn, onClose }: ResultsProps) {
+function Results({ onClose }: ResultsProps) {
   const router = useRouter();
   const id = useId();
   const listRef = useRef<HTMLDivElement>(null);
   const [typed, setTyped] = useState("");
   const [selected, setSelected] = useState(0);
-  const groups = usePaletteGroups(typed, signedIn);
+  const groups = usePaletteGroups(typed);
   const items = groups.flatMap((group) => group.items);
   const active = Math.min(selected, items.length - 1);
   const positionOf = new Map(items.map((item, position) => [item.key, position]));
@@ -219,7 +219,7 @@ function Results({ signedIn, onClose }: ResultsProps) {
  * Search from anywhere: titles, youniverses, the person's lists and clubs, and every
  * place in the app. Rendered once, by the app shell.
  */
-export function CommandPalette({ signedIn }: { signedIn: boolean }) {
+export function CommandPalette() {
   const open = useSyncExternalStore(
     subscribe,
     () => isOpen,
@@ -238,7 +238,7 @@ export function CommandPalette({ signedIn }: { signedIn: boolean }) {
         }}
       >
         <DialogTitle className="sr-only">Search</DialogTitle>
-        <Results signedIn={signedIn} onClose={() => setOpen(false)} />
+        <Results onClose={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   );

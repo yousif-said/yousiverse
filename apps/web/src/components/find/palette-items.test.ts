@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 import { type PaletteSources, paletteGroups } from "./palette-items";
 
 const TODAY = "2026-11-26";
-const signedIn = { signedIn: true, today: TODAY };
-const visitor = { signedIn: false, today: TODAY };
 
 const art = { releaseYear: 2021, posterUrl: null } as const;
 const mine: PaletteSources = {
@@ -55,7 +53,7 @@ describe("paletteGroups with nothing typed", () => {
           })),
         ],
       },
-      signedIn,
+      TODAY,
     );
 
     expect(outline(groups)).toEqual([
@@ -93,12 +91,6 @@ describe("paletteGroups with nothing typed", () => {
     expect(groups[2]?.items.map((item) => [item.href, item.sub])).toEqual([
       ["/lists/l1", "List · 1 title"],
       ["/clubs/c1", "Club · 12 members"],
-    ]);
-  });
-
-  it("offers a visitor only what is open to all, and the way in", () => {
-    expect(outline(paletteGroups("", {}, visitor))).toEqual([
-      ["Go to", ["Home", "Youniverses", "Calendar", "Clubs", "Sign in"]],
     ]);
   });
 });
@@ -140,7 +132,7 @@ describe("paletteGroups with text typed", () => {
           ],
         },
       },
-      signedIn,
+      TODAY,
     );
 
     expect(outline(groups)).toEqual([
@@ -174,7 +166,7 @@ describe("paletteGroups with text typed", () => {
       status: null,
     }));
 
-    const groups = paletteGroups("LI", { ...mine, titles: { results, unavailable: [] } }, signedIn);
+    const groups = paletteGroups("LI", { ...mine, titles: { results, unavailable: [] } }, TODAY);
 
     expect(groups[0]?.items).toHaveLength(7);
     expect(outline(groups).slice(1)).toEqual([
@@ -184,12 +176,8 @@ describe("paletteGroups with text typed", () => {
   });
 
   it("always ends with the search rows, even when nothing matches", () => {
-    expect(outline(paletteGroups("zzzz", mine, signedIn))).toEqual([
+    expect(outline(paletteGroups("zzzz", mine, TODAY))).toEqual([
       [null, ["Search everything for “zzzz”", "Find people named “zzzz”"]],
-    ]);
-    // People are found by someone signed in, so a visitor is offered the title search alone.
-    expect(outline(paletteGroups("zzzz", {}, visitor))).toEqual([
-      [null, ["Search everything for “zzzz”"]],
     ]);
   });
 
@@ -197,9 +185,9 @@ describe("paletteGroups with text typed", () => {
     const partly = paletteGroups(
       "dune",
       { titles: { results: [], unavailable: ["movie", "tv"] } },
-      visitor,
+      TODAY,
     );
-    const failed = paletteGroups("dune", { titlesFailed: true }, visitor);
+    const failed = paletteGroups("dune", { titlesFailed: true }, TODAY);
 
     expect(partly[0]).toEqual({
       label: "Titles",

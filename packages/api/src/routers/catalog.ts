@@ -9,9 +9,9 @@ import type { CatalogSearchResult } from "@yousiverse/integrations/catalog";
 import * as igdb from "@yousiverse/integrations/igdb";
 import * as openLibrary from "@yousiverse/integrations/open-library";
 import * as tmdb from "@yousiverse/integrations/tmdb";
-import { and, desc, eq, ilike, inArray, isNotNull } from "drizzle-orm";
+import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { z } from "zod";
-import { type Context, publicProcedure, router } from "../trpc";
+import { protectedProcedure, publicProcedure, router } from "../trpc";
 
 type SearchProvider = {
   types: MediaType[];
@@ -32,56 +32,40 @@ function interleave<Item>(lists: Item[][]): Item[] {
   ).flat();
 }
 
-const STORED_RESULTS_PER_TYPE = 20;
-
-/**
- * Titles already in the catalog whose name contains the text: what a signed-out visitor's
- * search gets, so it asks no provider and can only lead to pages that will open for them.
- */
-async function searchStored(
-  db: Context["db"],
-  query: string,
-  types: MediaType[],
-): Promise<CatalogSearchResult[]> {
-  const pattern = `%${query.replace(/[\\%_]/g, "\\$&")}%`;
-  const found = await Promise.all(
-    types.map((type) =>
-      db
+export const catalogRouter = router({
+  /**
+   * What a shared link to a title shows before anyone signs in: its name, a line about it, and
+   * its artwork, from the stored copy only. Null for a title nobody has opened. This is the one
+   * thing about the catalog a signed-out caller may read, and it never asks a provider.
+   */
+  preview: publicProcedure
+    .input(z.object({ type: z.enum(mediaTypes), providerId: z.string().min(1).max(20) }))
+    .query(async ({ ctx, input }) => {
+      const [stored] = await ctx.db
         .select({
-          type: media.type,
-          providerId: media.providerId,
           title: media.title,
-          releaseYear: media.releaseYear,
+          overview: media.overview,
           posterUrl: media.posterUrl,
           backdropUrl: media.backdropUrl,
         })
         .from(media)
         .where(
           and(
-            eq(media.type, type),
-            ilike(media.title, pattern),
-            isNotNull(media.providerId),
+            eq(media.type, input.type),
+            eq(media.providerId, input.providerId),
             isNotNull(media.syncedAt),
           ),
-        )
-        .orderBy(desc(media.releaseYear), media.title)
-        .limit(STORED_RESULTS_PER_TYPE),
-    ),
-  );
-  return found
-    .flat()
-    .flatMap((title) => (title.providerId ? { ...title, providerId: title.providerId } : []));
-}
+        );
+      return stored ?? null;
+    }),
 
-export const catalogRouter = router({
   /**
    * Searches the providers for the requested media types (all of them by default) at once.
    * A provider that fails does not fail the search: its media types are listed in
    * `unavailable` so the page can say what is missing. Each result carries the signed-in
-   * person's library status for that title, or null. A signed-out visitor's search looks only
-   * through the titles already stored.
+   * person's library status for that title, or null.
    */
-  search: publicProcedure
+  search: protectedProcedure
     .input(
       z.object({
         query: z.string().trim().min(1).max(100),
@@ -90,10 +74,6 @@ export const catalogRouter = router({
     )
     .query(async ({ ctx, input }) => {
       const wanted = new Set<MediaType>(input.types ?? mediaTypes);
-      if (!ctx.session) {
-        const stored = await searchStored(ctx.db, input.query, [...wanted]);
-        return { results: stored.map((result) => ({ ...result, status: null })), unavailable: [] };
-      }
       const providers = searchProviders.filter((provider) =>
         provider.types.some((type) => wanted.has(type)),
       );
@@ -114,9 +94,9 @@ export const catalogRouter = router({
       });
       const found = interleave(resultLists);
 
-      const userId = ctx.session?.user.id;
+      const userId = ctx.session.user.id;
       const inLibrary =
-        userId && found.length > 0
+        found.length > 0
           ? await ctx.db
               .select({
                 type: media.type,

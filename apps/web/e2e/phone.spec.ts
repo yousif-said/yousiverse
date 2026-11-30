@@ -89,15 +89,3 @@ test("fits every main page on a phone without scrolling sideways", async ({ page
     expect(overflow, `${path} is wider than the screen`).toBeLessThanOrEqual(0);
   }
 });
-
-test("lets a visitor look around from the front door on a phone", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("link", { name: "Browse without an account" }).click();
-  await expect(page).toHaveURL("/calendar");
-
-  await menu(page).click();
-  for (const name of ["Home", "Youniverses", "Calendar", "Clubs", "Sign in"]) {
-    await expect(drawer(page).getByRole("link", { name, exact: true })).toBeVisible();
-  }
-  await expect(drawer(page).getByRole("link", { name: "Library", exact: true })).toHaveCount(0);
-});

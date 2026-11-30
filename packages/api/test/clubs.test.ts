@@ -2,7 +2,7 @@ import { db } from "@yousiverse/db";
 import { clubMembers, clubs, users } from "@yousiverse/db/schema";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { anonymous, signedInAs } from "./helpers";
+import { anonymous, signedIn, signedInAs } from "./helpers";
 
 type Caller = Awaited<ReturnType<typeof signedInAs>>["caller"];
 
@@ -71,14 +71,14 @@ describe("clubs", () => {
     const grace = await signedInAs("Grace");
     const { id } = await ada.caller.clubs.create(BOOK_CLUB);
 
-    expect(await anonymous.clubs.get({ id })).toMatchObject({
+    expect(await signedIn.clubs.get({ id })).toMatchObject({
       name: "Slow Readers",
       isMember: false,
       canJoin: true,
       inviteCode: null,
       members: [{ username: "ada" }],
     });
-    expect(await anonymous.clubs.discover()).toMatchObject([{ id, memberCount: 1 }]);
+    expect(await signedIn.clubs.discover()).toMatchObject([{ id, memberCount: 1 }]);
 
     await grace.caller.clubs.join({ id });
     await grace.caller.clubs.join({ id });
@@ -115,7 +115,7 @@ describe("clubs", () => {
         latestDiscussion: null,
       },
     ];
-    expect(await anonymous.clubs.discover()).toMatchObject(expected);
+    expect(await signedIn.clubs.discover()).toMatchObject(expected);
     expect(await ada.caller.clubs.mine()).toMatchObject(expected);
   });
 
@@ -135,7 +135,7 @@ describe("clubs", () => {
       { username: "grace", name: "Grace", ...nobody, isViewer: true },
       { username: "linus", name: "Linus", ...nobody, followsYou: true },
     ]);
-    expect((await anonymous.clubs.get({ id })).members).toEqual([
+    expect((await signedIn.clubs.get({ id })).members).toEqual([
       { username: "ada", name: "Ada", ...nobody },
       { username: "grace", name: "Grace", ...nobody },
       { username: "linus", name: "Linus", ...nobody },
@@ -158,7 +158,7 @@ describe("clubs", () => {
       .where(eq(clubs.id, second.id));
     await grace.caller.clubs.join({ id: first.id });
 
-    const listed = await anonymous.clubs.discover();
+    const listed = await signedIn.clubs.discover();
 
     expect(listed.map((club) => club.name)).toEqual(["First", "Third", "Second"]);
     expect(listed.map((club) => club.id)).toContain(third.id);
@@ -169,7 +169,7 @@ describe("clubs", () => {
     const grace = await signedInAs("Grace");
     const { id } = await ada.caller.clubs.create(FILM_CLUB);
 
-    for (const caller of [anonymous, grace.caller]) {
+    for (const caller of [signedIn, grace.caller]) {
       await expect(caller.clubs.get({ id })).rejects.toMatchObject({ code: "NOT_FOUND" });
       await expect(caller.clubs.get({ id, invite: "wrong" })).rejects.toMatchObject({
         code: "NOT_FOUND",
@@ -179,7 +179,7 @@ describe("clubs", () => {
     await expect(grace.caller.clubs.join({ id, invite: "wrong" })).rejects.toMatchObject({
       code: "NOT_FOUND",
     });
-    expect(await anonymous.clubs.discover()).toEqual([]);
+    expect(await signedIn.clubs.discover()).toEqual([]);
     expect(await db.select().from(clubMembers)).toHaveLength(1);
   });
 
@@ -265,7 +265,7 @@ describe("clubs", () => {
       code: "NOT_FOUND",
     });
     await grace.caller.clubs.remove({ id });
-    expect(await anonymous.clubs.get({ id })).toMatchObject({
+    expect(await signedIn.clubs.get({ id })).toMatchObject({
       name: "Slow Readers",
       memberCount: 3,
     });
@@ -280,7 +280,7 @@ describe("clubs", () => {
     await expect(ada.caller.clubs.removeMember({ id, username: "ada" })).rejects.toMatchObject({
       code: "NOT_FOUND",
     });
-    expect(await anonymous.clubs.get({ id })).toMatchObject({
+    expect(await signedIn.clubs.get({ id })).toMatchObject({
       name: "Slower Readers",
       description: null,
       mediaTypes: ["movie", "book"],
@@ -288,7 +288,7 @@ describe("clubs", () => {
     });
 
     await ada.caller.clubs.remove({ id });
-    await expect(anonymous.clubs.get({ id })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(signedIn.clubs.get({ id })).rejects.toMatchObject({ code: "NOT_FOUND" });
     expect(await db.select().from(clubMembers)).toHaveLength(0);
   });
 
@@ -296,6 +296,6 @@ describe("clubs", () => {
     const ada = await signedInAs("Ada");
     const { id } = await ada.caller.clubs.create(BOOK_CLUB);
 
-    expect(JSON.stringify(await anonymous.clubs.get({ id }))).not.toContain("example.com");
+    expect(JSON.stringify(await signedIn.clubs.get({ id }))).not.toContain("example.com");
   });
 });

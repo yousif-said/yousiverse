@@ -29,9 +29,6 @@ async function Wall() {
   );
 }
 
-/** Where a visitor who wants to look before signing up is sent: a page open to everyone. */
-const LOOK_AROUND = "/calendar";
-
 /**
  * The front door: what a visitor who is not signed in sees at `/` and at `/sign-in`. It says
  * what the app is, signs them in, and sends them on to `redirectTo`. The shell hides itself
@@ -53,14 +50,6 @@ export function Door({ redirectTo }: { redirectTo: string }) {
           see where to watch them, and follow a story across every medium it touches.
         </p>
         <SignInForm methods={signInMethods} redirectTo={redirectTo} />
-        {/* Quiet on purpose: the door is for making an account, and this is for the curious. */}
-        <p className="hint door__peek">
-          Just looking?{" "}
-          <Link className="link" href={LOOK_AROUND}>
-            Browse without an account
-          </Link>
-          . You can read, but not add or rate.
-        </p>
         <ul className="door__points">
           <li>
             <Icon name="orbit" />
@@ -88,7 +77,7 @@ export function Door({ redirectTo }: { redirectTo: string }) {
           Artwork comes from <a href="https://www.themoviedb.org">TMDB</a>,{" "}
           <a href="https://www.igdb.com">IGDB</a>, and{" "}
           <a href="https://openlibrary.org">Open Library</a>. This product uses the TMDB API but is
-          not endorsed or certified by TMDB.
+          not endorsed or certified by TMDB. <Link href="/privacy">Privacy</Link>
         </p>
       </div>
       <Wall />

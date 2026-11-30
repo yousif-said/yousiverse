@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { signIn, storedTitles } from "./session";
+import { signIn } from "./session";
 import { expect, test } from "./test";
 
 async function searchFromPalette(page: Page, query: string) {
@@ -181,26 +181,4 @@ test("narrows a search to one media type and keeps the filter while typing", asy
 
   await page.getByRole("searchbox", { name: "Search the catalog" }).fill("severance");
   await expect(page).toHaveURL("/search?q=severance&type=game");
-});
-
-test("shows a signed-out visitor stored titles only, and asks them to sign in for the rest", async ({
-  page,
-}) => {
-  await storedTitles(page, "/movies/603");
-
-  await page.goto("/movies/603");
-  await expect(page.getByRole("heading", { level: 1, name: "The Matrix" })).toBeVisible();
-
-  // A title nobody has opened would have to be fetched, which only a signed-in visit may do.
-  await page.goto("/movies/999999998");
-  await expect(page).toHaveURL("/sign-in?next=%2Fmovies%2F999999998");
-
-  await page.goto("/search?q=matrix");
-  await expect(page.getByText("These are the titles already in Yousiverse.")).toBeVisible();
-  await expect(
-    page
-      .getByRole("link", { name: "The Matrix", exact: true })
-      .and(page.locator('[href="/movies/603"]'))
-      .first(),
-  ).toBeVisible();
 });

@@ -2,7 +2,7 @@ import { db } from "@yousiverse/db";
 import { follows, media, profiles, reports, reviews, users } from "@yousiverse/db/schema";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { anonymous, signedInAs } from "./helpers";
+import { anonymous, signedIn, signedInAs } from "./helpers";
 
 type Person = Awaited<ReturnType<typeof signedInAs>>;
 
@@ -93,7 +93,7 @@ describe("blocking", () => {
       username: "grace",
     });
     expect((await linus.caller.reviews.list({ target: { mediaId } })).others).toHaveLength(2);
-    expect(await anonymous.lists.get({ id: list.id })).toMatchObject({ name: "Grace's list" });
+    expect(await signedIn.lists.get({ id: list.id })).toMatchObject({ name: "Grace's list" });
   });
 
   it("can be lifted by whoever made it, and only by them", async () => {

@@ -1,5 +1,6 @@
 import { imageAt } from "@yousiverse/integrations/images";
 import type { Metadata } from "next";
+import { MEDIA, MEDIA_TYPES, type MediaType } from "./media";
 
 type Art = { backdropUrl?: string | null; posterUrl?: string | null };
 
@@ -20,4 +21,15 @@ export function previewOf(
     openGraph: { ...words, siteName: "Yousiverse", images: [image] },
     twitter: { card: wide ? "summary_large_image" : "summary", ...words, images: [image] },
   };
+}
+
+/**
+ * The title an address inside the app is about, if it is about one: its own page, or one of its
+ * seasons or episodes. The sign-in page uses it to show a shared link's artwork to someone who
+ * has not signed in yet.
+ */
+export function titleInPath(path: string): { type: MediaType; providerId: string } | null {
+  const [, section, providerId] = path.split(/[/?#]/);
+  const type = MEDIA_TYPES.find((candidate) => MEDIA[candidate].path === `/${section}`);
+  return type && providerId ? { type, providerId: decodeURIComponent(providerId) } : null;
 }

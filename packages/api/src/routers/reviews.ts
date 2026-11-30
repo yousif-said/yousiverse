@@ -3,7 +3,7 @@ import { and, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { shownName } from "../people";
 import { resolveTarget, type Target, target } from "../targets";
-import { protectedProcedure, publicProcedure, router } from "../trpc";
+import { protectedProcedure, router } from "../trpc";
 import { visibleToOthers } from "../visibility";
 
 const MAX_REVIEW_LENGTH = 10_000;
@@ -58,8 +58,8 @@ export const reviewsRouter = router({
    * private review is never returned to anyone but its author. `count` is how many there are
    * to read, their own included, which can be more than `others` holds.
    */
-  list: publicProcedure.input(z.object({ target })).query(async ({ ctx, input }) => {
-    const viewerId = ctx.session?.user.id;
+  list: protectedProcedure.input(z.object({ target })).query(async ({ ctx, input }) => {
+    const viewerId = ctx.session.user.id;
 
     const [mine] = viewerId
       ? await ctx.db

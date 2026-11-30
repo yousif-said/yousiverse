@@ -4,7 +4,7 @@ import { clubReplies, clubThreads, profiles } from "@yousiverse/db/schema";
 import { asc, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { shownName } from "../people";
-import { protectedProcedure, publicProcedure, router } from "../trpc";
+import { protectedProcedure, router } from "../trpc";
 import { replyCount, requireMembership, requireVisibleClub } from "./clubs";
 
 const MAX_THREADS_LISTED = 50;
@@ -26,8 +26,8 @@ export const discussionsRouter = router({
    * A club's discussions, the most recently active first. Anyone can read a public club's;
    * an invite-only club's are for its members.
    */
-  list: publicProcedure.input(z.object({ clubId: z.uuid() })).query(async ({ ctx, input }) => {
-    await requireVisibleClub(ctx.db, input.clubId, ctx.session?.user.id);
+  list: protectedProcedure.input(z.object({ clubId: z.uuid() })).query(async ({ ctx, input }) => {
+    await requireVisibleClub(ctx.db, input.clubId, ctx.session.user.id);
     return ctx.db
       .select({
         id: clubThreads.id,
@@ -45,8 +45,8 @@ export const discussionsRouter = router({
   }),
 
   /** One discussion with its replies, oldest first. */
-  get: publicProcedure.input(z.object({ id: threadId })).query(async ({ ctx, input }) => {
-    const viewerId = ctx.session?.user.id;
+  get: protectedProcedure.input(z.object({ id: threadId })).query(async ({ ctx, input }) => {
+    const viewerId = ctx.session.user.id;
     const thread = await findThread(ctx.db, input.id);
     const { club, member } = await requireVisibleClub(ctx.db, thread.clubId, viewerId);
     const mayRemove = (authorId: string | null) =>

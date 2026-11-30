@@ -9,7 +9,7 @@ import {
   users,
 } from "@yousiverse/db/schema";
 import { beforeEach, describe, expect, it } from "vitest";
-import { anonymous, signedInAs } from "./helpers";
+import { anonymous, signedIn, signedInAs } from "./helpers";
 
 describe("profiles", () => {
   beforeEach(async () => {
@@ -139,7 +139,7 @@ describe("profiles.deleteAccount", () => {
       { userId: grace.user.id },
     ]);
     expect(await db.$count(follows)).toBe(0);
-    await expect(anonymous.profiles.get({ username: "ada" })).rejects.toMatchObject({
+    await expect(signedIn.profiles.get({ username: "ada" })).rejects.toMatchObject({
       code: "NOT_FOUND",
     });
   });

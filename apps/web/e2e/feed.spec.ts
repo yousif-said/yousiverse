@@ -1,11 +1,6 @@
 import { chooseUsername, signIn } from "./session";
 import { expect, test } from "./test";
 
-test("sends a signed-out visitor to sign in before showing a feed", async ({ page }) => {
-  await page.goto("/feed");
-  await expect(page).toHaveURL("/sign-in?next=%2Ffeed");
-});
-
 test("shows what a followed person adds and reviews", async ({ page, browser }) => {
   const stamp = Date.now().toString(36);
   const [reader, writer] = [`reader_${stamp}`, `writer_${stamp}`];

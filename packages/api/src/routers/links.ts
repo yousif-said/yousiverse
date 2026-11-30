@@ -15,7 +15,7 @@ import { ensureImported } from "../catalog/import";
 import { parseTitleAddress } from "../links/address";
 import { checkNextTitles, countDueForCheck } from "../links/suggest";
 import { findUniverse, listUniverses, nameUniverse } from "../links/universes";
-import { adminProcedure, canReview, publicProcedure, router } from "../trpc";
+import { adminProcedure, canReview, protectedProcedure, router } from "../trpc";
 
 // Wikidata can take many seconds over one title, so each request looks up only one.
 // A suggestion names its other title by provider id; this finds that title when it is stored.
@@ -47,7 +47,7 @@ async function saveLink(
 
 export const linksRouter = router({
   /** Every universe, largest first and then by name, each with its titles in release order. */
-  universes: publicProcedure.query(async ({ ctx }) => {
+  universes: protectedProcedure.query(async ({ ctx }) => {
     const universes = await listUniverses(ctx.db);
     return universes.map(({ id, name, description, titles }) => ({
       id,
@@ -58,14 +58,14 @@ export const linksRouter = router({
   }),
 
   /** One universe with its titles and the links between them. Any member's media id finds it. */
-  universe: publicProcedure.input(z.object({ id: z.uuid() })).query(async ({ ctx, input }) => {
+  universe: protectedProcedure.input(z.object({ id: z.uuid() })).query(async ({ ctx, input }) => {
     const universe = await findUniverse(ctx.db, input.id);
     if (!universe) throw new TRPCError({ code: "NOT_FOUND" });
     return universe;
   }),
 
   /** Which universe a title belongs to, for linking to it. Null for a title that stands alone. */
-  universeOf: publicProcedure
+  universeOf: protectedProcedure
     .input(z.object({ mediaId: z.uuid() }))
     .query(async ({ ctx, input }) => {
       const universe = await findUniverse(ctx.db, input.mediaId);
@@ -90,7 +90,7 @@ export const linksRouter = router({
     }),
 
   /** Whether the visitor is one of the people who review suggested links. */
-  canReview: publicProcedure.query(({ ctx }) => canReview(ctx)),
+  canReview: protectedProcedure.query(({ ctx }) => canReview(ctx)),
 
   /** The suggestions waiting for a decision, grouped by title, and how much work is left. */
   suggestions: adminProcedure.query(async ({ ctx }) => {

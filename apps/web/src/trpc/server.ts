@@ -23,17 +23,17 @@ export const trpc = createTRPCOptionsProxy({
 
 /**
  * For pages built around one record: shows the not-found page when the API has no such record.
- * Given `signInReturnTo` (title pages), a record only a signed-in person may fetch sends the
- * visitor to sign in and back.
+ * Nothing is read without an account, so a visitor who is not signed in is sent to sign in and
+ * back to `signInReturnTo`, the page's own address.
  */
 export async function orNotFound<Data>(
   query: Promise<Data>,
-  signInReturnTo?: string,
+  signInReturnTo: string,
 ): Promise<Data> {
   try {
     return await query;
   } catch (error) {
-    if (signInReturnTo && error instanceof TRPCError && error.code === "UNAUTHORIZED") {
+    if (error instanceof TRPCError && error.code === "UNAUTHORIZED") {
       redirect(`/sign-in?next=${encodeURIComponent(signInReturnTo)}`);
     }
     if (

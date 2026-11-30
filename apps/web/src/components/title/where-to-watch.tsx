@@ -6,11 +6,9 @@ import { ServiceMark } from "@/components/media/service-mark";
 import { Icon } from "@/components/ui/icon";
 import { agoLabel, dayOf, midSentence, usToday } from "@/lib/days";
 import { formatPrice } from "@/lib/format";
-import { getSession } from "@/lib/session";
 import { getQueryClient, trpc } from "@/trpc/server";
 import { ComingOut, NewTab, OffersLoading, OffersNote, OUTBOUND } from "./offers";
 import { AlertToggle } from "./offers-alert";
-import { SignInButton } from "./offers-sign-in";
 
 type Props = {
   title: { mediaId: string; type: "movie" | "tv"; title: string; releaseDate: string | null };
@@ -42,18 +40,17 @@ async function Offers({ title }: Props) {
   const queryClient = getQueryClient();
   const { mediaId } = title;
   const isShow = title.type === "tv";
-  const session = await getSession();
   // Nothing streams a title before it is out, so its offers are not asked for until then.
   const comingOn = title.releaseDate && title.releaseDate > usToday() ? title.releaseDate : null;
   const [alerts, availability] = await Promise.all([
-    session ? queryClient.fetchQuery(trpc.alerts.forTitle.queryOptions({ mediaId })) : null,
+    queryClient.fetchQuery(trpc.alerts.forTitle.queryOptions({ mediaId })),
     comingOn ? null : queryClient.fetchQuery(trpc.availability.streaming.queryOptions({ mediaId })),
   ]);
 
   /** The button for one kind of alert, pressed while the viewer has that alert waiting. */
   const alertToggle = (kind: StreamingAlert, setLabel?: string) => {
     // An alert that already came through is done; it is on the alerts page, not here.
-    const waiting = alerts?.alerts.find((alert) => alert.kind === kind && !alert.triggeredAt);
+    const waiting = alerts.alerts.find((alert) => alert.kind === kind && !alert.triggeredAt);
     return (
       <AlertToggle
         mediaId={mediaId}
@@ -71,20 +68,11 @@ async function Offers({ title }: Props) {
         label={isShow ? "Premieres" : "In theaters"}
         date={comingOn}
         note="Streaming details appear once it is out."
-        action={
-          session ? alertToggle("streamable") : <SignInButton>Sign in to set an alert</SignInButton>
-        }
+        action={alertToggle("streamable")}
       />
     );
   }
   if (!availability?.offers) {
-    if (!session) {
-      return (
-        <OffersNote>
-          <SignInButton>Sign in to see where to watch this</SignInButton>
-        </OffersNote>
-      );
-    }
     return (
       <OffersNote>
         Where to watch this could not be checked right now. Try again in a little while.
@@ -96,7 +84,7 @@ async function Offers({ title }: Props) {
   const ofKind = (kind: Offer["kind"]) => offers.filter((offer) => offer.kind === kind);
   const [lead, ...alsoMine] = offers.filter((offer) => offer.included);
   const elsewhere = ofKind("subscription").filter((offer) => !offer.included);
-  const hasSubscriptions = (availability.subscriptionCount ?? 0) > 0;
+  const hasSubscriptions = availability.subscriptionCount > 0;
   const canBeStreamed = offers.some(
     (offer) => offer.kind === "subscription" || offer.kind === "free",
   );
@@ -108,9 +96,7 @@ async function Offers({ title }: Props) {
     { label: isShow ? "Buy an episode" : "Buy", offers: ofKind("buy") },
   ].filter((row) => row.offers.length > 0);
 
-  const leadAction = !session ? (
-    <SignInButton>Sign in to see what's on yours</SignInButton>
-  ) : hasSubscriptions ? (
+  const leadAction = hasSubscriptions ? (
     alertToggle("on_my_subscriptions")
   ) : canBeStreamed ? (
     <Link className="btn btn--sm btn--soft" href="/account/subscriptions">
@@ -121,9 +107,9 @@ async function Offers({ title }: Props) {
   );
   // The lead holds one action. When that is the alert about the viewer's own services and
   // nothing streams the title at all, the wider alert goes in the footer.
-  const alsoStreamable = session !== null && hasSubscriptions && !lead && !canBeStreamed;
+  const alsoStreamable = hasSubscriptions && !lead && !canBeStreamed;
   // "Tick your subscriptions" in the lead already goes to the account page.
-  const accountLinked = session !== null && (hasSubscriptions || !canBeStreamed);
+  const accountLinked = hasSubscriptions || !canBeStreamed;
   const accountLink = (
     <Link className="link" href="/account/subscriptions">
       Your subscriptions

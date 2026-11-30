@@ -12,7 +12,6 @@ import { Crumb } from "@/components/ui/page-header";
 import { midSentence, untilLabel, usToday } from "@/lib/days";
 import { formatDate, formatRuntime } from "@/lib/format";
 import { mediaPath } from "@/lib/media";
-import { getSession } from "@/lib/session";
 import { tonedClass, toneStyle } from "@/lib/titles";
 import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
 
@@ -48,13 +47,11 @@ export default async function EpisodePage({ params }: Props) {
   const aired = episode.airDate !== null && episode.airDate <= usToday();
   const picture = episode.stillUrl ?? show.backdropUrl;
 
-  const session = await getSession();
-  const watched =
-    session && aired
-      ? await getQueryClient().fetchQuery(
-          trpc.library.watchedEpisodes.queryOptions({ mediaId: show.mediaId }),
-        )
-      : null;
+  const watched = aired
+    ? await getQueryClient().fetchQuery(
+        trpc.library.watchedEpisodes.queryOptions({ mediaId: show.mediaId }),
+      )
+    : null;
 
   return (
     <>

@@ -10,28 +10,13 @@ const ROW = { padding: "7px 8px", margin: "0 -8px" };
 
 type Props = {
   title: { mediaId: string; type: MediaType; title: string };
-  /** Where a visitor signs in to come back here. Null for someone who is signed in. */
-  signInHref: string | null;
 };
 
 /**
  * The viewer's lists that hold this title and their clubs that picked it, with the ways to add
- * it to more. A visitor is shown the way in instead.
+ * it to more.
  */
-export async function CollectPanel({ title, signInHref }: Props) {
-  if (signInHref) {
-    return (
-      <Panel>
-        <div className="flex flex-wrap gap-2">
-          <Link className="btn btn--sm btn--soft" href={signInHref}>
-            <Icon name="plus" size="sm" />
-            Add to a list
-          </Link>
-        </div>
-      </Panel>
-    );
-  }
-
+export async function CollectPanel({ title }: Props) {
   const { mediaId } = title;
   const queryClient = getQueryClient();
   const [holding, ownLists, covering, ownClubs] = await Promise.all([

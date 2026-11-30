@@ -50,6 +50,7 @@ test("a public profile shows what its owner made public and nothing private", as
   await expect(page.getByRole("heading", { level: 1, name: "Shown on my profile" })).toBeVisible();
 
   const visitor = await browser.newPage();
+  await signIn(visitor);
   await visitor.goto(`/u/${username}`);
   await expect(visitor.getByRole("heading", { level: 1, name: "Shelf Keeper" })).toBeVisible();
   const library = visitor.getByRole("region", { name: "Library" });
@@ -59,10 +60,11 @@ test("a public profile shows what its owner made public and nothing private", as
   await expect(visitor.getByText("Hades")).toHaveCount(0);
   await expect(visitor.getByRole("link", { name: "Edit profile" })).toHaveCount(0);
 
-  await visitor.getByRole("link", { name: /^Lists/ }).click();
+  const sections = visitor.getByRole("navigation", { name: "Profile sections" });
+  await sections.getByRole("link", { name: /^Lists/ }).click();
   await expect(visitor).toHaveURL(`/u/${username}?tab=lists`);
   await expect(visitor.getByRole("link", { name: /Shown on my profile.*0 titles/ })).toBeVisible();
-  await visitor.getByRole("link", { name: /^Reviews/ }).click();
+  await sections.getByRole("link", { name: /^Reviews/ }).click();
   const reviews = visitor.getByRole("region", { name: "Reviews" });
   await expect(reviews.getByRole("listitem")).toContainText(`Profile review by ${username}`);
   await expect(reviews.getByRole("listitem")).toContainText("Rated 9 out of 10");
@@ -87,6 +89,7 @@ test("a public profile shows what its owner made public and nothing private", as
 });
 
 test("shows the not-found page for a username nobody has", async ({ page }) => {
+  await signIn(page);
   const response = await page.goto("/u/nobody_has_this_name");
 
   expect(response?.status()).toBe(404);

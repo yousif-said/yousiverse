@@ -1,10 +1,9 @@
-import { TRPCError } from "@trpc/server";
 import { episodes, games, libraryEntries, media, mediaTypes, seasons } from "@yousiverse/db/schema";
 import { and, asc, between, count, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
 import { addDays, usToday } from "../calendar/dates";
 import { titleSummary } from "../titles";
-import { publicProcedure, router } from "../trpc";
+import { protectedProcedure, router } from "../trpc";
 
 /** How far ahead the calendar looks. */
 const DAYS_AHEAD = 90;
@@ -19,7 +18,7 @@ export const calendarRouter = router({
    * labeling the choices. Dates are US calendar days; `today` and `until` are the first and
    * last of them.
    */
-  upcoming: publicProcedure
+  upcoming: protectedProcedure
     .input(
       z.object({
         scope: z.enum(["library", "catalog"]),
@@ -27,14 +26,12 @@ export const calendarRouter = router({
       }),
     )
     .query(async ({ ctx, input }) => {
-      const userId = ctx.session?.user.id;
-      if (input.scope === "library" && !userId) throw new TRPCError({ code: "UNAUTHORIZED" });
-
+      const userId = ctx.session.user.id;
       const today = usToday();
       const until = addDays(today, DAYS_AHEAD);
       const inScope = and(
         isNotNull(media.providerId),
-        input.scope === "library" && userId
+        input.scope === "library"
           ? inArray(
               media.id,
               ctx.db

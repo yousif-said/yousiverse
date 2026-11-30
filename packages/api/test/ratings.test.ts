@@ -1,7 +1,7 @@
 import { db } from "@yousiverse/db";
 import { episodes, media, ratings, seasons, users } from "@yousiverse/db/schema";
 import { beforeEach, describe, expect, it } from "vitest";
-import { anonymous, signedInAs } from "./helpers";
+import { anonymous, signedIn, signedInAs } from "./helpers";
 
 async function addTitles() {
   const [movie, show] = await db
@@ -46,7 +46,7 @@ describe("ratings", () => {
   });
 
   it("shows a title with no ratings as unrated", async () => {
-    expect(await anonymous.ratings.summary({ target: { mediaId: ids.movie } })).toEqual({
+    expect(await signedIn.ratings.summary({ target: { mediaId: ids.movie } })).toEqual({
       average: null,
       count: 0,
       mine: null,
@@ -102,7 +102,7 @@ describe("ratings", () => {
     expect(await grace.caller.ratings.summary({ target: { mediaId: ids.movie } })).toMatchObject({
       mine: 31,
     });
-    expect(await anonymous.ratings.summary({ target: { mediaId: ids.movie } })).toEqual({
+    expect(await signedIn.ratings.summary({ target: { mediaId: ids.movie } })).toEqual({
       average: 35.5,
       count: 2,
       mine: null,
@@ -151,7 +151,7 @@ describe("ratings", () => {
     expect(await ada.caller.ratings.forSeason({ seasonId: ids.season })).toEqual([
       { episodeId: ids.first, average: 35, count: 2, mine: 40 },
     ]);
-    expect(await anonymous.ratings.forSeason({ seasonId: ids.season })).toEqual([
+    expect(await signedIn.ratings.forSeason({ seasonId: ids.season })).toEqual([
       { episodeId: ids.first, average: 35, count: 2, mine: null },
     ]);
     expect(await grace.caller.ratings.summary({ target: { episodeId: ids.first } })).toEqual({
@@ -183,15 +183,15 @@ describe("ratings", () => {
     await linus.caller.ratings.save({ target: { mediaId: ids.movie }, value: 40 });
     await linus.caller.ratings.save({ target: { episodeId: ids.first }, value: 0 });
 
-    const bars = await anonymous.ratings.distribution({ target: { mediaId: ids.movie } });
+    const bars = await signedIn.ratings.distribution({ target: { mediaId: ids.movie } });
 
     expect(bars).toHaveLength(21);
     expect(bars[18]).toBe(2);
     expect(bars[20]).toBe(1);
     expect(bars.reduce((sum, bar) => sum + bar, 0)).toBe(3);
-    const ofEpisode = await anonymous.ratings.distribution({ target: { episodeId: ids.first } });
+    const ofEpisode = await signedIn.ratings.distribution({ target: { episodeId: ids.first } });
     expect(ofEpisode[0]).toBe(1);
-    expect(await anonymous.ratings.distribution({ target: { mediaId: ids.show } })).toEqual(
+    expect(await signedIn.ratings.distribution({ target: { mediaId: ids.show } })).toEqual(
       new Array(21).fill(0),
     );
   });
@@ -271,12 +271,12 @@ describe("ratings", () => {
       expect(await ada.caller.ratings.fromFollowing({ target: { mediaId: ids.show } })).toEqual([]);
     });
 
-    it("is empty for a visitor", async () => {
+    it("is empty for someone who follows nobody", async () => {
       const { grace } = await people();
       await grace.caller.library.save({ mediaId: ids.movie, status: "finished" });
       await grace.caller.ratings.save({ target: { mediaId: ids.movie }, value: 30 });
 
-      expect(await fromFollowing(anonymous)).toEqual([]);
+      expect(await fromFollowing(signedIn)).toEqual([]);
     });
   });
 
@@ -303,7 +303,7 @@ describe("ratings", () => {
     await grace.caller.ratings.save({ target: { mediaId: ids.movie }, value: 36 });
     await grace.caller.ratings.save({ target: { episodeId: ids.first }, value: 8 });
 
-    expect(await anonymous.ratings.averages({ mediaIds: [ids.movie, ids.show] })).toEqual([
+    expect(await signedIn.ratings.averages({ mediaIds: [ids.movie, ids.show] })).toEqual([
       { mediaId: ids.movie, average: 33, count: 2 },
     ]);
   });
@@ -318,6 +318,6 @@ describe("ratings", () => {
     expect(await ada.caller.ratings.forShow({ mediaId: ids.show })).toEqual([
       { episodeId: ids.first, average: 34, count: 2, mine: 32 },
     ]);
-    expect(await anonymous.ratings.forShow({ mediaId: ids.movie })).toEqual([]);
+    expect(await signedIn.ratings.forShow({ mediaId: ids.movie })).toEqual([]);
   });
 });

@@ -5,7 +5,7 @@ import { and, desc, eq, inArray, isNotNull, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { shownName } from "../people";
 import { titleSummary, withPages } from "../titles";
-import { protectedProcedure, publicProcedure, router } from "../trpc";
+import { protectedProcedure, router } from "../trpc";
 import { areFriends, isBlockedBetween, visibleToOthers } from "../visibility";
 
 const MAX_LISTS_FROM_FOLLOWING = 24;
@@ -150,7 +150,7 @@ export const listsRouter = router({
    * A list and its titles. A private list exists only for its owner, and a friends-only list
    * only for its owner and their friends.
    */
-  get: publicProcedure.input(z.object({ id: listId })).query(async ({ ctx, input }) => {
+  get: protectedProcedure.input(z.object({ id: listId })).query(async ({ ctx, input }) => {
     const [list] = await ctx.db
       .select({
         id: lists.id,
@@ -166,7 +166,7 @@ export const listsRouter = router({
       .leftJoin(profiles, eq(profiles.userId, lists.userId))
       .where(eq(lists.id, input.id));
     if (!list) throw new TRPCError({ code: "NOT_FOUND" });
-    const viewerId = ctx.session?.user.id;
+    const viewerId = ctx.session.user.id;
     const isOwner = list.userId === viewerId;
     const blocked =
       viewerId !== undefined && (await isBlockedBetween(ctx.db, viewerId, list.userId));

@@ -90,7 +90,7 @@ test("starts an invite-only club that only people with its link can see and join
   await expect(page.getByText(clubName)).toHaveCount(0);
 });
 
-test("lists a public club for everyone and asks visitors to sign in before joining", async ({
+test("lists a public club for everyone with an account, who can join it", async ({
   page,
   browser,
 }) => {
@@ -114,17 +114,14 @@ test("lists a public club for everyone and asks visitors to sign in before joini
   await expect(head.getByText("1 member, run by you")).toBeVisible();
   await owner.close();
 
+  await signIn(page);
   await page.goto("/clubs");
-  await expect(page.getByRole("link", { name: "Start a club" })).toHaveAttribute(
-    "href",
-    "/sign-in?next=%2Fclubs",
-  );
   await page
     .getByRole("region", { name: "Open to join" })
     .getByRole("link", { name: new RegExp(clubName) })
     .click();
   await expect(page.getByRole("heading", { level: 1, name: clubName })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Sign in to join" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Join club" })).toBeVisible();
   await expect(
     page.getByRole("region", { name: "Members" }).getByRole("link", { name: /Slow Reader/ }),
   ).toBeVisible();
@@ -205,14 +202,6 @@ test("members discuss in a club: start a discussion, reply, and delete", async (
   await expect(page.getByText("What about the house?")).toBeVisible();
   await expect(page.getByText("0 replies")).toBeVisible();
   const discussionUrl = page.url();
-
-  // A signed-out visitor can read a public club's discussion but not reply.
-  const visitor = await browser.newPage();
-  await visitor.goto(discussionUrl);
-  await expect(visitor.getByText("What about the house?")).toBeVisible();
-  await expect(visitor.getByText(`and join ${clubName} to reply.`)).toBeVisible();
-  await expect(visitor.getByLabel("Your reply")).toHaveCount(0);
-  await visitor.close();
 
   // Someone signed in has to join before replying.
   const guest = await browser.newPage();

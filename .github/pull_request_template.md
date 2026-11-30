@@ -20,7 +20,7 @@ Delete the lines that do not apply.
 - [ ] Looked at in night and day, and at phone width (390px)
 - [ ] Works by keyboard; nothing is shown by color alone
 - [ ] Anything that returns a person's content goes through `visibility.ts`, with a test
-- [ ] A signed-out caller cannot reach a provider or add a catalog row
+- [ ] A new page is in `INSIDE` in `e2e/wall.spec.ts`; no new public procedure
 - [ ] New provider calls fit the budgets table in `CLAUDE.md`
 - [ ] Migration adds only (nothing the deployed code still uses is removed or renamed)
 - [ ] New environment variable added to `.env.example` and to Vercel

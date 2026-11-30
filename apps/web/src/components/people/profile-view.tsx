@@ -10,7 +10,6 @@ import {
   type ProfileTab,
   profileTabPath,
 } from "@/lib/profile";
-import { getSession } from "@/lib/session";
 import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
 import { MatchPanel } from "./match-panel";
 import { ProfileHeader } from "./profile-header";
@@ -25,11 +24,12 @@ const TAB_LABELS: Record<ProfileTab, string> = {
 };
 
 /** The profile a username in an address names, or the not-found page when nobody has it. */
-export function getProfile(username: string) {
+export function getProfile(username: string, people?: ProfilePeopleSide) {
   return orNotFound(
     getQueryClient().fetchQuery(
       trpc.profiles.get.queryOptions({ username: decodeURIComponent(username) }),
     ),
+    people ? `/u/${username}/${people}` : `/u/${username}`,
   );
 }
 
@@ -51,11 +51,10 @@ type Props = {
  * one tab at a time. The viewer sees only what they are allowed to, their own profile included.
  */
 export async function ProfileView({ username: asked, tab, type, status, people, show }: Props) {
-  const profile = await getProfile(asked);
+  const profile = await getProfile(asked, people);
   const { username, isOwner } = profile;
   const queryClient = getQueryClient();
-  const [session, stats, match] = await Promise.all([
-    getSession(),
+  const [stats, match] = await Promise.all([
     queryClient.fetchQuery(trpc.profiles.stats.queryOptions({ username })),
     queryClient.fetchQuery(trpc.profiles.match.queryOptions({ username })),
   ]);
@@ -69,7 +68,7 @@ export async function ProfileView({ username: asked, tab, type, status, people, 
 
   return (
     <div className="page">
-      <ProfileHeader profile={profile} signedIn={Boolean(session)} open={people} />
+      <ProfileHeader profile={profile} open={people} />
       {people && <ProfilePeople username={username} side={people} show={show} />}
       {isOwner && (
         <div className="note" style={{ marginTop: 22 }}>

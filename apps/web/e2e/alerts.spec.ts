@@ -1,17 +1,5 @@
-import { signIn, storedTitles } from "./session";
+import { signIn } from "./session";
 import { expect, test } from "./test";
-
-test("asks a signed-out visitor to sign in before showing alerts, and offers them none", async ({
-  page,
-}) => {
-  await storedTitles(page, "/games/113112");
-  await page.goto("/alerts");
-  await expect(page).toHaveURL("/sign-in?next=%2Falerts");
-
-  await page.goto("/games/113112");
-  await expect(page.getByRole("heading", { name: "Where to buy" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Alerts" })).toHaveCount(0);
-});
 
 test("sets a price alert on a game, sees it on the alerts page, and removes it", async ({
   page,

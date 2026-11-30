@@ -24,8 +24,6 @@ const TOGETHER: Item[] = [
   { href: "/people", label: "People", icon: "user" },
   { href: "/clubs", label: "Clubs", icon: "clubs" },
 ];
-/** What a visitor can open without an account. */
-const OPEN_TO_ALL = new Set(["/", "/youniverses", "/calendar", "/clubs"]);
 
 function Items({ items, children }: { items: Item[]; children?: React.ReactNode }) {
   return (
@@ -42,10 +40,7 @@ function Items({ items, children }: { items: Item[]; children?: React.ReactNode 
 }
 
 /** Every place in the app, grouped: yours, together (with your clubs), and what is waiting for you. */
-export function Sidebar({ viewer }: { viewer: Viewer | null }) {
-  const open = (items: Item[]) =>
-    viewer ? items : items.filter((item) => OPEN_TO_ALL.has(item.href));
-
+export function Sidebar({ viewer }: { viewer: Viewer }) {
   return (
     <aside className="side" id={SIDE_ID}>
       <Link className="brand" href="/" aria-label="Yousiverse, home">
@@ -54,13 +49,13 @@ export function Sidebar({ viewer }: { viewer: Viewer | null }) {
       </Link>
       <SearchTrigger />
       <nav className="nav" aria-label="Yours">
-        <Items items={open(YOURS)} />
+        <Items items={YOURS} />
       </nav>
       <div className="label nav__label">Together</div>
       <nav className="nav" aria-label="Together">
-        <Items items={open(TOGETHER)}>
+        <Items items={TOGETHER}>
           {/* The person's own clubs sit under Clubs, which stays lit while one of them is open. */}
-          {viewer && viewer.clubs.length > 0 && (
+          {viewer.clubs.length > 0 && (
             <div className="nav nav--sub">
               {viewer.clubs.map((club) => (
                 <NavLink key={club.id} href={`/clubs/${club.id}`}>
@@ -75,46 +70,35 @@ export function Sidebar({ viewer }: { viewer: Viewer | null }) {
         </Items>
       </nav>
       <div className="side__foot">
-        {viewer ? (
-          <>
-            <nav className="nav" aria-label="More">
-              <NavLink href="/alerts">
-                <Icon name="bell" />
-                <span>Alerts</span>
-                {viewer.alertsCameThrough + viewer.newFollowers > 0 && (
-                  <span className="badge">
-                    {viewer.alertsCameThrough + viewer.newFollowers}
-                    <span className="sr-only"> new</span>
-                  </span>
-                )}
-              </NavLink>
-              <NavLink href="/import">
-                <Icon name="import" />
-                <span>Import</span>
-              </NavLink>
-              {viewer.isReviewer && (
-                <NavLink href="/admin">
-                  <Icon name="shield" />
-                  <span>Review</span>
-                  {viewer.openReports > 0 && (
-                    <span className="badge">
-                      {viewer.openReports}
-                      <span className="sr-only"> open reports</span>
-                    </span>
-                  )}
-                </NavLink>
+        <nav className="nav" aria-label="More">
+          <NavLink href="/alerts">
+            <Icon name="bell" />
+            <span>Alerts</span>
+            {viewer.alertsCameThrough + viewer.newFollowers > 0 && (
+              <span className="badge">
+                {viewer.alertsCameThrough + viewer.newFollowers}
+                <span className="sr-only"> new</span>
+              </span>
+            )}
+          </NavLink>
+          <NavLink href="/import">
+            <Icon name="import" />
+            <span>Import</span>
+          </NavLink>
+          {viewer.isReviewer && (
+            <NavLink href="/admin">
+              <Icon name="shield" />
+              <span>Review</span>
+              {viewer.openReports > 0 && (
+                <span className="badge">
+                  {viewer.openReports}
+                  <span className="sr-only"> open reports</span>
+                </span>
               )}
-            </nav>
-            <MeMenu name={viewer.name} username={viewer.username} />
-          </>
-        ) : (
-          <div className="side__cta">
-            <Link className="btn btn--primary" href="/sign-in">
-              <Icon name="user" />
-              <span>Sign in</span>
-            </Link>
-          </div>
-        )}
+            </NavLink>
+          )}
+        </nav>
+        <MeMenu name={viewer.name} username={viewer.username} />
       </div>
     </aside>
   );

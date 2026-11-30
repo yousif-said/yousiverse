@@ -8,7 +8,7 @@ import { ReplyComposer } from "@/components/together/reply-composer";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { Crumb, PageHeader } from "@/components/ui/page-header";
-import { clubPath, discussionPath } from "@/lib/clubs";
+import { clubPath } from "@/lib/clubs";
 import { agoLabel, dayOf, midSentence } from "@/lib/days";
 import { pluralize } from "@/lib/format";
 import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
@@ -19,6 +19,7 @@ async function getThread(params: Props["params"]) {
   const { id, threadId } = await params;
   const thread = await orNotFound(
     getQueryClient().fetchQuery(trpc.discussions.get.queryOptions({ id: threadId })),
+    `/clubs/${id}/discussions/${threadId}`,
   );
   // A discussion only has a page under its own club.
   if (thread.club.id !== id) notFound();
@@ -105,24 +106,12 @@ export default async function DiscussionPage({ params }: Props) {
       ) : (
         <div className="note" style={{ marginTop: 20 }}>
           <Icon name="info" />
-          {viewer ? (
-            <span>
-              <Link className="link" href={clubPath(thread.club.id)}>
-                Join {thread.club.name}
-              </Link>{" "}
-              to reply.
-            </span>
-          ) : (
-            <span>
-              <Link
-                className="link"
-                href={`/sign-in?next=${encodeURIComponent(discussionPath(thread.club.id, thread.id))}`}
-              >
-                Sign in
-              </Link>{" "}
-              and join {thread.club.name} to reply.
-            </span>
-          )}
+          <span>
+            <Link className="link" href={clubPath(thread.club.id)}>
+              Join {thread.club.name}
+            </Link>{" "}
+            to reply.
+          </span>
         </div>
       )}
     </div>

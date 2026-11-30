@@ -12,16 +12,16 @@ import {
 import { and, asc, count, desc, eq, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { ensureImported } from "../catalog/import";
-import { type Context, publicProcedure, router } from "../trpc";
+import { type Context, protectedProcedure, router } from "../trpc";
 
 const providerId = z.string().regex(/^\d{1,12}$/);
 const openLibraryWorkId = z.string().regex(/^OL\d{1,12}W$/);
 /** A season's or episode's number within its show or season. Specials are season 0. */
 const positionNumber = z.number().int().min(0).max(10_000);
 
-/** The stored title a page asks for. Only a signed-in person's visit may fetch it from its provider. */
+/** The stored title a page asks for, fetched from its provider when it is new or out of date. */
 function titleId(ctx: Context, type: MediaType, providerId: string) {
-  return ensureImported(ctx.db, { type, providerId }, { storedOnly: !ctx.session });
+  return ensureImported(ctx.db, { type, providerId });
 }
 
 const mediaFields = {
@@ -61,7 +61,7 @@ const episodeFields = {
 
 export const mediaRouter = router({
   /** The titles most recently added to the catalog. */
-  shelf: publicProcedure.query(async ({ ctx }) => {
+  shelf: protectedProcedure.query(async ({ ctx }) => {
     const items = await ctx.db
       .select({
         id: media.id,
@@ -80,7 +80,7 @@ export const mediaRouter = router({
     );
   }),
 
-  movie: publicProcedure.input(z.object({ providerId })).query(async ({ ctx, input }) => {
+  movie: protectedProcedure.input(z.object({ providerId })).query(async ({ ctx, input }) => {
     const mediaId = await titleId(ctx, "movie", input.providerId);
     const [movie] = await ctx.db
       .select({ ...mediaFields, tagline: movies.tagline, runtimeMinutes: movies.runtimeMinutes })
@@ -91,7 +91,7 @@ export const mediaRouter = router({
     return movie;
   }),
 
-  game: publicProcedure.input(z.object({ providerId })).query(async ({ ctx, input }) => {
+  game: protectedProcedure.input(z.object({ providerId })).query(async ({ ctx, input }) => {
     const mediaId = await titleId(ctx, "game", input.providerId);
     const [game] = await ctx.db
       .select({
@@ -111,7 +111,7 @@ export const mediaRouter = router({
    * Open Library merges duplicate works, so the book returned can have a different
    * `providerId` from the one asked for. Callers should send visitors to the returned id.
    */
-  book: publicProcedure
+  book: protectedProcedure
     .input(z.object({ providerId: openLibraryWorkId }))
     .query(async ({ ctx, input }) => {
       const mediaId = await titleId(ctx, "book", input.providerId);
@@ -124,7 +124,7 @@ export const mediaRouter = router({
       return book;
     }),
 
-  tvShow: publicProcedure.input(z.object({ providerId })).query(async ({ ctx, input }) => {
+  tvShow: protectedProcedure.input(z.object({ providerId })).query(async ({ ctx, input }) => {
     const mediaId = await titleId(ctx, "tv", input.providerId);
     const [[show], showSeasons] = await Promise.all([
       ctx.db
@@ -150,7 +150,7 @@ export const mediaRouter = router({
     return { ...show, seasons: showSeasons };
   }),
 
-  season: publicProcedure
+  season: protectedProcedure
     .input(z.object({ providerId, seasonNumber: positionNumber }))
     .query(async ({ ctx, input }) => {
       const mediaId = await titleId(ctx, "tv", input.providerId);
@@ -185,30 +185,39 @@ export const mediaRouter = router({
    * Every season of a show with its episodes, in order, read from what is stored: the page that
    * shows them has already loaded the show. Empty for a title that has no seasons.
    */
-  episodes: publicProcedure.input(z.object({ mediaId: z.uuid() })).query(async ({ ctx, input }) => {
-    const rows = await ctx.db
-      .select({
-        seasonNumber: seasons.seasonNumber,
-        seasonName: seasons.name,
-        episode: episodeFields,
-      })
-      .from(seasons)
-      .leftJoin(episodes, eq(episodes.seasonId, seasons.id))
-      .where(eq(seasons.mediaId, input.mediaId))
-      .orderBy(asc(seasons.seasonNumber), asc(episodes.episodeNumber));
+  episodes: protectedProcedure
+    .input(z.object({ mediaId: z.uuid() }))
+    .query(async ({ ctx, input }) => {
+      const rows = await ctx.db
+        .select({
+          seasonNumber: seasons.seasonNumber,
+          seasonName: seasons.name,
+          episode: episodeFields,
+        })
+        .from(seasons)
+        .leftJoin(episodes, eq(episodes.seasonId, seasons.id))
+        .where(eq(seasons.mediaId, input.mediaId))
+        .orderBy(asc(seasons.seasonNumber), asc(episodes.episodeNumber));
 
-    type Episode = NonNullable<(typeof rows)[number]["episode"]>;
-    const bySeason = new Map<number, { seasonNumber: number; name: string; episodes: Episode[] }>();
-    for (const { seasonNumber, seasonName, episode } of rows) {
-      const season = bySeason.get(seasonNumber) ?? { seasonNumber, name: seasonName, episodes: [] };
-      if (episode) season.episodes.push(episode);
-      bySeason.set(seasonNumber, season);
-    }
-    return [...bySeason.values()];
-  }),
+      type Episode = NonNullable<(typeof rows)[number]["episode"]>;
+      const bySeason = new Map<
+        number,
+        { seasonNumber: number; name: string; episodes: Episode[] }
+      >();
+      for (const { seasonNumber, seasonName, episode } of rows) {
+        const season = bySeason.get(seasonNumber) ?? {
+          seasonNumber,
+          name: seasonName,
+          episodes: [],
+        };
+        if (episode) season.episodes.push(episode);
+        bySeason.set(seasonNumber, season);
+      }
+      return [...bySeason.values()];
+    }),
 
   /** One episode, with the numbers of the episodes before and after it in its season. */
-  episode: publicProcedure
+  episode: protectedProcedure
     .input(z.object({ providerId, seasonNumber: positionNumber, episodeNumber: positionNumber }))
     .query(async ({ ctx, input }) => {
       const mediaId = await titleId(ctx, "tv", input.providerId);

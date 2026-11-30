@@ -129,58 +129,44 @@ describe("catalog.search", () => {
 });
 
 describe("signed out", () => {
-  it("opens a stored title without asking the provider, however old the copy", async () => {
+  it("opens no title, stored or not, and stores nothing", async () => {
     await caller.media.movie({ providerId: MATRIX });
-    await db.update(media).set({ syncedAt: new Date(Date.now() - EIGHT_DAYS_MS) });
+    const getTvShow = vi.spyOn(tmdb, "getTvShow");
+
+    await expect(anonymous.media.movie({ providerId: MATRIX })).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    await expect(anonymous.media.tvShow({ providerId: SEVERANCE })).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    await expect(anonymous.catalog.search({ query: "matrix" })).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    expect(getTvShow).not.toHaveBeenCalled();
+    expect(await db.$count(media)).toBe(1);
+  });
+
+  it("previews a stored title for a shared link, without asking the provider", async () => {
+    await caller.media.movie({ providerId: MATRIX });
     const getMovie = vi.spyOn(tmdb, "getMovie");
 
-    expect(await anonymous.media.movie({ providerId: MATRIX })).toMatchObject({
+    const preview = await anonymous.catalog.preview({ type: "movie", providerId: MATRIX });
+
+    expect(preview).toEqual({
       title: "The Matrix",
+      overview: expect.any(String),
+      posterUrl: expect.any(String),
+      backdropUrl: expect.any(String),
     });
     expect(getMovie).not.toHaveBeenCalled();
   });
 
-  it("answers UNAUTHORIZED for a title nobody has opened, and stores nothing", async () => {
-    const getTvShow = vi.spyOn(tmdb, "getTvShow");
-
-    await expect(anonymous.media.tvShow({ providerId: SEVERANCE })).rejects.toMatchObject({
-      code: "UNAUTHORIZED",
-    });
-    await expect(
-      anonymous.media.episode({ providerId: SEVERANCE, seasonNumber: 1, episodeNumber: 1 }),
-    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
-    expect(getTvShow).not.toHaveBeenCalled();
-    expect(await db.$count(media)).toBe(0);
-  });
-
-  it("searches only the stored titles, without asking a provider", async () => {
+  it("previews nothing for a title nobody has opened, and stores nothing", async () => {
+    expect(await anonymous.catalog.preview({ type: "tv", providerId: SEVERANCE })).toBeNull();
+    // The right id under the wrong medium is a different address, so it matches nothing.
     await caller.media.movie({ providerId: MATRIX });
-    await caller.media.game({ providerId: HADES });
-    const search = vi.spyOn(tmdb, "search");
-
-    const { results, unavailable } = await anonymous.catalog.search({ query: "matr" });
-
-    expect(unavailable).toEqual([]);
-    expect(results).toEqual([
-      expect.objectContaining({
-        type: "movie",
-        providerId: MATRIX,
-        title: "The Matrix",
-        status: null,
-      }),
-    ]);
-    expect(await anonymous.catalog.search({ query: "hades", types: ["movie"] })).toEqual({
-      results: [],
-      unavailable: [],
-    });
-    expect(search).not.toHaveBeenCalled();
-  });
-
-  it("treats % and _ in a search as the characters they are", async () => {
-    await caller.media.movie({ providerId: MATRIX });
-
-    expect((await anonymous.catalog.search({ query: "%" })).results).toEqual([]);
-    expect((await anonymous.catalog.search({ query: "_" })).results).toEqual([]);
+    expect(await anonymous.catalog.preview({ type: "tv", providerId: MATRIX })).toBeNull();
+    expect(await db.$count(media)).toBe(1);
   });
 });
 

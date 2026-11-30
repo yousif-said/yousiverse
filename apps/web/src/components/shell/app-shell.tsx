@@ -9,12 +9,25 @@ import { getViewer } from "./viewer";
 
 /**
  * What surrounds every page: the sidebar (a drawer opened from a bar along the top on a phone), the content
- * area, the provider credits, and toasts. The front door hides all of it but the content.
+ * area, the provider credits, and toasts. Someone who is not signed in gets the content and the
+ * credits alone.
  */
 export async function AppShell({ children }: { children: React.ReactNode }) {
   const viewer = await getViewer();
+  if (!viewer) {
+    return (
+      <>
+        <div className="ambient ambient--sky" aria-hidden="true" />
+        <main id="main" className="main main--bare" tabIndex={-1}>
+          {children}
+          <SiteFooter />
+        </main>
+        <Toaster />
+      </>
+    );
+  }
   // Nothing else is shown until a new person has a name and a username: every page assumes one.
-  if (viewer?.needsSetup) {
+  if (viewer.needsSetup) {
     return (
       <>
         <div className="ambient ambient--sky" aria-hidden="true" />
@@ -35,7 +48,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
         {children}
         <SiteFooter />
       </main>
-      <CommandPalette signedIn={viewer !== null} />
+      <CommandPalette />
       <Confirmer />
       <Toaster />
     </>

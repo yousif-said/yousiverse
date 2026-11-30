@@ -1,5 +1,4 @@
 import type { LibraryStatus } from "@/lib/library";
-import { getSession } from "@/lib/session";
 import { getQueryClient, trpc } from "@/trpc/server";
 
 export type Marks = {
@@ -11,11 +10,11 @@ export type Marks = {
 
 /**
  * What the signed-in person has done with each of these titles, for marking artwork and
- * showing their scores in lists of titles. Both maps are empty for a visitor.
+ * showing their scores in lists of titles.
  */
 export async function getMarks(mediaIds: string[]): Promise<Marks> {
   const ids = [...new Set(mediaIds)];
-  if (ids.length === 0 || !(await getSession())) return { status: new Map(), rating: new Map() };
+  if (ids.length === 0) return { status: new Map(), rating: new Map() };
   const queryClient = getQueryClient();
   const [statuses, ratings] = await Promise.all([
     queryClient.fetchQuery(trpc.library.statuses.queryOptions({ mediaIds: ids })),

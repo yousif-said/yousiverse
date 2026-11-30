@@ -1,7 +1,7 @@
 import { db } from "@yousiverse/db";
 import { episodes, media, profiles, reviews, seasons, users } from "@yousiverse/db/schema";
 import { beforeEach, describe, expect, it } from "vitest";
-import { anonymous, signedInAs } from "./helpers";
+import { anonymous, signedIn, signedInAs } from "./helpers";
 
 async function addTitles() {
   const [movie, show] = await db
@@ -45,7 +45,7 @@ describe("reviews", () => {
   });
 
   it("has no reviews for a title nobody has reviewed", async () => {
-    expect(await anonymous.reviews.list({ target: targets.movie })).toEqual({
+    expect(await signedIn.reviews.list({ target: targets.movie })).toEqual({
       mine: null,
       others: [],
       count: 0,
@@ -68,7 +68,7 @@ describe("reviews", () => {
       others: [],
       count: 1,
     });
-    for (const reader of [grace.caller, anonymous]) {
+    for (const reader of [grace.caller, signedIn]) {
       const { mine, others, count } = await reader.reviews.list({ target: targets.movie });
       expect(mine).toBeNull();
       expect(others).toEqual([
@@ -90,7 +90,7 @@ describe("reviews", () => {
     const ada = await signedInAs("Ada");
     await ada.caller.reviews.save({ target: targets.movie, body: "No score from me." });
 
-    const { others } = await anonymous.reviews.list({ target: targets.movie });
+    const { others } = await signedIn.reviews.list({ target: targets.movie });
 
     expect(others).toMatchObject([{ author: "ada", rating: null }]);
   });
@@ -99,7 +99,7 @@ describe("reviews", () => {
     const ada = await signedInAs("Ada", { username: false });
     await ada.caller.reviews.save({ target: targets.movie, body: "Anonymous for now." });
 
-    const { others } = await anonymous.reviews.list({ target: targets.movie });
+    const { others } = await signedIn.reviews.list({ target: targets.movie });
 
     expect(others).toMatchObject([{ author: null, body: "Anonymous for now." }]);
   });
@@ -117,7 +117,7 @@ describe("reviews", () => {
       mine: { body: "Just for me.", visibility: "private", rating: null },
       count: 1,
     });
-    for (const reader of [grace.caller, anonymous]) {
+    for (const reader of [grace.caller, signedIn]) {
       expect(await reader.reviews.list({ target: targets.movie })).toEqual({
         mine: null,
         others: [],
@@ -136,7 +136,7 @@ describe("reviews", () => {
       visibility: "private",
     });
 
-    expect((await anonymous.reviews.list({ target: targets.movie })).others).toEqual([]);
+    expect((await signedIn.reviews.list({ target: targets.movie })).others).toEqual([]);
   });
 
   it("rewrites a review in place and keeps who can see it", async () => {
@@ -188,7 +188,7 @@ describe("reviews", () => {
     ]);
     expect(forAda.count).toBe(5);
 
-    const forVisitor = await anonymous.reviews.list({ target: targets.movie });
+    const forVisitor = await signedIn.reviews.list({ target: targets.movie });
     expect(forVisitor.others.map((review) => [review.author, review.following])).toEqual([
       ["ada", false],
       ["joan", false],
@@ -233,7 +233,7 @@ describe("reviews", () => {
 
     expect((await ada.caller.reviews.list({ target: targets.movie })).count).toBe(2);
     expect((await grace.caller.reviews.list({ target: targets.movie })).count).toBe(1);
-    expect((await anonymous.reviews.list({ target: targets.movie })).count).toBe(1);
+    expect((await signedIn.reviews.list({ target: targets.movie })).count).toBe(1);
   });
 
   it("keeps a followed person's review when there are more reviews than it shows", async () => {
@@ -280,7 +280,7 @@ describe("reviews", () => {
 
     await grace.caller.reviews.remove({ target: targets.movie });
 
-    const { others } = await anonymous.reviews.list({ target: targets.movie });
+    const { others } = await signedIn.reviews.list({ target: targets.movie });
     expect(others.map((review) => review.body)).toEqual(["Mine."]);
   });
 
@@ -291,10 +291,10 @@ describe("reviews", () => {
     await ada.caller.reviews.save({ target: targets.show, body: "Great show." });
     await ada.caller.reviews.save({ target: targets.episode, body: "Great pilot." });
 
-    expect((await anonymous.reviews.list({ target: targets.show })).others).toMatchObject([
+    expect((await signedIn.reviews.list({ target: targets.show })).others).toMatchObject([
       { body: "Great show.", rating: 36 },
     ]);
-    expect((await anonymous.reviews.list({ target: targets.episode })).others).toMatchObject([
+    expect((await signedIn.reviews.list({ target: targets.episode })).others).toMatchObject([
       { body: "Great pilot.", rating: 40 },
     ]);
   });

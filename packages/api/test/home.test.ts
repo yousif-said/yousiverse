@@ -18,7 +18,7 @@ import {
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { addDays, usToday } from "../src/calendar/dates";
-import { anonymous, signedInAs } from "./helpers";
+import { anonymous, signedIn, signedInAs } from "./helpers";
 
 type Person = Awaited<ReturnType<typeof signedInAs>>;
 
@@ -586,7 +586,7 @@ describe("home.wall", () => {
       { type: "book", title: "Unlisted", posterUrl: poster("unlisted") },
     ]);
 
-    const wall = await anonymous.home.wall();
+    const wall = await signedIn.home.wall();
 
     expect(wall).toMatchObject([
       {
@@ -616,7 +616,7 @@ describe("home.wall", () => {
       { ...PIRANESI, posterUrl: poster("piranesi"), createdAt: new Date(start) },
     ]);
 
-    const wall = await anonymous.home.wall();
+    const wall = await signedIn.home.wall();
 
     expect(wall.slice(0, 4).map((title) => title.title)).toEqual([
       "Movie 0",

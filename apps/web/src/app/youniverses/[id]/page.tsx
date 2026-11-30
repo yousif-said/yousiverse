@@ -14,19 +14,17 @@ import { NameUniverse } from "@/components/universe/name-universe";
 import { UniverseMap } from "@/components/universe/universe-map";
 import { UniverseTile } from "@/components/universe/universe-tile";
 import { WantTheRest } from "@/components/universe/want-the-rest";
-import { pluralize } from "@/lib/format";
 import { type LibraryStatus, STATUS_ICONS, statusLabel } from "@/lib/library";
 import {
   directRelations,
   pageLead,
   type Universe,
   type UniverseTitle,
-  universePath,
   universeProgress,
 } from "@/lib/links";
 import { mediaPath } from "@/lib/media";
 import { previewOf } from "@/lib/preview";
-import { getSession } from "@/lib/session";
+import { requireSession } from "@/lib/session";
 import { ambientOf, tonedClass, toneStyle } from "@/lib/titles";
 import { getMarksOfAll } from "@/lib/universes";
 import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
@@ -34,7 +32,10 @@ import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
 const MORE_UNIVERSES = 3;
 
 function getUniverse(id: string) {
-  return orNotFound(getQueryClient().fetchQuery(trpc.links.universe.queryOptions({ id })));
+  return orNotFound(
+    getQueryClient().fetchQuery(trpc.links.universe.queryOptions({ id })),
+    `/youniverses/${id}`,
+  );
 }
 
 export async function generateMetadata({
@@ -56,31 +57,11 @@ function wantLabel(missing: number, total: number): string {
 type ProgressProps = {
   universe: Universe;
   status: Map<string, LibraryStatus>;
-  /** Where a visitor is sent to sign in, or null for someone who is signed in. */
-  signInPath: string | null;
 };
 
 /** How far the person is through the universe, and one button to want the rest of it. */
-function Progress({ universe, status, signInPath }: ProgressProps) {
+function Progress({ universe, status }: ProgressProps) {
   const { titles } = universe;
-  if (signInPath) {
-    const mediums = new Set(titles.map((title) => title.type)).size;
-    return (
-      <div className="match">
-        <div>
-          <b>{pluralize(titles.length, "title")}</b>
-          <div className="hint" style={{ marginTop: 4 }}>
-            across {pluralize(mediums, "medium", "mediums")}
-          </div>
-        </div>
-        <Link className="btn btn--sm btn--soft" href={signInPath} style={{ marginLeft: 8 }}>
-          <Icon name="plus" size="sm" />
-          {wantLabel(titles.length, titles.length)}
-        </Link>
-      </div>
-    );
-  }
-
   const { total, finished, started, wanted } = universeProgress(titles, status);
   const missing = titles.filter((title) => !status.has(title.mediaId));
   return (
@@ -131,11 +112,12 @@ function Relations({ universe, title }: { universe: Universe; title: UniverseTit
 
 export default async function UniversePage({ params }: PageProps<"/youniverses/[id]">) {
   const { id } = await params;
+  // First and alone: the queries below run together, and any of them could refuse first.
+  await requireSession(`/youniverses/${id}`);
   const queryClient = getQueryClient();
-  const [universe, everyUniverse, session, canReview] = await Promise.all([
+  const [universe, everyUniverse, canReview] = await Promise.all([
     getUniverse(id),
     queryClient.fetchQuery(trpc.links.universes.queryOptions()),
-    getSession(),
     queryClient.fetchQuery(trpc.links.canReview.queryOptions()),
   ]);
   const { titles } = universe;
@@ -150,9 +132,6 @@ export default async function UniversePage({ params }: PageProps<"/youniverses/[
   ]);
   const averageOf = new Map(averages.map((rating) => [rating.mediaId, rating.average]));
   const lead = pageLead(titles);
-  const signInPath = session
-    ? null
-    : `/sign-in?next=${encodeURIComponent(universePath(universe.id))}`;
 
   return (
     <>
@@ -177,7 +156,7 @@ export default async function UniversePage({ params }: PageProps<"/youniverses/[
               </div>
             )}
           </div>
-          <Progress universe={universe} status={marks.status} signInPath={signInPath} />
+          <Progress universe={universe} status={marks.status} />
         </header>
 
         <UniverseMap universe={universe} status={marks.status} />
@@ -217,15 +196,6 @@ export default async function UniversePage({ params }: PageProps<"/youniverses/[
                         <Icon name={STATUS_ICONS[status]} size="sm" />
                         {statusLabel(status, title.type)}
                       </span>
-                    ) : signInPath ? (
-                      <Link
-                        className="btn btn--sm btn--soft"
-                        href={signInPath}
-                        aria-label={`Want: ${title.title}`}
-                      >
-                        <Icon name="plus" size="sm" />
-                        Want
-                      </Link>
                     ) : (
                       <WantButton mediaId={title.mediaId} type={title.type} title={title.title} />
                     )}
@@ -244,9 +214,7 @@ export default async function UniversePage({ params }: PageProps<"/youniverses/[
                 <UniverseTile
                   key={other.id}
                   universe={other}
-                  finished={
-                    session ? universeProgress(other.titles, marks.status).finished : undefined
-                  }
+                  finished={universeProgress(other.titles, marks.status).finished}
                 />
               ))}
             </div>

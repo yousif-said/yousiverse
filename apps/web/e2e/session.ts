@@ -89,19 +89,6 @@ export async function chooseUsername(page: Page, username: string, name: string)
 }
 
 /**
- * Makes sure titles are in the catalog, then leaves the visitor signed out. A signed-out
- * visitor is shown stored titles only, so a test about one opens its titles as someone first.
- */
-export async function storedTitles(page: Page, ...paths: string[]): Promise<void> {
-  await signIn(page);
-  for (const path of paths) {
-    await page.goto(path);
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  }
-  await page.context().clearCookies();
-}
-
-/**
  * Goes ahead with something the app asked to confirm, by the word on its button. The question
  * is the topmost dialog: it can open over another one, such as a club's settings.
  */
