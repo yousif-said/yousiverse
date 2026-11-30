@@ -8,9 +8,19 @@ import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionHead } from "@/components/ui/section-head";
-import { chosenFrom, MAX_FRIENDS, namesOf, wantedByLabel, withToggled } from "@/lib/for-us";
+import { TypeFilter } from "@/components/ui/type-filter";
+import {
+  chosenFrom,
+  forUsPath,
+  MAX_FRIENDS,
+  namesOf,
+  wantedByLabel,
+  withToggled,
+} from "@/lib/for-us";
 import { formatRating } from "@/lib/format";
+import { MEDIA_TYPES, type MediaType } from "@/lib/media";
 import { requireSession } from "@/lib/session";
+import { typesFrom, withTypes } from "@/lib/type-filter";
 import { getQueryClient, trpc } from "@/trpc/server";
 
 export const metadata: Metadata = {
@@ -19,9 +29,10 @@ export const metadata: Metadata = {
 };
 
 export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) {
-  const { with: named } = await searchParams;
+  const { with: named, types: typesAsked } = await searchParams;
   const asked = chosenFrom(named);
-  await requireSession(asked.length > 0 ? `/for-us?with=${asked.join(",")}` : "/for-us");
+  const types = typesFrom(typesAsked);
+  await requireSession(withTypes(forUsPath(asked), types));
   const friends = await getQueryClient().fetchQuery(trpc.recommendations.friends.queryOptions());
   // Anyone named in the address who is not a friend is passed over.
   const chosen = asked.filter((name) => friends.some((friend) => friend.username === name));
@@ -31,7 +42,7 @@ export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) 
     <div className="page">
       <PageHeader
         title="For us"
-        lede="Pick the friends you are with. First what you all want, then what you might all enjoy, leaving out anything one of you has finished."
+        lede="Pick the friends you are with. First what you might all enjoy, then what you all want, leaving out anything one of you has finished."
       />
 
       {friends.length === 0 ? (
@@ -61,7 +72,7 @@ export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) 
               <Link
                 key={username}
                 className="choose__one"
-                href={withToggled(chosen, username)}
+                href={withTypes(withToggled(chosen, username), types)}
                 aria-current={isChosen ? "true" : undefined}
                 scroll={false}
               >
@@ -78,19 +89,49 @@ export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) 
         </div>
       )}
       {chosen.length > 0 && (
-        // Keyed by the group, so choosing someone else shows the placeholder, not the old answer.
-        <Suspense key={chosen.join(",")} fallback={<BecauseRowsPlaceholder />}>
-          <Together chosen={chosen} />
-        </Suspense>
+        <>
+          <div className="section" style={{ marginTop: 22 }}>
+            <TypeFilter
+              offered={MEDIA_TYPES}
+              chosen={types}
+              hrefFor={(next) => withTypes(forUsPath(chosen), next)}
+              label="Only some kinds of title"
+            />
+          </div>
+          {/* Keyed by the question, so changing it shows the placeholder, not the old answer. */}
+          <Suspense
+            key={`${chosen.join(",")}/${types.join(",")}`}
+            fallback={<BecauseRowsPlaceholder />}
+          >
+            <Together chosen={chosen} types={types} />
+          </Suspense>
+        </>
       )}
     </div>
   );
 }
 
-/** What the group wants, then what they might like. The second can ask a provider the first time. */
-async function Together({ chosen }: { chosen: string[] }) {
+/** Whose rating a reason names: "you" for the viewer. */
+const whose = (username: string, me: string) => (username === me ? "you" : username);
+
+/** Why a title is suggested: "Like Dune, which grace rated 9", or two such titles. */
+function reasonFor(because: { title: string; username: string; rating: number }[], me: string) {
+  const [first, second] = because;
+  if (!first) return undefined;
+  if (!second) {
+    return `Like ${first.title}, which ${whose(first.username, me)} rated ${formatRating(first.rating)}`;
+  }
+  const one = ({ title, username, rating }: typeof first) =>
+    `${title} (${whose(username, me)}, ${formatRating(rating)})`;
+  return `Like ${one(first)} and ${one(second)}`;
+}
+
+/** What the group might like, then what they want. The first can ask a provider the first time. */
+async function Together({ chosen, types }: { chosen: string[]; types: MediaType[] }) {
   const [{ wanted, suggested, incomplete }, viewer] = await Promise.all([
-    getQueryClient().fetchQuery(trpc.recommendations.forUs.queryOptions({ usernames: chosen })),
+    getQueryClient().fetchQuery(
+      trpc.recommendations.forUs.queryOptions({ usernames: chosen, types }),
+    ),
     getViewer(),
   ]);
   const me = viewer?.username ?? "";
@@ -107,6 +148,25 @@ async function Together({ chosen }: { chosen: string[] }) {
 
   return (
     <>
+      {suggested.length > 0 && (
+        <section className="section" aria-labelledby="suggested-h">
+          <SectionHead
+            title="You might all like"
+            id="suggested-h"
+            sub="Best for the whole group first, from what each of you rated highest"
+          />
+          <Shelf>
+            {suggested.map((title) => (
+              <TitleCard
+                key={`${title.type}:${title.providerId}`}
+                title={title}
+                meta={<YearMeta title={title} />}
+                why={reasonFor(title.because, me)}
+              />
+            ))}
+          </Shelf>
+        </section>
+      )}
       {wanted.length > 0 && (
         <section className="section" aria-labelledby="wanted-h">
           <SectionHead
@@ -121,27 +181,6 @@ async function Together({ chosen }: { chosen: string[] }) {
                 title={title}
                 meta={<YearMeta title={title} />}
                 why={wantedByLabel(title.wantedBy, title.everyone, me)}
-              />
-            ))}
-          </Shelf>
-        </section>
-      )}
-      {suggested.length > 0 && (
-        <section className="section" aria-labelledby="suggested-h">
-          <SectionHead
-            title="You might all like"
-            id="suggested-h"
-            sub="Like the titles each of you rated 7 or higher"
-          />
-          <Shelf>
-            {suggested.map((title) => (
-              <TitleCard
-                key={`${title.type}:${title.providerId}`}
-                title={title}
-                meta={<YearMeta title={title} />}
-                why={`Like ${title.because.title}, which ${
-                  title.because.username === me ? "you" : title.because.username
-                } rated ${formatRating(title.because.rating)}`}
               />
             ))}
           </Shelf>

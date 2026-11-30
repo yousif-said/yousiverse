@@ -118,6 +118,8 @@ const movieSummary = z.object({
   release_date: isoDate,
   poster_path: imagePath,
   backdrop_path: imagePath,
+  vote_average: z.number().nullish(),
+  vote_count: z.number().nullish(),
 });
 const tvSummary = z.object({
   id: z.number(),
@@ -125,6 +127,8 @@ const tvSummary = z.object({
   first_air_date: isoDate,
   poster_path: imagePath,
   backdrop_path: imagePath,
+  vote_average: z.number().nullish(),
+  vote_count: z.number().nullish(),
 });
 
 export const movieSearchResponse = z.object({ results: z.array(movieSummary) });

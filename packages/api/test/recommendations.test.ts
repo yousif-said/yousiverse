@@ -48,6 +48,7 @@ describe("recommendations.forYou", () => {
     await rate(caller, await addTitle(MATRIX), 6.75);
 
     expect(await caller.recommendations.forYou()).toEqual({
+      picks: [],
       rows: [],
       hasLikedTitles: false,
       incomplete: false,
@@ -205,14 +206,14 @@ describe("recommendations.forYou", () => {
     expect(show.title).toBe("Severance");
   });
 
-  it("shows a title once even when two liked titles lead to it", async () => {
+  it("puts first what two liked titles agree on, and shows it only there", async () => {
     const { caller } = await signedInAs("Ada");
     const matrixId = await addTitle(MATRIX);
     const severanceId = await addTitle(SEVERANCE);
     await rate(caller, matrixId, 10);
     await rate(caller, severanceId, 9);
     await caller.recommendations.forYou();
-    // Make the show's only similar title the movie's first suggestion.
+    // Make the show's only similar title one the movie leads to as well.
     await db.delete(similarTitles).where(eq(similarTitles.mediaId, severanceId));
     await db.insert(similarTitles).values({
       mediaId: severanceId,
@@ -222,10 +223,41 @@ describe("recommendations.forYou", () => {
       title: "The Matrix Reloaded",
     });
 
-    const { rows } = await caller.recommendations.forYou();
+    const { picks, rows } = await caller.recommendations.forYou();
 
+    expect(picks).toEqual([
+      expect.objectContaining({
+        providerId: "604",
+        because: ["The Matrix", "Severance"],
+        average: null,
+      }),
+    ]);
     expect(rows.map((row) => row.seed.title)).toEqual(["The Matrix"]);
-    expect(rows[0]?.titles[0]).toMatchObject({ providerId: "604" });
+    expect(rows[0]?.titles.map((title) => title.providerId)).not.toContain("604");
+  });
+
+  it("orders a row by how strongly its liked titles vouch for each title", async () => {
+    const { caller } = await signedInAs("Ada");
+    const matrixId = await addTitle(MATRIX);
+    const severanceId = await addTitle(SEVERANCE);
+    await rate(caller, matrixId, 10);
+    await rate(caller, severanceId, 7);
+    await caller.recommendations.forYou();
+    const [, second] = (await caller.recommendations.forYou()).rows[0]?.titles ?? [];
+    if (!second) throw new Error("The movie's row is too short.");
+    // The show also leads, weakly, to the movie's second suggestion, which lifts it.
+    await db.delete(similarTitles).where(eq(similarTitles.mediaId, severanceId));
+    await db.insert(similarTitles).values({
+      mediaId: severanceId,
+      position: 15,
+      type: "movie",
+      providerId: second.providerId,
+      title: second.title,
+    });
+
+    const { picks } = await caller.recommendations.forYou();
+
+    expect(picks.map((pick) => pick.providerId)).toEqual([second.providerId]);
   });
 
   it("keeps a title's similar titles for a month instead of asking again", async () => {
@@ -258,6 +290,7 @@ describe("recommendations.forYou", () => {
     );
 
     expect(await caller.recommendations.forYou()).toEqual({
+      picks: [],
       rows: [],
       hasLikedTitles: true,
       incomplete: false,
@@ -400,13 +433,13 @@ describe("recommendations.friends and forUs", () => {
     expect(suggested).toContainEqual(
       expect.objectContaining({
         type: "movie",
-        because: { title: "The Matrix", username: "grace", rating: 36 },
+        because: [{ title: "The Matrix", username: "grace", rating: 36 }],
       }),
     );
     expect(suggested).toContainEqual(
       expect.objectContaining({
         type: "game",
-        because: { title: "Hades", username: "ada", rating: 32 },
+        because: [{ title: "Hades", username: "ada", rating: 32 }],
       }),
     );
     // Nothing either of them already has is suggested, and nothing twice.
@@ -414,6 +447,53 @@ describe("recommendations.friends and forUs", () => {
     expect(new Set(keys).size).toBe(keys.length);
     expect(keys).not.toContain("movie:603");
     expect(keys).not.toContain("game:113112");
+  });
+
+  it("puts first what suits both of them, naming whose taste it comes from", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    await befriend(ada, grace);
+    const matrix = await addTitle(MATRIX);
+    const severance = await addTitle(SEVERANCE);
+    await rate(ada.caller, matrix, 10);
+    await rate(grace.caller, severance, 9);
+    await ada.caller.recommendations.forUs({ usernames: ["grace"] });
+    // Make a title deep in the movie's list the show's first suggestion too.
+    const deep = (
+      await db.select().from(similarTitles).where(eq(similarTitles.mediaId, matrix))
+    ).sort((a, b) => b.position - a.position)[0];
+    if (!deep) throw new Error("Nothing is similar to the movie.");
+    await db
+      .insert(similarTitles)
+      .values({ ...deep, id: undefined, mediaId: severance, position: 0 });
+
+    const { suggested } = await ada.caller.recommendations.forUs({ usernames: ["grace"] });
+
+    expect(suggested[0]).toMatchObject({
+      providerId: deep.providerId,
+      because: [
+        { title: "Severance", username: "grace", rating: 36 },
+        { title: "The Matrix", username: "ada", rating: 40 },
+      ],
+    });
+  });
+
+  it("keeps to the media asked for, in what they might like and what they want", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    await befriend(ada, grace);
+    await rate(grace.caller, await addTitle(MATRIX), 9);
+    await rate(ada.caller, await addTitle(HADES), 8);
+    await want(ada, await film("A film to want"));
+
+    const { suggested, wanted } = await ada.caller.recommendations.forUs({
+      usernames: ["grace"],
+      types: ["game"],
+    });
+
+    expect(suggested.length).toBeGreaterThan(0);
+    expect(suggested.every((title) => title.type === "game")).toBe(true);
+    expect(wanted).toEqual([]);
   });
 
   it("leaves a suggestion out once one of them has it in their library", async () => {

@@ -269,32 +269,74 @@ export async function findByImdbId(imdbId: string): Promise<CatalogSearchResult 
   return null;
 }
 
-/** The movies or shows TMDB recommends to people who liked this one, best match first. */
-export async function getSimilar(
-  type: "movie" | "tv",
-  providerId: string,
-): Promise<CatalogSearchResult[]> {
-  const path = `/${type}/${encodeURIComponent(providerId)}/recommendations`;
+/** Below this many votes, TMDB's average says too little to go on. */
+const MIN_VOTES = 30;
+/** Out of 10. A suggestion people rated lower than this is left out. */
+const MIN_AVERAGE = 6.5;
+/** How much TMDB's "similar" list counts beside its "recommendations". */
+const ALIKE_WEIGHT = 0.6;
+
+type Rated = { found: CatalogSearchResult; votes: number; average: number };
+
+async function similarList(type: "movie" | "tv", path: string): Promise<Rated[]> {
   if (type === "movie") {
     const { results } = await request(path, movieSearchResponse);
     return results.map((movie) => ({
-      type,
-      providerId: String(movie.id),
-      title: movie.title,
-      releaseYear: yearOf(movie.release_date),
-      posterUrl: imageUrl(movie.poster_path, "w342"),
-      backdropUrl: imageUrl(movie.backdrop_path, "w1280"),
+      found: {
+        type,
+        providerId: String(movie.id),
+        title: movie.title,
+        releaseYear: yearOf(movie.release_date),
+        posterUrl: imageUrl(movie.poster_path, "w342"),
+        backdropUrl: imageUrl(movie.backdrop_path, "w1280"),
+      },
+      votes: movie.vote_count ?? 0,
+      average: movie.vote_average ?? 0,
     }));
   }
   const { results } = await request(path, tvListResponse);
   return results.map((show) => ({
-    type,
-    providerId: String(show.id),
-    title: show.name,
-    releaseYear: yearOf(show.first_air_date),
-    posterUrl: imageUrl(show.poster_path, "w342"),
-    backdropUrl: imageUrl(show.backdrop_path, "w1280"),
+    found: {
+      type,
+      providerId: String(show.id),
+      title: show.name,
+      releaseYear: yearOf(show.first_air_date),
+      posterUrl: imageUrl(show.poster_path, "w342"),
+      backdropUrl: imageUrl(show.backdrop_path, "w1280"),
+    },
+    votes: show.vote_count ?? 0,
+    average: show.vote_average ?? 0,
   }));
+}
+
+/**
+ * The movies or shows most like this one, best match first. TMDB's "recommendations" come
+ * from what the same people watched, its "similar" from shared genres and keywords; the two
+ * are blended, the first counting more. Higher on a list counts for more, and so does being
+ * better liked: a title rated 8.5 counts a little over twice one rated 6.5. Anything few
+ * people rated, or rated poorly, is left out.
+ */
+export async function getSimilar(
+  type: "movie" | "tv",
+  providerId: string,
+): Promise<CatalogSearchResult[]> {
+  const base = `/${type}/${encodeURIComponent(providerId)}`;
+  const [recommended, alike] = await Promise.all([
+    similarList(type, `${base}/recommendations`),
+    similarList(type, `${base}/similar`),
+  ]);
+  const blended = new Map<string, { found: CatalogSearchResult; score: number }>();
+  const add = (list: Rated[], weight: number) =>
+    list.forEach(({ found, votes, average }, position) => {
+      if (votes < MIN_VOTES || average < MIN_AVERAGE) return;
+      const liked = (average - 5) / 2.5;
+      const score =
+        (blended.get(found.providerId)?.score ?? 0) + (weight * liked) / Math.sqrt(position + 1);
+      blended.set(found.providerId, { found, score });
+    });
+  add(recommended, 1);
+  add(alike, ALIKE_WEIGHT);
+  return [...blended.values()].sort((a, b) => b.score - a.score).map(({ found }) => found);
 }
 
 export async function getMovie(providerId: string): Promise<CatalogMovie> {

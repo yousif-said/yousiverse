@@ -5627,5 +5627,895 @@
       "status_code": 34,
       "status_message": "The resource you requested could not be found."
     }
+  },
+  "GET api.themoviedb.org/3/movie/603/similar?language=en-US": {
+    "status": 200,
+    "body": {
+      "page": 1,
+      "results": [
+        {
+          "adult": false,
+          "backdrop_path": "/5daWhr7xQwpdoRhoXnAOHWj2zhW.jpg",
+          "genre_ids": [
+            28,
+            12,
+            35,
+            10751
+          ],
+          "id": 10923,
+          "title": "Agent Cody Banks",
+          "original_language": "en",
+          "original_title": "Agent Cody Banks",
+          "overview": "Recruited by the U.S. government to be a special agent, nerdy teenager Cody Banks must get closer to cute classmate Natalie in order to learn about an evil plan hatched by her father. But despite the agent persona, Cody struggles with teen angst.",
+          "popularity": 3.4533,
+          "poster_path": "/fhK0mqqirPsckxkNisvi32A4lf6.jpg",
+          "release_date": "2003-03-14",
+          "softcore": false,
+          "video": false,
+          "vote_average": 5.556,
+          "vote_count": 1224
+        },
+        {
+          "adult": false,
+          "backdrop_path": null,
+          "genre_ids": [
+            16,
+            878
+          ],
+          "id": 466526,
+          "title": "Delete Beach",
+          "original_language": "en",
+          "original_title": "Delete Beach",
+          "overview": "Delete Beach is a futuristic tale set in the near future, in which a schoolgirl joins an anti-capitalist resistance group in a society in which carbon-based energy is illegal. Made in collaboration with Studio 4°C, one of Japan’s leading animation studios.",
+          "popularity": 0.2398,
+          "poster_path": "/y3spQy3xLTYgfnaAc2YoeFNC3Pd.jpg",
+          "release_date": "2016-09-24",
+          "softcore": false,
+          "video": false,
+          "vote_average": 6,
+          "vote_count": 1
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/3ipuPBeBfsxcsry7Gh5m9J1rwJ1.jpg",
+          "genre_ids": [
+            10751,
+            35,
+            28,
+            12,
+            14
+          ],
+          "id": 10992,
+          "title": "Cats & Dogs",
+          "original_language": "en",
+          "original_title": "Cats & Dogs",
+          "overview": "When a professor develops a vaccine that eliminates human allergies to dogs, he unwittingly upsets the fragile balance of power between cats and dogs and touches off an epic battle for pet supremacy. The fur flies as the feline faction, led by Mr. Tinkles, squares off against wide-eyed puppy Lou and his canine cohorts.",
+          "popularity": 4.5472,
+          "poster_path": "/wUWoat7L4vvQburQ8pVEJhRG9L5.jpg",
+          "release_date": "2001-07-04",
+          "softcore": false,
+          "video": false,
+          "vote_average": 5.413,
+          "vote_count": 1834
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/bgCfvq9ReQbCA4O2CEqKDu6zmbQ.jpg",
+          "genre_ids": [
+            878,
+            28
+          ],
+          "id": 11119,
+          "title": "Fortress 2",
+          "original_language": "en",
+          "original_title": "Fortress 2",
+          "overview": "John Brennick once again finds himself imprisoned, but this time in a new, more sophisticated fortress prison in outer space. But Brennick's not a man to give in easily, and with a 10-year-old son waiting for him back on earth, he's going to pack some serious assault on the evil corporation.",
+          "popularity": 1.5381,
+          "poster_path": "/mxtBTCN3dDn8wUA1er3BiMn2JZg.jpg",
+          "release_date": "2000-03-02",
+          "softcore": false,
+          "video": false,
+          "vote_average": 5.1,
+          "vote_count": 231
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/vmoe9qDZoKNHmOvhYwvFpaVJDJX.jpg",
+          "genre_ids": [
+            18,
+            28,
+            12,
+            36
+          ],
+          "id": 467136,
+          "title": "Immortal Warriors",
+          "original_language": "zh",
+          "original_title": "百戰保山河",
+          "overview": "Immortal Warriors is a Taiwanese Martial Arts movie.",
+          "popularity": 0.6406,
+          "poster_path": "/zSZM4d5DSBDGJWZH3WmxxcwjYK2.jpg",
+          "release_date": "1978-09-25",
+          "softcore": false,
+          "video": false,
+          "vote_average": 0,
+          "vote_count": 0
+        },
+        {
+          "adult": false,
+          "backdrop_path": null,
+          "genre_ids": [
+            35,
+            28,
+            12
+          ],
+          "id": 467139,
+          "title": "The Gold Hunters",
+          "original_language": "cn",
+          "original_title": "老鼠街",
+          "overview": "The Gold Hunters is a Hong Kong Martial Arts movie action-directed and produced by Jackie Chan",
+          "popularity": 0.8281,
+          "poster_path": "/f7Jp7KHkL3YzVmxwh3YvzHmCwlc.jpg",
+          "release_date": "1981-05-15",
+          "softcore": false,
+          "video": false,
+          "vote_average": 9,
+          "vote_count": 1
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/bhJwUazhSk735vkZLkmrBeqDxSH.jpg",
+          "genre_ids": [
+            10749,
+            28,
+            35,
+            80
+          ],
+          "id": 11205,
+          "title": "Wheels on Meals",
+          "original_language": "cn",
+          "original_title": "快餐車",
+          "overview": "Cousins Thomas and David, owners of a mobile restaurant, team up with their friend Moby, a bumbling private detective, to save the beautiful Sylvia, a pickpocket.",
+          "popularity": 5.5853,
+          "poster_path": "/zCii0fXuI7xzroEEG1KBJDlqu0O.jpg",
+          "release_date": "1984-08-17",
+          "softcore": false,
+          "video": false,
+          "vote_average": 6.847,
+          "vote_count": 475
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/1fJI20nsujsbO7TZfcao0aIiCoF.jpg",
+          "genre_ids": [
+            28,
+            878,
+            10770
+          ],
+          "id": 10969,
+          "title": "Knight Rider 2000",
+          "original_language": "en",
+          "original_title": "Knight Rider 2000",
+          "overview": "In the future, guns are banned and criminals are frozen for the duration of their sentences. A recent spate of killings involving handguns brings Michael Knight back to fight for justice, but he insists of the help of KITT, his artificially-intelligent car from decades ago. The only problem is that KITT has been deactivated.",
+          "popularity": 1.561,
+          "poster_path": "/9hrGmhIdDvVkk9i26lK9QsZNurw.jpg",
+          "release_date": "1991-05-19",
+          "softcore": false,
+          "video": false,
+          "vote_average": 5.6,
+          "vote_count": 128
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/toxmIogie9xeGbrDrbLFg65CmK.jpg",
+          "genre_ids": [
+            27,
+            878
+          ],
+          "id": 1245001,
+          "title": "Tranquilizer",
+          "original_language": "da",
+          "original_title": "Tranquilizer",
+          "overview": "In a dystopian Copenhagen, an anonymous man is tasked with a dangerous, yet routine, assignment.",
+          "popularity": 0.1723,
+          "poster_path": "/lE89xOlxq33PCaRfA83UuhwkTXe.jpg",
+          "release_date": "2024-02-25",
+          "softcore": false,
+          "video": false,
+          "vote_average": 0,
+          "vote_count": 0
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/u72FEhMOaRHOJfraXj4oTYdPSAy.jpg",
+          "genre_ids": [
+            28,
+            18,
+            53
+          ],
+          "id": 851870,
+          "title": "American Insurrection",
+          "original_language": "en",
+          "original_title": "American Insurrection",
+          "overview": "Set in a dystopian America where all people who aren't straight, white, Christian and cis gender are kept track of by the government with bar codes.",
+          "popularity": 0.9481,
+          "poster_path": "/yPp2J0f4NrmeJkpDsgEl4MC5c3f.jpg",
+          "release_date": "2021-10-04",
+          "softcore": false,
+          "video": false,
+          "vote_average": 5.1,
+          "vote_count": 53
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/6IvACiFRqZ7hNbmwYUWNzqCouAp.jpg",
+          "genre_ids": [
+            28,
+            12,
+            35,
+            10749
+          ],
+          "id": 11198,
+          "title": "City Hunter",
+          "original_language": "cn",
+          "original_title": "城市獵人",
+          "overview": "A self-indulgent private investigator winds up on a cruise ship full of rich patrons, gorgeous women, murderous terrorists, and scarce food.",
+          "popularity": 4.317,
+          "poster_path": "/r34w8z6H08lKMfCAXsYLr47ORD2.jpg",
+          "release_date": "1993-01-14",
+          "softcore": false,
+          "video": false,
+          "vote_average": 6.6,
+          "vote_count": 488
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/f060bPUJLecZyX0Cp1rZBm5xaUL.jpg",
+          "genre_ids": [
+            53,
+            28,
+            80,
+            18
+          ],
+          "id": 276615,
+          "title": "Dead Drop",
+          "original_language": "en",
+          "original_title": "Dead Drop",
+          "overview": "Elijah Kane is not your average cop. As leader of an elite, undercover police unit he has dedicated his entire life to the relentless pursuit of truth and justice. And he will stop at nothing in bringing down an enemy of the law. But someone has put a price on Kane’s head and wants him and his team of crime fighters brought down. Could it be the mysterious crime boss known only as the ghost? Could it be the Russian gangsters connected to a missing suitcase of deadly nukes? Or is it a double agent informant working within the CIA? One thing’s for sure, when Elijah Kane finds out they better start saying their prayers.",
+          "popularity": 1.1171,
+          "poster_path": "/40X5lkiYVUScRcBgHAtHPYuIvmg.jpg",
+          "release_date": "2013-09-16",
+          "softcore": false,
+          "video": true,
+          "vote_average": 5.3,
+          "vote_count": 15
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/zvIhFx35lXEIO2OsVnrpReEH747.jpg",
+          "genre_ids": [
+            35,
+            28,
+            12
+          ],
+          "id": 11891,
+          "title": "Kung Pow: Enter the Fist",
+          "original_language": "en",
+          "original_title": "Kung Pow: Enter the Fist",
+          "overview": "A movie within a movie, created to spoof the martial arts genre. Writer/director Steve Oedekerk uses contemporary characters and splices them into a 1970s kung-fu film, weaving the new and old together.  As the main character, The Chosen One, Oedekerk sets off to avenge the deaths of his parents at the hands of kung-fu legend Master Pain. Along the way he encounters some strange characters.",
+          "popularity": 3.8041,
+          "poster_path": "/gVsZ1hsJ9g11oCCav4N8ccp9bRw.jpg",
+          "release_date": "2002-01-25",
+          "softcore": false,
+          "video": false,
+          "vote_average": 6.566,
+          "vote_count": 842
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/8AGLGUYg9UqcDWXtAH0t7InsBd.jpg",
+          "genre_ids": [
+            16,
+            18,
+            878
+          ],
+          "id": 12140,
+          "title": "Ghost in the Shell 2: Innocence",
+          "original_language": "ja",
+          "original_title": "イノセンス",
+          "overview": "Cyborg detective Batou is assigned to investigate a series of murders committed by gynoids—doll-like cyborgs, which all malfunctioned, killed, then self-destructed afterwards. The brains of the gynoids initialize in order to protect their manufacturer's software, but in one gynoid, which Batou himself neutralized, one file remains: a voice speaking the phrase \"Help me.\"",
+          "popularity": 6.2975,
+          "poster_path": "/1ZJRbLDVr90KLtKdmTT4WZhT26E.jpg",
+          "release_date": "2004-03-06",
+          "softcore": false,
+          "video": false,
+          "vote_average": 7.369,
+          "vote_count": 1061
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/m8NHyJklrrg4DxvgSQRLdZQQZNZ.jpg",
+          "genre_ids": [
+            878,
+            80,
+            9648
+          ],
+          "id": 12101,
+          "title": "Soylent Green",
+          "original_language": "en",
+          "original_title": "Soylent Green",
+          "overview": "In the year 2022, overcrowding, pollution,  and resource depletion have reduced society’s leaders to finding food for the teeming masses. The answer is Soylent Green.",
+          "popularity": 3.7024,
+          "poster_path": "/5nbkShkOEXUoKVhaX0XG41wyBkq.jpg",
+          "release_date": "1973-04-18",
+          "softcore": false,
+          "video": false,
+          "vote_average": 6.92,
+          "vote_count": 1540
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/CX9O14p4SsAG8nz0BFhaDTSKH1.jpg",
+          "genre_ids": [
+            878,
+            28,
+            53
+          ],
+          "id": 467824,
+          "title": "Illang: The Wolf Brigade",
+          "original_language": "ko",
+          "original_title": "인랑",
+          "overview": "In 2029, an elite police squad combats an anti-reunification terrorist group while another enemy lurks nearby.",
+          "popularity": 3.9273,
+          "poster_path": "/71JMWqNDRz2Au59JYosfn5W8nuS.jpg",
+          "release_date": "2018-07-25",
+          "softcore": false,
+          "video": false,
+          "vote_average": 6.262,
+          "vote_count": 344
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/lZCDvCaCrnFK8EcX5TTmk72PzCy.jpg",
+          "genre_ids": [
+            28,
+            35,
+            14
+          ],
+          "id": 11817,
+          "title": "Bulletproof Monk",
+          "original_language": "en",
+          "original_title": "Bulletproof Monk",
+          "overview": "A mysterious and immortal Tibetan kung fu master, who has spent the last 60 years traveling around the world protecting the ancient Scroll of the Ultimate, mentors a selfish street kid in the ancient intricacies of kung fu.",
+          "popularity": 3.6173,
+          "poster_path": "/kHWv16c4uDmiEujICSBdQ52TH55.jpg",
+          "release_date": "2003-03-28",
+          "softcore": false,
+          "video": false,
+          "vote_average": 5.512,
+          "vote_count": 1060
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/Hn10dZqkUfr18pQZYMKzCFPPCP.jpg",
+          "genre_ids": [
+            28,
+            12
+          ],
+          "id": 11841,
+          "title": "The 36th Chamber of Shaolin",
+          "original_language": "zh",
+          "original_title": "少林三十六房",
+          "overview": "During the Qing Dynasty, a fishmonger is killed by the reigning Manchu government for supporting the anti-government movement; his son manages to escape to Shaolin Temple, where he plans to learn its secretive brand of martial arts to seek revenge.",
+          "popularity": 3.749,
+          "poster_path": "/ldLQCM3TdzOlprGtnKz02noIXsQ.jpg",
+          "release_date": "1978-02-02",
+          "softcore": false,
+          "video": false,
+          "vote_average": 7.482,
+          "vote_count": 537
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/2vQfPfzcFylZdPUBN6yNRusqe5X.jpg",
+          "genre_ids": [
+            28,
+            35,
+            53
+          ],
+          "id": 11847,
+          "title": "The Accidental Spy",
+          "original_language": "cn",
+          "original_title": "特務迷城",
+          "overview": "A fun-filled story about an ordinary guy about to kick into an action-packed adventure. Jackie Chan plays a bored and unsuccessful salesman who never thought his life would amount to anything. All that changes one day when he becomes an instant hero by foiling an attempted bank robbery.",
+          "popularity": 1.8377,
+          "poster_path": "/fPW4Qn9wm82uOexHMB3TC8x6lRU.jpg",
+          "release_date": "2001-01-18",
+          "softcore": false,
+          "video": false,
+          "vote_average": 5.987,
+          "vote_count": 557
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/lgk1ptAoo8L5sMtVSadkBcnEUqs.jpg",
+          "genre_ids": [
+            18,
+            28,
+            53
+          ],
+          "id": 11713,
+          "title": "Fist of Fury",
+          "original_language": "zh",
+          "original_title": "精武門",
+          "overview": "During the Japanese occupation of Shanghai, Chen Zhen, the star pupil of a recently-deceased martial arts teacher battles a Japanese dojo which seeks the demise of his fighting school.",
+          "popularity": 7.6828,
+          "poster_path": "/lWvugPXx0fuVRoNRq96q1PiMnbP.jpg",
+          "release_date": "1972-03-22",
+          "softcore": false,
+          "video": false,
+          "vote_average": 7.216,
+          "vote_count": 1146
+        }
+      ],
+      "total_pages": 1001,
+      "total_results": 20001
+    }
+  },
+  "GET api.themoviedb.org/3/tv/95396/similar?language=en-US": {
+    "status": 200,
+    "body": {
+      "page": 1,
+      "results": [
+        {
+          "adult": false,
+          "backdrop_path": "/wIoxMHbyUJnx5Fm9tI26hIYGI1D.jpg",
+          "genre_ids": [
+            18,
+            80,
+            9648
+          ],
+          "id": 245703,
+          "origin_country": [
+            "GB",
+            "US"
+          ],
+          "original_language": "en",
+          "original_name": "Dept. Q",
+          "overview": "A brash but brilliant cop becomes head of a new police department, where he leads an unlikely team of misfits in solving Edinburgh's cold cases.",
+          "popularity": 14.4093,
+          "poster_path": "/8WdxigrmISyE84bxViHDX2hTI4T.jpg",
+          "first_air_date": "2025-05-29",
+          "softcore": false,
+          "name": "Dept. Q",
+          "vote_average": 7.865,
+          "vote_count": 539
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/w4HqCpNojW3kbgtj4qHCnf5G7bf.jpg",
+          "genre_ids": [
+            80,
+            18,
+            9648
+          ],
+          "id": 213306,
+          "origin_country": [
+            "US"
+          ],
+          "original_language": "en",
+          "original_name": "Cross",
+          "overview": "Alex Cross is a brilliant but flawed homicide detective and full of contradictions. A doting father and family man, Cross is single-minded to the point of obsession when he hunts killers. He is desperate for love, but his wife’s murder has left him too damaged to receive it.",
+          "popularity": 23.3196,
+          "poster_path": "/6hhKdavCEZi8d584ZtIrQIrBvZI.jpg",
+          "first_air_date": "2024-11-14",
+          "softcore": false,
+          "name": "Cross",
+          "vote_average": 7.058,
+          "vote_count": 353
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/xypTHGLGwZTBfnW96meIiyM27jo.jpg",
+          "genre_ids": [
+            18
+          ],
+          "id": 213322,
+          "origin_country": [
+            "JP"
+          ],
+          "original_language": "ja",
+          "original_name": "Get Ready!",
+          "overview": "This dark medical drama examines the meaning of human life, centring on a team of unidentified black-market doctors who undertake any kind of surgery with superhuman surgical skills and exorbitant medical expenses. Hazama Eisuke, also known as \"Ace\", is a genius surgeon who works as a patissier during the day. He has an operating room equipped with the latest equipment in the basement of his patisserie, where he performs surgeries on patients who have been abandoned by others. Shimoyamada Jo, also known as \"Joker\", is a brilliant international lawyer and a negotiator with patients.",
+          "popularity": 5.2604,
+          "poster_path": "/wYN18crkm1vpTyT0UduBjGI5OpZ.jpg",
+          "first_air_date": "2023-01-08",
+          "softcore": false,
+          "name": "Get Ready!",
+          "vote_average": 7.8,
+          "vote_count": 6
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/v1ZIJPQvo1OSo6MtZX5LOFEdtGo.jpg",
+          "genre_ids": [
+            18,
+            80
+          ],
+          "id": 213328,
+          "origin_country": [
+            "SE"
+          ],
+          "original_language": "sv",
+          "original_name": "Nattryttarna",
+          "overview": "Three women with different connections to one man need to find a way to get out of the monster's grip.",
+          "popularity": 2.0777,
+          "poster_path": "/q3ExwkR2UeHYUr12C3xBgOBk82x.jpg",
+          "first_air_date": "2022-10-31",
+          "softcore": false,
+          "name": "Riding in Darkness",
+          "vote_average": 6.1,
+          "vote_count": 21
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/tsRy63Mu5cu8etL1X7ZLyf7UP1M.jpg",
+          "genre_ids": [
+            18,
+            80
+          ],
+          "id": 1396,
+          "origin_country": [
+            "US"
+          ],
+          "original_language": "en",
+          "original_name": "Breaking Bad",
+          "overview": "Walter White, a New Mexico chemistry teacher, is diagnosed with Stage III cancer and given a prognosis of only two years left to live. He becomes filled with a sense of fearlessness and an unrelenting desire to secure his family's financial future at any cost as he enters the dangerous world of drugs and crime.",
+          "popularity": 152.1278,
+          "poster_path": "/anFx9aTOOYqgS3v7x3R84Kz67ly.jpg",
+          "first_air_date": "2008-01-20",
+          "softcore": false,
+          "name": "Breaking Bad",
+          "vote_average": 8.96,
+          "vote_count": 19219
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/nS5ZSmrX92lu1GYAlXZye1mkDfd.jpg",
+          "genre_ids": [
+            80,
+            18,
+            9648
+          ],
+          "id": 1405,
+          "origin_country": [
+            "US"
+          ],
+          "original_language": "en",
+          "original_name": "Dexter",
+          "overview": "Dexter Morgan, a blood spatter pattern analyst for the Miami Metro Police also leads a secret life as a serial killer, hunting down criminals who have slipped through the cracks of justice.",
+          "popularity": 152.5622,
+          "poster_path": "/i8ORB1biusVy703lGxUi5Rle6zA.jpg",
+          "first_air_date": "2006-10-01",
+          "softcore": false,
+          "name": "Dexter",
+          "vote_average": 8.243,
+          "vote_count": 6079
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/aqa7FfArWMDMsHnecriLbC1sULA.jpg",
+          "genre_ids": [
+            80,
+            18
+          ],
+          "id": 245773,
+          "origin_country": [
+            "GB"
+          ],
+          "original_language": "en",
+          "original_name": "Towards Zero",
+          "overview": "After a scandalous divorce, a tennis star, his ex-wife and a volatile mix of guests converge at a coastal estate. When murder strikes, a troubled detective must unravel the truth.",
+          "popularity": 3.8783,
+          "poster_path": "/T6P2hxlya0XVWZdktWy6mdrT6J.jpg",
+          "first_air_date": "2025-03-02",
+          "softcore": false,
+          "name": "Towards Zero",
+          "vote_average": 6.1,
+          "vote_count": 48
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/uKpkhYcGCgyV8P7ZuZ7WPO35Xiu.jpg",
+          "genre_ids": [
+            9648,
+            18,
+            35
+          ],
+          "id": 245893,
+          "origin_country": [
+            "GB"
+          ],
+          "original_language": "en",
+          "original_name": "Dead Hot",
+          "overview": "5 years ago, Elliot came home to find his soulmate Peter had vanished—with nothing left behind but his finger in a puddle of blood. Still living with Peter's twin Jess, they don't know if he ran away, was kidnapped or worse. Elliot tries moving on, and after a magical date with wonderful Will, that seems possible. But when shit hits the fan, Elliot and Jess know they need to find out the truth.",
+          "popularity": 2.3111,
+          "poster_path": "/8CExe21AQ7fNrZ0NJt2JmDkUITz.jpg",
+          "first_air_date": "2024-03-01",
+          "softcore": false,
+          "name": "Dead Hot",
+          "vote_average": 7.6,
+          "vote_count": 7
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/uj4wyiZPmZNRJBjThtqNrZvHN9w.jpg",
+          "genre_ids": [
+            9648
+          ],
+          "id": 245827,
+          "origin_country": [
+            "US"
+          ],
+          "original_language": "en",
+          "original_name": "Harlan Coben's Lazarus",
+          "overview": "Forensic psychiatrist Dr Joel 'Laz' Lazarus is forced to confront long-buried demons after his father Dr L dies in suspicious circumstances. At first assured his dad's death is a suicide, Laz is soon sucked into a world of murderous conspiracy, and a race to find the killer, by strange visions of people he knows to be dead.",
+          "popularity": 8.3022,
+          "poster_path": "/lxUlUBGnYJNxqOwc3baBdLpa3Lx.jpg",
+          "first_air_date": "2025-10-22",
+          "softcore": false,
+          "name": "Harlan Coben's Lazarus",
+          "vote_average": 6.272,
+          "vote_count": 92
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/wZvcGctpDhnW6sY34SkVAXCWjrl.jpg",
+          "genre_ids": [
+            18,
+            9648,
+            10765
+          ],
+          "id": 62097,
+          "origin_country": [
+            "SE"
+          ],
+          "original_language": "sv",
+          "original_name": "Jordskott",
+          "overview": "Detective Inspector Eva Thörnblad returns to Silver Height seven years after her daughter Josefine disappeared by a lake in the woods. The body was never found and the girl was believed to have drowned. Now a boy has vanished without a trace and Thörnblad wants to find out if there is a link to her daughter's disappearance. At the same time , she will take care of the legacy of her father, the great entrepreneur Johan Thörnblad, who built an empire of timber and timber processing on the large forest owned by his ancestors. As the plot deepens more children are kidnapped and what initially seems like a police drama takes a more sinister and stranger twist with each episode.",
+          "popularity": 3.448,
+          "poster_path": "/1Qg4FsXXJSA9tyyjAJNRJeypF51.jpg",
+          "first_air_date": "2015-02-16",
+          "softcore": false,
+          "name": "Jordskott",
+          "vote_average": 6.775,
+          "vote_count": 51
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/wddfitFEskYIdbtN3bPss2ZFd2C.jpg",
+          "genre_ids": [
+            18
+          ],
+          "id": 282696,
+          "origin_country": [
+            "ES"
+          ],
+          "original_language": "ca",
+          "original_name": "Ravalejar",
+          "overview": "In Barcelona’s Raval neighbourhood, the family-run restaurant “Can Mosques” faces eviction after an investment fund buys the building. The family’s fight to survive escalates, pushing them to cross any and all boundaries.",
+          "popularity": 3.1662,
+          "poster_path": "/4kHnq56sxfhNJbFGd0kNJGcIQVu.jpg",
+          "first_air_date": "2026-05-22",
+          "softcore": false,
+          "name": "Ravalear: Not for Sale",
+          "vote_average": 8.8,
+          "vote_count": 10
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/A4NwkQXTXElE5iAsne5RpvS8R2Z.jpg",
+          "genre_ids": [
+            18
+          ],
+          "id": 1416,
+          "origin_country": [
+            "US"
+          ],
+          "original_language": "en",
+          "original_name": "Grey's Anatomy",
+          "overview": "Follows the personal and professional lives of a group of doctors at Seattle's Grey Sloan Memorial Hospital.",
+          "popularity": 668.7079,
+          "poster_path": "/gO8Fo47KV1opiutRDdBS5jclTQB.jpg",
+          "first_air_date": "2005-03-27",
+          "softcore": false,
+          "name": "Grey's Anatomy",
+          "vote_average": 8.199,
+          "vote_count": 11154
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/zoAxfThy7ntyCutBeNgdaKhRoSX.jpg",
+          "genre_ids": [
+            18
+          ],
+          "id": 1425,
+          "origin_country": [
+            "US"
+          ],
+          "original_language": "en",
+          "original_name": "House of Cards",
+          "overview": "Betrayed by the White House, Congressman Frank Underwood embarks on a ruthless rise to power. Blackmail, seduction and ambition are his weapons.",
+          "popularity": 65.9424,
+          "poster_path": "/hKWxWjFwnMvkWQawbhvC0Y7ygQ8.jpg",
+          "first_air_date": "2013-02-01",
+          "softcore": false,
+          "name": "House of Cards",
+          "vote_average": 8.004,
+          "vote_count": 3411
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/A2qdFRq9oJDC5E7fbgSS4POUMDF.jpg",
+          "genre_ids": [
+            80,
+            18,
+            9648
+          ],
+          "id": 1426,
+          "origin_country": [
+            "GB"
+          ],
+          "original_language": "en",
+          "original_name": "Luther",
+          "overview": "A dark psychological crime drama starring Idris Elba as Luther, a man struggling with his own terrible demons, who might be as dangerous as the depraved murderers he hunts.",
+          "popularity": 32.8842,
+          "poster_path": "/hDxOMX8zzH1FiqKWVBzNaYGBkle.jpg",
+          "first_air_date": "2010-05-04",
+          "softcore": false,
+          "name": "Luther",
+          "vote_average": 7.845,
+          "vote_count": 1292
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/78s4wDyITtvjMRHHn2Rk7IPCtcg.jpg",
+          "genre_ids": [
+            18
+          ],
+          "id": 61986,
+          "origin_country": [
+            "US"
+          ],
+          "original_language": "en",
+          "original_name": "Bloodline",
+          "overview": "A dramatic thriller that explores the demons lurking beneath the surface of a contemporary American family. The Rayburns are hard-working pillars of their Florida Keys community. But when the black sheep son comes home for the 45th anniversary of his parents' hotel, he threatens to expose the Rayburns' dark secrets and shameful past, pushing his siblings to the limits of family loyalty.",
+          "popularity": 17.0767,
+          "poster_path": "/uEaqgEjAShqrziUia4XBzvXXGXP.jpg",
+          "first_air_date": "2015-03-20",
+          "softcore": false,
+          "name": "Bloodline",
+          "vote_average": 7.118,
+          "vote_count": 427
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/hAIWOnrGL5rmhlEF9PTAUqxAoFW.jpg",
+          "genre_ids": [
+            18
+          ],
+          "id": 62073,
+          "origin_country": [
+            "CA"
+          ],
+          "original_language": "en",
+          "original_name": "Remedy",
+          "overview": "Griffin Conner, a med-school dropout having left in a haze of disgrace, is forced to return to Bethune General Hospital as its newest orderly and work alongside his family.",
+          "popularity": 11.7271,
+          "poster_path": "/rOLtmCrX4TYx5QJCwAbI1hMlqeA.jpg",
+          "first_air_date": "2014-02-24",
+          "softcore": false,
+          "name": "Remedy",
+          "vote_average": 5.4,
+          "vote_count": 16
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/cNFppOr8yfT7TGRYohlVUpQdyV3.jpg",
+          "genre_ids": [
+            10765
+          ],
+          "id": 314460,
+          "origin_country": [
+            "JP"
+          ],
+          "original_language": "ja",
+          "original_name": "ターミネーターと恋しちゃったら",
+          "overview": "A futuristic android is sent to protect a former reporter from a mysterious threat, posing as a part-time worker and moving in with her, leading to an unexpected bond between them.",
+          "popularity": 1.4448,
+          "poster_path": "/v03sj8TcfreEFaLomKqEOke8qb1.jpg",
+          "first_air_date": "2026-04-04",
+          "softcore": false,
+          "name": "Terminator to Koi Shichattara",
+          "vote_average": 0,
+          "vote_count": 0
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/7IfHhNejuyQAOqabWdXlzZKj0tv.jpg",
+          "genre_ids": [
+            18,
+            9648,
+            10766
+          ],
+          "id": 314465,
+          "origin_country": [
+            "MX"
+          ],
+          "original_language": "es",
+          "original_name": "Extraños caminos del amor",
+          "overview": "",
+          "popularity": 9.9017,
+          "poster_path": "/5V6gf4lDhVkEuFWVKq5mCfIwEsF.jpg",
+          "first_air_date": "1981-04-27",
+          "softcore": false,
+          "name": "Extraños caminos del amor",
+          "vote_average": 9,
+          "vote_count": 2
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/4CArZjfluPG0xJAyyQY6EIVh8ra.jpg",
+          "genre_ids": [
+            18
+          ],
+          "id": 1454,
+          "origin_country": [
+            "JP"
+          ],
+          "original_language": "ja",
+          "original_name": "ヒーロー",
+          "overview": "Former delinquent turned unconventional prosecutor Kohei Kuryu shakes up the legal world with his street-smart instincts and unorthodox style, clashing with ambitious colleague Maiko Amamiya while his relentless pursuit of justice gradually transforms those around him.",
+          "popularity": 14.739,
+          "poster_path": "/y5GNX1FGJ59ID8HU0RuGYLOLDzN.jpg",
+          "first_air_date": "2001-01-08",
+          "softcore": false,
+          "name": "Hero",
+          "vote_average": 8,
+          "vote_count": 37
+        },
+        {
+          "adult": false,
+          "backdrop_path": "/g0jrLzirUBJctRCxFTGlUfzGDEo.jpg",
+          "genre_ids": [
+            9648,
+            18
+          ],
+          "id": 95946,
+          "origin_country": [
+            "CN"
+          ],
+          "original_language": "zh",
+          "original_name": "晨阳",
+          "overview": "A story that follows a team of cops as they crack serial cases, fight the crusade against drugs and bring down an international crime syndicate. Special forces agent Guo Yang successfully lures the druglord of Anguo into the country's borders to expedite his capture. However, the shock from the death of Zhu Dui causes him to retire from service. Two years later, undercover cop Zhang Chen learns that a new druglord has entered the country. Zhang Chen approaches Guo Yang and they team up to in a fight against the syndicate.",
+          "popularity": 2.4886,
+          "poster_path": "/h5eOLC1QZNL8jRMjm73thnUCA7d.jpg",
+          "first_air_date": "2019-04-09",
+          "softcore": false,
+          "name": "Breaking Dawn",
+          "vote_average": 8,
+          "vote_count": 1
+        }
+      ],
+      "total_pages": 1001,
+      "total_results": 20001
+    }
+  },
+  "GET api.themoviedb.org/3/movie/999999999/similar?language=en-US": {
+    "status": 404,
+    "body": {
+      "success": false,
+      "status_code": 34,
+      "status_message": "The resource you requested could not be found."
+    }
   }
 }

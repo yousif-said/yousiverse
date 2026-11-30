@@ -5,11 +5,14 @@ import { ProviderError } from "@yousiverse/integrations/errors";
 import * as igdb from "@yousiverse/integrations/igdb";
 import * as openLibrary from "@yousiverse/integrations/open-library";
 import * as tmdb from "@yousiverse/integrations/tmdb";
-import { eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { ensureImported } from "../catalog/import";
 
 // What a provider calls similar changes slowly, so it is kept longer than catalog data.
 const REFRESH_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
+// Lists stored before this were made another way (TMDB's recommendations alone, unfiltered),
+// so they are fetched again once.
+const MADE_THIS_WAY_SINCE = new Date("2026-11-30T21:40:00Z");
 const MAX_SIMILAR_TITLES = 20;
 
 export type SimilarSource = { id: string; type: MediaType; providerId: string };
@@ -72,7 +75,13 @@ export async function ensureSimilar(db: Database, title: SimilarSource): Promise
     .select({ checkedAt: similarChecks.checkedAt })
     .from(similarChecks)
     .where(eq(similarChecks.mediaId, title.id));
-  if (stored && Date.now() - stored.checkedAt.getTime() < REFRESH_AFTER_MS) return true;
+  if (
+    stored &&
+    stored.checkedAt >= MADE_THIS_WAY_SINCE &&
+    Date.now() - stored.checkedAt.getTime() < REFRESH_AFTER_MS
+  ) {
+    return true;
+  }
 
   try {
     await saveSimilar(db, title, await fetchSimilar(db, title));
@@ -87,4 +96,49 @@ export async function ensureSimilar(db: Database, title: SimilarSource): Promise
     console.warn(`Could not load titles similar to ${title.type} ${title.providerId}.`, error);
     return Boolean(stored);
   }
+}
+
+const providerOf = (type: MediaType) =>
+  type === "movie" || type === "tv" ? "tmdb" : type === "game" ? "igdb" : "open_library";
+
+/**
+ * `ensureSimilar` for several titles. Each provider is asked about one title at a time, to
+ * keep within its rate limit, but the providers are asked side by side. Returns false when
+ * any title's list could not be had.
+ */
+export async function ensureSimilarAll(db: Database, titles: SimilarSource[]): Promise<boolean> {
+  const byProvider = new Map<string, SimilarSource[]>();
+  for (const title of titles) {
+    const provider = providerOf(title.type);
+    byProvider.set(provider, [...(byProvider.get(provider) ?? []), title]);
+  }
+  const answers = await Promise.all(
+    [...byProvider.values()].map(async (queue) => {
+      let complete = true;
+      for (const title of queue) {
+        if (!(await ensureSimilar(db, title))) complete = false;
+      }
+      return complete;
+    }),
+  );
+  return answers.every(Boolean);
+}
+
+/** The stored similar titles of these titles, each list in its provider's order. */
+export function readSimilar(db: Database, mediaIds: string[]) {
+  if (mediaIds.length === 0) return Promise.resolve([]);
+  return db
+    .select({
+      seedId: similarTitles.mediaId,
+      position: similarTitles.position,
+      type: similarTitles.type,
+      providerId: similarTitles.providerId,
+      title: similarTitles.title,
+      releaseYear: similarTitles.releaseYear,
+      posterUrl: similarTitles.posterUrl,
+      backdropUrl: similarTitles.backdropUrl,
+    })
+    .from(similarTitles)
+    .where(inArray(similarTitles.mediaId, mediaIds))
+    .orderBy(asc(similarTitles.position));
 }

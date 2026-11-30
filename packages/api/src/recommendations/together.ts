@@ -2,26 +2,31 @@ import type { Database } from "@yousiverse/db";
 import {
   follows,
   libraryEntries,
+  type MediaType,
   media,
   profiles,
   ratings,
-  similarTitles,
 } from "@yousiverse/db/schema";
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { shownName } from "../people";
 import { titleSummary, withPages } from "../titles";
 import { notBlocked, visibleToOthers } from "../visibility";
-import { ensureSimilar } from "./similar";
+import { groupScore, LIKED_FROM, mediumLeanings, scoreSimilar } from "./score";
+import { ensureSimilarAll, readSimilar } from "./similar";
 
-/** A title counts as liked from 7 out of 10, in quarter points. */
-const LIKED_FROM = 28;
 /** How many people "For us" can be for, the asker included. */
 export const MAX_GROUP = 6;
 const MAX_WANTED = 12;
 const MAX_SUGGESTED = 12;
-/** How many liked titles suggestions are drawn from. Each can cost one provider request. */
-const MAX_SEEDS = 6;
+/**
+ * How many liked titles suggestions are drawn from, shared evenly among the group, with at
+ * least two each. Each can cost a provider request the first time anyone needs it.
+ */
+const MAX_SEEDS = 16;
+const MIN_SEEDS_EACH = 2;
+/** How many of the liked titles behind a suggestion are named under it. */
+const REASONS_SHOWN = 2;
 
 const keyOf = (title: { type: string; providerId: string | null }) =>
   `${title.type}:${title.providerId}`;
@@ -39,20 +44,33 @@ export async function friendsOf(db: Database, userId: string) {
 }
 
 /**
- * What a group would enjoy together and none of them has finished: first the titles they want,
- * the ones more of them want first, then titles like the ones they rated highly. A title any
- * of them finished or dropped is never offered. Everything known about the others comes from
- * the library entries the asker may see.
+ * What a group would enjoy together and none of them has finished.
+ *
+ * Suggestions are worked out for each person first: their best-rated titles vouch for what
+ * their providers call similar (see `score.ts`), and each person's scores are scaled so their
+ * best match is 1, however much they have rated. A title's score for the group is then the
+ * average of everyone's, raised a little for each extra person it suits, and held back when
+ * it is of a medium one of them hardly keeps (`groupScore`). Titles they want are listed too,
+ * the ones more of them want first. A title any of them finished or dropped is never offered,
+ * and `types`, when given, keeps both to those media. Everything known about the others comes
+ * from the library entries the asker may see.
  */
-export async function titlesForUs(db: Database, viewerId: string, otherIds: string[]) {
+export async function titlesForUs(
+  db: Database,
+  viewerId: string,
+  otherIds: string[],
+  types: MediaType[] = [],
+) {
   const group = [viewerId, ...otherIds];
   const mayRead = or(
     eq(libraryEntries.userId, viewerId),
     visibleToOthers(viewerId, libraryEntries.userId, libraryEntries.visibility),
   );
+  const ofTypes = types.length > 0 ? inArray(media.type, types) : undefined;
   const [entries, liked] = await Promise.all([
     db
       .select({
+        userId: libraryEntries.userId,
         username: profiles.username,
         mediaId: libraryEntries.mediaId,
         status: libraryEntries.status,
@@ -84,11 +102,23 @@ export async function titlesForUs(db: Database, viewerId: string, otherIds: stri
           isNull(ratings.episodeId),
           gte(ratings.value, LIKED_FROM),
           isNotNull(media.providerId),
+          ofTypes,
           mayRead,
         ),
       )
       .orderBy(desc(ratings.value), desc(ratings.updatedAt), asc(media.id)),
   ]);
+
+  // How much each of them goes for each medium, from everything of theirs the asker may see.
+  const leaningsOf = group.map((userId) => {
+    const counts: Partial<Record<MediaType, number>> = {};
+    for (const entry of entries) {
+      if (entry.userId === userId) counts[entry.type] = (counts[entry.type] ?? 0) + 1;
+    }
+    return mediumLeanings(counts);
+  });
+  const leaningsFor = (type: MediaType) => leaningsOf.map((leaning) => leaning(type));
+  const wantedType = (type: MediaType) => types.length === 0 || types.includes(type);
 
   const over = new Set(
     entries
@@ -97,7 +127,7 @@ export async function titlesForUs(db: Database, viewerId: string, otherIds: stri
   );
   const wanters = new Map<string, string[]>();
   for (const entry of entries) {
-    if (entry.status !== "want" || over.has(entry.mediaId)) continue;
+    if (entry.status !== "want" || over.has(entry.mediaId) || !wantedType(entry.type)) continue;
     wanters.set(entry.mediaId, [...(wanters.get(entry.mediaId) ?? []), entry.username]);
   }
   const mostWanted = [...wanters]
@@ -116,74 +146,82 @@ export async function titlesForUs(db: Database, viewerId: string, otherIds: stri
   const wanted = found
     .map((title) => {
       const by = (wanters.get(title.mediaId) ?? []).sort();
-      return { ...title, wantedBy: by, everyone: by.length === group.length };
+      return {
+        ...title,
+        wantedBy: by,
+        everyone: by.length === group.length,
+        keen: Math.min(...leaningsFor(title.type)),
+      };
     })
-    .sort((a, b) => b.wantedBy.length - a.wantedBy.length || a.title.localeCompare(b.title));
+    // More of them first; then what the least keen of them is keenest on.
+    .sort(
+      (a, b) =>
+        b.wantedBy.length - a.wantedBy.length || b.keen - a.keen || a.title.localeCompare(b.title),
+    )
+    .map(({ keen: _keen, ...title }) => title);
 
-  // One liked title from each person in turn, so nobody's taste crowds out the rest.
-  const likedBy = group.map((userId) => withPages(liked.filter((like) => like.userId === userId)));
-  const seeds: (typeof likedBy)[number] = [];
-  for (
-    let round = 0;
-    seeds.length < MAX_SEEDS && likedBy.some((likes) => round < likes.length);
-    round++
-  ) {
-    for (const likes of likedBy) {
-      const like = likes[round];
-      if (
-        like &&
-        seeds.length < MAX_SEEDS &&
-        !seeds.some((seed) => seed.mediaId === like.mediaId)
-      ) {
-        seeds.push(like);
-      }
-    }
-  }
-
-  // One at a time: several of these can go to the same provider, which limits requests.
-  let incomplete = false;
-  for (const seed of seeds) {
-    const source = { id: seed.mediaId, type: seed.type, providerId: seed.providerId };
-    if (!(await ensureSimilar(db, source))) incomplete = true;
-  }
-  const similar =
-    seeds.length === 0
-      ? []
-      : await db
-          .select({
-            mediaId: similarTitles.mediaId,
-            type: similarTitles.type,
-            providerId: similarTitles.providerId,
-            title: similarTitles.title,
-            releaseYear: similarTitles.releaseYear,
-            posterUrl: similarTitles.posterUrl,
-            backdropUrl: similarTitles.backdropUrl,
-          })
-          .from(similarTitles)
-          .where(
-            inArray(
-              similarTitles.mediaId,
-              seeds.map((seed) => seed.mediaId),
-            ),
-          )
-          .orderBy(asc(similarTitles.position));
+  // Each person's best-rated titles, the same number each, so nobody's taste crowds out the rest.
+  const perPerson = Math.max(MIN_SEEDS_EACH, Math.floor(MAX_SEEDS / group.length));
+  const seedsOf = group.map((userId) =>
+    withPages(liked.filter((like) => like.userId === userId)).slice(0, perPerson),
+  );
+  const sources = new Map(
+    seedsOf
+      .flat()
+      .map((seed) => [
+        seed.mediaId,
+        { id: seed.mediaId, type: seed.type, providerId: seed.providerId },
+      ]),
+  );
+  const complete = await ensureSimilarAll(db, [...sources.values()]);
+  const listed = await readSimilar(db, [...sources.keys()]);
 
   // Anything any of them already has, in any status, is either over or listed above.
   const taken = new Set(entries.map(keyOf));
-  const suggested = [];
-  // Best matches first across the seeds, rather than all of one seed's before the next.
-  for (const { mediaId, ...title } of similar) {
-    if (taken.has(keyOf(title))) continue;
-    taken.add(keyOf(title));
-    const seed = seeds.find((candidate) => candidate.mediaId === mediaId);
-    if (!seed) continue;
-    suggested.push({
-      ...title,
-      /** The liked title this is like, who liked it, and their rating in quarter points. */
-      because: { title: seed.title, username: seed.username, rating: seed.rating },
-    });
-    if (suggested.length === MAX_SUGGESTED) break;
-  }
+  const candidates = listed
+    .filter((title) => !taken.has(keyOf(title)) && wantedType(title.type))
+    .map(({ seedId, position, ...title }) => ({ seedId, position, title }));
+  const scoredFor = seedsOf.map((seeds) =>
+    scoreSimilar(seeds, candidates, (seed) => seed.rating, keyOf),
+  );
+  const bestFor = scoredFor.map((scored) =>
+    Math.max(0, ...[...scored.values()].map((entry) => entry.score)),
+  );
 
-  return { wanted, suggested, incomplete };
+  const keys = new Set(scoredFor.flatMap((scored) => [...scored.keys()]));
+  const suggested = [...keys]
+    .map((key) => {
+      const each = scoredFor.map((scored) => scored.get(key));
+      const title = each.find(Boolean)?.title;
+      if (!title) return null;
+      const fits = each.map((entry, index) =>
+        entry && bestFor[index] ? entry.score / (bestFor[index] ?? 1) : 0,
+      );
+      // The liked titles behind it, the strongest first, whoever liked them.
+      const because = each
+        .flatMap((entry, index) =>
+          (entry?.vouches ?? []).map(({ seed, weight }) => ({
+            seed,
+            strength: weight / (bestFor[index] || 1),
+          })),
+        )
+        .sort((a, b) => b.strength - a.strength)
+        .filter(
+          ({ seed }, index, all) =>
+            all.findIndex((other) => other.seed.mediaId === seed.mediaId) === index,
+        )
+        .slice(0, REASONS_SHOWN)
+        .map(({ seed }) => ({ title: seed.title, username: seed.username, rating: seed.rating }));
+      return { title, because, score: groupScore(fits, leaningsFor(title.type)) };
+    })
+    .filter((entry) => entry !== null)
+    .sort((a, b) => b.score - a.score || keyOf(a.title).localeCompare(keyOf(b.title)))
+    .slice(0, MAX_SUGGESTED)
+    .map(({ title, because }) => ({
+      ...title,
+      /** The liked titles this is like, strongest first: who liked each, and their rating. */
+      because,
+    }));
+
+  return { wanted, suggested, incomplete: !complete };
 }

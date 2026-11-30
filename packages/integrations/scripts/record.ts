@@ -225,8 +225,11 @@ const recordings: Record<string, Recording[]> = {
     tmdb("/movie/603"),
     tmdb("/movie/999999999"),
     tmdb("/movie/603/recommendations"),
+    tmdb("/movie/603/similar"),
     tmdb("/tv/95396/recommendations"),
+    tmdb("/tv/95396/similar"),
     tmdb("/movie/999999999/recommendations"),
+    tmdb("/movie/999999999/similar"),
     // The Matrix Reloaded: the sequel Wikidata suggests for The Matrix.
     tmdb("/movie/604"),
     tmdb("/tv/95396"),
