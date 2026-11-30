@@ -42,7 +42,7 @@ export default async function YouniversesPage() {
     <div className="page">
       <PageHeader
         title="Youniverses"
-        lede="A story rarely stays in one medium. These are the books, films, shows, and games that belong together, and how far through each you are."
+        lede="Books, films, shows, and games from the same story, and how far you are through each."
       />
       <Suspense fallback={<TilesBones />}>
         <Universes />

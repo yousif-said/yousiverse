@@ -651,6 +651,7 @@ describe("home.shell", () => {
       isOwner: false,
       openReports: 0,
       clubs: [],
+      lists: [],
       alertsCameThrough: 0,
       newFollowers: 0,
       clubInvitations: 0,
@@ -687,6 +688,19 @@ describe("home.shell", () => {
     expect(shell.clubs).toEqual([
       { id: players.id, name: "Couch Co-op", hue: 12 },
       { id: readers.id, name: "Page Turners", hue: null },
+    ]);
+  });
+
+  it("names the person's own lists in order, and nobody else's", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    const watch = await ada.caller.lists.create({ name: "Watch next" });
+    const autumn = await ada.caller.lists.create({ name: "Autumn reads", visibility: "private" });
+    await grace.caller.lists.create({ name: "Not Ada's" });
+
+    expect((await ada.caller.home.shell()).lists).toEqual([
+      { id: autumn.id, name: "Autumn reads" },
+      { id: watch.id, name: "Watch next" },
     ]);
   });
 

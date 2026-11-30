@@ -6,8 +6,8 @@ const ARM =
 
 /**
  * A small galaxy: four arms, one in each medium's color, turning slowly around one bright point.
- * Everything a person watches, plays, and reads, in one orbit. The turning is slow enough to
- * notice only if you look, and stops for anyone who asks for less motion.
+ * Everything a person watches, plays, and reads, in one orbit. It always turns, slowly and calmly,
+ * and stops for anyone who asks for less motion.
  */
 export function Logo() {
   return (
@@ -18,6 +18,7 @@ export function Logo() {
             key={type}
             d={ARM}
             fill={`var(--${type})`}
+            stroke={`var(--${type})`}
             transform={`rotate(${index * 90} 14 14)`}
           />
         ))}

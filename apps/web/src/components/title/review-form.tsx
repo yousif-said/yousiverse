@@ -20,8 +20,8 @@ type Props = {
   /** Their name, for the initials on it. */
   name: string | null;
   placeholder: string;
-  /** The line beside the button of a new review. */
-  hint?: React.ReactNode;
+  /** A line under the box of a new review. */
+  hint?: string;
   /** The review being rewritten. Without one, the form posts a new review. */
   review?: { body: string; visibility: Visibility };
   /** Leaves the form without saving, and is called once a rewritten review is saved. */
@@ -91,7 +91,7 @@ export function ReviewForm({ target, username, name, placeholder, hint, review, 
           placeholder={placeholder}
         />
         <div className="composer__bar">
-          <div>
+          <div className="composer__who">
             <label className="hint" htmlFor={visibilityId}>
               Who can read this review
             </label>
@@ -109,7 +109,7 @@ export function ReviewForm({ target, username, name, placeholder, hint, review, 
             </select>
           </div>
           {review ? (
-            <div>
+            <div className="composer__send">
               <button type="button" className="btn btn--ghost btn--sm" onClick={onClose}>
                 Cancel
               </button>
@@ -118,14 +118,14 @@ export function ReviewForm({ target, username, name, placeholder, hint, review, 
               </button>
             </div>
           ) : (
-            <div className="flex items-center gap-3">
-              {hint && <span className="hint">{hint}</span>}
+            <div className="composer__send">
               <button type="submit" className="btn btn--primary btn--sm" disabled={pending}>
                 Post review
               </button>
             </div>
           )}
         </div>
+        {hint && !review && <p className="hint composer__hint">{hint}</p>}
         {failed && (
           <p role="alert" className="error">
             Your review could not be saved. Check your connection and try again.

@@ -19,7 +19,10 @@ export type PaletteItem = {
 };
 
 export type PaletteGroup = {
-  /** Null for the last row, which stands alone. */
+  /**
+   * Null for the actions at the end, which take the text somewhere else to search: they stand
+   * apart from the results and are drawn differently.
+   */
   label: string | null;
   items: PaletteItem[];
   /** Something this group could not show, said in its place. */
@@ -47,17 +50,18 @@ const RESUME_SHOWN = 4;
 
 type Page = { href: string; label: string; icon: IconName };
 
+/** In the sidebar's order. */
 const PAGES: Page[] = [
   { href: "/", label: "Home", icon: "home" },
   { href: "/library", label: "Library", icon: "library" },
+  { href: "/lists", label: "Lists", icon: "list" },
   { href: "/youniverses", label: "Youniverses", icon: "orbit" },
   { href: "/recommendations", label: "For you", icon: "spark" },
-  { href: "/for-us", label: "For us", icon: "together" },
   { href: "/calendar", label: "Calendar", icon: "calendar" },
   { href: "/feed", label: "Feed", icon: "feed" },
   { href: "/people", label: "People", icon: "user" },
+  { href: "/for-us", label: "For us", icon: "together" },
   { href: "/clubs", label: "Clubs", icon: "clubs" },
-  { href: "/lists", label: "Lists", icon: "list" },
   { href: "/alerts", label: "Alerts", icon: "bell" },
   { href: "/import", label: "Import", icon: "import" },
   { href: "/settings", label: "Settings", icon: "sliders" },
@@ -192,7 +196,7 @@ export function paletteGroups(
           key: "people",
           href: `/people?q=${encodeURIComponent(query.slice(0, 50))}`,
           lead: { kind: "icon" as const, icon: "user" as const },
-          name: `Find people named “${query}”`,
+          name: `Find users named “${query}”`,
           sub: "By name or username",
         },
       ],

@@ -23,7 +23,7 @@ export async function Dashboard({ name }: { name: string }) {
     <>
       <Ambient src={inProgress.lead && ambientOf(inProgress.lead)} />
       <div className="page">
-        <Hello name={name} summary={summary} />
+        <Hello name={name} today={today} />
         <Resume inProgress={inProgress} today={today} />
         {comingUp.length > 0 && <ComingUp entries={comingUp} today={today} />}
         {ready.length > 0 && <Ready titles={ready} />}

@@ -162,11 +162,7 @@ export default async function UniversePage({ params }: PageProps<"/youniverses/[
         <UniverseMap universe={universe} status={marks.status} />
 
         <section className="section" aria-labelledby="order-h">
-          <SectionHead
-            id="order-h"
-            title="In release order"
-            sub="A sensible way through, if you are starting from nothing"
-          />
+          <SectionHead id="order-h" title="In release order" />
           <ol>
             {titles.map((title, index) => {
               const status = marks.status.get(title.mediaId);

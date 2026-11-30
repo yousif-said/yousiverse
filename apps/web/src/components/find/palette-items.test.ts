@@ -64,14 +64,14 @@ describe("paletteGroups with nothing typed", () => {
         [
           "Home",
           "Library",
+          "Lists",
           "Youniverses",
           "For you",
-          "For us",
           "Calendar",
           "Feed",
           "People",
+          "For us",
           "Clubs",
-          "Lists",
           "Alerts",
           "Import",
           "Settings",
@@ -141,7 +141,7 @@ describe("paletteGroups with text typed", () => {
       ["Titles", ["Dune", "Dune", "Dune: Prophecy", "Dune II"]],
       ["Youniverses", ["Dune"]],
       ["Lists and clubs", ["Dune readers"]],
-      [null, ["Search everything for “dune”", "Find people named “dune”"]],
+      [null, ["Search everything for “dune”", "Find users named “dune”"]],
     ]);
     expect(groups[0]?.items.map((item) => [item.href, item.sub])).toEqual([
       ["/movies/438631", "Movie · 2021 · Watched"],
@@ -173,13 +173,13 @@ describe("paletteGroups with text typed", () => {
     expect(groups[0]?.items).toHaveLength(7);
     expect(outline(groups).slice(1)).toEqual([
       ["Go to", ["Library", "Lists"]],
-      [null, ["Search everything for “LI”", "Find people named “LI”"]],
+      [null, ["Search everything for “LI”", "Find users named “LI”"]],
     ]);
   });
 
   it("always ends with the search rows, even when nothing matches", () => {
     expect(outline(paletteGroups("zzzz", mine, TODAY))).toEqual([
-      [null, ["Search everything for “zzzz”", "Find people named “zzzz”"]],
+      [null, ["Search everything for “zzzz”", "Find users named “zzzz”"]],
     ]);
   });
 

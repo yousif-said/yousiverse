@@ -9,7 +9,6 @@ import { Icon } from "@/components/ui/icon";
 import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { usToday } from "@/lib/days";
-import { pluralize } from "@/lib/format";
 import { isLibraryStatus, LIBRARY_STATUSES, STATUS_LABELS } from "@/lib/library";
 import {
   COLUMN_LENGTH,
@@ -80,7 +79,7 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
   if (total === 0) {
     return (
       <div className="page">
-        <PageHeader title="Library" lede="Everything you add, by status." />
+        <PageHeader title="Library" />
         <EmptyLibrary />
       </div>
     );
@@ -90,12 +89,6 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
     <div className="page">
       <PageHeader
         title="Library"
-        lede={`${pluralize(total, "title")}: ${[
-          pluralize(countOf("movie"), "movie"),
-          pluralize(countOf("tv"), "show"),
-          pluralize(countOf("game"), "game"),
-          pluralize(countOf("book"), "book"),
-        ].join(", ")}.`}
         actions={
           <>
             <LinkSegmented

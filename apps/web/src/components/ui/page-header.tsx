@@ -29,11 +29,11 @@ export function PageHeader({ title, lede, actions, size = "page", className, chi
   );
 }
 
-/** The way back up from a page that belongs to another: "‹ Lists". */
+/** The way back up from a page that belongs to another: "← Lists". */
 export function Crumb({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <Link className="crumb" href={href}>
-      <Icon name="chev-l" size="sm" />
+      <Icon name="arrow-l" size="sm" />
       {children}
     </Link>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { arrivalVerb, episodeLabel, greeting, longDay, wallColumns, weekdayDate } from "./home";
+import { episodeLabel, greeting, longDay, wallColumns, weekdayDate } from "./home";
 
 describe("greeting", () => {
   it("goes by the time of day in the US, whatever the server's clock says", () => {
@@ -22,22 +22,6 @@ describe("days", () => {
   it("writes a calendar day out without shifting it into another time zone", () => {
     expect(longDay("2026-11-26")).toBe("Thursday, November 26");
     expect(weekdayDate("2026-11-28")).toBe("Sat, Nov 28");
-  });
-});
-
-describe("arrivalVerb", () => {
-  const title = { mediaId: "1", providerId: "1", title: "A title", posterUrl: null };
-  const release = (type: "movie" | "game") =>
-    ({ kind: "release", date: "2026-12-01", title: { ...title, type } }) as Parameters<
-      typeof arrivalVerb
-    >[0];
-
-  it("fits the kind of thing that is coming", () => {
-    expect(arrivalVerb(release("movie"))).toBe("opens");
-    expect(arrivalVerb(release("game"))).toBe("is out");
-    expect(
-      arrivalVerb({ ...release("movie"), kind: "episode", seasonNumber: 2, episodeNumber: 1 }),
-    ).toBe("is back");
   });
 });
 

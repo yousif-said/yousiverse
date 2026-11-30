@@ -99,6 +99,24 @@
   .link:hover {
     text-decoration-color: currentColor;
   }
+  /* A name or a title that leads somewhere shifts color a little under the pointer, and is
+     never underlined. The keyboard's focus ring is the global one. */
+  .who,
+  .card__title,
+  a.row__title,
+  .act__line a,
+  .kv__link b,
+  .person a b {
+    transition: color 0.15s;
+  }
+  .who:hover,
+  .card__title:hover,
+  a.row__title:hover,
+  .act__line a:hover,
+  .kv__link:hover b,
+  .person a:hover b {
+    color: var(--fg-2);
+  }
 
   /* ---------- ambient light ---------- */
   .ambient {
@@ -161,17 +179,19 @@
     font: 500 22px / 1 var(--display);
     letter-spacing: -0.02em;
   }
-  /* The galaxy turns once in a little over a minute, and its center breathes. */
+  /* The galaxy always turns, once every 40 seconds: slow enough to stay calm, quick enough to
+     see. Its center breathes. Each arm is drawn with a thin stroke of its own color, to thicken it. */
   .logo__swirl {
     transform-box: view-box;
     transform-origin: center;
-    animation: swirl 75s linear infinite;
+    animation: swirl 40s linear infinite;
+  }
+  .logo__swirl path {
+    stroke-width: 0.7;
+    stroke-linejoin: round;
   }
   .logo__core {
     animation: breathe 7s ease-in-out infinite;
-  }
-  .brand:hover .logo__swirl {
-    animation-duration: 12s;
   }
   @keyframes swirl {
     to {
@@ -184,8 +204,8 @@
     }
   }
   .brand svg {
-    width: 26px;
-    height: 26px;
+    width: 29px;
+    height: 29px;
     flex: none;
   }
   .side__search {
@@ -193,14 +213,14 @@
     align-items: center;
     gap: 10px;
     width: 100%;
-    height: 40px;
-    padding: 0 10px 0 12px;
-    margin-bottom: 14px;
-    border-radius: 11px;
+    height: 44px;
+    padding: 0 10px 0 13px;
+    margin-bottom: 16px;
+    border-radius: 12px;
     background: var(--surface);
-    border: 1px solid var(--line);
+    border: 1px solid var(--line-strong);
     color: var(--fg-2);
-    font-size: 14px;
+    font-size: 14.5px;
     text-align: left;
     transition:
       background 0.15s,
@@ -252,8 +272,12 @@
   .nav a[aria-current="page"] .i {
     stroke-width: 2;
   }
+  /* A group's name, with a rule above it so the group reads as its own. */
   .nav__label {
-    padding: 20px 11px 7px;
+    margin-top: 12px;
+    padding: 14px 11px 7px;
+    border-top: 1px solid var(--line);
+    color: var(--fg-2);
   }
   .nav__dot {
     width: 18px;
@@ -395,7 +419,7 @@
       opacity: 0;
     }
   }
-  /* A person's clubs, listed under Clubs. */
+  /* A person's own lists or clubs, under Lists or Clubs. */
   .nav--sub {
     margin: 2px 0 4px 20px;
     padding-left: 8px;
@@ -405,6 +429,41 @@
     height: 32px;
     font-size: 13.5px;
     gap: 8px;
+  }
+  .nav--sub[hidden] {
+    display: none;
+  }
+  /* A link with its own places under it, and the toggle beside it that shows them. */
+  .nav__branch {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .nav__branch > a {
+    flex: 1;
+    min-width: 0;
+  }
+  .nav__toggle {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    color: var(--fg-3);
+    transition:
+      background 0.15s,
+      color 0.15s;
+  }
+  .nav__toggle:hover {
+    background: var(--surface);
+    color: var(--fg);
+  }
+  .nav__toggle .i {
+    transition: transform 0.2s var(--ease);
+  }
+  .nav__toggle[aria-expanded="true"] .i {
+    transform: rotate(180deg);
   }
 
   .foot {
@@ -451,16 +510,35 @@
     align-items: center;
     flex-wrap: wrap;
   }
+  /* The way back: a small pill in sentence case, so it never reads as the label under it. */
   .crumb {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    color: var(--fg-3);
-    font-size: 13.5px;
+    height: 30px;
+    margin-bottom: 10px;
+    padding: 0 12px 0 9px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--fg-2);
+    font-size: 13px;
     font-weight: 500;
+    transition:
+      color 0.15s,
+      background 0.15s,
+      border-color 0.15s;
   }
   .crumb:hover {
     color: var(--fg);
+    background: var(--surface-2);
+    border-color: var(--line-strong);
+  }
+  /* An icon in a label sits on the label's middle, not on its baseline. */
+  .label:has(> .i) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
   .section {
     margin-top: 56px;
@@ -1025,10 +1103,6 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
-  }
-  .card__title:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
   }
   .card__meta {
     display: flex;
@@ -2265,8 +2339,11 @@
     font-size: 14.5px;
     line-height: 1.4;
   }
-  .act__line b {
-    font-weight: 600;
+  /* Who did it and what they did it to stand a little above the words between them. */
+  .act__line b,
+  .act__line .who {
+    font-size: 15.5px;
+    font-weight: 700;
   }
   .act__when {
     font-size: 12.5px;
@@ -2518,6 +2595,9 @@
   }
   .feed__day {
     margin: 34px 0 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--fg-2);
   }
   .feed__day:first-child {
     margin-top: 0;
@@ -3647,6 +3727,10 @@
     .nav a {
       height: 44px;
       font-size: 15.5px;
+    }
+    .nav__toggle {
+      width: 44px;
+      height: 44px;
     }
     .topbar {
       position: sticky;

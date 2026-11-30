@@ -202,11 +202,7 @@ export async function CreatorResults({ query, types }: CreatorsProps) {
 
   return (
     <section style={sectionStyle} aria-labelledby="creators-results">
-      <SectionHead
-        id="creators-results"
-        title="Creators"
-        sub="The people behind the titles. Open one to see what they made."
-      />
+      <SectionHead id="creators-results" title="Creators" />
       <ul className="creators">
         {people.map((person) => (
           <li key={`person:${person.id}`}>

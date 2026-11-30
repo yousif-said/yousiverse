@@ -5,10 +5,6 @@
   .who {
     font-weight: 600;
   }
-  .who:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
 
   /* A control with the message shown under it when what it does could not be saved. */
   .control {

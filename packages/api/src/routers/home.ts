@@ -10,6 +10,7 @@ import {
   episodes,
   follows,
   libraryEntries,
+  lists,
   media,
   mediaTypes,
   profiles,
@@ -395,7 +396,7 @@ export const homeRouter = router({
    */
   shell: protectedProcedure.query(async ({ ctx }) => {
     const userId = ctx.session.user.id;
-    const [[me], joined, alertsCameThrough, newFollowers, isReviewer, clubInvitations] =
+    const [[me], joined, own, alertsCameThrough, newFollowers, isReviewer, clubInvitations] =
       await Promise.all([
         ctx.db
           .select({
@@ -413,6 +414,11 @@ export const homeRouter = router({
           .innerJoin(clubMembers, eq(clubMembers.clubId, clubs.id))
           .where(eq(clubMembers.userId, userId))
           .orderBy(asc(clubs.name)),
+        ctx.db
+          .select({ id: lists.id, name: lists.name })
+          .from(lists)
+          .where(eq(lists.userId, userId))
+          .orderBy(asc(lists.name)),
         // The alerts page lists only alerts whose title has a page, so only those are counted.
         ctx.db.$count(
           alerts,
@@ -442,6 +448,8 @@ export const homeRouter = router({
       /** Reports waiting to be read. Zero for anyone who is not a reviewer. */
       openReports,
       clubs: joined,
+      /** The person's own lists, by name. */
+      lists: own,
       alertsCameThrough,
       /** People who followed them since they last looked at their alerts. */
       newFollowers,

@@ -45,7 +45,10 @@ function LeadTitle({ lead, today }: { lead: Lead; today: string }) {
           Pick up where you left off
         </span>
         <h2 className="d2">
-          <Link href={titleHref}>{lead.title}</Link>
+          {/* Its click area covers the whole card; the episode's buttons sit above it. */}
+          <Link className="resume__link" href={titleHref}>
+            {lead.title}
+          </Link>
         </h2>
         {episodeOut ? (
           <p style={dimmed}>
@@ -61,18 +64,12 @@ function LeadTitle({ lead, today }: { lead: Lead; today: string }) {
             <i />
           </div>
         )}
-        {episodeOut ? (
+        {episodeOut && (
           <LeadActions
             episodeId={episodeOut.id}
             episodeNumber={episodeOut.episodeNumber}
             episodeHref={`${titleHref}/seasons/${episodeOut.seasonNumber}/episodes/${episodeOut.episodeNumber}`}
           />
-        ) : (
-          <div className="mt-2 flex flex-wrap gap-2.5">
-            <Link className="btn btn--primary" href={titleHref}>
-              Open
-            </Link>
-          </div>
         )}
       </div>
     </div>

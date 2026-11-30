@@ -16,7 +16,7 @@ export default async function ListsPage() {
     <div className="page">
       <PageHeader
         title="Lists"
-        lede="Any mix of movies, shows, games, and books, in the order you put them."
+        lede="Any mix of movies, shows, games, and books."
         actions={<ListDialog />}
       />
       <Suspense fallback={<TilesBones count={3} />}>

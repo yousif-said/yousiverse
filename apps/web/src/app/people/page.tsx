@@ -161,10 +161,7 @@ export default async function PeoplePage({ searchParams }: PageProps<"/people">)
 
   return (
     <div className="page">
-      <PageHeader
-        title="People"
-        lede="Follow anyone, with no approval. Two people who follow each other are friends."
-      />
+      <PageHeader title="People" />
       <SearchField initialQuery={query} people />
       <Suspense key={query || side}>
         {query ? <Found query={query} me={me} /> : <Circle side={side} me={me} />}

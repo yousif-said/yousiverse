@@ -66,6 +66,7 @@ const SHAPES = {
   "chev-l": <path d="m15 5-7 7 7 7" />,
   "chev-d": <path d="m5 9 7 7 7-7" />,
   "arrow-r": <path d="M4.5 12h15M13 5.5l6.5 6.5-6.5 6.5" />,
+  "arrow-l": <path d="M19.5 12h-15M11 5.5 4.5 12l6.5 6.5" />,
   ext: <path d="M8 16 17 7M9 7h8v8" />,
   globe: (
     <>

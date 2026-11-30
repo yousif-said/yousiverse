@@ -154,12 +154,15 @@ function Results({ onClose }: ResultsProps) {
       >
         {groups.map((group, groupIndex) => {
           const labelId = `${id}-group-${groupIndex}`;
+          const isActions = group.label === null;
           return (
             // biome-ignore lint/a11y/useSemanticElements: a group of options in a listbox, not a form's fieldset.
             <div
               key={group.label ?? "search"}
               role="group"
               aria-labelledby={group.label ? labelId : undefined}
+              aria-label={isActions ? "Search elsewhere" : undefined}
+              className={cn(isActions && "pal__actions")}
             >
               {group.label && (
                 <div className="label pal__group" id={labelId}>
@@ -180,7 +183,11 @@ function Results({ onClose }: ResultsProps) {
                     role="option"
                     aria-selected={position === active}
                     tabIndex={-1}
-                    className={cn("pal__item", position === active && "sel")}
+                    className={cn(
+                      "pal__item",
+                      isActions && "pal__item--action",
+                      position === active && "sel",
+                    )}
                     onClick={onClose}
                     onPointerMove={() => setSelected(position)}
                   >

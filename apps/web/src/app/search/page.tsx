@@ -65,9 +65,9 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
         <>
           <TypeTabs query={query} selected={selected} />
           <p className="hint" style={{ marginTop: 14 }}>
-            Looking for a person?{" "}
+            Looking for someone on Yousiverse?{" "}
             <Link className="link" href={`/people?q=${encodeURIComponent(query.slice(0, 50))}`}>
-              Search people for “{query}”
+              Find users named “{query}”
             </Link>
           </p>
           {!selected && (

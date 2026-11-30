@@ -61,9 +61,9 @@ async function Calendar({ type, wanted }: CalendarProps) {
         title="Calendar"
         lede={`${
           scope === "library"
-            ? "The next 90 days from your library, with new episodes of your shows."
+            ? "The next 90 days from your library."
             : "Everything in the catalog coming out in the next 90 days."
-        } US dates, and they can move.`}
+        } US dates.`}
         actions={
           <LinkSegmented
             label="Which titles"

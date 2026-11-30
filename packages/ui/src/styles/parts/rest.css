@@ -72,10 +72,6 @@
     min-width: 0;
     border-radius: 6px;
   }
-  .kv__link:hover b {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
 
   /* ---------- link review ---------- */
   /* What a suggestion says back when settling it fails, under its two titles. */

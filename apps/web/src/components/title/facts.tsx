@@ -18,9 +18,6 @@ export function Facts({ type, facts }: Props) {
   const known = facts.filter((fact) => fact.value);
   return (
     <div className="panel">
-      <div className="panel__head">
-        <h3 className="panel__title">Details</h3>
-      </div>
       <dl className="facts">
         {known.map(({ label, value }) => (
           <Fragment key={label}>

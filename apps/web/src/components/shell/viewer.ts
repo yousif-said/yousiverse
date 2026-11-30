@@ -18,6 +18,8 @@ export type Viewer = {
   /** Reports waiting to be read. Zero for anyone who is not a reviewer. */
   openReports: number;
   clubs: { id: string; name: string; hue: number | null }[];
+  /** Their own lists, by name. */
+  lists: { id: string; name: string }[];
   /** Alerts that have come through and are still listed. */
   alertsCameThrough: number;
   /** People who followed them since they last looked at their alerts. */

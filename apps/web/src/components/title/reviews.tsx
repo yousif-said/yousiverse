@@ -3,7 +3,6 @@ import { cn } from "cn";
 import { MemberName } from "@/components/member-name";
 import { ReportReview } from "@/components/safety/report-review";
 import { Avatar } from "@/components/ui/avatar";
-import { Icon } from "@/components/ui/icon";
 import { SectionHead } from "@/components/ui/section-head";
 import { agoLabel, dayOf } from "@/lib/days";
 import { formatRating, pluralize } from "@/lib/format";
@@ -48,13 +47,7 @@ export async function Reviews({ target, heading = "Reviews", hint }: Props) {
           username={me.username}
           name={me.name}
           placeholder={placeholder}
-          hint={
-            hint ?? (
-              <>
-                <Icon name="globe" size="sm" /> Everyone can read this. Change it after posting.
-              </>
-            )
-          }
+          hint={hint}
         />
       )}
       <ul style={{ marginTop: mine ? 0 : 10 }}>
@@ -74,7 +67,7 @@ export async function Reviews({ target, heading = "Reviews", hint }: Props) {
       </ul>
       {count === 0 && (
         <p className="dim" style={{ marginTop: 18 }}>
-          Nobody has reviewed this yet. Yours would be the first.
+          Nobody has reviewed this yet.
         </p>
       )}
     </section>

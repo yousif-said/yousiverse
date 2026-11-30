@@ -31,7 +31,7 @@ export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) 
     <div className="page">
       <PageHeader
         title="For us"
-        lede="Choose who you are with. You get what you all want, then what you might all like, and nothing any of you has finished."
+        lede="Pick the friends you are with. First what you all want, then what you might all enjoy, leaving out anything one of you has finished."
       />
 
       {friends.length === 0 ? (
