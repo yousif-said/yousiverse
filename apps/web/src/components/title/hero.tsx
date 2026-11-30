@@ -106,7 +106,7 @@ export function Hero({
               rated={rated}
             />
           </div>
-          {entry && <ProgressLine title={title} entry={entry} />}
+          {entry && <ProgressLine entry={entry} />}
           <Stats
             type={title.type}
             comingOn={comingOn}

@@ -26,13 +26,12 @@ export default async function ListsPage() {
   );
 }
 
-/** The person's own lists, the lists made by people they follow, then public lists by anyone else. */
+/** The person's own lists, then the lists made by people they follow. */
 async function Lists() {
   const queryClient = getQueryClient();
-  const [mine, fromFollowing, fromEveryone] = await Promise.all([
+  const [mine, fromFollowing] = await Promise.all([
     queryClient.fetchQuery(trpc.lists.mine.queryOptions()),
     queryClient.fetchQuery(trpc.lists.fromFollowing.queryOptions()),
-    queryClient.fetchQuery(trpc.lists.discover.queryOptions()),
   ]);
 
   return (
@@ -56,20 +55,6 @@ async function Lists() {
           <SectionHead title="From people you follow" id="followed-lists-h" />
           <div className="tiles">
             {fromFollowing.map((list) => (
-              <ListTile key={list.id} list={list} />
-            ))}
-          </div>
-        </section>
-      )}
-      {fromEveryone.length > 0 && (
-        <section className="section" aria-labelledby="discovered-lists-h">
-          <SectionHead
-            title="From everyone"
-            id="discovered-lists-h"
-            sub="Public lists by people you do not follow"
-          />
-          <div className="tiles">
-            {fromEveryone.map((list) => (
               <ListTile key={list.id} list={list} />
             ))}
           </div>

@@ -87,6 +87,29 @@ describe("library", () => {
     expect((await caller.library.list()).entries).toEqual([]);
   });
 
+  it("takes the title's rating with it, and puts it back when the rating is sent again", async () => {
+    const { caller } = await signedInAs("Ada");
+    await caller.library.save({ mediaId: titles.matrix, status: "finished", rating: 34 });
+    const target = { mediaId: titles.matrix };
+
+    expect(await caller.library.remove({ mediaId: titles.matrix })).toEqual({ rating: 34 });
+    expect((await caller.ratings.summary({ target })).mine).toBeNull();
+    expect(await caller.library.remove({ mediaId: titles.matrix })).toEqual({ rating: null });
+
+    // Undo: the same status and the rating that went.
+    await caller.library.save({ mediaId: titles.matrix, status: "finished", rating: 34 });
+    expect((await caller.ratings.summary({ target })).mine).toBe(34);
+  });
+
+  it("keeps a rating only with a finished or dropped title", async () => {
+    const { caller } = await signedInAs("Ada");
+
+    await caller.library.save({ mediaId: titles.hades, status: "dropped", rating: 12 });
+    await expect(
+      caller.library.save({ mediaId: titles.dune, status: "want", rating: 12 }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
   it("filters by media type and by status", async () => {
     const { caller } = await signedInAs("Ada");
     await caller.library.save({ mediaId: titles.matrix, status: "finished", rating: 30 });

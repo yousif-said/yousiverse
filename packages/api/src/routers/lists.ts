@@ -10,17 +10,16 @@ import {
   profiles,
   visibilities,
 } from "@yousiverse/db/schema";
-import { and, desc, eq, gt, inArray, isNotNull, lte, ne, notInArray, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, lte, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { ensureImported } from "../catalog/import";
 import { shownName } from "../people";
 import { usualVisibility } from "../saving";
 import { titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
-import { areFriends, isBlockedBetween, notBlocked, visibleToOthers } from "../visibility";
+import { areFriends, isBlockedBetween, visibleToOthers } from "../visibility";
 
 const MAX_LISTS_FROM_FOLLOWING = 24;
-const MAX_LISTS_DISCOVERED = 24;
 /** How many titles a list's tile shows. */
 const TILE_TITLES = 4;
 
@@ -163,36 +162,6 @@ export const listsRouter = router({
         )
         .orderBy(desc(lists.updatedAt), lists.name)
         .limit(MAX_LISTS_FROM_FOLLOWING),
-    );
-  }),
-
-  /**
-   * Public lists by people the viewer does not follow, most recently changed first: somewhere
-   * to find a list, and its maker, from outside one's own circle. Empty lists are left out.
-   */
-  discover: protectedProcedure.query(async ({ ctx }) => {
-    const viewerId = ctx.session.user.id;
-    const followed = ctx.db
-      .select({ id: follows.followedId })
-      .from(follows)
-      .where(eq(follows.followerId, viewerId));
-    return withArtwork(
-      ctx.db,
-      await ctx.db
-        .select({ ...tileFields, owner: profiles.username, ownerName: shownName })
-        .from(lists)
-        .innerJoin(profiles, eq(profiles.userId, lists.userId))
-        .where(
-          and(
-            eq(lists.visibility, "public"),
-            ne(lists.userId, viewerId),
-            notInArray(lists.userId, followed),
-            notBlocked(viewerId, lists.userId),
-            gt(itemCount, 0),
-          ),
-        )
-        .orderBy(desc(lists.updatedAt), lists.name)
-        .limit(MAX_LISTS_DISCOVERED),
     );
   }),
 

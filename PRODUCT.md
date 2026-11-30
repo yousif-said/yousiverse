@@ -46,7 +46,7 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 
 ### Catalog
 
-- **Search** for movies, TV shows, games, and books by title, with results as you type. Results are grouped by type and each group appears as soon as its source answers. A filter narrows the search to one type. If one source is down, the rest still show and the page says what is missing. A book's result names its authors, and a title already in the person's library is marked. People and universes that match are listed too. Within each type the closest names come first, and among names that match equally the best known (so the Hades everyone means comes before a namesake).
+- **Search** for movies, TV shows, games, and books by title, with results as you type. Results are grouped by type and each group appears as soon as its source answers. A filter narrows the search to one type. If one source is down, the rest still show and the page says what is missing. A book's result names its authors, and a title already in the person's library is marked. People and universes that match are listed too. Results from every medium share one order: the closest names first, then the best known, each medium's fame measured on its own provider's scale (so the Hades everyone means comes before a namesake, and the game Black Myth: Wukong before a little-known film of the same name).
 - **Creators:** a search also names the people it may have been about: directors, actors, and writers of films and shows, and authors of books. Each has a page of what they made, the work they are known for first, with what they did on each title ("Director", "as Neo"). Searching for a director finds their films this way.
 - **Movie pages:** poster, description, release date, runtime, and genres.
 - **TV show pages:** a wide picture, description, first air date, status, and genres. Every episode is on the page, a season at a time, with air date, runtime, and description, under a grid of all the episodes colored by everyone's average rating. Each season also has its own page.
@@ -61,7 +61,7 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 - **Who sees what a person adds:** the first time someone saves anything (a status, a rating, an episode), they are asked once who should see what they add: everyone, friends, or only them. That becomes the starting choice for every new library entry, review, and list, and can be changed on the account's Privacy page. Each thing can still be set on its own, and a review's visibility is chosen where it is written.
 - **Library page** showing everything in the library on a shelf per status, filterable by media type and by status, and sorted by most recently changed, by the person's rating, or by name.
 - **Board:** the library can also be seen as four columns, one per status. A title is moved by dragging it to another column or from its menu, and can be removed there.
-- **Progress:** a show's episodes can each be ticked as watched, from the show's page, an episode's page, or Home, and the show then says which episode is next. A whole season's aired episodes can be marked watched at once, or cleared at once, from the season's list. An episode's page leads to the episodes either side of it, across the end of one season into the start of the next. A book records the page reached and a game the hours played. Ticking an episode of a show that is not in the library, or only wanted, puts it in progress.
+- **Progress:** a show's episodes can each be ticked as watched, from the show's page, an episode's page, or Home, and the show then says which episode is next. A whole season's aired episodes can be marked watched at once, or cleared at once, from the season's list. An episode's page leads to the episodes either side of it, across the end of one season into the start of the next. Ticking an episode of a show that is not in the library, or only wanted, puts it in progress.
 - Library entries are public by default and appear on their owner's profile.
 
 ### Ratings
@@ -82,7 +82,7 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 
 - **Custom lists** holding any mix of movies, shows, games, and books, each with a name and an optional description. A list can be made for some kinds of title only (a list of games, a list of films and shows); it then takes only those, and a kind cannot be unticked while the list holds titles of it. Titles appear in the order they were added, and the owner can write a note beside each.
 - **Adding to a list** two ways: from the list's own page, by searching (the search looks only for the kinds the list is for), or from a title's page, where ticking lists changes nothing until Done is pressed and lists that are not for that kind of title are shown but cannot be ticked.
-- **Lists page** showing a person's lists and how many titles each holds, with a way to create a new one, the lists made by people they follow, and "From everyone": public lists by people they do not follow, the most recently changed first.
+- **Lists page** showing a person's lists and how many titles each holds, with a way to create a new one, and the lists made by people they follow. Anyone else's lists are found on their profile.
 - A new list starts on the person's usual visibility: everyone with an account, friends, or only them. It can be changed, renamed, or deleted by its owner.
 
 ### Where to watch
@@ -137,7 +137,7 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 ### Imports
 
 - **Import from Letterboxd, IMDb, Goodreads, and StoryGraph:** a person uploads the files those services export, and the films, shows, and books in them are matched to the catalog and added to their library with status, rating, and review. The person chooses who can see what is imported.
-- **Import from Steam:** a person pastes their Steam profile address or ID, and the games on the account are added. Games never played go in as wanted; played games go in at a status the person picks, because Steam cannot tell finished from unfinished, and with the hours Steam recorded for them. The profile's game details must be public.
+- **Import from Steam:** a person pastes their Steam profile address or ID, and the games on the account are added. Games never played go in as wanted; played games go in at a status the person picks, because Steam cannot tell finished from unfinished. The profile's game details must be public.
 - **Import from Trakt:** a person enters their Trakt username, and the movies and shows they watched, rated, and put on their watchlist are added. A show counts as finished once every aired episode has been played. The Trakt profile has to be public.
 - Matching runs while the import's page is open and shows its progress; leaving and coming back carries on. The page then lists what was added, what was already there, and what could not be matched, with a search link for each unmatched title.
 - An import never changes anything already in the library: an existing status, rating, or review is kept.

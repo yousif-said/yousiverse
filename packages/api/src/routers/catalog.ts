@@ -13,14 +13,6 @@ import { z } from "zod";
 import { authorsNamed, ranked, searchOnce, searchProviders } from "../catalog/search";
 import { type Context, protectedProcedure, publicProcedure, router } from "../trpc";
 
-/** Takes one result from each list in turn, so no provider's matches are buried under another's. */
-function interleave<Item>(lists: Item[][]): Item[] {
-  const longest = Math.max(0, ...lists.map((list) => list.length));
-  return Array.from({ length: longest }, (_, index) =>
-    lists.flatMap((list) => list.slice(index, index + 1)),
-  ).flat();
-}
-
 const MAX_PEOPLE = 4;
 
 type SignedIn = Context & { session: NonNullable<Context["session"]> };
@@ -89,9 +81,8 @@ export const catalogRouter = router({
   /**
    * Searches the providers for the requested media types (all of them by default) at once.
    * A provider that fails does not fail the search: its media types are listed in
-   * `unavailable` so the page can say what is missing. Each medium's results are in order of
-   * how closely their names match and then how well known they are, and the media take turns
-   * in the list. Each result carries the signed-in person's library status, or null.
+   * `unavailable` so the page can say what is missing. Results from every medium are in one
+   * order: how closely their names match, then how well known they are. Each result carries the signed-in person's library status, or null.
    *
    * `creators` are the people the search may have been about: those who make films and shows,
    * when movies or TV were searched, and authors, when books were.
@@ -125,18 +116,16 @@ export const catalogRouter = router({
           unavailable.push(...failedTypes.filter((type) => wanted.has(type)));
         }
       });
-      const byMedium = mediaTypes
-        .filter((type) => wanted.has(type))
-        .map((type) =>
-          ranked(
-            input.query,
-            titles.filter((title) => title.type === type),
-          ),
-        );
       const books = titles.filter((title) => title.type === "book");
 
       return {
-        results: await withStatus(ctx, interleave(byMedium)),
+        results: await withStatus(
+          ctx,
+          ranked(
+            input.query,
+            titles.filter((title) => wanted.has(title.type)),
+          ),
+        ),
         unavailable,
         creators: {
           people: people.slice(0, MAX_PEOPLE),

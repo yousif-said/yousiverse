@@ -24,6 +24,7 @@ export const searchResponse = z.object({
       poster_path: imagePath,
       backdrop_path: imagePath,
       vote_count: z.number().nullish(),
+      popularity: z.number().nullish(),
       // On a person: what they mostly do, their picture, and a few titles they are known for.
       known_for_department: text,
       profile_path: imagePath,

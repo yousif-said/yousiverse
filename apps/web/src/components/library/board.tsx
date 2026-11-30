@@ -141,9 +141,10 @@ export function LibraryBoard({ entries, sort, totals, more, seeAll }: Props) {
     const { mediaId, title, type } = entry;
     setFailure(null);
     setMoves((current) => withMove(current, mediaId, status));
+    let removedRating: number | undefined;
     try {
       if (status) await save.mutateAsync({ mediaId, status });
-      else await remove.mutateAsync({ mediaId });
+      else removedRating = (await remove.mutateAsync({ mediaId })).rating ?? undefined;
     } catch {
       // Unless the title has been moved again since, in which case that move stands.
       setMoves((current) =>
@@ -162,7 +163,13 @@ export function LibraryBoard({ entries, sort, totals, more, seeAll }: Props) {
         action: {
           label: "Undo",
           run: async () => {
-            await save.mutateAsync({ mediaId, status: entry.status, visibility: entry.visibility });
+            const rated = entry.status === "finished" || entry.status === "dropped";
+            await save.mutateAsync({
+              mediaId,
+              status: entry.status,
+              visibility: entry.visibility,
+              rating: rated ? removedRating : undefined,
+            });
             router.refresh();
           },
         },

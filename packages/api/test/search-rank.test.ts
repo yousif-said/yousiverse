@@ -2,8 +2,13 @@ import type { CatalogSearchResult } from "@yousiverse/integrations/catalog";
 import { describe, expect, it } from "vitest";
 import { authorsNamed, ranked } from "../src/catalog/search";
 
-const title = (name: string, popularity = 0, authors?: string[]): CatalogSearchResult => ({
-  type: "movie",
+const title = (
+  name: string,
+  popularity = 0,
+  authors?: string[],
+  type: CatalogSearchResult["type"] = "movie",
+): CatalogSearchResult => ({
+  type,
   providerId: name,
   title: name,
   releaseYear: null,
@@ -33,6 +38,27 @@ describe("ranked", () => {
     expect(names(ranked("matrix", found)).slice(0, 2)).toEqual(["The Matrix", "Matrix"]);
     expect(names(ranked("the MATRIX", found))[0]).toBe("The Matrix");
     expect(names(ranked("amelie", found))[0]).toBe("Amélie!");
+  });
+
+  it("compares how well known titles are across media, each on its own provider's scale", () => {
+    // 261 IGDB ratings is a well-known game; 300 TMDB votes is a little-known film.
+    const found = [
+      title("Black Myth: Wukong", 300, undefined, "movie"),
+      title("Black Myth: Wukong", 261, undefined, "game"),
+      title("Black Myth: Wukong - Deluxe Edition", 0, undefined, "game"),
+    ];
+
+    expect(ranked("black myth wukong", found).map((result) => result.type)).toEqual([
+      "game",
+      "movie",
+      "game",
+    ]);
+  });
+
+  it("puts an exact name in any medium above a partial match in another", () => {
+    const found = [title("Dune Part Two", 9000), title("Dune", 40, undefined, "book")];
+
+    expect(names(ranked("dune", found))).toEqual(["Dune", "Dune Part Two"]);
   });
 
   it("keeps the provider's own order where nothing tells two results apart", () => {

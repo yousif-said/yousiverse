@@ -132,7 +132,6 @@ describe("home.summary", () => {
 
       await ada.caller.library.setWatched({ episodeId: firstEpisode, watched: true });
       await ada.caller.library.save({ mediaId: book, status: "in_progress" });
-      await ada.caller.library.setProgress({ mediaId: book, pagesRead: 141 });
       await ada.caller.library.save({ mediaId: game, status: "in_progress" });
       await touched(ada, show.id, minutesAgo(30));
       await touched(ada, book, minutesAgo(20));
@@ -156,7 +155,7 @@ describe("home.summary", () => {
       // The rest follow, most recently touched first.
       expect(inProgress.others).toMatchObject([
         { title: "Hades", progress: null },
-        { title: "Piranesi", progress: { kind: "pages", read: 141, of: 272 } },
+        { title: "Piranesi", progress: null },
       ]);
     });
 

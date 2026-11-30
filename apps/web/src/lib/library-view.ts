@@ -1,7 +1,6 @@
 import type { RouterOutputs } from "@yousiverse/api";
 import type { IconName } from "@/components/ui/icon";
 import { midSentence, untilLabel } from "./days";
-import { pluralize } from "./format";
 import type { LibraryStatus } from "./library";
 import type { MediaType } from "./media";
 import type { Visibility } from "./visibility";
@@ -74,43 +73,25 @@ export const LIMITED_TO: Record<
 
 type ProgressLine = {
   text: string;
-  /** How far through, 0 to 100. Null when there is no total to measure against. */
-  percent: number | null;
+  /** How far through the season, 0 to 100. */
+  percent: number;
 };
 
 /**
- * How far through a title its owner is, in words: "Season 2, episode 7 is next", "Page 141 of
- * 279", "38 hours played". A show is measured within the season the person is in.
+ * How far through a show its owner is, in words: "Season 2, episode 7 is next". It is measured
+ * within the season the person is in.
  */
 export function progressLine(progress: Progress, today: string): ProgressLine {
-  switch (progress.kind) {
-    case "episodes": {
-      const { next } = progress;
-      if (!next) return { text: "All caught up", percent: 100 };
-      const episode = `Season ${next.seasonNumber}, episode ${next.episodeNumber}`;
-      const percent = (next.watchedInSeason / next.inSeason) * 100;
-      if (!next.airDate) return { text: `${episode} has no date yet`, percent };
-      const text =
-        next.airDate <= today
-          ? `${episode} is next`
-          : `${episode} airs ${midSentence(untilLabel(next.airDate, today))}`;
-      return { text, percent };
-    }
-    case "pages":
-      return progress.of
-        ? {
-            text: `Page ${progress.read} of ${progress.of}`,
-            percent: Math.min(100, (progress.read / progress.of) * 100),
-          }
-        : { text: `Page ${progress.read}`, percent: null };
-    case "minutes": {
-      const played =
-        progress.played < 60
-          ? pluralize(progress.played, "minute")
-          : pluralize(Math.round(progress.played / 60), "hour");
-      return { text: `${played} played`, percent: null };
-    }
-  }
+  const { next } = progress;
+  if (!next) return { text: "All caught up", percent: 100 };
+  const episode = `Season ${next.seasonNumber}, episode ${next.episodeNumber}`;
+  const percent = (next.watchedInSeason / next.inSeason) * 100;
+  if (!next.airDate) return { text: `${episode} has no date yet`, percent };
+  const text =
+    next.airDate <= today
+      ? `${episode} is next`
+      : `${episode} airs ${midSentence(untilLabel(next.airDate, today))}`;
+  return { text, percent };
 }
 
 /**

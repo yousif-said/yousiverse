@@ -26,7 +26,6 @@ tt13399862,8,2024-01-07,Good News About Hell,https://www.imdb.com/title/tt133998
 
 /** Runs an import to the end, the way the import page does. */
 // What the recorded Steam profile reports for Hades.
-const HADES_MINUTES_ON_STEAM = 1234;
 
 async function runToEnd(caller: Caller, id: string) {
   for (let round = 0; round < 50; round++) {
@@ -162,7 +161,7 @@ describe("imports", () => {
     });
   });
 
-  it("records how long each Steam game was played, on the entries it adds", async () => {
+  it("puts a Steam game that was played in the chosen status, and one never started in Want", async () => {
     const { caller } = await signedInAs("Ada");
 
     const { id } = await caller.imports.createFromSteam({
@@ -175,38 +174,12 @@ describe("imports", () => {
     const library = (await caller.library.list()).entries;
     expect(library.find((entry) => entry.title === "Hades")).toMatchObject({
       status: "in_progress",
-      progress: { kind: "minutes", played: HADES_MINUTES_ON_STEAM },
+      progress: null,
     });
-    // A game that was never started has nothing to record.
     const [portal] = library.filter((entry) => entry.title === "Portal 2");
     expect(portal && (await caller.library.entry({ mediaId: portal.mediaId }))).toMatchObject({
       status: "want",
       progress: null,
-    });
-  });
-
-  it("leaves the hours on a game that was already in the library", async () => {
-    const { caller } = await signedInAs("Ada");
-    const first = await caller.imports.createFromSteam({
-      profile: "https://steamcommunity.com/id/fixtureplayer",
-      visibility: "public",
-      playedStatus: "in_progress",
-    });
-    await runToEnd(caller, first.id);
-    const hades = (await caller.library.list()).entries.find((entry) => entry.title === "Hades");
-    if (!hades) throw new Error("Hades was not imported.");
-    await caller.library.setProgress({ mediaId: hades.mediaId, minutesPlayed: 60 });
-
-    const again = await caller.imports.createFromSteam({
-      profile: "https://steamcommunity.com/id/fixtureplayer",
-      visibility: "public",
-      playedStatus: "in_progress",
-    });
-    await runToEnd(caller, again.id);
-
-    expect((await caller.library.entry({ mediaId: hades.mediaId }))?.progress).toEqual({
-      kind: "minutes",
-      played: 60,
     });
   });
 

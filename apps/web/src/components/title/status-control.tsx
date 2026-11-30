@@ -46,6 +46,8 @@ export function StatusControl({ mediaId, type, title, entry, rated }: Props) {
   const save = useMutation(trpc.library.save.mutationOptions());
   const remove = useMutation(trpc.library.remove.mutationOptions());
   const statuses = useRef<HTMLDivElement>(null);
+  // The rating that went with the title when it was removed, which Undo puts back.
+  const removedRating = useRef<number | undefined>(undefined);
 
   async function change(next: Entry | null, done: string, undo?: () => void) {
     if (next && !(await beforeFirstSave())) return;
@@ -56,12 +58,18 @@ export function StatusControl({ mediaId, type, title, entry, rated }: Props) {
         // A title new to the library is given the person's usual visibility by the server,
         // which knows the choice even when it was made a moment ago.
         if (next) {
+          const restoring = next.status === "finished" || next.status === "dropped";
           await save.mutateAsync({
             mediaId,
             status: next.status,
             visibility: shown ? next.visibility : undefined,
+            rating: restoring ? removedRating.current : undefined,
           });
-        } else await remove.mutateAsync({ mediaId });
+          removedRating.current = undefined;
+        } else {
+          const { rating } = await remove.mutateAsync({ mediaId });
+          removedRating.current = rating ?? undefined;
+        }
       } catch {
         setFailed(true);
         return;

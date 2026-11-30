@@ -255,9 +255,9 @@ describe("ratings", () => {
         rating: 30,
         visibility: "private",
       });
-      // Linus took the title out of his library, so nothing says who may see that he rated it.
-      await linus.caller.ratings.save({ target: { mediaId: ids.movie }, value: 38 });
-      await linus.caller.library.remove({ mediaId: ids.movie });
+      // A rating with no library entry (from before removing took the rating with it): nothing
+      // says who may see it.
+      await db.insert(ratings).values({ userId: linus.user.id, mediaId: ids.movie, value: 38 });
 
       expect(await fromFollowing(ada.caller)).toEqual([]);
       expect((await ada.caller.ratings.summary({ target: { mediaId: ids.movie } })).count).toBe(2);

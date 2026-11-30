@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hoursOf, progressInWords } from "./progress-words";
+import { progressInWords } from "./progress-words";
 
 const TODAY = "2026-11-26";
 
@@ -45,37 +45,5 @@ describe("progressInWords", () => {
 
   it("is all caught up when every episode is watched", () => {
     expect(progressInWords(episodes(null), TODAY)).toEqual({ text: "All caught up", value: 100 });
-  });
-
-  it("counts a book's pages against its length when that is known", () => {
-    expect(progressInWords({ kind: "pages", read: 141, of: 282 }, TODAY)).toEqual({
-      text: "Page 141 of 282",
-      value: 50,
-    });
-    expect(progressInWords({ kind: "pages", read: 141, of: null }, TODAY)).toEqual({
-      text: "Page 141",
-      value: null,
-    });
-  });
-
-  it("never fills the bar past the end for an edition longer than the catalog's", () => {
-    expect(progressInWords({ kind: "pages", read: 300, of: 282 }, TODAY).value).toBe(100);
-  });
-
-  it("gives a game's time in hours, with no bar", () => {
-    expect(progressInWords({ kind: "minutes", played: 3720 }, TODAY)).toEqual({
-      text: "62 hours played",
-      value: null,
-    });
-    expect(progressInWords({ kind: "minutes", played: 60 }, TODAY).text).toBe("1 hour played");
-    expect(progressInWords({ kind: "minutes", played: 90 }, TODAY).text).toBe("1.5 hours played");
-  });
-});
-
-describe("hoursOf", () => {
-  it("rounds minutes to a tenth of an hour", () => {
-    expect(hoursOf(3720)).toBe(62);
-    expect(hoursOf(100)).toBe(1.7);
-    expect(hoursOf(0)).toBe(0);
   });
 });

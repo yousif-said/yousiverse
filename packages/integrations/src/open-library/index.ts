@@ -45,7 +45,7 @@ export async function search(query: string): Promise<CatalogSearchResult[]> {
     posterUrl: coverUrl(doc.cover_i, "M"),
     backdropUrl: null,
     authors: doc.author_name,
-    popularity: doc.edition_count ?? 0,
+    popularity: doc.readinglog_count ?? 0,
   }));
 }
 

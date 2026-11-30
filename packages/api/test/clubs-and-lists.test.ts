@@ -309,28 +309,3 @@ describe("lists for some kinds of title", () => {
     expect(await db.$count(media)).toBe(2);
   });
 });
-
-describe("lists from everyone", () => {
-  it("offers public lists with something on them, by people the viewer does not follow", async () => {
-    const add = async (person: Person, name: string, visibility?: "friends" | "private") => {
-      const { id } = await person.caller.lists.create({ name, visibility });
-      await person.caller.lists.addItem({ listId: id, mediaId: titles.dune });
-      return id;
-    };
-    const stranger = await add(grace, "A stranger's list");
-    await grace.caller.lists.create({ name: "Empty" });
-    await add(grace, "Hidden", "private");
-    await add(grace, "For friends", "friends");
-    await add(ada, "My own");
-    await add(linus, "Followed");
-    await ada.caller.follows.follow({ username: "linus" });
-
-    expect(await ada.caller.lists.discover()).toMatchObject([
-      { id: stranger, name: "A stranger's list", owner: "grace", ownerName: "Grace", itemCount: 1 },
-    ]);
-
-    // Blocking, either way round, takes their lists away.
-    await grace.caller.safety.block({ username: "ada" });
-    expect(await ada.caller.lists.discover()).toEqual([]);
-  });
-});

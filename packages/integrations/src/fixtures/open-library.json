@@ -637,13 +637,13 @@
       "docs": []
     }
   },
-  "GET openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cfirst_publish_year%2Ccover_i%2Cedition_count&limit=20&q=piranesi": {
+  "GET openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cfirst_publish_year%2Ccover_i%2Creadinglog_count&limit=20&q=piranesi": {
     "status": 200,
     "body": {
-      "numFound": 754,
+      "numFound": 753,
       "start": 0,
       "numFoundExact": true,
-      "num_found": 754,
+      "num_found": 753,
       "documentation_url": "https://openlibrary.org/dev/docs/api/search",
       "q": "piranesi",
       "offset": null,
@@ -653,39 +653,39 @@
             "Susanna Clarke"
           ],
           "cover_i": 10226290,
-          "edition_count": 23,
           "first_publish_year": 2020,
           "key": "/works/OL20893680W",
-          "title": "Piranesi"
+          "title": "Piranesi",
+          "readinglog_count": 541
         },
         {
           "author_name": [
             "Marguerite Yourcenar"
           ],
           "cover_i": 9525786,
-          "edition_count": 1,
           "first_publish_year": 1984,
           "key": "/works/OL15088155W",
-          "title": "The dark brain of Piranesi and other essays"
+          "title": "The dark brain of Piranesi and other essays",
+          "readinglog_count": 19
         },
         {
           "author_name": [
             "Arthur Samuel"
           ],
-          "edition_count": 1,
           "first_publish_year": 1910,
           "key": "/works/OL12523946W",
-          "title": "Piranesi"
+          "title": "Piranesi",
+          "readinglog_count": 5
         },
         {
           "author_name": [
             "Henri Focillon"
           ],
           "cover_i": 5186825,
-          "edition_count": 13,
           "first_publish_year": 1918,
           "key": "/works/OL1178865W",
-          "title": "Giovanni-Battista Piranesi"
+          "title": "Giovanni-Battista Piranesi",
+          "readinglog_count": 2
         },
         {
           "author_name": [
@@ -695,10 +695,10 @@
             "Michael Graves"
           ],
           "cover_i": 2684687,
-          "edition_count": 3,
           "first_publish_year": 2007,
           "key": "/works/OL18438555W",
-          "title": "Piranesi as designer"
+          "title": "Piranesi as designer",
+          "readinglog_count": 2
         },
         {
           "author_name": [
@@ -707,76 +707,75 @@
             "Henri Facillon"
           ],
           "cover_i": 6840642,
-          "edition_count": 6,
           "first_publish_year": 1918,
           "key": "/works/OL1178830W",
-          "title": "Giovanni-Battista Piranesi, 1720-1778"
+          "title": "Giovanni-Battista Piranesi, 1720-1778",
+          "readinglog_count": 0
         },
         {
           "author_name": [
             "Giovanni Battista Piranesi"
           ],
           "cover_i": 4764946,
-          "edition_count": 20,
           "first_publish_year": 1961,
           "key": "/works/OL2827133W",
-          "title": "Piranesi"
+          "title": "Piranesi",
+          "readinglog_count": 0
         },
         {
           "author_name": [
             "Arthur Magyer Hind"
           ],
           "cover_i": 5558494,
-          "edition_count": 4,
           "first_publish_year": 1922,
           "key": "/works/OL1097684W",
-          "title": "Giovanni Battista Piranesi"
+          "title": "Giovanni Battista Piranesi",
+          "readinglog_count": 4
         },
         {
           "author_name": [
             "Gerhard Köpf"
           ],
           "cover_i": 6551255,
-          "edition_count": 1,
           "first_publish_year": 2000,
           "key": "/works/OL1872841W",
-          "title": "Piranesi's dream"
+          "title": "Piranesi's dream",
+          "readinglog_count": 1
         },
         {
           "author_name": [
             "Marguerite Yourcenar"
           ],
-          "edition_count": 1,
           "first_publish_year": 1985,
           "key": "/works/OL15088154W",
-          "title": "The Dark Brain of Piranesi"
+          "title": "The Dark Brain of Piranesi",
+          "readinglog_count": 4
         },
         {
           "author_name": [
             "Milo Manara"
           ],
           "cover_i": 7083358,
-          "edition_count": 1,
           "first_publish_year": 2006,
           "key": "/works/OL16538228W",
-          "title": "Salomè"
+          "title": "Salomè",
+          "readinglog_count": 3
         },
         {
           "author_name": [
             "A. Hyatt Mayor"
           ],
           "cover_i": 10758665,
-          "edition_count": 2,
           "first_publish_year": 1952,
           "key": "/works/OL5180721W",
-          "title": "Giovanni Battista Piranesi"
+          "title": "Giovanni Battista Piranesi",
+          "readinglog_count": 1
         },
         {
           "author_name": [
             "Nicholas Penny"
           ],
           "cover_i": 4764945,
-          "edition_count": 3,
           "first_publish_year": 1978,
           "key": "/works/OL2763290W",
           "title": "Piranesi"
@@ -785,7 +784,6 @@
           "author_name": [
             "Silvia Gavuzzo-Stewart"
           ],
-          "edition_count": 5,
           "first_publish_year": 1999,
           "key": "/works/OL5982612W",
           "title": "Nelle Carceri di G.B. Piranesi"
@@ -795,17 +793,16 @@
             "Ian Jonathan Scott"
           ],
           "cover_i": 8522806,
-          "edition_count": 1,
           "first_publish_year": 1975,
           "key": "/works/OL7021197W",
-          "title": "Piranesi"
+          "title": "Piranesi",
+          "readinglog_count": 1
         },
         {
           "author_name": [
             "Giovanni Battista Piranesi"
           ],
           "cover_i": 4439693,
-          "edition_count": 8,
           "first_publish_year": 1978,
           "key": "/works/OL2827132W",
           "title": "Giovanni Battista Piranesi"
@@ -815,7 +812,6 @@
             "John Wilton-Ely"
           ],
           "cover_i": 13437415,
-          "edition_count": 2,
           "first_publish_year": 1978,
           "key": "/works/OL3973748W",
           "title": "Piranesi"
@@ -825,27 +821,26 @@
             "John Wilton-Ely"
           ],
           "cover_i": 159794,
-          "edition_count": 1,
           "first_publish_year": 1993,
           "key": "/works/OL3973745W",
-          "title": "Piranesi as architect and designer"
+          "title": "Piranesi as architect and designer",
+          "readinglog_count": 2
         },
         {
           "author_name": [
             "Kerrianne Stone",
             "Gerard Vaughan"
           ],
-          "edition_count": 3,
           "first_publish_year": 2015,
           "key": "/works/OL25175736W",
-          "title": "Piranesi Effect"
+          "title": "Piranesi Effect",
+          "readinglog_count": 0
         },
         {
           "author_name": [
             "Luigi Ficacci"
           ],
           "cover_i": 9143369,
-          "edition_count": 3,
           "first_publish_year": 2016,
           "key": "/works/OL20478683W",
           "title": "Piranesi. The Complete Etchings"
@@ -853,13 +848,13 @@
       ]
     }
   },
-  "GET openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cfirst_publish_year%2Ccover_i%2Cedition_count&limit=20&q=hades": {
+  "GET openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cfirst_publish_year%2Ccover_i%2Creadinglog_count&limit=20&q=hades": {
     "status": 200,
     "body": {
-      "numFound": 1688,
+      "numFound": 1689,
       "start": 0,
       "numFoundExact": true,
-      "num_found": 1688,
+      "num_found": 1689,
       "documentation_url": "https://openlibrary.org/dev/docs/api/search",
       "q": "hades",
       "offset": null,
@@ -869,40 +864,40 @@
             "Rick Riordan"
           ],
           "cover_i": 8057334,
-          "edition_count": 35,
           "first_publish_year": 2013,
           "key": "/works/OL16807730W",
-          "title": "House of Hades"
+          "title": "House of Hades",
+          "readinglog_count": 1207
         },
         {
           "author_name": [
             "Katee Robert"
           ],
           "cover_i": 11371435,
-          "edition_count": 4,
           "first_publish_year": 2021,
           "key": "/works/OL24514935W",
-          "title": "Neon Gods"
+          "title": "Neon Gods",
+          "readinglog_count": 436
         },
         {
           "author_name": [
             "Alexandra Adornetto"
           ],
           "cover_i": 9098948,
-          "edition_count": 14,
           "first_publish_year": 2011,
           "key": "/works/OL20432214W",
-          "title": "Hades"
+          "title": "Hades",
+          "readinglog_count": 47
         },
         {
           "author_name": [
             "Richard Paul Evans"
           ],
           "cover_i": 15243213,
-          "edition_count": 6,
           "first_publish_year": 2016,
           "key": "/works/OL17633892W",
-          "title": "Fall of Hades"
+          "title": "Fall of Hades",
+          "readinglog_count": 34
         },
         {
           "author_name": [
@@ -910,20 +905,20 @@
             "Robert Venditti"
           ],
           "cover_i": 14858716,
-          "edition_count": 3,
           "first_publish_year": 2024,
           "key": "/works/OL37577497W",
-          "title": "The House of Hades Graphic Novel"
+          "title": "The House of Hades Graphic Novel",
+          "readinglog_count": 57
         },
         {
           "author_name": [
             "Scarlett St. Clair"
           ],
           "cover_i": 11357445,
-          "edition_count": 9,
           "first_publish_year": 2020,
           "key": "/works/OL24662068W",
-          "title": "A Touch Of Ruin"
+          "title": "A Touch Of Ruin",
+          "readinglog_count": 151
         },
         {
           "author_name": [
@@ -931,30 +926,30 @@
             "Rick Riordan"
           ],
           "cover_i": 8468992,
-          "edition_count": 1,
           "first_publish_year": 2009,
           "key": "/works/OL19354995W",
-          "title": "Horrible Histories - Groovy Greeks / Percy Jackson and the Sword of Hades"
+          "title": "Horrible Histories - Groovy Greeks / Percy Jackson and the Sword of Hades",
+          "readinglog_count": 57
         },
         {
           "author_name": [
             "Candice Fox"
           ],
           "cover_i": 10760775,
-          "edition_count": 5,
           "first_publish_year": 2014,
           "key": "/works/OL19994463W",
-          "title": "Hades"
+          "title": "Hades",
+          "readinglog_count": 10
         },
         {
           "author_name": [
             "Robert Ludlum"
           ],
           "cover_i": 177409,
-          "edition_count": 5,
           "first_publish_year": 2000,
           "key": "/works/OL2664889W",
-          "title": "Robert Ludlum's The Hades Factor"
+          "title": "Robert Ludlum's The Hades Factor",
+          "readinglog_count": 12
         },
         {
           "author_name": [
@@ -962,50 +957,50 @@
             "Gayle Lynds"
           ],
           "cover_i": 10621233,
-          "edition_count": 3,
           "first_publish_year": 2000,
           "key": "/works/OL2664769W",
-          "title": "The Hades Factor"
+          "title": "The Hades Factor",
+          "readinglog_count": 9
         },
         {
           "author_name": [
             "Alexandra Adornetto"
           ],
           "cover_i": 6906467,
-          "edition_count": 2,
           "first_publish_year": 2011,
           "key": "/works/OL16086804W",
-          "title": "Hades"
+          "title": "Hades",
+          "readinglog_count": 10
         },
         {
           "author_name": [
             "Sarah L. Caudwell"
           ],
           "cover_i": 280434,
-          "edition_count": 18,
           "first_publish_year": 1984,
           "key": "/works/OL53076W",
-          "title": "Shortest Way to Hades (SIGNED)"
+          "title": "Shortest Way to Hades (SIGNED)",
+          "readinglog_count": 2
         },
         {
           "author_name": [
             "Pol Gise"
           ],
           "cover_i": 14176040,
-          "edition_count": 1,
           "first_publish_year": 2023,
           "key": "/works/OL35169812W",
-          "title": "Hades, el dios menos malo"
+          "title": "Hades, el dios menos malo",
+          "readinglog_count": 19
         },
         {
           "author_name": [
             "Allison Shaw"
           ],
           "cover_i": 15139923,
-          "edition_count": 1,
           "first_publish_year": 2021,
           "key": "/works/OL25444557W",
-          "title": "Persephone"
+          "title": "Persephone",
+          "readinglog_count": 12
         },
         {
           "author_name": [
@@ -1013,20 +1008,20 @@
             "Rose Wilson"
           ],
           "cover_i": 10454628,
-          "edition_count": 1,
           "first_publish_year": 2020,
           "key": "/works/OL22360676W",
-          "title": "The Power of Hades"
+          "title": "The Power of Hades",
+          "readinglog_count": 14
         },
         {
           "author_name": [
             "Russell Andrews"
           ],
           "cover_i": 6806334,
-          "edition_count": 10,
           "first_publish_year": 1960,
           "key": "/works/OL15843084W",
-          "title": "Hades"
+          "title": "Hades",
+          "readinglog_count": 2
         },
         {
           "author_name": [
@@ -1034,10 +1029,10 @@
             "Nadine Takvorian"
           ],
           "cover_i": 13328526,
-          "edition_count": 7,
           "first_publish_year": 2017,
           "key": "/works/OL21139914W",
-          "title": "Hades and the Underworld"
+          "title": "Hades and the Underworld",
+          "readinglog_count": 5
         },
         {
           "author_name": [
@@ -1045,41 +1040,41 @@
             "Judy Hall"
           ],
           "cover_i": 835636,
-          "edition_count": 3,
           "first_publish_year": 1998,
           "key": "/works/OL548835W",
-          "title": "The Hades moon"
+          "title": "The Hades moon",
+          "readinglog_count": 9
         },
         {
           "author_name": [
             "Kate McMullan"
           ],
           "cover_i": 9541342,
-          "edition_count": 2,
           "first_publish_year": 2002,
           "key": "/works/OL57485W",
-          "title": "Have a Hot Time, Hades!"
+          "title": "Have a Hot Time, Hades!",
+          "readinglog_count": 7
         },
         {
           "author_name": [
             "Arch Hades"
           ],
           "cover_i": 9187412,
-          "edition_count": 1,
           "first_publish_year": 2018,
           "key": "/works/OL20539225W",
-          "title": "High Tide"
+          "title": "High Tide",
+          "readinglog_count": 8
         }
       ]
     }
   },
-  "GET openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cfirst_publish_year%2Ccover_i%2Cedition_count&limit=20&q=severance": {
+  "GET openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cfirst_publish_year%2Ccover_i%2Creadinglog_count&limit=20&q=severance": {
     "status": 200,
     "body": {
-      "numFound": 46709,
+      "numFound": 46704,
       "start": 0,
       "numFoundExact": true,
-      "num_found": 46709,
+      "num_found": 46704,
       "documentation_url": "https://openlibrary.org/dev/docs/api/search",
       "q": "severance",
       "offset": null,
@@ -1089,70 +1084,70 @@
             "Ling Ma"
           ],
           "cover_i": 10622831,
-          "edition_count": 6,
           "first_publish_year": 2018,
           "key": "/works/OL19748973W",
-          "title": "Severance"
+          "title": "Severance",
+          "readinglog_count": 148
         },
         {
           "author_name": [
             "Jonathan Swift"
           ],
           "cover_i": 12717083,
-          "edition_count": 1810,
           "first_publish_year": 1726,
           "key": "/works/OL20600W",
-          "title": "Gulliver's Travels"
+          "title": "Gulliver's Travels",
+          "readinglog_count": 1000
         },
         {
           "author_name": [
             "Iris Murdoch"
           ],
           "cover_i": 93154,
-          "edition_count": 65,
           "first_publish_year": 1961,
           "key": "/works/OL1326348W",
-          "title": "A Severed Head"
+          "title": "A Severed Head",
+          "readinglog_count": 34
         },
         {
           "author_name": [
             "Charles R. Severance"
           ],
           "cover_i": 8512502,
-          "edition_count": 4,
           "first_publish_year": 2016,
           "key": "/works/OL19546442W",
-          "title": "Python for Everybody"
+          "title": "Python for Everybody",
+          "readinglog_count": 61
         },
         {
           "author_name": [
             "Sheldon Vanauken"
           ],
           "cover_i": 5492075,
-          "edition_count": 15,
           "first_publish_year": 1977,
           "key": "/works/OL3373807W",
-          "title": "A severe mercy"
+          "title": "A severe mercy",
+          "readinglog_count": 65
         },
         {
           "author_name": [
             "Terry Goodkind"
           ],
           "cover_i": 8428653,
-          "edition_count": 11,
           "first_publish_year": 2001,
           "key": "/works/OL19201932W",
-          "title": "Severed Souls"
+          "title": "Severed Souls",
+          "readinglog_count": 40
         },
         {
           "author_name": [
             "John Gilmore"
           ],
           "cover_i": 924973,
-          "edition_count": 5,
           "first_publish_year": 1994,
           "key": "/works/OL201031W",
-          "title": "Severed"
+          "title": "Severed",
+          "readinglog_count": 50
         },
         {
           "author_name": [
@@ -1162,70 +1157,70 @@
             "John T. Anderson"
           ],
           "cover_i": 1247116,
-          "edition_count": 23,
           "first_publish_year": 1971,
           "key": "/works/OL4449539W",
-          "title": "Calculus"
+          "title": "Calculus",
+          "readinglog_count": 23
         },
         {
           "author_name": [
             "Verlyn Klinkenborg"
           ],
           "cover_i": 14503474,
-          "edition_count": 7,
           "first_publish_year": 2012,
           "key": "/works/OL16442422W",
-          "title": "Several short sentences about writing"
+          "title": "Several short sentences about writing",
+          "readinglog_count": 27
         },
         {
           "author_name": [
             "John Wesley"
           ],
           "cover_i": 5807209,
-          "edition_count": 48,
           "first_publish_year": 1746,
           "key": "/works/OL996953W",
-          "title": "Sermons on several occasions"
+          "title": "Sermons on several occasions",
+          "readinglog_count": 12
         },
         {
           "author_name": [
             "Pearl S. Buck"
           ],
           "cover_i": 7882737,
-          "edition_count": 21,
           "first_publish_year": 1954,
           "key": "/works/OL1140282W",
-          "title": "My several worlds"
+          "title": "My several worlds",
+          "readinglog_count": 11
         },
         {
           "author_name": [
             "Charles R. Severance"
           ],
           "cover_i": 7911827,
-          "edition_count": 3,
           "first_publish_year": 2013,
           "key": "/works/OL17639392W",
-          "title": "Raspberry Pi"
+          "title": "Raspberry Pi",
+          "readinglog_count": 16
         },
         {
           "author_name": [
             "Calvin Kasulke"
           ],
           "cover_i": 10913150,
-          "edition_count": 6,
           "first_publish_year": 2021,
           "key": "/works/OL24380573W",
-          "title": "Several People Are Typing"
+          "title": "Several People Are Typing",
+          "readinglog_count": 20
         },
         {
           "author_name": [
             "Robert Burton"
           ],
           "cover_i": 6789903,
-          "edition_count": 60,
           "first_publish_year": 1624,
           "key": "/works/OL3149647W",
-          "title": "The anatomy of melancholy"
+          "title": "The anatomy of melancholy",
+          "readinglog_count": 267
         },
         {
           "author_name": [
@@ -1233,65 +1228,65 @@
             "W. H. Fleming"
           ],
           "cover_i": 8747801,
-          "edition_count": 13,
           "first_publish_year": 1963,
           "key": "/works/OL4303584W",
-          "title": "Functions of Several Variables"
+          "title": "Functions of Several Variables",
+          "readinglog_count": 7
         },
         {
           "author_name": [
             "Sheldon Vanauken"
           ],
           "cover_i": 32580,
-          "edition_count": 2,
           "first_publish_year": 1987,
           "key": "/works/OL3373804W",
-          "title": "Severe Mercy, A"
+          "title": "Severe Mercy, A",
+          "readinglog_count": 17
         },
         {
           "author_name": [
             "Tom Severance"
           ],
           "cover_i": 1696890,
-          "edition_count": 2,
           "first_publish_year": 1998,
           "key": "/works/OL2777740W",
-          "title": "Business start-up guide"
+          "title": "Business start-up guide",
+          "readinglog_count": 8
         },
         {
           "author_name": [
             "Sara Cardiff"
           ],
           "cover_i": 6969985,
-          "edition_count": 3,
           "first_publish_year": 1974,
           "key": "/works/OL6608879W",
-          "title": "The severing line"
+          "title": "The severing line",
+          "readinglog_count": 10
         },
         {
           "author_name": [
             "Otto F. Kernberg"
           ],
           "cover_i": 4196735,
-          "edition_count": 1,
           "first_publish_year": 1984,
           "key": "/works/OL2708794W",
-          "title": "Severe personality disorders"
+          "title": "Severe personality disorders",
+          "readinglog_count": 17
         },
         {
           "author_name": [
             "Lauren DeStefano"
           ],
           "cover_i": 8303032,
-          "edition_count": 2,
           "first_publish_year": 2013,
           "key": "/works/OL16664159W",
-          "title": "Sever"
+          "title": "Sever",
+          "readinglog_count": 10
         }
       ]
     }
   },
-  "GET openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cfirst_publish_year%2Ccover_i%2Cedition_count&limit=20&q=zzzzqqqqxxxx": {
+  "GET openlibrary.org/search.json?fields=key%2Ctitle%2Cauthor_name%2Cfirst_publish_year%2Ccover_i%2Creadinglog_count&limit=20&q=zzzzqqqqxxxx": {
     "status": 200,
     "body": {
       "numFound": 0,

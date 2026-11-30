@@ -39,7 +39,8 @@ export const libraryEntries = pgTable(
       .references(() => media.id, { onDelete: "cascade" }),
     status: libraryStatus().notNull(),
     visibility: visibility().notNull().default("public"),
-    // How far through the person is. Books count pages and games count minutes; a show's
+    // No longer written or read: the app stopped recording pages read and hours played. Kept so
+    // the code deployed before that still works; drop both in a later migration. A show's
     // progress is its watched episodes, in `episode_watches`.
     pagesRead: integer(),
     minutesPlayed: integer(),

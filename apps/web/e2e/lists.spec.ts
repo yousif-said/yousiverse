@@ -36,7 +36,7 @@ test("makes a list, fills it from title pages, shares it, then hides and deletes
   await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
 
   await page.goto("/lists");
-  // Other people's public lists are on the page too, under "From everyone".
+  // Lists by people they follow are on the page too, so open theirs from "Your lists".
   await page
     .getByRole("region", { name: "Your lists" })
     .getByRole("link", { name: /Weekend picks.*2 titles/ })

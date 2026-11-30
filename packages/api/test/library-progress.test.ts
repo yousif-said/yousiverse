@@ -1,7 +1,7 @@
 import { db } from "@yousiverse/db";
 import { books, episodes, media, seasons, users } from "@yousiverse/db/schema";
 import { beforeEach, describe, expect, it } from "vitest";
-import { anonymous, signedInAs } from "./helpers";
+import { signedInAs } from "./helpers";
 
 const missingId = "00000000-0000-4000-8000-000000000000";
 
@@ -68,57 +68,6 @@ describe("library progress", () => {
     await db.delete(users);
     await db.delete(media);
     ids = await addTitles();
-  });
-
-  it("requires signing in", async () => {
-    await expect(
-      anonymous.library.setWatched({ episodeId: ids.s1e1, watched: true }),
-    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
-    await expect(
-      anonymous.library.setProgress({ mediaId: ids.book, pagesRead: 10 }),
-    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
-    await expect(anonymous.library.statuses({ mediaIds: [ids.book] })).rejects.toMatchObject({
-      code: "UNAUTHORIZED",
-    });
-  });
-
-  it("records the page a person is on, against the book's length", async () => {
-    const { caller } = await signedInAs("Ada");
-    await caller.library.save({ mediaId: ids.book, status: "in_progress" });
-
-    await caller.library.setProgress({ mediaId: ids.book, pagesRead: 141 });
-
-    expect((await caller.library.entry({ mediaId: ids.book }))?.progress).toEqual({
-      kind: "pages",
-      read: 141,
-      of: 272,
-    });
-  });
-
-  it("records minutes played, and clears progress when given null", async () => {
-    const { caller } = await signedInAs("Ada");
-    await caller.library.save({ mediaId: ids.game, status: "in_progress" });
-
-    await caller.library.setProgress({ mediaId: ids.game, minutesPlayed: 38 * 60 });
-    expect((await caller.library.entry({ mediaId: ids.game }))?.progress).toEqual({
-      kind: "minutes",
-      played: 2280,
-    });
-
-    await caller.library.setProgress({ mediaId: ids.game, minutesPlayed: null });
-    expect((await caller.library.entry({ mediaId: ids.game }))?.progress).toBeNull();
-  });
-
-  it("refuses progress on a title that is not in the library, and negative amounts", async () => {
-    const { caller } = await signedInAs("Ada");
-
-    await expect(
-      caller.library.setProgress({ mediaId: ids.book, pagesRead: 10 }),
-    ).rejects.toMatchObject({ code: "NOT_FOUND" });
-    await caller.library.save({ mediaId: ids.book, status: "in_progress" });
-    await expect(
-      caller.library.setProgress({ mediaId: ids.book, pagesRead: -1 }),
-    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 
   it("puts a show in progress when its first episode is watched", async () => {
@@ -241,12 +190,11 @@ describe("library progress", () => {
     await caller.library.save({ mediaId: ids.movie, status: "finished", rating: 30 });
     await caller.library.save({ mediaId: ids.game, status: "finished", rating: 30 });
     await caller.library.save({ mediaId: ids.book, status: "in_progress" });
-    await caller.library.setProgress({ mediaId: ids.book, pagesRead: 20 });
 
     const list = await caller.library.list({ type: "book" });
 
     expect(list.entries).toMatchObject([
-      { title: "Piranesi", status: "in_progress", progress: { kind: "pages", read: 20, of: 272 } },
+      { title: "Piranesi", status: "in_progress", progress: null },
     ]);
     expect(list.counts).toHaveLength(3);
     expect(list.counts).toEqual(

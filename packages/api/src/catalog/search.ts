@@ -69,9 +69,27 @@ function matchOf(query: string, title: string): number {
 }
 
 /**
- * Puts one medium's results in the order someone expects: the closest names first, and among
- * names that match equally well, the best known first. Providers rank by their own ideas of
- * relevance, which put an unknown game called "Hades" above the one everybody means.
+ * About how many votes, ratings or readers a title has when nearly everyone knows it. Each
+ * provider counts on its own scale (TMDB votes, IGDB ratings, Open Library readers), so this is
+ * what lets a game and a film that match a search equally well be compared.
+ */
+const WELL_KNOWN: Record<MediaType, number> = {
+  movie: 20_000,
+  tv: 10_000,
+  game: 2_000,
+  book: 5_000,
+};
+
+/** How well known a result is, from 0 (unknown) to 1 (known to nearly everyone), in any medium. */
+function standing(result: CatalogSearchResult): number {
+  const popularity = Math.max(0, result.popularity ?? 0);
+  return Math.min(1, Math.log1p(popularity) / Math.log1p(WELL_KNOWN[result.type]));
+}
+
+/**
+ * Puts results in the order someone expects, across every medium at once: the closest names
+ * first, and among names that match equally well, the best known first. Providers rank by their
+ * own ideas of relevance, which put an unknown game called "Hades" above the one everybody means.
  */
 export function ranked(query: string, results: CatalogSearchResult[]): CatalogSearchResult[] {
   const asked = comparable(query);
@@ -80,13 +98,9 @@ export function ranked(query: string, results: CatalogSearchResult[]): CatalogSe
       result,
       position,
       match: matchOf(asked, comparable(result.title)),
+      standing: standing(result),
     }))
-    .sort(
-      (a, b) =>
-        b.match - a.match ||
-        (b.result.popularity ?? 0) - (a.result.popularity ?? 0) ||
-        a.position - b.position,
-    )
+    .sort((a, b) => b.match - a.match || b.standing - a.standing || a.position - b.position)
     .map(({ result }) => result);
 }
 

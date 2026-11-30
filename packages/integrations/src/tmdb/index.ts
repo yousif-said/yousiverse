@@ -55,6 +55,15 @@ function request<Schema extends Parameters<typeof requestJson>[2]>(
  * One search of TMDB: the movies and shows that match, and the people who do. Both come back
  * in the same answer, so finding a director costs nothing more than finding a film.
  */
+/**
+ * How well known a title is, in votes. The vote count says how many people know it; TMDB's
+ * popularity score says how much it is looked at now, which a new title has before it has votes.
+ * One point of that score counts as about ten votes.
+ */
+function popularityOf(result: { vote_count?: number | null; popularity?: number | null }) {
+  return Math.max(result.vote_count ?? 0, (result.popularity ?? 0) * 10);
+}
+
 export async function searchAll(
   query: string,
 ): Promise<{ titles: CatalogSearchResult[]; people: CatalogPerson[] }> {
@@ -76,7 +85,7 @@ export async function searchAll(
         releaseYear: yearOf(isMovie ? result.release_date : result.first_air_date),
         posterUrl: imageUrl(result.poster_path, "w342"),
         backdropUrl: imageUrl(result.backdrop_path, "w1280"),
-        popularity: result.vote_count ?? 0,
+        popularity: popularityOf(result),
       },
     ];
   });
