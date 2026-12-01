@@ -1,19 +1,5 @@
-import type { Page } from "@playwright/test";
-import { signIn } from "./session";
+import { chooseUsername, signIn } from "./session";
 import { expect, test } from "./test";
-
-async function chooseUsername(page: Page, username: string, name: string) {
-  await page.goto("/account");
-  await page.getByLabel("Username").fill(username);
-  await page.getByLabel("Display name").fill(name);
-  await page.getByRole("button", { name: "Save profile" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
-}
-
-test("sends a signed-out visitor to sign in before showing a feed", async ({ page }) => {
-  await page.goto("/feed");
-  await expect(page).toHaveURL("/sign-in?next=%2Ffeed");
-});
 
 test("shows what a followed person adds and reviews", async ({ page, browser }) => {
   const stamp = Date.now().toString(36);

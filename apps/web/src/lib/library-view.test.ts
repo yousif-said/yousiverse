@@ -79,28 +79,6 @@ describe("progressLine", () => {
   it("says a show with nothing left to watch is caught up", () => {
     expect(progressLine(show(null), TODAY)).toEqual({ text: "All caught up", percent: 100 });
   });
-
-  it("gives a book's page against its length, when the length is known", () => {
-    expect(progressLine({ kind: "pages", read: 141, of: 282 }, TODAY)).toEqual({
-      text: "Page 141 of 282",
-      percent: 50,
-    });
-    expect(progressLine({ kind: "pages", read: 141, of: null }, TODAY)).toEqual({
-      text: "Page 141",
-      percent: null,
-    });
-    // An edition longer than the catalog's never reads as more than all of it.
-    expect(progressLine({ kind: "pages", read: 300, of: 282 }, TODAY).percent).toBe(100);
-  });
-
-  it("gives a game's time in hours, or minutes under an hour, with nothing to measure against", () => {
-    expect(progressLine({ kind: "minutes", played: 2280 }, TODAY)).toEqual({
-      text: "38 hours played",
-      percent: null,
-    });
-    expect(progressLine({ kind: "minutes", played: 60 }, TODAY).text).toBe("1 hour played");
-    expect(progressLine({ kind: "minutes", played: 45 }, TODAY).text).toBe("45 minutes played");
-  });
 });
 
 describe("the board's moves", () => {

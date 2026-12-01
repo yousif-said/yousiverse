@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { signIn } from "./session";
+import { finish, signIn } from "./session";
 import { expect, test } from "./test";
 
 async function andStore(page: Page, request: RegExp, action: Promise<unknown>) {
@@ -12,28 +12,16 @@ test("a public profile shows what its owner made public and nothing private", as
   page,
   browser,
 }) => {
-  await signIn(page);
   const username = `shelf_${Date.now().toString(36)}`;
-  await page.goto("/account");
-  await page.getByLabel("Username").fill(username);
-  await page.getByLabel("Display name").fill("Shelf Keeper");
-  await page.getByRole("button", { name: "Save profile" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+  await signIn(page, undefined, { username, name: "Shelf Keeper" });
 
   // A public library entry with a rating and a review, and a private library entry.
   await page.goto("/movies/603");
-  await andStore(page, /library\.save/, page.getByRole("button", { name: "Watched" }).click());
-  const slider = page.getByRole("slider", { name: "Your rating" });
-  await andStore(
-    page,
-    /ratings\.save/,
-    (async () => {
-      await slider.focus();
-      await slider.press("End");
-      for (let step = 0; step < 4; step++) await slider.press("ArrowLeft");
-    })(),
+  await finish(page, "Watched", 4);
+  await expect(page.getByRole("slider", { name: "Your rating" })).toHaveAttribute(
+    "aria-valuenow",
+    "9",
   );
-  await expect(slider).toHaveAttribute("aria-valuenow", "9");
   await page.getByLabel("Your review").fill(`Profile review by ${username}`);
   await page.getByRole("button", { name: "Post review" }).click();
   await expect(page.getByRole("heading", { name: "Your review", exact: true })).toBeVisible();
@@ -55,6 +43,7 @@ test("a public profile shows what its owner made public and nothing private", as
   await expect(page.getByRole("heading", { level: 1, name: "Shown on my profile" })).toBeVisible();
 
   const visitor = await browser.newPage();
+  await signIn(visitor);
   await visitor.goto(`/u/${username}`);
   await expect(visitor.getByRole("heading", { level: 1, name: "Shelf Keeper" })).toBeVisible();
   const library = visitor.getByRole("region", { name: "Library" });
@@ -64,13 +53,19 @@ test("a public profile shows what its owner made public and nothing private", as
   await expect(visitor.getByText("Hades")).toHaveCount(0);
   await expect(visitor.getByRole("link", { name: "Edit profile" })).toHaveCount(0);
 
-  await visitor.getByRole("link", { name: /^Lists/ }).click();
+  const sections = visitor.getByRole("navigation", { name: "Profile sections" });
+  await sections.getByRole("link", { name: /^Lists/ }).click();
   await expect(visitor).toHaveURL(`/u/${username}?tab=lists`);
   await expect(visitor.getByRole("link", { name: /Shown on my profile.*0 titles/ })).toBeVisible();
-  await visitor.getByRole("link", { name: /^Reviews/ }).click();
+  await sections.getByRole("link", { name: /^Reviews/ }).click();
   const reviews = visitor.getByRole("region", { name: "Reviews" });
   await expect(reviews.getByRole("listitem")).toContainText(`Profile review by ${username}`);
   await expect(reviews.getByRole("listitem")).toContainText("Rated 9 out of 10");
+  await sections.getByRole("link", { name: /^Clubs/ }).click();
+  await expect(visitor).toHaveURL(`/u/${username}?tab=clubs`);
+  await expect(
+    visitor.getByRole("region", { name: "Clubs" }).getByText("No clubs yet."),
+  ).toBeVisible();
   await visitor.goto(`/u/${username}`);
 
   await visitor.getByRole("link", { name: "Games", exact: true }).click();
@@ -84,7 +79,7 @@ test("a public profile shows what its owner made public and nothing private", as
   await visitor.close();
 
   // The owner sees the same public view, with a note saying so.
-  await page.goto("/account");
+  await page.goto("/settings");
   await page.getByRole("link", { name: "View your profile" }).click();
   await expect(page).toHaveURL(`/u/${username}`);
   await expect(page.getByText("This is your profile as everyone sees it.")).toBeVisible();
@@ -92,6 +87,7 @@ test("a public profile shows what its owner made public and nothing private", as
 });
 
 test("shows the not-found page for a username nobody has", async ({ page }) => {
+  await signIn(page);
   const response = await page.goto("/u/nobody_has_this_name");
 
   expect(response?.status()).toBe(404);

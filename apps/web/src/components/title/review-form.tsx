@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { Avatar } from "@/components/ui/avatar";
+import { useUsualVisibility } from "@/components/ui/first-save";
 import { toast } from "@/components/ui/toast";
 import type { Target } from "@/lib/targets";
 import { isVisibility, VISIBILITIES, VISIBILITY, type Visibility } from "@/lib/visibility";
@@ -16,9 +17,11 @@ type Props = {
   target: Target;
   /** The signed-in person's username, for their avatar. Null until they choose one. */
   username: string | null;
+  /** Their name, for the initials on it. */
+  name: string | null;
   placeholder: string;
-  /** The line beside the button of a new review. */
-  hint?: React.ReactNode;
+  /** A line under the box of a new review. */
+  hint?: string;
   /** The review being rewritten. Without one, the form posts a new review. */
   review?: { body: string; visibility: Visibility };
   /** Leaves the form without saving, and is called once a rewritten review is saved. */
@@ -26,10 +29,10 @@ type Props = {
 };
 
 /**
- * The box a review is written in. A new review is posted for everyone to read; rewriting one
- * is also where its author chooses who can read it.
+ * The box a review is written in, with who can read it chosen beside the button. A new review
+ * starts on the person's usual choice.
  */
-export function ReviewForm({ target, username, placeholder, hint, review, onClose }: Props) {
+export function ReviewForm({ target, username, name, placeholder, hint, review, onClose }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const bodyId = useId();
@@ -40,6 +43,7 @@ export function ReviewForm({ target, username, placeholder, hint, review, onClos
   const save = useMutation(trpc.reviews.save.mutationOptions());
   const bodyField = useRef<HTMLTextAreaElement>(null);
   const rewriting = review !== undefined;
+  const usual = useUsualVisibility();
   useEffect(() => {
     if (rewriting) bodyField.current?.focus();
   }, [rewriting]);
@@ -72,7 +76,7 @@ export function ReviewForm({ target, username, placeholder, hint, review, onClos
 
   return (
     <form className="composer" onSubmit={submit}>
-      <Avatar username={username} size={40} />
+      <Avatar username={username} name={name} size={40} />
       <div className="min-w-0 flex-1">
         <label className="sr-only" htmlFor={bodyId}>
           Your review
@@ -87,43 +91,41 @@ export function ReviewForm({ target, username, placeholder, hint, review, onClos
           placeholder={placeholder}
         />
         <div className="composer__bar">
+          <div className="composer__who">
+            <label className="hint" htmlFor={visibilityId}>
+              Who can read this review
+            </label>
+            <select
+              className="select"
+              id={visibilityId}
+              name="visibility"
+              defaultValue={review?.visibility ?? usual}
+            >
+              {VISIBILITIES.map((visibility) => (
+                <option key={visibility} value={visibility}>
+                  {VISIBILITY[visibility].label}
+                </option>
+              ))}
+            </select>
+          </div>
           {review ? (
-            <>
-              <div>
-                <label className="hint" htmlFor={visibilityId}>
-                  Who can read this review
-                </label>
-                <select
-                  className="select"
-                  id={visibilityId}
-                  name="visibility"
-                  defaultValue={review.visibility}
-                >
-                  {VISIBILITIES.map((visibility) => (
-                    <option key={visibility} value={visibility}>
-                      {VISIBILITY[visibility].label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <button type="button" className="btn btn--ghost btn--sm" onClick={onClose}>
-                  Cancel
-                </button>
-                <button type="submit" className="btn btn--primary btn--sm" disabled={pending}>
-                  Save changes
-                </button>
-              </div>
-            </>
+            <div className="composer__send">
+              <button type="button" className="btn btn--ghost btn--sm" onClick={onClose}>
+                Cancel
+              </button>
+              <button type="submit" className="btn btn--primary btn--sm" disabled={pending}>
+                Save changes
+              </button>
+            </div>
           ) : (
-            <>
-              <span className="hint">{hint}</span>
+            <div className="composer__send">
               <button type="submit" className="btn btn--primary btn--sm" disabled={pending}>
                 Post review
               </button>
-            </>
+            </div>
           )}
         </div>
+        {hint && !review && <p className="hint composer__hint">{hint}</p>}
         {failed && (
           <p role="alert" className="error">
             Your review could not be saved. Check your connection and try again.

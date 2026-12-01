@@ -25,6 +25,9 @@ const monoFont = Geist_Mono({
 export const metadata: Metadata = {
   title: { default: "Yousiverse", template: "%s · Yousiverse" },
   description: "Your movies, shows, games, and books in one place.",
+  // What a shared link shows when its page has no artwork of its own.
+  openGraph: { siteName: "Yousiverse", images: ["/preview"] },
+  twitter: { card: "summary_large_image", images: ["/preview"] },
 };
 
 export const viewport: Viewport = {

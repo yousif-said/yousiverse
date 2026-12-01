@@ -1,0 +1,91 @@
+"use client";
+
+import { useMutation } from "@tanstack/react-query";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+} from "@yousiverse/ui/components/dialog";
+import { Textarea } from "@yousiverse/ui/components/textarea";
+import { useId, useState } from "react";
+import { toast } from "@/components/ui/toast";
+import { useTRPC } from "@/trpc/client";
+
+/** What is being reported: a person by username, or one review. */
+export type ReportAbout =
+  | { subject: "person"; username: string; name: string }
+  | { subject: "review"; reviewId: string; author: string };
+
+type Props = { about: ReportAbout; open: boolean; onOpenChange: (open: boolean) => void };
+
+/** Asks why, then sends the report to the reviewers. The person reported is not told. */
+export function ReportDialog({ about, open, onOpenChange }: Props) {
+  const trpc = useTRPC();
+  const id = useId();
+  const [problem, setProblem] = useState<string>();
+  const report = useMutation(trpc.safety.report.mutationOptions());
+  const what = about.subject === "person" ? about.name : `${about.author}’s review`;
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const reason = String(new FormData(event.currentTarget).get("reason"));
+    setProblem(undefined);
+    try {
+      await report.mutateAsync(
+        about.subject === "person"
+          ? { subject: "person", username: about.username, reason }
+          : { subject: "review", reviewId: about.reviewId, reason },
+      );
+      onOpenChange(false);
+      toast("Report sent. Thank you.");
+    } catch (error) {
+      const tooMany = (error as { data?: { code?: string } }).data?.code === "TOO_MANY_REQUESTS";
+      setProblem(
+        tooMany
+          ? "You have many reports waiting to be read. Wait until some have been."
+          : "The report could not be sent. Try again in a moment.",
+      );
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <form onSubmit={submit} className="contents">
+          <DialogTitle>Report {what}</DialogTitle>
+          <DialogDescription>
+            The people who look after Yousiverse will read this. {what} is not told who reported it.
+          </DialogDescription>
+          <div className="field">
+            <label htmlFor={`${id}-reason`}>What is wrong?</label>
+            <Textarea
+              id={`${id}-reason`}
+              name="reason"
+              required
+              maxLength={1000}
+              style={{ minHeight: 100 }}
+            />
+          </div>
+          {problem && (
+            <p className="error" role="alert">
+              {problem}
+            </p>
+          )}
+          <DialogFooter>
+            <DialogClose asChild>
+              <button type="button" className="btn btn--ghost">
+                Cancel
+              </button>
+            </DialogClose>
+            <button type="submit" className="btn btn--primary" disabled={report.isPending}>
+              Send report
+            </button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

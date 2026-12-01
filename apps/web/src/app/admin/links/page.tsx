@@ -39,7 +39,7 @@ export default async function FranchiseLinksPage() {
 
   return (
     <div className="page page--narrow">
-      <Crumb href="/account">Account</Crumb>
+      <Crumb href="/admin">Review</Crumb>
       <header className="ph" style={{ marginTop: 14 }}>
         <div className="ph__text">
           <span className="label">

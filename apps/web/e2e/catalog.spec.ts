@@ -42,6 +42,7 @@ test("finds a show by searching, then opens it and one of its seasons", async ({
 });
 
 test("opens a movie page directly", async ({ page }) => {
+  await signIn(page);
   await page.goto("/movies/603");
 
   await expect(page.getByRole("heading", { level: 1, name: "The Matrix" })).toBeVisible();
@@ -50,6 +51,7 @@ test("opens a movie page directly", async ({ page }) => {
 });
 
 test("shows where a movie and a show can be watched", async ({ page }) => {
+  await signIn(page);
   await page.goto("/movies/603");
 
   const whereToWatch = page.getByRole("region", { name: "Where to watch" });
@@ -69,6 +71,7 @@ test("shows where a movie and a show can be watched", async ({ page }) => {
 });
 
 test("shows what a game costs in PC stores", async ({ page }) => {
+  await signIn(page);
   await page.goto("/games/113112");
 
   const whereToBuy = page.getByRole("region", { name: "Where to buy" });
@@ -77,7 +80,9 @@ test("shows what a game costs in PC stores", async ({ page }) => {
   await expect(steam).toHaveAttribute("target", "_blank");
   await expect(whereToBuy.getByText(/The lowest it has ever been is \$6\.24\./)).toBeVisible();
   await expect(
-    whereToBuy.getByText(/US PC stores\. Console prices are not covered yet\./),
+    whereToBuy.getByText(
+      /US PC stores, with prices from IsThereAnyDeal\. Console prices are not covered yet\./,
+    ),
   ).toBeVisible();
 
   await page.goto("/movies/603");
@@ -86,6 +91,7 @@ test("shows what a game costs in PC stores", async ({ page }) => {
 });
 
 test("shows the not-found page for a title that does not exist", async ({ page }) => {
+  await signIn(page);
   const response = await page.goto("/movies/999999999");
 
   expect(response?.status()).toBe(404);
@@ -94,6 +100,7 @@ test("shows the not-found page for a title that does not exist", async ({ page }
 });
 
 test("says so when nothing matches a search", async ({ page }) => {
+  await signIn(page);
   await page.goto("/search?q=zzzzqqqqxxxx");
 
   await expect(
@@ -114,6 +121,7 @@ test("says so when nothing matches a search", async ({ page }) => {
 });
 
 test("finds a game by searching and opens its page", async ({ page }) => {
+  await signIn(page);
   await page.goto("/search?q=hades");
   await page
     .getByRole("link", { name: "Hades", exact: true })
@@ -128,6 +136,7 @@ test("finds a game by searching and opens its page", async ({ page }) => {
 });
 
 test("finds a book by searching and opens its page", async ({ page }) => {
+  await signIn(page);
   await page.goto("/search?q=piranesi");
   await page
     .getByRole("link", { name: "Piranesi", exact: true })
@@ -141,6 +150,7 @@ test("finds a book by searching and opens its page", async ({ page }) => {
 });
 
 test("sends a merged book to the page of the book it was merged into", async ({ page }) => {
+  await signIn(page);
   await page.goto("/books/OL893415W");
 
   await expect(page).toHaveURL("/books/OL893414W");
@@ -148,8 +158,11 @@ test("sends a merged book to the page of the book it was merged into", async ({ 
 });
 
 test("narrows a search to one media type and keeps the filter while typing", async ({ page }) => {
+  await signIn(page);
   await page.goto("/search?q=hades");
+  // The people who share the name come first, then each medium.
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([
+    "Creators",
     "Movies",
     "TV",
     "Games",
@@ -172,4 +185,33 @@ test("narrows a search to one media type and keeps the filter while typing", asy
 
   await page.getByRole("searchbox", { name: "Search the catalog" }).fill("severance");
   await expect(page).toHaveURL("/search?q=severance&type=game");
+});
+
+test("finds a director by name and opens what they made", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/search?q=lana+wachowski");
+
+  const creators = page.getByRole("region", { name: "Creators" });
+  await expect(creators.getByRole("link", { name: /Lana Wachowski/ })).toContainText("Director");
+  await creators.getByRole("link", { name: /Lana Wachowski/ }).click();
+  await expect(page).toHaveURL("/creators/person/9340");
+  await expect(page.getByRole("heading", { level: 1, name: "Lana Wachowski" })).toBeVisible();
+
+  const matrix = page
+    .getByRole("article")
+    .filter({ hasText: /^The Matrix/ })
+    .first();
+  await expect(matrix).toContainText("Director");
+  await matrix.getByRole("link", { name: "The Matrix", exact: true }).first().click();
+  await expect(page).toHaveURL("/movies/603");
+  await expect(page.getByRole("heading", { level: 1, name: "The Matrix" })).toBeVisible();
+});
+
+test("lists an author's books", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/creators/author/Susanna%20Clarke");
+
+  await expect(page.getByRole("heading", { level: 1, name: "Susanna Clarke" })).toBeVisible();
+  await page.getByRole("link", { name: "Piranesi", exact: true }).first().click();
+  await expect(page).toHaveURL("/books/OL20893680W");
 });

@@ -7,10 +7,18 @@ import { type MediaType, searchPath } from "@/lib/media";
 
 const DEBOUNCE_MS = 300;
 
-type Props = { initialQuery: string; type?: MediaType };
+type Props = {
+  initialQuery: string;
+  type?: MediaType;
+  /** Search for people, at `/people`, instead of titles. The two are never mixed. */
+  people?: boolean;
+};
+
+const peoplePath = (query: string) =>
+  query ? `/people?q=${encodeURIComponent(query)}` : "/people";
 
 /** Searches as you type by keeping the query in the address; submits as a plain form without JS. */
-export function SearchField({ initialQuery, type }: Props) {
+export function SearchField({ initialQuery, type, people = false }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -21,7 +29,7 @@ export function SearchField({ initialQuery, type }: Props) {
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       startTransition(() => {
-        router.replace(searchPath(query.trim(), type));
+        router.replace(people ? peoplePath(query.trim()) : searchPath(query.trim(), type));
       });
     }, delay);
   }
@@ -29,7 +37,7 @@ export function SearchField({ initialQuery, type }: Props) {
   return (
     <search>
       <form
-        action="/search"
+        action={people ? "/people" : "/search"}
         onSubmit={(event) => {
           event.preventDefault();
           search(String(new FormData(event.currentTarget).get("q") ?? ""), 0);
@@ -37,7 +45,7 @@ export function SearchField({ initialQuery, type }: Props) {
       >
         {type && <input type="hidden" name="type" value={type} />}
         <label htmlFor="search-q" className="sr-only">
-          Search the catalog
+          {people ? "Search for people" : "Search the catalog"}
         </label>
         <div className="pal__in searchbar">
           <Icon name="search" size="lg" />
@@ -46,11 +54,11 @@ export function SearchField({ initialQuery, type }: Props) {
             name="q"
             type="search"
             defaultValue={initialQuery}
-            placeholder="Movies, shows, games, books, and people"
+            placeholder={people ? "A name or a username" : "Movies, shows, games, and books"}
             autoComplete="off"
             // biome-ignore lint/a11y/noAutofocus: the page is for one thing, typing a search.
             autoFocus
-            maxLength={100}
+            maxLength={people ? 50 : 100}
             aria-busy={isPending}
             onChange={(event) => search(event.currentTarget.value, DEBOUNCE_MS)}
           />

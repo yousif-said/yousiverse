@@ -18,28 +18,56 @@ export function signInEmail(url: string): EmailContent {
   });
 }
 
+export function newEmailEmail(url: string): EmailContent {
+  return renderEmail({
+    subject: "Confirm your new Yousiverse email",
+    heading: "Confirm your new email",
+    paragraphs: [
+      "Use the button below to make this the email you sign in to Yousiverse with. Until you do, nothing changes.",
+    ],
+    action: { label: "Confirm this email", url },
+    footnotes: [{ text: "If you did not ask for this, you can ignore this email." }],
+  });
+}
+
+/** What to tell the person when the email could not go out, for each reason it might not. */
+type Refusals = { address: string; daily: string; failed: string };
+
 /**
- * Emails a sign-in link. A failure becomes an error the sign-in page can show as it is: what
- * happened and what to do next.
+ * Sends one of the emails an account depends on. A failure becomes an error the page can show
+ * as it is: what happened and what to do next. These count as sign-in emails for the limits.
  */
-export async function sendSignInEmail(email: string, url: string): Promise<void> {
+async function sendAccountEmail(email: string, content: EmailContent, refusals: Refusals) {
   try {
-    await sendEmail(db, { to: email, kind: "sign_in", content: signInEmail(url) });
+    await sendEmail(db, { to: email, kind: "sign_in", content });
   } catch (error) {
     if (error instanceof EmailLimitError) {
-      throw new APIError("TOO_MANY_REQUESTS", {
-        message:
-          error.limit === "address"
-            ? "Several sign-in links were just sent to this address. Use the newest one, or wait 15 minutes to ask for another."
-            : "No more sign-in emails can be sent today. Sign in another way, or try again tomorrow.",
-      });
+      throw new APIError("TOO_MANY_REQUESTS", { message: refusals[error.limit] });
     }
     if (error instanceof ProviderError) {
-      console.error("Could not send a sign-in email.", error);
-      throw new APIError("SERVICE_UNAVAILABLE", {
-        message: "The sign-in email could not be sent. Try again in a little while.",
-      });
+      console.error(`Could not send "${content.subject}".`, error);
+      throw new APIError("SERVICE_UNAVAILABLE", { message: refusals.failed });
     }
     throw error;
   }
+}
+
+/** Emails a sign-in link. */
+export function sendSignInEmail(email: string, url: string): Promise<void> {
+  return sendAccountEmail(email, signInEmail(url), {
+    address:
+      "Several sign-in links were just sent to this address. Use the newest one, or wait 15 minutes to ask for another.",
+    daily: "No more sign-in emails can be sent today. Sign in another way, or try again tomorrow.",
+    failed: "The sign-in email could not be sent. Try again in a little while.",
+  });
+}
+
+/** Emails the link that confirms a person's new address, to that address. */
+export function sendNewEmailEmail(email: string, url: string): Promise<void> {
+  return sendAccountEmail(email, newEmailEmail(url), {
+    address:
+      "Several emails were just sent to this address. Use the newest one, or wait 15 minutes to ask for another.",
+    daily: "No more emails can be sent today. Try again tomorrow.",
+    failed: "The email could not be sent. Try again in a little while.",
+  });
 }

@@ -10,8 +10,8 @@ afterEach(() => {
 
 describe("resend.sendEmail", () => {
   it("never sends anything in tests: every email gets the recorded answer", async () => {
-    expect(await sendEmail(EMAIL)).toBe("fixture-email");
-    expect(await sendEmail({ ...EMAIL, to: "grace@example.com" })).toBe("fixture-email");
+    expect(await sendEmail(EMAIL, "key-1")).toBe("fixture-email");
+    expect(await sendEmail({ ...EMAIL, to: "grace@example.com" }, "key-2")).toBe("fixture-email");
   });
 
   it("posts the email from the app's own address, with the key in a header", async () => {
@@ -19,12 +19,15 @@ describe("resend.sendEmail", () => {
     vi.stubEnv("PROVIDER_FIXTURES", "false");
     vi.stubGlobal("fetch", fetchMock);
 
-    expect(await sendEmail(EMAIL)).toBe("abc");
+    expect(await sendEmail(EMAIL, "key-1")).toBe("abc");
 
     const [url, init] = fetchMock.mock.calls[0] ?? [];
     expect(String(url)).toBe("https://api.resend.com/emails");
     expect(init?.method).toBe("POST");
-    expect(init?.headers).toMatchObject({ Authorization: "Bearer test-key" });
+    expect(init?.headers).toMatchObject({
+      Authorization: "Bearer test-key",
+      "Idempotency-Key": "key-1",
+    });
     expect(JSON.parse(String(init?.body))).toEqual({
       from: "Yousiverse <test@yousiverse.test>",
       ...EMAIL,
@@ -38,7 +41,7 @@ describe("resend.sendEmail", () => {
       vi.fn(async () => Response.json({ message: "bad" }, { status: 422 })),
     );
 
-    const error = await sendEmail(EMAIL).catch((caught) => caught);
+    const error = await sendEmail(EMAIL, "key-1").catch((caught) => caught);
 
     expect(error).toMatchObject({ provider: "resend", kind: "unavailable" });
     expect(String(error.message)).not.toContain("test-key");

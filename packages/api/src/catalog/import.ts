@@ -206,7 +206,7 @@ async function fetchAndSave(
 export async function ensureImported(
   db: Database,
   ref: CatalogRef,
-  maxAgeMs = REFRESH_AFTER_MS,
+  { maxAgeMs = REFRESH_AFTER_MS } = {},
 ): Promise<string> {
   const provider = PROVIDER_FOR[ref.type];
   const [stored] = await db

@@ -1,9 +1,9 @@
 import { db } from "@yousiverse/db";
 import { media, users } from "@yousiverse/db/schema";
 import { beforeEach, describe, expect, it } from "vitest";
-import { anonymous, signedInAs } from "./helpers";
+import { signedIn, signedInAs } from "./helpers";
 
-type Caller = Awaited<ReturnType<typeof signedInAs>>["caller"] | typeof anonymous;
+type Caller = Awaited<ReturnType<typeof signedInAs>>["caller"] | typeof signedIn;
 
 /**
  * Ada owns one thing of each kind at each visibility. Grace and Ada follow each other, so they
@@ -36,7 +36,7 @@ async function setUp() {
   ] as const;
   const listIds: Record<string, string> = {};
   for (const { visibility, mediaId } of levels) {
-    await ada.caller.library.save({ mediaId, status: "finished", visibility });
+    await ada.caller.library.save({ mediaId, status: "finished", rating: 30, visibility });
     await ada.caller.reviews.save({
       target: { mediaId },
       body: `${visibility} review`,
@@ -82,7 +82,7 @@ describe("friends-only visibility", () => {
 
   it("shows only the public part to people who are not friends", async () => {
     // A stranger, someone who follows the owner, and someone the owner follows.
-    for (const caller of [anonymous, world.linus.caller, world.marie.caller]) {
+    for (const caller of [signedIn, world.linus.caller, world.marie.caller]) {
       expect(await seenOnProfile(caller)).toEqual(PUBLIC_ONLY);
     }
   });
@@ -103,7 +103,7 @@ describe("friends-only visibility", () => {
       (await caller.reviews.list({ target })).others.map((review) => review.body);
 
     expect(await others(world.grace.caller)).toEqual(["friends review"]);
-    for (const caller of [anonymous, world.linus.caller, world.marie.caller]) {
+    for (const caller of [signedIn, world.linus.caller, world.marie.caller]) {
       expect(await others(caller)).toEqual([]);
     }
     expect((await world.ada.caller.reviews.list({ target })).mine).toMatchObject({
@@ -114,7 +114,7 @@ describe("friends-only visibility", () => {
   it("never lists a private review for anyone else, friend or not", async () => {
     const target = { mediaId: world.titles.dune.id };
 
-    for (const caller of [anonymous, world.grace.caller, world.linus.caller]) {
+    for (const caller of [signedIn, world.grace.caller, world.linus.caller]) {
       expect((await caller.reviews.list({ target })).others).toEqual([]);
     }
   });
@@ -127,7 +127,7 @@ describe("friends-only visibility", () => {
       name: "friends list",
       isOwner: false,
     });
-    for (const caller of [anonymous, world.linus.caller, world.marie.caller]) {
+    for (const caller of [signedIn, world.linus.caller, world.marie.caller]) {
       await expect(caller.lists.get({ id })).rejects.toMatchObject({ code: "NOT_FOUND" });
     }
   });
@@ -149,7 +149,7 @@ describe("friends-only visibility", () => {
     const id = world.listIds.private as string;
 
     expect(await world.ada.caller.lists.get({ id })).toMatchObject({ isOwner: true });
-    for (const caller of [anonymous, world.grace.caller]) {
+    for (const caller of [signedIn, world.grace.caller]) {
       await expect(caller.lists.get({ id })).rejects.toMatchObject({ code: "NOT_FOUND" });
     }
   });

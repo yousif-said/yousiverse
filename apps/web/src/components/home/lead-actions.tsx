@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { beforeFirstSave } from "@/components/ui/first-save";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
@@ -27,6 +28,7 @@ export function LeadActions({ episodeId, episodeNumber, episodeHref }: Props) {
   const [failed, setFailed] = useState(false);
 
   async function markWatched() {
+    if (!(await beforeFirstSave())) return;
     setFailed(false);
     try {
       await setWatched.mutateAsync({ episodeId, watched: true });

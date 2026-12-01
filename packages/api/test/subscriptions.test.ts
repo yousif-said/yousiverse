@@ -3,7 +3,7 @@ import { media, streamingServices, users } from "@yousiverse/db/schema";
 import { ProviderError } from "@yousiverse/integrations/errors";
 import * as watchmode from "@yousiverse/integrations/watchmode";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { anonymous, signedInAs } from "./helpers";
+import { anonymous, signedIn, signedInAs } from "./helpers";
 
 const SEVERANCE = {
   type: "tv",
@@ -153,22 +153,22 @@ describe("subscriptions", () => {
     const appleTv = await serviceNamed(ada, "AppleTV+");
     await ada.subscriptions.set({ serviceId: appleTv.id, subscribed: true });
 
-    const included = async (caller: typeof ada | typeof anonymous) => {
+    const included = async (caller: typeof ada | typeof signedIn) => {
       const { offers } = await caller.availability.streaming({ mediaId: show.id });
       return offers?.filter((offer) => offer.included).map((offer) => offer.service);
     };
 
     expect(await included(ada)).toEqual(["AppleTV+"]);
     expect(await included(grace)).toEqual([]);
-    expect(await included(anonymous)).toEqual([]);
+    expect(await included(signedIn)).toEqual([]);
     expect(await ada.availability.streaming({ mediaId: show.id })).toMatchObject({
       subscriptionCount: 1,
     });
     expect(await grace.availability.streaming({ mediaId: show.id })).toMatchObject({
       subscriptionCount: 0,
     });
-    expect(await anonymous.availability.streaming({ mediaId: show.id })).toMatchObject({
-      subscriptionCount: null,
+    expect(await signedIn.availability.streaming({ mediaId: show.id })).toMatchObject({
+      subscriptionCount: 0,
     });
   });
 });

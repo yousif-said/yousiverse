@@ -17,8 +17,14 @@ import { Icon } from "@/components/ui/icon";
 import { discussionPath } from "@/lib/clubs";
 import { useTRPC } from "@/trpc/client";
 
+type Props = {
+  clubId: string;
+  /** The club's picks, any one of which the discussion can be about. */
+  picks: { mediaId: string; title: string }[];
+};
+
 /** Opens the dialog that starts a discussion in a club, then goes to the new discussion. */
-export function StartDiscussionButton({ clubId }: { clubId: string }) {
+export function StartDiscussionButton({ clubId, picks }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const id = useId();
@@ -34,6 +40,7 @@ export function StartDiscussionButton({ clubId }: { clubId: string }) {
         clubId,
         title: String(form.get("title")),
         body: String(form.get("body")),
+        mediaId: String(form.get("mediaId") ?? "") || undefined,
       });
       router.push(discussionPath(clubId, thread.id));
     } catch {
@@ -56,6 +63,21 @@ export function StartDiscussionButton({ clubId }: { clubId: string }) {
             <label htmlFor={`${id}-title`}>Title</label>
             <Input id={`${id}-title`} name="title" required maxLength={120} autoComplete="off" />
           </div>
+          {picks.length > 0 && (
+            <div className="field">
+              <label htmlFor={`${id}-about`}>
+                About <span className="hint">(optional)</span>
+              </label>
+              <select id={`${id}-about`} name="mediaId" className="select" defaultValue="">
+                <option value="">No pick in particular</option>
+                {picks.map((pick) => (
+                  <option key={pick.mediaId} value={pick.mediaId}>
+                    {pick.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <div className="field">
             <label htmlFor={`${id}-body`}>Opening post</label>
             <Textarea id={`${id}-body`} name="body" required maxLength={5000} />

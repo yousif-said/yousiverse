@@ -4,6 +4,8 @@ import { Thumb } from "@/components/media/artwork";
 import { Average } from "@/components/media/score";
 import { Shelf, TitleCard, YearMeta } from "@/components/media/title-card";
 import { Icon } from "@/components/ui/icon";
+import { SectionHead } from "@/components/ui/section-head";
+import { namesOf } from "@/lib/for-us";
 import { formatRating } from "@/lib/format";
 import { mediaPath } from "@/lib/media";
 import { ratioOf } from "@/lib/titles";
@@ -14,7 +16,7 @@ import { getQueryClient, trpc } from "@/trpc/server";
  * are fetched from a provider, so this is rendered inside a `Suspense` boundary.
  */
 export async function BecauseRows() {
-  const { rows, hasLikedTitles, incomplete } = await getQueryClient().fetchQuery(
+  const { picks, rows, hasLikedTitles, incomplete } = await getQueryClient().fetchQuery(
     trpc.recommendations.forYou.queryOptions(),
   );
 
@@ -27,7 +29,32 @@ export async function BecauseRows() {
         </p>
       )}
 
-      {rows.length === 0 && !incomplete && (
+      {picks.length > 0 && (
+        <section className="section" aria-labelledby="picks-h">
+          <SectionHead
+            id="picks-h"
+            title="Where your favourites agree"
+            sub="Each is like two or more of the titles you rated highest"
+          />
+          <Shelf>
+            {picks.map((title) => (
+              <TitleCard
+                key={`${title.type}:${title.providerId}`}
+                title={title}
+                meta={
+                  <>
+                    <YearMeta title={title} />
+                    <Average value={title.average} />
+                  </>
+                }
+                why={`Like ${namesOf(title.because.slice(0, 2))}`}
+              />
+            ))}
+          </Shelf>
+        </section>
+      )}
+
+      {rows.length === 0 && picks.length === 0 && !incomplete && (
         <div className="empty section">
           {hasLikedTitles ? (
             "Nothing new to suggest yet. Rate a few more titles and check back."

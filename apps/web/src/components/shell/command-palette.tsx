@@ -8,7 +8,6 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react"
 import type { PaletteItem, PaletteLead } from "@/components/find/palette-items";
 import { usePaletteGroups } from "@/components/find/use-palette-groups";
 import { Thumb } from "@/components/media/artwork";
-import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 
 let isOpen = false;
@@ -63,8 +62,6 @@ function Lead({ lead }: { lead: PaletteLead }) {
   switch (lead.kind) {
     case "title":
       return <Thumb title={lead.title} link={false} />;
-    case "person":
-      return <Avatar username={lead.username} size={34} />;
     case "icon":
       return (
         <span className="pal__ico">
@@ -74,19 +71,19 @@ function Lead({ lead }: { lead: PaletteLead }) {
   }
 }
 
-type ResultsProps = { signedIn: boolean; onClose: () => void };
+type ResultsProps = { onClose: () => void };
 
 /**
  * The palette's field and its results, as a combobox: focus stays in the field while the arrow
  * keys move through the list, Enter opens what is selected, and pointing at a row selects it.
  */
-function Results({ signedIn, onClose }: ResultsProps) {
+function Results({ onClose }: ResultsProps) {
   const router = useRouter();
   const id = useId();
   const listRef = useRef<HTMLDivElement>(null);
   const [typed, setTyped] = useState("");
   const [selected, setSelected] = useState(0);
-  const groups = usePaletteGroups(typed, signedIn);
+  const groups = usePaletteGroups(typed);
   const items = groups.flatMap((group) => group.items);
   const active = Math.min(selected, items.length - 1);
   const positionOf = new Map(items.map((item, position) => [item.key, position]));
@@ -133,7 +130,7 @@ function Results({ signedIn, onClose }: ResultsProps) {
           aria-controls={`${id}-list`}
           aria-autocomplete="list"
           aria-activedescendant={items[active] ? optionId(active) : undefined}
-          placeholder="Search titles, people, lists, and clubs"
+          placeholder="Search titles, lists, and clubs"
           autoComplete="off"
           spellCheck={false}
           maxLength={100}
@@ -157,12 +154,15 @@ function Results({ signedIn, onClose }: ResultsProps) {
       >
         {groups.map((group, groupIndex) => {
           const labelId = `${id}-group-${groupIndex}`;
+          const isActions = group.label === null;
           return (
             // biome-ignore lint/a11y/useSemanticElements: a group of options in a listbox, not a form's fieldset.
             <div
               key={group.label ?? "search"}
               role="group"
               aria-labelledby={group.label ? labelId : undefined}
+              aria-label={isActions ? "Search elsewhere" : undefined}
+              className={cn(isActions && "pal__actions")}
             >
               {group.label && (
                 <div className="label pal__group" id={labelId}>
@@ -183,7 +183,11 @@ function Results({ signedIn, onClose }: ResultsProps) {
                     role="option"
                     aria-selected={position === active}
                     tabIndex={-1}
-                    className={cn("pal__item", position === active && "sel")}
+                    className={cn(
+                      "pal__item",
+                      isActions && "pal__item--action",
+                      position === active && "sel",
+                    )}
                     onClick={onClose}
                     onPointerMove={() => setSelected(position)}
                   >
@@ -219,10 +223,10 @@ function Results({ signedIn, onClose }: ResultsProps) {
 }
 
 /**
- * Search from anywhere: titles, people, youniverses, the person's lists and clubs, and every
+ * Search from anywhere: titles, youniverses, the person's lists and clubs, and every
  * place in the app. Rendered once, by the app shell.
  */
-export function CommandPalette({ signedIn }: { signedIn: boolean }) {
+export function CommandPalette() {
   const open = useSyncExternalStore(
     subscribe,
     () => isOpen,
@@ -241,7 +245,7 @@ export function CommandPalette({ signedIn }: { signedIn: boolean }) {
         }}
       >
         <DialogTitle className="sr-only">Search</DialogTitle>
-        <Results signedIn={signedIn} onClose={() => setOpen(false)} />
+        <Results onClose={() => setOpen(false)} />
       </DialogContent>
     </Dialog>
   );

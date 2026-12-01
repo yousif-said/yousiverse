@@ -18,7 +18,7 @@ import {
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { addDays, usToday } from "../src/calendar/dates";
-import { anonymous, signedInAs } from "./helpers";
+import { anonymous, signedIn, signedInAs } from "./helpers";
 
 type Person = Awaited<ReturnType<typeof signedInAs>>;
 
@@ -117,6 +117,7 @@ describe("home.summary", () => {
       activity: [],
       cameThrough: [],
       discussions: [],
+      newFollowers: [],
     });
   });
 
@@ -131,7 +132,6 @@ describe("home.summary", () => {
 
       await ada.caller.library.setWatched({ episodeId: firstEpisode, watched: true });
       await ada.caller.library.save({ mediaId: book, status: "in_progress" });
-      await ada.caller.library.setProgress({ mediaId: book, pagesRead: 141 });
       await ada.caller.library.save({ mediaId: game, status: "in_progress" });
       await touched(ada, show.id, minutesAgo(30));
       await touched(ada, book, minutesAgo(20));
@@ -155,7 +155,7 @@ describe("home.summary", () => {
       // The rest follow, most recently touched first.
       expect(inProgress.others).toMatchObject([
         { title: "Hades", progress: null },
-        { title: "Piranesi", progress: { kind: "pages", read: 141, of: 272 } },
+        { title: "Piranesi", progress: null },
       ]);
     });
 
@@ -190,7 +190,7 @@ describe("home.summary", () => {
         await touched(ada, id, minutesAgo(index));
       }
       const finished = await addTitle(MATRIX);
-      await ada.caller.library.save({ mediaId: finished, status: "finished" });
+      await ada.caller.library.save({ mediaId: finished, status: "finished", rating: 30 });
 
       const { inProgress } = await ada.caller.home.summary();
 
@@ -251,7 +251,7 @@ describe("home.summary", () => {
       await ada.caller.library.save({ mediaId: dropped, status: "dropped" });
       await grace.caller.library.save({ mediaId: graces, status: "want" });
       await ada.caller.library.save({ mediaId: farOff, status: "want" });
-      await ada.caller.library.save({ mediaId: alreadyOut, status: "finished" });
+      await ada.caller.library.save({ mediaId: alreadyOut, status: "finished", rating: 30 });
 
       expect((await ada.caller.home.summary()).comingUp).toEqual([]);
     });
@@ -294,7 +294,7 @@ describe("home.summary", () => {
       await subscribe(ada, adasService);
       await ada.caller.library.save({ mediaId: notSubscribed, status: "want" });
       await ada.caller.library.save({ mediaId: rented, status: "want" });
-      await ada.caller.library.save({ mediaId: finished, status: "finished" });
+      await ada.caller.library.save({ mediaId: finished, status: "finished", rating: 30 });
 
       expect((await ada.caller.home.summary()).ready).toEqual([]);
     });
@@ -352,6 +352,7 @@ describe("home.summary", () => {
         await grace.caller.library.save({
           mediaId: titles[visibility],
           status: "finished",
+          rating: 30,
           visibility,
         });
       }
@@ -387,7 +388,7 @@ describe("home.summary", () => {
 
     it("shows a title finished and then reviewed once, by the review a viewer may see", async () => {
       const { ada, grace, linus, titles } = await setUp();
-      await grace.caller.library.save({ mediaId: titles.public, status: "finished" });
+      await grace.caller.library.save({ mediaId: titles.public, status: "finished", rating: 30 });
       await touched(grace, titles.public, minutesAgo(10));
       await grace.caller.reviews.save({
         target: { mediaId: titles.public },
@@ -419,7 +420,7 @@ describe("home.summary", () => {
 
       await grace.caller.library.save({ mediaId: piranesi, status: "want" });
       await grace.caller.library.save({ mediaId: hades, status: "in_progress" });
-      await grace.caller.library.save({ mediaId: matrix, status: "finished" });
+      await grace.caller.library.save({ mediaId: matrix, status: "finished", rating: 30 });
       await grace.caller.ratings.save({ target: { mediaId: matrix }, value: 36 });
       await touched(grace, piranesi, minutesAgo(40));
       await touched(grace, hades, minutesAgo(30));
@@ -585,7 +586,7 @@ describe("home.wall", () => {
       { type: "book", title: "Unlisted", posterUrl: poster("unlisted") },
     ]);
 
-    const wall = await anonymous.home.wall();
+    const wall = await signedIn.home.wall();
 
     expect(wall).toMatchObject([
       {
@@ -615,7 +616,7 @@ describe("home.wall", () => {
       { ...PIRANESI, posterUrl: poster("piranesi"), createdAt: new Date(start) },
     ]);
 
-    const wall = await anonymous.home.wall();
+    const wall = await signedIn.home.wall();
 
     expect(wall.slice(0, 4).map((title) => title.title)).toEqual([
       "Movie 0",
@@ -644,9 +645,16 @@ describe("home.shell", () => {
     expect(await ada.caller.home.shell()).toEqual({
       name: "Ada",
       username: null,
+      needsSetup: true,
+      defaultVisibility: null,
       isReviewer: false,
+      isOwner: false,
+      openReports: 0,
       clubs: [],
+      lists: [],
       alertsCameThrough: 0,
+      newFollowers: 0,
+      clubInvitations: 0,
     });
   });
 
@@ -680,6 +688,19 @@ describe("home.shell", () => {
     expect(shell.clubs).toEqual([
       { id: players.id, name: "Couch Co-op", hue: 12 },
       { id: readers.id, name: "Page Turners", hue: null },
+    ]);
+  });
+
+  it("names the person's own lists in order, and nobody else's", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    const watch = await ada.caller.lists.create({ name: "Watch next" });
+    const autumn = await ada.caller.lists.create({ name: "Autumn reads", visibility: "private" });
+    await grace.caller.lists.create({ name: "Not Ada's" });
+
+    expect((await ada.caller.home.shell()).lists).toEqual([
+      { id: autumn.id, name: "Autumn reads" },
+      { id: watch.id, name: "Watch next" },
     ]);
   });
 

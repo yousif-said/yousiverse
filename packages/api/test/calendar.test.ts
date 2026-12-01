@@ -13,7 +13,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { addDays, usToday } from "../src/calendar/dates";
 import { findTitlesToRefresh, runCalendarRefresh, TITLES_PER_RUN } from "../src/calendar/refresh";
 import type { StepRunner } from "../src/step-runner";
-import { anonymous, signedInAs } from "./helpers";
+import { anonymous, signedIn, signedInAs } from "./helpers";
 
 const today = usToday();
 const inDays = (days: number) => addDays(today, days);
@@ -97,7 +97,7 @@ describe("calendar.upcoming", () => {
       providerId: "77",
     });
 
-    const { entries, ...window } = await anonymous.calendar.upcoming({ scope: "catalog" });
+    const { entries, ...window } = await signedIn.calendar.upcoming({ scope: "catalog" });
 
     expect(window).toMatchObject({ today, until: inDays(90) });
     expect(entries.map((entry) => [entry.date, entry.title.title, entry.kind])).toEqual([
@@ -130,7 +130,7 @@ describe("calendar.upcoming", () => {
     });
     await db.insert(games).values({ mediaId: gameId, platforms: ["PC", "PlayStation 5"] });
 
-    const { entries } = await anonymous.calendar.upcoming({ scope: "catalog" });
+    const { entries } = await signedIn.calendar.upcoming({ scope: "catalog" });
 
     expect(entries).toEqual([
       {
@@ -163,7 +163,7 @@ describe("calendar.upcoming", () => {
     });
     await show("Weekly", [inDays(-7), inDays(0), inDays(7), null]);
 
-    const { entries } = await anonymous.calendar.upcoming({ scope: "catalog" });
+    const { entries } = await signedIn.calendar.upcoming({ scope: "catalog" });
 
     expect(entries).toEqual([
       {
@@ -183,7 +183,7 @@ describe("calendar.upcoming", () => {
   it("counts a show's episodes on one day together", async () => {
     await show("Binge", [inDays(4), inDays(4), inDays(4)]);
 
-    const { entries } = await anonymous.calendar.upcoming({ scope: "catalog" });
+    const { entries } = await signedIn.calendar.upcoming({ scope: "catalog" });
 
     expect(entries).toMatchObject([
       { kind: "episodes", count: 3, firstEpisode: 1, lastEpisode: 3, episodeName: null },
@@ -194,8 +194,8 @@ describe("calendar.upcoming", () => {
     await movie("A Film", inDays(2));
     await show("A Show", [inDays(2)]);
 
-    const films = await anonymous.calendar.upcoming({ scope: "catalog", type: "movie" });
-    const shows = await anonymous.calendar.upcoming({ scope: "catalog", type: "tv" });
+    const films = await signedIn.calendar.upcoming({ scope: "catalog", type: "movie" });
+    const shows = await signedIn.calendar.upcoming({ scope: "catalog", type: "tv" });
 
     expect(films.entries.map((entry) => entry.title.title)).toEqual(["A Film"]);
     expect(shows.entries.map((entry) => entry.title.title)).toEqual(["A Show"]);
@@ -217,8 +217,8 @@ describe("calendar.upcoming", () => {
     await show("A Show", [inDays(5), inDays(5), inDays(5), inDays(12), inDays(-3)]);
     await ada.caller.library.save({ mediaId: mine, status: "want" });
 
-    const everything = await anonymous.calendar.upcoming({ scope: "catalog" });
-    const onlyGames = await anonymous.calendar.upcoming({ scope: "catalog", type: "game" });
+    const everything = await signedIn.calendar.upcoming({ scope: "catalog" });
+    const onlyGames = await signedIn.calendar.upcoming({ scope: "catalog", type: "game" });
     const library = await ada.caller.calendar.upcoming({ scope: "library", type: "tv" });
 
     expect(everything.counts).toEqual({ movie: 2, tv: 2, game: 1 });
@@ -242,6 +242,7 @@ describe("calendar.upcoming", () => {
     await ada.caller.library.save({
       mediaId: following,
       status: "finished",
+      rating: 30,
       visibility: "private",
     });
     await grace.caller.library.save({ mediaId: graces, status: "want" });
@@ -377,5 +378,21 @@ describe("calendar refresh", () => {
     expect(matrix).toMatchObject({ releaseDate: "1999-03-31", syncedAt: expect.any(Date) });
     // The Matrix came out long ago, so it is settled. The title that failed is still due.
     expect(await findTitlesToRefresh(db)).toEqual([{ type: "movie", providerId: "424242" }]);
+  });
+
+  it("sends a title its provider has removed to the back of the line", async () => {
+    const { user } = await signedInAs("Ada");
+    // The recorded answers say TMDB has no such movie.
+    const goneId = await addTitle({
+      type: "movie",
+      title: "Removed",
+      provider: "tmdb",
+      providerId: "999999999",
+    });
+    await inLibrary(goneId, user.id);
+
+    expect(await runCalendarRefresh(db, immediately)).toEqual({ titles: 1, refreshed: 0 });
+
+    expect(await findTitlesToRefresh(db)).toEqual([]);
   });
 });

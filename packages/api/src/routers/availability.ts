@@ -11,24 +11,23 @@ import { z } from "zod";
 import { ensureGamePrices, findGame } from "../availability/game-prices";
 import { ensureServiceList } from "../availability/services";
 import { ensureStreamingOffers, findStreamableTitle } from "../availability/streaming";
-import { type Context, publicProcedure, router } from "../trpc";
+import { type Context, protectedProcedure, router } from "../trpc";
 
-/** The services the signed-in person says they subscribe to. Null for a signed-out visitor. */
-async function viewerSubscriptions(ctx: Context): Promise<Set<string> | null> {
-  if (!ctx.session) return null;
-  const rows = await ctx.db
+/** The services this person says they subscribe to. */
+async function subscriptionsOf(db: Context["db"], userId: string): Promise<Set<string>> {
+  const rows = await db
     .select({ serviceId: userSubscriptions.serviceId })
     .from(userSubscriptions)
-    .where(eq(userSubscriptions.userId, ctx.session.user.id));
+    .where(eq(userSubscriptions.userId, userId));
   return new Set(rows.map((row) => row.serviceId));
 }
 
 export const availabilityRouter = router({
   /**
    * Where a movie or TV show can be watched in the US. `offers` is null when that is not known
-   * yet because the provider could not be reached.
+   * yet, because the provider could not be reached.
    */
-  streaming: publicProcedure
+  streaming: protectedProcedure
     .input(z.object({ mediaId: z.uuid() }))
     .query(async ({ ctx, input }) => {
       const title = await findStreamableTitle(ctx.db, input.mediaId);
@@ -55,7 +54,7 @@ export const availabilityRouter = router({
           .innerJoin(streamingServices, eq(streamingServices.id, streamingOffers.serviceId))
           .where(eq(streamingOffers.mediaId, title.id))
           .orderBy(asc(streamingServices.name)),
-        viewerSubscriptions(ctx),
+        subscriptionsOf(ctx.db, ctx.session.user.id),
       ]);
       // Grouped by kind in the order of `offerKinds`, cheapest first within a kind.
       found.sort(
@@ -65,23 +64,23 @@ export const availabilityRouter = router({
       );
       const offers = found.map(({ serviceId, ...offer }) => ({
         ...offer,
-        /** True when the signed-in person says they subscribe to this service. */
-        included: offer.kind === "subscription" && (subscribed?.has(serviceId) ?? false),
+        /** True when the person says they subscribe to this service. */
+        included: offer.kind === "subscription" && subscribed.has(serviceId),
       }));
       return {
         offers,
         checkedAt: check.checkedAt,
         outOfDate: check.outOfDate,
-        /** How many subscriptions the signed-in person says they have. Null when signed out. */
-        subscriptionCount: subscribed?.size ?? null,
+        /** How many subscriptions the person says they have. */
+        subscriptionCount: subscribed.size,
       };
     }),
 
   /**
    * What a game costs in US PC stores, cheapest first. `deals` is null when that is not known
-   * yet because the provider could not be reached.
+   * yet, because the provider could not be reached.
    */
-  gamePrices: publicProcedure
+  gamePrices: protectedProcedure
     .input(z.object({ mediaId: z.uuid() }))
     .query(async ({ ctx, input }) => {
       const game = await findGame(ctx.db, input.mediaId);

@@ -1,17 +1,6 @@
 import { signIn } from "./session";
 import { expect, test } from "./test";
 
-test("asks a signed-out visitor to sign in before showing alerts, and offers them none", async ({
-  page,
-}) => {
-  await page.goto("/alerts");
-  await expect(page).toHaveURL("/sign-in?next=%2Falerts");
-
-  await page.goto("/games/113112");
-  await expect(page.getByRole("heading", { name: "Where to buy" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Alerts" })).toHaveCount(0);
-});
-
 test("sets a price alert on a game, sees it on the alerts page, and removes it", async ({
   page,
 }) => {
@@ -75,7 +64,7 @@ test("offers streaming alerts on a movie only when they can be set", async ({ pa
   await expect(watch.getByRole("link", { name: "Tick your subscriptions" })).toBeVisible();
   await expect(watch.getByRole("button", { name: /^Tell me when/ })).toHaveCount(0);
 
-  await page.goto("/account");
+  await page.goto("/settings/subscriptions");
   const saved = page.waitForResponse(/subscriptions\.set/);
   await page.getByRole("button", { name: "Netflix", exact: true }).click();
   await saved;

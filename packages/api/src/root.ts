@@ -16,6 +16,7 @@ import { profilesRouter } from "./routers/profiles";
 import { ratingsRouter } from "./routers/ratings";
 import { recommendationsRouter } from "./routers/recommendations";
 import { reviewsRouter } from "./routers/reviews";
+import { safetyRouter } from "./routers/safety";
 import { subscriptionsRouter } from "./routers/subscriptions";
 import { router } from "./trpc";
 
@@ -38,6 +39,7 @@ export const appRouter = router({
   ratings: ratingsRouter,
   recommendations: recommendationsRouter,
   reviews: reviewsRouter,
+  safety: safetyRouter,
   subscriptions: subscriptionsRouter,
 });
 

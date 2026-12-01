@@ -1,6 +1,7 @@
 import type { Database } from "@yousiverse/db";
 import {
   alerts,
+  clubInvites,
   clubMembers,
   clubPicks,
   clubReplies,
@@ -9,10 +10,12 @@ import {
   episodes,
   follows,
   libraryEntries,
+  lists,
   media,
   mediaTypes,
   profiles,
   ratings,
+  reports,
   reviews,
   seasons,
   streamingOffers,
@@ -22,10 +25,12 @@ import {
 } from "@yousiverse/db/schema";
 import { and, asc, between, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { addDays, usToday } from "../calendar/dates";
+import { shownName } from "../people";
 import { progressFor } from "../progress";
 import { titleSummary, withPages } from "../titles";
-import { isAdmin, protectedProcedure, publicProcedure, router } from "../trpc";
+import { canReview, isOwner, protectedProcedure, publicProcedure, router } from "../trpc";
 import { visibleToOthers } from "../visibility";
+import { findLatestFollowers } from "./follows";
 
 /** How far ahead "coming up" looks: the calendar's own window, which is where it leads. */
 const DAYS_AHEAD = 90;
@@ -39,6 +44,7 @@ const ACTIVITY_SHOWN = 3;
 const ACTIVITY_READ = ACTIVITY_SHOWN * 2;
 const CAME_THROUGH_SHOWN = 3;
 const DISCUSSIONS_SHOWN = 3;
+const NEW_FOLLOWERS_SHOWN = 3;
 /** The front door's wall has four columns of nine. */
 const WALL_TITLES_PER_TYPE = 9;
 /** Artwork with less color than this, as a percentage, goes to the back of the wall. */
@@ -247,6 +253,7 @@ async function findFollowedActivity(db: Database, viewerId: string) {
         id: libraryEntries.id,
         at: libraryEntries.updatedAt,
         username: profiles.username,
+        personName: shownName,
         status: libraryEntries.status,
         // The person's rating of the title, in quarter points.
         rating: ratings.value,
@@ -277,6 +284,7 @@ async function findFollowedActivity(db: Database, viewerId: string) {
         id: reviews.id,
         at: reviews.createdAt,
         username: profiles.username,
+        personName: shownName,
         body: reviews.body,
         rating: ratings.value,
         seasonNumber: seasons.seasonNumber,
@@ -388,35 +396,65 @@ export const homeRouter = router({
    */
   shell: protectedProcedure.query(async ({ ctx }) => {
     const userId = ctx.session.user.id;
-    const [[me], joined, alertsCameThrough] = await Promise.all([
-      ctx.db
-        .select({ name: users.name, username: profiles.username })
-        .from(users)
-        .leftJoin(profiles, eq(profiles.userId, users.id))
-        .where(eq(users.id, userId)),
-      ctx.db
-        .select({ id: clubs.id, name: clubs.name, hue: newestPickHue })
-        .from(clubs)
-        .innerJoin(clubMembers, eq(clubMembers.clubId, clubs.id))
-        .where(eq(clubMembers.userId, userId))
-        .orderBy(asc(clubs.name)),
-      // The alerts page lists only alerts whose title has a page, so only those are counted.
-      ctx.db.$count(
-        alerts,
-        and(
-          eq(alerts.userId, userId),
-          isNotNull(alerts.triggeredAt),
-          sql`exists (select 1 from ${media} where ${media.id} = ${alerts.mediaId} and ${media.providerId} is not null)`,
+    const [[me], joined, own, alertsCameThrough, newFollowers, isReviewer, clubInvitations] =
+      await Promise.all([
+        ctx.db
+          .select({
+            name: users.name,
+            username: profiles.username,
+            firstName: profiles.firstName,
+            defaultVisibility: profiles.defaultVisibility,
+          })
+          .from(users)
+          .leftJoin(profiles, eq(profiles.userId, users.id))
+          .where(eq(users.id, userId)),
+        ctx.db
+          .select({ id: clubs.id, name: clubs.name, hue: newestPickHue })
+          .from(clubs)
+          .innerJoin(clubMembers, eq(clubMembers.clubId, clubs.id))
+          .where(eq(clubMembers.userId, userId))
+          .orderBy(asc(clubs.name)),
+        ctx.db
+          .select({ id: lists.id, name: lists.name })
+          .from(lists)
+          .where(eq(lists.userId, userId))
+          .orderBy(asc(lists.name)),
+        // The alerts page lists only alerts whose title has a page, so only those are counted.
+        ctx.db.$count(
+          alerts,
+          and(
+            eq(alerts.userId, userId),
+            isNotNull(alerts.triggeredAt),
+            sql`exists (select 1 from ${media} where ${media.id} = ${alerts.mediaId} and ${media.providerId} is not null)`,
+          ),
         ),
-      ),
-    ]);
+        ctx.db.$count(follows, and(eq(follows.followedId, userId), isNull(follows.seenAt))),
+        canReview(ctx),
+        ctx.db.$count(clubInvites, eq(clubInvites.userId, userId)),
+      ]);
+    const openReports = isReviewer ? await ctx.db.$count(reports, isNull(reports.resolvedAt)) : 0;
     return {
       name: me?.name ?? "",
       /** Null until the person chooses one. */
       username: me?.username ?? null,
-      isReviewer: isAdmin(ctx.session),
+      /** True until the person has given a first name and chosen a username. */
+      needsSetup: !me?.username || !me.firstName,
+      /** Who sees what they add unless they say otherwise. Null until their first save asks. */
+      defaultVisibility: me?.defaultVisibility ?? null,
+      /** May review links and reports: the owner, or someone the owner made a reviewer. */
+      isReviewer,
+      /** May also choose the reviewers. */
+      isOwner: isOwner(ctx.session),
+      /** Reports waiting to be read. Zero for anyone who is not a reviewer. */
+      openReports,
       clubs: joined,
+      /** The person's own lists, by name. */
+      lists: own,
       alertsCameThrough,
+      /** People who followed them since they last looked at their alerts. */
+      newFollowers,
+      /** Clubs a friend has invited them to, waiting for an answer. */
+      clubInvitations,
     };
   }),
 
@@ -432,6 +470,7 @@ export const homeRouter = router({
       activity,
       cameThrough,
       discussions,
+      latestFollowers,
     ] = await Promise.all([
       ctx.db.$count(libraryEntries, eq(libraryEntries.userId, userId)),
       ctx.db.$count(follows, eq(follows.followerId, userId)),
@@ -441,6 +480,7 @@ export const homeRouter = router({
       findFollowedActivity(ctx.db, userId),
       findCameThrough(ctx.db, userId),
       findClubDiscussions(ctx.db, userId),
+      findLatestFollowers(ctx.db, userId),
     ]);
     return {
       today,
@@ -452,6 +492,10 @@ export const homeRouter = router({
       activity,
       cameThrough,
       discussions,
+      /** People who followed the person since they last looked at their alerts. */
+      newFollowers: latestFollowers
+        .filter((follower) => follower.isNew)
+        .slice(0, NEW_FOLLOWERS_SHOWN),
     };
   }),
 

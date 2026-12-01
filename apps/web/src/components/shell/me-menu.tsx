@@ -19,11 +19,10 @@ type Props = {
   name: string;
   /** Null until the person has chosen one. */
   username: string | null;
-  isReviewer: boolean;
 };
 
-/** The signed-in person at the foot of the sidebar: their profile, settings, look, and way out. */
-export function MeMenu({ name, username, isReviewer }: Props) {
+/** The signed-in person at the foot of the sidebar: their profile, settings, help, look, and way out. */
+export function MeMenu({ name, username }: Props) {
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
   const isNight = resolvedTheme !== "light";
@@ -39,10 +38,10 @@ export function MeMenu({ name, username, isReviewer }: Props) {
       <DropdownMenuTrigger
         className="me"
         aria-label={
-          name ? `${name}: your profile, account, and more` : "Your profile, account, and more"
+          name ? `${name}: your profile, settings, and more` : "Your profile, settings, and more"
         }
       >
-        <Avatar username={username} size={34} />
+        <Avatar username={username} name={name} size={34} />
         <span className="me__text">
           <span className="me__name block">{name || "Your account"}</span>
           <span className="me__user block">{username ? `@${username}` : "No username yet"}</span>
@@ -59,9 +58,15 @@ export function MeMenu({ name, username, isReviewer }: Props) {
           </DropdownMenuItem>
         )}
         <DropdownMenuItem asChild>
-          <Link href="/account">
+          <Link href="/settings">
             <Icon name="sliders" />
-            Account
+            Settings
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/help">
+            <Icon name="help" />
+            Help
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
@@ -69,14 +74,6 @@ export function MeMenu({ name, username, isReviewer }: Props) {
           <Icon name={isNight ? "sun" : "moon"} />
           Switch to {isNight ? "day" : "night"}
         </DropdownMenuItem>
-        {isReviewer && (
-          <DropdownMenuItem asChild>
-            <Link href="/admin/links">
-              <Icon name="shield" />
-              Review franchise links
-            </Link>
-          </DropdownMenuItem>
-        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={signOut}>
           <Icon name="logout" />

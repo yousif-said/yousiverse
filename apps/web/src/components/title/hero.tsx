@@ -9,7 +9,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { daysBetween, shortDate, usToday } from "@/lib/days";
 import { pluralize } from "@/lib/format";
-import { LIBRARY_STATUSES, type LibraryEntry, STATUS_ICONS, statusLabel } from "@/lib/library";
+import type { LibraryEntry } from "@/lib/library";
 import type { MediaType } from "@/lib/media";
 import { type TitleArt, tonedClass, toneStyle } from "@/lib/titles";
 import { universePath } from "@/lib/universes";
@@ -42,8 +42,8 @@ type Props = {
   universe: { id: string; name: string } | null;
   /** The viewer's library entry, or null when the title is not in their library. */
   entry: LibraryEntry | null;
-  /** Where a visitor signs in to come back here. Null for someone who is signed in. */
-  signInHref: string | null;
+  /** Whether the viewer has rated it, which is what finishing it takes. */
+  rated: boolean;
 };
 
 /**
@@ -61,7 +61,7 @@ export function Hero({
   followed,
   universe,
   entry,
-  signInHref,
+  rated,
 }: Props) {
   const isShow = title.type === "tv";
   const behind = title.backdropUrl ?? title.posterUrl;
@@ -98,18 +98,15 @@ export function Hero({
             tagline && <p className="hero__tag">{tagline}</p>
           )}
           <div className="hero__actions">
-            {signInHref ? (
-              <SignedOutStatus type={title.type} signInHref={signInHref} />
-            ) : (
-              <StatusControl
-                mediaId={title.mediaId}
-                type={title.type}
-                title={title.title}
-                entry={entry && { status: entry.status, visibility: entry.visibility }}
-              />
-            )}
+            <StatusControl
+              mediaId={title.mediaId}
+              type={title.type}
+              title={title.title}
+              entry={entry && { status: entry.status, visibility: entry.visibility }}
+              rated={rated}
+            />
           </div>
-          {entry && <ProgressLine title={title} entry={entry} />}
+          {entry && <ProgressLine entry={entry} />}
           <Stats
             type={title.type}
             comingOn={comingOn}
@@ -121,29 +118,6 @@ export function Hero({
         </div>
       </div>
     </header>
-  );
-}
-
-/** The status control as a visitor sees it: every choice leads to signing in, then back here. */
-function SignedOutStatus({ type, signInHref }: { type: MediaType; signInHref: string }) {
-  return (
-    <>
-      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be laid out as this strip. */}
-      <div className="status" role="group" aria-label="Add to your library">
-        {LIBRARY_STATUSES.map((status) => (
-          <Link key={status} href={signInHref}>
-            <Icon name={STATUS_ICONS[status]} />
-            {statusLabel(status, type)}
-          </Link>
-        ))}
-      </div>
-      <p className="hint">
-        <Link className="link" href={signInHref}>
-          Sign in
-        </Link>{" "}
-        to add this to your library or a list, and rate it.
-      </p>
-    </>
   );
 }
 
@@ -184,8 +158,8 @@ function Stats({ type, comingOn, average, ratingCount, followed, universe }: Sta
           <span className="label">People you follow</span>
           <b>
             <span className="avs">
-              {followed.slice(0, 4).map(({ username }) => (
-                <Avatar key={username} username={username} size={26} />
+              {followed.slice(0, 4).map(({ username, name }) => (
+                <Avatar key={username} username={username} name={name} size={26} />
               ))}
             </span>
             <span className="sr-only">{pluralize(followed.length, "rating")}</span>

@@ -15,7 +15,12 @@ import {
   slugQuery,
   steamGamesQuery,
 } from "../src/igdb/queries";
-import { AUTHOR_FIELDS, SEARCH_FIELDS, WORK_FIELDS } from "../src/open-library/fields";
+import {
+  AUTHOR_FIELDS,
+  FOUND_FIELDS,
+  SEARCH_FIELDS,
+  WORK_FIELDS,
+} from "../src/open-library/fields";
 import { relatedTitlesUrl, type WikidataTitle } from "../src/wikidata";
 
 type Recording = { url: string; init?: RequestInit; headers?: Record<string, string> };
@@ -59,7 +64,7 @@ function openLibrary(path: string, params: Record<string, string> = {}): Recordi
 }
 
 const openLibrarySearch = (query: string) =>
-  openLibrary("/search.json", { q: query, fields: SEARCH_FIELDS, limit: "20" });
+  openLibrary("/search.json", { q: query, fields: FOUND_FIELDS, limit: "20" });
 const openLibraryIsbn = (isbn: string) =>
   openLibrary("/search.json", { q: `isbn:${isbn}`, fields: SEARCH_FIELDS, limit: "1" });
 const openLibraryTitle = (title: string, author?: string) =>
@@ -213,11 +218,18 @@ const recordings: Record<string, Recording[]> = {
     tmdb("/search/multi", { query: "hades", include_adult: "false" }),
     tmdb("/search/multi", { query: "piranesi", include_adult: "false" }),
     tmdb("/search/multi", { query: "zzzzqqqqxxxx", include_adult: "false" }),
+    // A director, found by name: Lana Wachowski, whose credits lead to The Matrix above.
+    tmdb("/search/multi", { query: "lana wachowski", include_adult: "false" }),
+    tmdb("/person/9340", { append_to_response: "combined_credits" }),
+    tmdb("/person/999999999", { append_to_response: "combined_credits" }),
     tmdb("/movie/603"),
     tmdb("/movie/999999999"),
     tmdb("/movie/603/recommendations"),
+    tmdb("/movie/603/similar"),
     tmdb("/tv/95396/recommendations"),
+    tmdb("/tv/95396/similar"),
     tmdb("/movie/999999999/recommendations"),
+    tmdb("/movie/999999999/similar"),
     // The Matrix Reloaded: the sequel Wikidata suggests for The Matrix.
     tmdb("/movie/604"),
     tmdb("/tv/95396"),
@@ -254,6 +266,8 @@ const recordings: Record<string, Recording[]> = {
     ...openLibraryWork("OL20893680W"),
     // A work that was merged into another: it answers with a redirect record.
     ...openLibraryWork("OL893415W"),
+    // Harry Potter and the Half-Blood Prince: its record names itself as where it moved to.
+    ...openLibraryWork("OL82565W"),
     ...openLibraryWork("OL893414W"),
     ...openLibraryWork("OL99999999999W"),
     openLibraryAuthor("Susanna Clarke"),
@@ -307,10 +321,13 @@ const OMITTED_KEYS = new Set([
 ]);
 // IsThereAnyDeal tags its store links with the id of the app that asked for them.
 const withoutAppId = (text: string) => text.replace(/([?&]app=)\w+/, "$1fixture");
+// A person's credits are the one place the crew is the point: there it sits beside the cast.
+const isOmitted = (key: string, parent: object) =>
+  OMITTED_KEYS.has(key) && !(key === "crew" && "cast" in parent);
 const forFixture = (_key: string, value: unknown) => {
   if (typeof value === "string") return withoutAppId(value);
   return value && typeof value === "object" && !Array.isArray(value)
-    ? Object.fromEntries(Object.entries(value).filter(([key]) => !OMITTED_KEYS.has(key)))
+    ? Object.fromEntries(Object.entries(value).filter(([key]) => !isOmitted(key, value)))
     : value;
 };
 

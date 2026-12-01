@@ -1,4 +1,11 @@
-import type { CatalogMovie, CatalogSearchResult, CatalogSeason, CatalogTvShow } from "../catalog";
+import type {
+  CatalogCredit,
+  CatalogMovie,
+  CatalogPerson,
+  CatalogSearchResult,
+  CatalogSeason,
+  CatalogTvShow,
+} from "../catalog";
 import { env } from "../env";
 import { requestJson } from "../http";
 import {
@@ -6,6 +13,7 @@ import {
   findResponse,
   movieResponse,
   movieSearchResponse,
+  personResponse,
   searchResponse,
   tvListResponse,
   tvShowResponse,
@@ -16,7 +24,7 @@ const IMAGE_URL = "https://image.tmdb.org/t/p";
 // TMDB allows at most 20 appended sub-requests per call.
 const SEASONS_PER_REQUEST = 20;
 
-type ImageSize = "w342" | "w500" | "w1280";
+type ImageSize = "w185" | "w342" | "w500" | "w1280";
 
 function imageUrl(path: string | null | undefined, size: ImageSize): string | null {
   return path ? `${IMAGE_URL}/${size}${path}` : null;
@@ -43,26 +51,149 @@ function request<Schema extends Parameters<typeof requestJson>[2]>(
   return requestJson("tmdb", url, schema, { headers });
 }
 
-export async function search(query: string): Promise<CatalogSearchResult[]> {
+/**
+ * One search of TMDB: the movies and shows that match, and the people who do. Both come back
+ * in the same answer, so finding a director costs nothing more than finding a film.
+ */
+/**
+ * How well known a title is, in votes. The vote count says how many people know it; TMDB's
+ * popularity score says how much it is looked at now, which a new title has before it has votes.
+ * One point of that score counts as about ten votes.
+ */
+function popularityOf(result: { vote_count?: number | null; popularity?: number | null }) {
+  return Math.max(result.vote_count ?? 0, (result.popularity ?? 0) * 10);
+}
+
+export async function searchAll(
+  query: string,
+): Promise<{ titles: CatalogSearchResult[]; people: CatalogPerson[] }> {
   const { results } = await request("/search/multi", searchResponse, {
     query,
     include_adult: "false",
   });
 
-  return results.flatMap((result) => {
+  const titles = results.flatMap((result): CatalogSearchResult[] => {
     if (result.media_type !== "movie" && result.media_type !== "tv") return [];
     const isMovie = result.media_type === "movie";
     const title = isMovie ? result.title : result.name;
     if (!title) return [];
-    return {
-      type: result.media_type,
-      providerId: String(result.id),
-      title,
-      releaseYear: yearOf(isMovie ? result.release_date : result.first_air_date),
-      posterUrl: imageUrl(result.poster_path, "w342"),
-      backdropUrl: imageUrl(result.backdrop_path, "w1280"),
-    };
+    return [
+      {
+        type: result.media_type,
+        providerId: String(result.id),
+        title,
+        releaseYear: yearOf(isMovie ? result.release_date : result.first_air_date),
+        posterUrl: imageUrl(result.poster_path, "w342"),
+        backdropUrl: imageUrl(result.backdrop_path, "w1280"),
+        popularity: popularityOf(result),
+      },
+    ];
   });
+  const people = results.flatMap((result): CatalogPerson[] => {
+    if (result.media_type !== "person" || !result.name) return [];
+    return [
+      {
+        id: String(result.id),
+        name: result.name,
+        knownFor: result.known_for_department,
+        photoUrl: imageUrl(result.profile_path, "w185"),
+        titles: result.known_for.flatMap((known) => known.title ?? known.name ?? []),
+      },
+    ];
+  });
+  return { titles, people };
+}
+
+export async function search(query: string): Promise<CatalogSearchResult[]> {
+  return (await searchAll(query)).titles;
+}
+
+/** The crew jobs worth a place on someone's page. A film has hundreds of others. */
+const NAMED_JOBS = new Set([
+  "Director",
+  "Writer",
+  "Screenplay",
+  "Story",
+  "Novel",
+  "Creator",
+  "Producer",
+  "Executive Producer",
+]);
+/** The jobs that go with what a person is mostly known for, so those titles come first. */
+const JOBS_OF: Record<string, string[]> = {
+  Directing: ["Director"],
+  Writing: ["Writer", "Screenplay", "Story", "Novel", "Creator"],
+  Production: ["Producer", "Executive Producer"],
+  Creator: ["Creator"],
+};
+const MAX_CREDITS = 60;
+
+/**
+ * A person and the movies and shows they made or were in, with what they did on each. Titles
+ * in the line of work they are known for come first, the most widely seen first among those.
+ * Appearances as themselves (talk shows, documentaries about the making of) are left out.
+ */
+export async function getPerson(id: string): Promise<{
+  name: string;
+  knownFor: string | null;
+  photoUrl: string | null;
+  credits: CatalogCredit[];
+}> {
+  if (!/^\d{1,12}$/.test(id)) throw new Error(`Not a TMDB person id: ${id}`);
+  const person = await request(`/person/${id}`, personResponse, {
+    append_to_response: "combined_credits",
+  });
+  const { cast, crew } = person.combined_credits;
+  const worked = [
+    ...crew.flatMap((credit) =>
+      credit.job && NAMED_JOBS.has(credit.job) ? [{ credit, role: credit.job, acted: false }] : [],
+    ),
+    ...cast.flatMap((credit) =>
+      credit.character && /^(self|himself|herself|themselves)\b/i.test(credit.character)
+        ? []
+        : [{ credit, role: credit.character ? `as ${credit.character}` : "Cast", acted: true }],
+    ),
+  ];
+
+  const mainJobs = JOBS_OF[person.known_for_department ?? ""] ?? [];
+  const isMain = (role: string, acted: boolean) =>
+    person.known_for_department === "Acting" ? acted : mainJobs.includes(role);
+  const byTitle = new Map<string, CatalogCredit & { main: boolean }>();
+  for (const { credit, role, acted } of worked) {
+    if (credit.media_type !== "movie" && credit.media_type !== "tv") continue;
+    const isMovie = credit.media_type === "movie";
+    const title = isMovie ? credit.title : credit.name;
+    if (!title) continue;
+    const key = `${credit.media_type}:${credit.id}`;
+    const known = byTitle.get(key);
+    if (known) {
+      if (!known.roles.includes(role)) known.roles.push(role);
+      known.main ||= isMain(role, acted);
+      continue;
+    }
+    byTitle.set(key, {
+      type: credit.media_type,
+      providerId: String(credit.id),
+      title,
+      releaseYear: yearOf(isMovie ? credit.release_date : credit.first_air_date),
+      posterUrl: imageUrl(credit.poster_path, "w342"),
+      backdropUrl: imageUrl(credit.backdrop_path, "w1280"),
+      popularity: credit.vote_count ?? 0,
+      roles: [role],
+      main: isMain(role, acted),
+    });
+  }
+
+  const credits = [...byTitle.values()]
+    .sort((a, b) => Number(b.main) - Number(a.main) || (b.popularity ?? 0) - (a.popularity ?? 0))
+    .slice(0, MAX_CREDITS)
+    .map(({ main: _main, ...credit }) => credit);
+  return {
+    name: person.name,
+    knownFor: person.known_for_department,
+    photoUrl: imageUrl(person.profile_path, "w185"),
+    credits,
+  };
 }
 
 /** Lowercase letters and digits only, so punctuation and capitals do not stop titles matching. */
@@ -73,7 +204,8 @@ function comparable(title: string): string {
 /**
  * Finds the one movie a title and release year name, for matching rows imported from another
  * service. Returns null rather than guess: the title must match exactly, or, when the year is
- * known, differ only by a subtitle.
+ * known, differ only by a subtitle, and only one movie may match that way. Two films with the
+ * same title and nothing to tell them apart match neither.
  */
 export async function findMovie(
   title: string,
@@ -85,17 +217,18 @@ export async function findMovie(
     ...(year ? { year: String(year) } : {}),
   });
   const wanted = comparable(title);
-  const exact = results.find((result) => comparable(result.title) === wanted);
+  const exact = results.filter((result) => comparable(result.title) === wanted);
   // With a year, TMDB has already narrowed the results to that year, so a title that only
   // differs by a subtitle is accepted too. Anything looser would be a guess.
   const close = year
-    ? results.find((result) => {
+    ? results.filter((result) => {
         const found = comparable(result.title);
         return found !== "" && wanted !== "" && (found.includes(wanted) || wanted.includes(found));
       })
-    : undefined;
-  const movie = exact ?? close;
-  if (!movie) return null;
+    : [];
+  const candidates = exact.length > 0 ? exact : close;
+  const [movie] = candidates;
+  if (!movie || candidates.length > 1) return null;
   return {
     type: "movie",
     providerId: String(movie.id),
@@ -136,32 +269,74 @@ export async function findByImdbId(imdbId: string): Promise<CatalogSearchResult 
   return null;
 }
 
-/** The movies or shows TMDB recommends to people who liked this one, best match first. */
-export async function getSimilar(
-  type: "movie" | "tv",
-  providerId: string,
-): Promise<CatalogSearchResult[]> {
-  const path = `/${type}/${encodeURIComponent(providerId)}/recommendations`;
+/** Below this many votes, TMDB's average says too little to go on. */
+const MIN_VOTES = 30;
+/** Out of 10. A suggestion people rated lower than this is left out. */
+const MIN_AVERAGE = 6.5;
+/** How much TMDB's "similar" list counts beside its "recommendations". */
+const ALIKE_WEIGHT = 0.6;
+
+type Rated = { found: CatalogSearchResult; votes: number; average: number };
+
+async function similarList(type: "movie" | "tv", path: string): Promise<Rated[]> {
   if (type === "movie") {
     const { results } = await request(path, movieSearchResponse);
     return results.map((movie) => ({
-      type,
-      providerId: String(movie.id),
-      title: movie.title,
-      releaseYear: yearOf(movie.release_date),
-      posterUrl: imageUrl(movie.poster_path, "w342"),
-      backdropUrl: imageUrl(movie.backdrop_path, "w1280"),
+      found: {
+        type,
+        providerId: String(movie.id),
+        title: movie.title,
+        releaseYear: yearOf(movie.release_date),
+        posterUrl: imageUrl(movie.poster_path, "w342"),
+        backdropUrl: imageUrl(movie.backdrop_path, "w1280"),
+      },
+      votes: movie.vote_count ?? 0,
+      average: movie.vote_average ?? 0,
     }));
   }
   const { results } = await request(path, tvListResponse);
   return results.map((show) => ({
-    type,
-    providerId: String(show.id),
-    title: show.name,
-    releaseYear: yearOf(show.first_air_date),
-    posterUrl: imageUrl(show.poster_path, "w342"),
-    backdropUrl: imageUrl(show.backdrop_path, "w1280"),
+    found: {
+      type,
+      providerId: String(show.id),
+      title: show.name,
+      releaseYear: yearOf(show.first_air_date),
+      posterUrl: imageUrl(show.poster_path, "w342"),
+      backdropUrl: imageUrl(show.backdrop_path, "w1280"),
+    },
+    votes: show.vote_count ?? 0,
+    average: show.vote_average ?? 0,
   }));
+}
+
+/**
+ * The movies or shows most like this one, best match first. TMDB's "recommendations" come
+ * from what the same people watched, its "similar" from shared genres and keywords; the two
+ * are blended, the first counting more. Higher on a list counts for more, and so does being
+ * better liked: a title rated 8.5 counts a little over twice one rated 6.5. Anything few
+ * people rated, or rated poorly, is left out.
+ */
+export async function getSimilar(
+  type: "movie" | "tv",
+  providerId: string,
+): Promise<CatalogSearchResult[]> {
+  const base = `/${type}/${encodeURIComponent(providerId)}`;
+  const [recommended, alike] = await Promise.all([
+    similarList(type, `${base}/recommendations`),
+    similarList(type, `${base}/similar`),
+  ]);
+  const blended = new Map<string, { found: CatalogSearchResult; score: number }>();
+  const add = (list: Rated[], weight: number) =>
+    list.forEach(({ found, votes, average }, position) => {
+      if (votes < MIN_VOTES || average < MIN_AVERAGE) return;
+      const liked = (average - 5) / 2.5;
+      const score =
+        (blended.get(found.providerId)?.score ?? 0) + (weight * liked) / Math.sqrt(position + 1);
+      blended.set(found.providerId, { found, score });
+    });
+  add(recommended, 1);
+  add(alike, ALIKE_WEIGHT);
+  return [...blended.values()].sort((a, b) => b.score - a.score).map(({ found }) => found);
 }
 
 export async function getMovie(providerId: string): Promise<CatalogMovie> {

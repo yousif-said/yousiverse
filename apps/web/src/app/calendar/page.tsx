@@ -1,13 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { CalendarDay } from "@/components/find/calendar-day";
 import { MonthGrid } from "@/components/find/month-grid";
+import { CalendarSkeleton } from "@/components/states/page-skeletons";
 import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
 import { PageHeader } from "@/components/ui/page-header";
-import { byWeek, calendarPath, isCalendarScope, monthGrids, spanLabel } from "@/lib/calendar";
+import {
+  byWeek,
+  type CalendarScope,
+  calendarPath,
+  isCalendarScope,
+  monthGrids,
+  spanLabel,
+} from "@/lib/calendar";
 import { getMarks } from "@/lib/marks";
-import { isMediaType, MEDIA } from "@/lib/media";
-import { getSession } from "@/lib/session";
+import { isMediaType, MEDIA, type MediaType } from "@/lib/media";
+import { requireSession } from "@/lib/session";
 import { getQueryClient, trpc } from "@/trpc/server";
 
 export const metadata: Metadata = {
@@ -19,11 +28,25 @@ export const metadata: Metadata = {
 const CALENDAR_TYPES = ["movie", "tv", "game"] as const;
 
 export default async function CalendarPage({ searchParams }: PageProps<"/calendar">) {
-  const [params, session] = await Promise.all([searchParams, getSession()]);
+  await requireSession("/calendar");
+  const params = await searchParams;
   const type = isMediaType(params.type) && params.type !== "book" ? params.type : undefined;
-  // A signed-out visitor has no library, so they see the whole catalog.
   const wanted = isCalendarScope(params.show) ? params.show : undefined;
-  const scope = session ? (wanted ?? "library") : "catalog";
+  return (
+    <Suspense fallback={<CalendarSkeleton />}>
+      <Calendar type={type} wanted={wanted} />
+    </Suspense>
+  );
+}
+
+type CalendarProps = {
+  type: Exclude<MediaType, "book"> | undefined;
+  /** The scope the address asks for; the person's library when it asks for none. */
+  wanted: CalendarScope | undefined;
+};
+
+async function Calendar({ type, wanted }: CalendarProps) {
+  const scope = wanted ?? "library";
 
   const { today, until, entries, counts } = await getQueryClient().fetchQuery(
     trpc.calendar.upcoming.queryOptions({ scope, type }),
@@ -38,27 +61,25 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
         title="Calendar"
         lede={`${
           scope === "library"
-            ? "The next 90 days from your library, with new episodes of your shows."
+            ? "The next 90 days from your library."
             : "Everything in the catalog coming out in the next 90 days."
-        } US dates, and they can move.`}
+        } US dates.`}
         actions={
-          session && (
-            <LinkSegmented
-              label="Which titles"
-              choices={[
-                {
-                  href: calendarPath(undefined, type),
-                  label: "Your library",
-                  current: scope === "library",
-                },
-                {
-                  href: calendarPath("catalog", type),
-                  label: "Everything",
-                  current: scope === "catalog",
-                },
-              ]}
-            />
-          )
+          <LinkSegmented
+            label="Which titles"
+            choices={[
+              {
+                href: calendarPath(undefined, type),
+                label: "Your library",
+                current: scope === "library",
+              },
+              {
+                href: calendarPath("catalog", type),
+                label: "Everything",
+                current: scope === "catalog",
+              },
+            ]}
+          />
         }
       />
       <LinkTabs
@@ -106,13 +127,7 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
                 <span className="hint mono">{spanLabel(days)}</span>
               </div>
               {days.map((day) => (
-                <CalendarDay
-                  key={day.date}
-                  day={day}
-                  today={today}
-                  statuses={marks.status}
-                  canAdd={Boolean(session)}
-                />
+                <CalendarDay key={day.date} day={day} today={today} statuses={marks.status} />
               ))}
             </section>
           ))}

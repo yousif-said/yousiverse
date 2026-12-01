@@ -53,7 +53,7 @@ describe("feed.following", () => {
   it("is empty, and says so, for someone who follows nobody", async () => {
     const ada = await signedInAs("Ada");
     const grace = await signedInAs("Grace");
-    await grace.caller.library.save({ mediaId: ids.matrix, status: "finished" });
+    await grace.caller.library.save({ mediaId: ids.matrix, status: "finished", rating: 30 });
 
     expect(await ada.caller.feed.following()).toEqual({
       followedCount: 0,
@@ -67,7 +67,7 @@ describe("feed.following", () => {
     const grace = await signedInAs("Grace");
     await ada.caller.follows.follow({ username: "grace" });
 
-    await grace.caller.library.save({ mediaId: ids.matrix, status: "finished" });
+    await grace.caller.library.save({ mediaId: ids.matrix, status: "finished", rating: 30 });
     await grace.caller.ratings.save({ target: { mediaId: ids.matrix }, value: 36 });
     await grace.caller.reviews.save({ target: { episodeId: ids.episode }, body: "Tense." });
     await grace.caller.lists.create({ name: "Weekend" });
@@ -176,7 +176,7 @@ describe("feed.following", () => {
     expect(first.items[0]).toMatchObject({ kind: "library", title: "The Matrix" });
     expect(first.items[1]).toMatchObject({ kind: "list", name: "List 45" });
     expect(first.items.at(-1)).toMatchObject({ name: "List 7" });
-    expect(first.olderThan).toBe(new Date(start + 6 * 60_000).toISOString());
+    expect(first.olderThan).toMatch(/^2026-03-01T12:06:00\.000000\|list\|/);
 
     const second = await ada.caller.feed.following({ before: first.olderThan ?? undefined });
     expect(second.items.map((item) => (item.kind === "list" ? item.name : item.kind))).toEqual([
@@ -188,6 +188,29 @@ describe("feed.following", () => {
       "List 1",
     ]);
     expect(second.olderThan).toBeNull();
+  });
+
+  it("loses nothing when many things happened at the same instant", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    await ada.caller.follows.follow({ username: "grace" });
+    // One statement gives every row the same moment, to the microsecond, as a bulk add does.
+    await db.insert(lists).values(
+      Array.from({ length: 45 }, (_, index) => ({
+        userId: grace.user.id,
+        name: `List ${index}`,
+      })),
+    );
+    await db.update(libraryEntries).set({ updatedAt: new Date() });
+
+    const first = await ada.caller.feed.following();
+    const second = await ada.caller.feed.following({ before: first.olderThan ?? undefined });
+
+    expect(first.items).toHaveLength(40);
+    expect(second.items).toHaveLength(5);
+    expect(second.olderThan).toBeNull();
+    const seen = [...first.items, ...second.items].map((item) => item.id);
+    expect(new Set(seen).size).toBe(45);
   });
 
   it("refuses a page marker that is not a moment in time", async () => {
@@ -221,6 +244,7 @@ describe("feed.following", () => {
     await grace.caller.library.save({
       mediaId: ids.matrix,
       status: "finished",
+      rating: 30,
       visibility: "friends",
     });
     await grace.caller.reviews.save({
@@ -270,6 +294,7 @@ describe("feed.following", () => {
     await grace.caller.library.save({
       mediaId: ids.hades,
       status: "finished",
+      rating: 30,
       visibility: "private",
     });
     await grace.caller.ratings.save({ target: { mediaId: ids.hades }, value: 12 });
@@ -281,7 +306,7 @@ describe("feed.following", () => {
     const ada = await signedInAs("Ada");
     const grace = await signedInAs("Grace");
     await ada.caller.follows.follow({ username: "grace" });
-    await grace.caller.library.save({ mediaId: ids.matrix, status: "finished" });
+    await grace.caller.library.save({ mediaId: ids.matrix, status: "finished", rating: 30 });
     await grace.caller.library.save({ mediaId: ids.hades, status: "want" });
     await db
       .update(libraryEntries)

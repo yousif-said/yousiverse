@@ -4,8 +4,7 @@ import { Icon } from "@/components/ui/icon";
 import { SectionHead } from "@/components/ui/section-head";
 import { UniverseStrip } from "@/components/universe/universe-strip";
 import { usToday } from "@/lib/days";
-import { mediaPath } from "@/lib/media";
-import { getSession } from "@/lib/session";
+import { statusLabel } from "@/lib/library";
 import { ambientOf, type TitleArt, tonedClass, toneStyle } from "@/lib/titles";
 import { getUniverseOf } from "@/lib/universes";
 import { getQueryClient, trpc } from "@/trpc/server";
@@ -48,17 +47,13 @@ export async function TitlePage({ title, meta, by, tagline, facts, season }: Pro
   const { mediaId, type } = title;
   const target = { mediaId };
   const queryClient = getQueryClient();
-  const session = await getSession();
   const [summary, followed, universe, entry] = await Promise.all([
     queryClient.fetchQuery(trpc.ratings.summary.queryOptions({ target })),
     queryClient.fetchQuery(trpc.ratings.fromFollowing.queryOptions({ target })),
     getUniverseOf(mediaId),
-    session ? queryClient.fetchQuery(trpc.library.entry.queryOptions({ mediaId })) : null,
+    queryClient.fetchQuery(trpc.library.entry.queryOptions({ mediaId })),
   ]);
   const comingOn = title.releaseDate && title.releaseDate > usToday() ? title.releaseDate : null;
-  const signInHref = session
-    ? null
-    : `/sign-in?next=${encodeURIComponent(mediaPath(type, title.providerId))}`;
 
   return (
     <>
@@ -74,11 +69,16 @@ export async function TitlePage({ title, meta, by, tagline, facts, season }: Pro
         followed={followed}
         universe={universe}
         entry={entry}
-        signInHref={signInHref}
+        rated={summary.mine !== null}
       />
       <div className={cn("tgrid", tonedClass(title))} style={toneStyle(title)}>
         <div className="tmain">
-          {!comingOn && <RatingDial target={target} />}
+          {!comingOn && (
+            <RatingDial
+              target={target}
+              alsoDone={`Marked as ${statusLabel("finished", type).toLowerCase()}`}
+            />
+          )}
           <section aria-label="About">
             <p className="prose whitespace-pre-line">{title.overview ?? "No description yet."}</p>
           </section>
@@ -108,7 +108,7 @@ export async function TitlePage({ title, meta, by, tagline, facts, season }: Pro
         <aside className="taside" aria-label="More about this title">
           <Facts type={type} facts={facts} />
           <FriendsPanel ratings={followed} />
-          <CollectPanel title={title} signInHref={signInHref} />
+          <CollectPanel title={title} />
           {type === "book" && (
             <div className="note">
               <Icon name="info" />

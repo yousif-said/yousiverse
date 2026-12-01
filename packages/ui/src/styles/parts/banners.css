@@ -1,0 +1,215 @@
+/* A club's banner, drawn from what it covers: a patch of sky with one object for each medium,
+   in that medium's color, all lit from the same unseen sun at the top left:
+     movie  a film reel, its film running off it, with the long flat flare of a cinema lens
+     tv     a set with a rounded screen, two dials and an aerial
+     game   a controller
+     book   a book lying open
+   Each floats at a slight tilt of its own. Where they sit depends only on how many there are,
+   so all fifteen combinations are composed rather than stacked. The sky has no edge: it fades
+   into whatever it lies on. Nothing here moves. */
+
+@layer components {
+  .banner {
+    /* The light and the dark a world is shaded towards. */
+    --lit: var(--bg-raised);
+    --unlit: var(--fg);
+    --glow: 20%;
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    -webkit-mask-image:
+      linear-gradient(90deg, transparent, #000 8% 92%, transparent),
+      linear-gradient(transparent, #000 22% 64%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(90deg, transparent, #000 8% 92%, transparent),
+      linear-gradient(transparent, #000 22% 64%, transparent);
+    mask-composite: intersect;
+  }
+  :is(.dark, .night) .banner {
+    --lit: var(--fg);
+    --unlit: var(--bg);
+    --glow: 34%;
+  }
+  /* A few faint stars, at night only, sparse and uneven like the app's own sky. */
+  :is(.dark, .night) .banner::before {
+    --star: color-mix(in oklab, var(--fg) 55%, transparent);
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image:
+      radial-gradient(1px 1px at 9% 34%, var(--star) 99%, transparent),
+      radial-gradient(1.3px 1.3px at 23% 18%, var(--star) 99%, transparent),
+      radial-gradient(1px 1px at 37% 52%, var(--star) 99%, transparent),
+      radial-gradient(1px 1px at 51% 27%, var(--star) 99%, transparent),
+      radial-gradient(1.3px 1.3px at 58% 71%, var(--star) 99%, transparent),
+      radial-gradient(1px 1px at 71% 14%, var(--star) 99%, transparent),
+      radial-gradient(1px 1px at 84% 79%, var(--star) 99%, transparent),
+      radial-gradient(1.2px 1.2px at 96% 41%, var(--star) 99%, transparent);
+  }
+
+  /* ---------- where the worlds sit: across the right of the sky, largest first ---------- */
+  .banner__world {
+    --hue: var(--fg);
+    position: absolute;
+    left: calc(var(--x) - var(--pull, 0%));
+    top: var(--y);
+    height: var(--size);
+    aspect-ratio: 1;
+    translate: -50% -50%;
+  }
+  .banner[data-worlds="1"] .banner__world {
+    --x: 78%;
+    --y: 46%;
+    --size: 52%;
+  }
+  .banner[data-worlds="2"] .banner__world:nth-child(1) {
+    --x: 71%;
+    --y: 52%;
+    --size: 46%;
+  }
+  .banner[data-worlds="2"] .banner__world:nth-child(2) {
+    --x: 85%;
+    --y: 30%;
+    --size: 22%;
+  }
+  .banner[data-worlds="3"] .banner__world:nth-child(1) {
+    --x: 66%;
+    --y: 54%;
+    --size: 42%;
+  }
+  .banner[data-worlds="3"] .banner__world:nth-child(2) {
+    --x: 80%;
+    --y: 30%;
+    --size: 24%;
+  }
+  .banner[data-worlds="3"] .banner__world:nth-child(3) {
+    --x: 89%;
+    --y: 58%;
+    --size: 14%;
+  }
+  .banner[data-worlds="4"] .banner__world:nth-child(1) {
+    --x: 62%;
+    --y: 52%;
+    --size: 40%;
+  }
+  .banner[data-worlds="4"] .banner__world:nth-child(2) {
+    --x: 75%;
+    --y: 28%;
+    --size: 22%;
+  }
+  .banner[data-worlds="4"] .banner__world:nth-child(3) {
+    --x: 85%;
+    --y: 58%;
+    --size: 17%;
+  }
+  .banner[data-worlds="4"] .banner__world:nth-child(4) {
+    --x: 92%;
+    --y: 31%;
+    --size: 11%;
+  }
+
+  /* ---------- how an object is drawn ---------- */
+  /* Its light, spilling into the sky around it. */
+  .banner__world::before {
+    content: "";
+    position: absolute;
+    inset: -90%;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in oklab, var(--hue) var(--glow), transparent),
+      transparent
+    );
+  }
+  .banner__world svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    rotate: var(--tilt, 0deg);
+    color: var(--hue);
+    fill: currentColor;
+  }
+  .banner__world :is(.lit, .dark) {
+    color: color-mix(in oklab, var(--hue) 55%, var(--lit));
+  }
+  .banner__world .dark {
+    color: color-mix(in oklab, var(--hue) 50%, var(--unlit));
+  }
+  .banner__world .faint {
+    opacity: 0.45;
+  }
+  .banner__world [stroke-width] {
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+  }
+
+  .banner__world--movie {
+    --hue: var(--movie);
+  }
+  /* The flare of a lens, flat across the light. */
+  .banner__world--movie::before {
+    background:
+      linear-gradient(
+        90deg,
+        transparent 6%,
+        color-mix(in oklab, var(--hue) 45%, var(--lit)) 50%,
+        transparent 94%
+      )
+      center / 100% 1.6% no-repeat,
+      radial-gradient(
+        closest-side,
+        color-mix(in oklab, var(--hue) calc(var(--glow) * 1.4), transparent),
+        transparent
+      );
+  }
+  .banner__world--tv {
+    --hue: var(--tv);
+    --tilt: -8deg;
+  }
+  .banner__world--game {
+    --hue: var(--game);
+    --tilt: 9deg;
+  }
+  .banner__world--book {
+    --hue: var(--book);
+    --tilt: -6deg;
+  }
+
+  /* ---------- where banners go ---------- */
+  /* Across the top of a club's page, running into the header under it. */
+  .banner.clubsky {
+    height: 200px;
+    margin: 0 0 -64px;
+  }
+  .clubsky + .clubhead {
+    position: relative;
+  }
+  /* A strip along the top edge of a club's tile. */
+  .banner.tile__banner {
+    flex: none;
+    height: 60px;
+    margin: -20px -20px -6px;
+  }
+  /* A small framed piece of sky beside an invitation, its worlds drawn to the middle. */
+  .invite .banner {
+    --pull: 26%;
+    display: block;
+    width: 84px;
+    height: 52px;
+    border-radius: 10px;
+    background: var(--surface-2);
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  @media (max-width: 760px) {
+    .banner.clubsky {
+      height: 150px;
+      margin-bottom: -44px;
+    }
+  }
+}

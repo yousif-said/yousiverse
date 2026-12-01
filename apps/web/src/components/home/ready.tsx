@@ -11,7 +11,7 @@ export function Ready({ titles }: { titles: HomeSummary["ready"] }) {
         id="ready-h"
         title="Ready when you are"
         sub="From your want list, on services you already pay for"
-        more={{ href: "/account", label: "Your subscriptions" }}
+        more={{ href: "/settings/subscriptions", label: "Your subscriptions" }}
       />
       <Shelf>
         {titles.map(({ service, ...title }) => (

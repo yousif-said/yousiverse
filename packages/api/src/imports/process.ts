@@ -88,7 +88,6 @@ async function apply(db: Database, job: Import, item: Item, mediaId: string): Pr
               mediaId,
               status: item.status,
               visibility,
-              minutesPlayed: item.minutesPlayed,
             })
             .onConflictDoNothing()
             .returning({ id: libraryEntries.id })

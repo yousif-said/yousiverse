@@ -9,8 +9,8 @@ import { toneStyle } from "@/lib/titles";
 
 type Props = {
   universe: UniverseSummary;
-  /** How many of its titles the signed-in person has finished. Left out for a visitor. */
-  finished?: number;
+  /** How many of its titles the signed-in person has finished. */
+  finished: number;
   /** The level of its name in the page's outline: `h2` where no section heading is above it. */
   heading?: "h2" | "h3";
 };
@@ -54,13 +54,11 @@ export function UniverseTile({ universe, finished, heading: Heading = "h3" }: Pr
           ))}
           <span>{pluralize(titles.length, "title")}</span>
         </span>
-        {finished !== undefined && (
-          <span className="score score--mine" title="Titles you have finished">
-            <Meter value={(finished / titles.length) * 100} />
-            {finished} of {titles.length}
-            <span className="sr-only"> finished</span>
-          </span>
-        )}
+        <span className="score score--mine" title="Titles you have finished">
+          <Meter value={(finished / titles.length) * 100} />
+          {finished} of {titles.length}
+          <span className="sr-only"> finished</span>
+        </span>
       </div>
     </Link>
   );

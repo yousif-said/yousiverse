@@ -12,7 +12,17 @@ describe("igdb.search", () => {
       releaseYear: 2020,
       posterUrl: expect.stringMatching(/^https:\/\/images\.igdb\.com\/.+\/t_cover_big\/.+\.jpg$/),
       backdropUrl: null,
+      // How many ratings it has, which is what puts it above a namesake nobody knows.
+      popularity: expect.any(Number),
     });
+  });
+
+  it("says how well known each game is, so the famous one can be told from its namesakes", async () => {
+    const named = (await search("hades")).filter((game) => game.title === "Hades");
+
+    expect(named.length).toBeGreaterThan(1);
+    const best = [...named].sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0))[0];
+    expect(best?.providerId).toBe("113112");
   });
 
   it("returns nothing when no title matches", async () => {

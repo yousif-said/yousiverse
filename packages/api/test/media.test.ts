@@ -2,9 +2,9 @@ import { db } from "@yousiverse/db";
 import { episodes, media } from "@yousiverse/db/schema";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { appRouter } from "../src/root";
+import { signedIn } from "./helpers";
 
-const caller = appRouter.createCaller({ db, session: null });
+const caller = signedIn;
 
 const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000);
 
@@ -109,15 +109,15 @@ describe("media.season and media.episode", () => {
       name: "Half Loop",
       season: { seasonNumber: 1, name: "Season 1" },
       show: { mediaId: show.id, providerId: SEVERANCE, title: "Severance" },
-      previous: 1,
-      next: 3,
+      previous: { seasonNumber: 1, episodeNumber: 1 },
+      next: { seasonNumber: 1, episodeNumber: 3 },
     });
     expect(episode.stillUrl).toMatch(/^https:\/\/image\.tmdb\.org\//);
     expect(episode.show.backdropUrl).toBe(show.backdropUrl);
     expect(episode).not.toHaveProperty("seasonId");
   });
 
-  it("has no previous episode at the start of a season and no next one at its end", async () => {
+  it("leads from the end of one season into the next, and stops at the ends of the show", async () => {
     const first = await caller.media.episode({
       providerId: SEVERANCE,
       seasonNumber: 1,
@@ -129,9 +129,29 @@ describe("media.season and media.episode", () => {
       episodeNumber: 9,
     });
 
-    // Season 2 follows, but the links stay inside the season.
-    expect(first).toMatchObject({ previous: null, next: 2 });
-    expect(last).toMatchObject({ previous: 8, next: null });
+    expect(first).toMatchObject({ previous: null, next: { seasonNumber: 1, episodeNumber: 2 } });
+    expect(last).toMatchObject({
+      previous: { seasonNumber: 1, episodeNumber: 8 },
+      next: { seasonNumber: 2, episodeNumber: 1 },
+    });
+    const opener = await caller.media.episode({
+      providerId: SEVERANCE,
+      seasonNumber: 2,
+      episodeNumber: 1,
+    });
+    expect(opener.previous).toEqual({ seasonNumber: 1, episodeNumber: 9 });
+
+    const seasons = await caller.media.episodes({
+      mediaId: (await caller.media.tvShow({ providerId: SEVERANCE })).id,
+    });
+    const lastSeason = seasons.filter((season) => season.episodes.length > 0).at(-1);
+    expect(
+      await caller.media.episode({
+        providerId: SEVERANCE,
+        seasonNumber: lastSeason?.seasonNumber ?? 0,
+        episodeNumber: lastSeason?.episodes.at(-1)?.episodeNumber ?? 0,
+      }),
+    ).toMatchObject({ next: null });
   });
 
   it("skips over a missing episode number when finding the episodes either side", async () => {
@@ -141,7 +161,10 @@ describe("media.season and media.episode", () => {
 
     expect(
       await caller.media.episode({ providerId: SEVERANCE, seasonNumber: 1, episodeNumber: 2 }),
-    ).toMatchObject({ previous: 1, next: 4 });
+    ).toMatchObject({
+      previous: { seasonNumber: 1, episodeNumber: 1 },
+      next: { seasonNumber: 1, episodeNumber: 4 },
+    });
   });
 });
 

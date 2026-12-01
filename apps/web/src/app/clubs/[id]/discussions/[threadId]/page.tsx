@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { YearMeta } from "@/components/media/title-card";
+import { TitleRow } from "@/components/media/title-row";
 import { MemberName } from "@/components/member-name";
 import { getViewer } from "@/components/shell/viewer";
 import { DeletePostButton } from "@/components/together/delete-post-button";
@@ -8,7 +10,7 @@ import { ReplyComposer } from "@/components/together/reply-composer";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { Crumb, PageHeader } from "@/components/ui/page-header";
-import { clubPath, discussionPath } from "@/lib/clubs";
+import { clubPath } from "@/lib/clubs";
 import { agoLabel, dayOf, midSentence } from "@/lib/days";
 import { pluralize } from "@/lib/format";
 import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
@@ -19,6 +21,7 @@ async function getThread(params: Props["params"]) {
   const { id, threadId } = await params;
   const thread = await orNotFound(
     getQueryClient().fetchQuery(trpc.discussions.get.queryOptions({ id: threadId })),
+    `/clubs/${id}/discussions/${threadId}`,
   );
   // A discussion only has a page under its own club.
   if (thread.club.id !== id) notFound();
@@ -32,6 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 type MessageProps = {
   author: string | null;
+  authorName: string | null;
   /** When it was posted. */
   at: string | Date;
   body: string;
@@ -41,10 +45,10 @@ type MessageProps = {
   children?: React.ReactNode;
 };
 
-function Message({ author, at, body, first, children }: MessageProps) {
+function Message({ author, authorName, at, body, first, children }: MessageProps) {
   return (
     <li className={first ? "msg msg--first" : "msg"}>
-      <Avatar username={author} size={44} />
+      <Avatar username={author} name={authorName} size={44} />
       <div>
         <div className="flex items-baseline gap-2.5">
           <b>{author ? <MemberName username={author} /> : "A former member"}</b>
@@ -68,15 +72,38 @@ export default async function DiscussionPage({ params }: Props) {
         <p className="dim">
           {pluralize(thread.replies.length, "reply", "replies")} · started {started}
         </p>
+        {thread.about && (
+          <div>
+            <p className="label">About</p>
+            <TitleRow
+              // Drawn out by its own padding, so the artwork lines up with the heading.
+              className="-mx-3"
+              title={thread.about}
+              sub={<YearMeta title={thread.about} />}
+            />
+          </div>
+        )}
       </PageHeader>
       <ol>
-        <Message author={thread.author} at={thread.createdAt} body={thread.body} first>
+        <Message
+          author={thread.author}
+          authorName={thread.authorName}
+          at={thread.createdAt}
+          body={thread.body}
+          first
+        >
           {thread.canRemove && (
             <DeletePostButton kind="discussion" id={thread.id} clubId={thread.club.id} />
           )}
         </Message>
         {thread.replies.map((reply) => (
-          <Message key={reply.id} author={reply.author} at={reply.createdAt} body={reply.body}>
+          <Message
+            key={reply.id}
+            author={reply.author}
+            authorName={reply.authorName}
+            at={reply.createdAt}
+            body={reply.body}
+          >
             {reply.canRemove && (
               <DeletePostButton kind="reply" id={reply.id} author={reply.author} />
             )}
@@ -84,28 +111,20 @@ export default async function DiscussionPage({ params }: Props) {
         ))}
       </ol>
       {thread.isMember ? (
-        <ReplyComposer threadId={thread.id} username={viewer?.username ?? null} />
+        <ReplyComposer
+          threadId={thread.id}
+          username={viewer?.username ?? null}
+          name={viewer?.name ?? null}
+        />
       ) : (
         <div className="note" style={{ marginTop: 20 }}>
           <Icon name="info" />
-          {viewer ? (
-            <span>
-              <Link className="link" href={clubPath(thread.club.id)}>
-                Join {thread.club.name}
-              </Link>{" "}
-              to reply.
-            </span>
-          ) : (
-            <span>
-              <Link
-                className="link"
-                href={`/sign-in?next=${encodeURIComponent(discussionPath(thread.club.id, thread.id))}`}
-              >
-                Sign in
-              </Link>{" "}
-              and join {thread.club.name} to reply.
-            </span>
-          )}
+          <span>
+            <Link className="link" href={clubPath(thread.club.id)}>
+              Join {thread.club.name}
+            </Link>{" "}
+            to reply.
+          </span>
         </div>
       )}
     </div>

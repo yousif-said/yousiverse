@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { cn } from "cn";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { beforeFirstSave } from "@/components/ui/first-save";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
@@ -16,10 +17,17 @@ function useWatched({ episodeId, episodeNumber, watched: initiallyWatched }: Pro
   const router = useRouter();
   const setWatched = useMutation(trpc.library.setWatched.mutationOptions());
   const [watched, setShown] = useState(initiallyWatched);
+  // Rating the episode elsewhere on the page marks it watched on the server; follow that.
+  const [lastKnown, setLastKnown] = useState(initiallyWatched);
+  if (initiallyWatched !== lastKnown) {
+    setLastKnown(initiallyWatched);
+    setShown(initiallyWatched);
+  }
 
   async function toggle() {
     if (setWatched.isPending) return;
     const next = !watched;
+    if (next && !(await beforeFirstSave())) return;
     setShown(next);
     try {
       await setWatched.mutateAsync({ episodeId, watched: next });

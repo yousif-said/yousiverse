@@ -2,7 +2,7 @@ import { db } from "@yousiverse/db";
 import { episodes, media, seasons, users } from "@yousiverse/db/schema";
 import { beforeEach, describe, expect, it } from "vitest";
 import { MIN_SHARED_RATINGS } from "../src/routers/profiles";
-import { anonymous, signedInAs } from "./helpers";
+import { signedIn, signedInAs } from "./helpers";
 
 type Person = Awaited<ReturnType<typeof signedInAs>>;
 
@@ -52,7 +52,7 @@ async function finishAndRate(
   value: number,
   visibility: "public" | "friends" | "private" = "public",
 ) {
-  await person.caller.library.save({ mediaId, status: "finished", visibility });
+  await person.caller.library.save({ mediaId, status: "finished", rating: 30, visibility });
   await person.caller.ratings.save({ target: { mediaId }, value });
 }
 
@@ -73,7 +73,7 @@ describe("public profiles", () => {
   it("shows a profile to anyone, whatever capitals the address uses", async () => {
     const ada = await signedInAs("Ada");
 
-    expect(await anonymous.profiles.get({ username: "ADA" })).toMatchObject({
+    expect(await signedIn.profiles.get({ username: "ADA" })).toMatchObject({
       username: "ada",
       name: "Ada",
       isOwner: false,
@@ -85,11 +85,11 @@ describe("public profiles", () => {
     await signedInAs("Ada", { username: false });
 
     for (const username of ["ada", "no such person", ""]) {
-      await expect(anonymous.profiles.get({ username })).rejects.toMatchObject({
+      await expect(signedIn.profiles.get({ username })).rejects.toMatchObject({
         code: "NOT_FOUND",
       });
     }
-    await expect(anonymous.profiles.library({ username: "ada" })).rejects.toMatchObject({
+    await expect(signedIn.profiles.library({ username: "ada" })).rejects.toMatchObject({
       code: "NOT_FOUND",
     });
   });
@@ -97,17 +97,17 @@ describe("public profiles", () => {
   it("never exposes an email address", async () => {
     await signedInAs("Ada");
 
-    const profile = await anonymous.profiles.get({ username: "ada" });
+    const profile = await signedIn.profiles.get({ username: "ada" });
 
     expect(JSON.stringify(profile)).not.toContain("@example.com");
   });
 
   it("shows only the public part of a library, even to its owner", async () => {
     const ada = await signedInAs("Ada");
-    await ada.caller.library.save({ mediaId: ids.matrix, status: "finished" });
+    await ada.caller.library.save({ mediaId: ids.matrix, status: "finished", rating: 30 });
     await ada.caller.library.save({ mediaId: ids.hades, status: "want", visibility: "private" });
 
-    for (const reader of [anonymous, ada.caller]) {
+    for (const reader of [signedIn, ada.caller]) {
       const entries = await reader.profiles.library({ username: "ada" });
       expect(entries.map(({ title, status }) => ({ title, status }))).toEqual([
         { title: "The Matrix", status: "finished" },
@@ -117,11 +117,11 @@ describe("public profiles", () => {
 
   it("filters a public library by type and status", async () => {
     const ada = await signedInAs("Ada");
-    await ada.caller.library.save({ mediaId: ids.matrix, status: "finished" });
+    await ada.caller.library.save({ mediaId: ids.matrix, status: "finished", rating: 30 });
     await ada.caller.library.save({ mediaId: ids.hades, status: "in_progress" });
 
-    const titlesOf = async (filter: Parameters<typeof anonymous.profiles.library>[0]) =>
-      (await anonymous.profiles.library(filter)).map((entry) => entry.title);
+    const titlesOf = async (filter: Parameters<typeof signedIn.profiles.library>[0]) =>
+      (await signedIn.profiles.library(filter)).map((entry) => entry.title);
     expect(await titlesOf({ username: "ada", type: "game" })).toEqual(["Hades"]);
     expect(await titlesOf({ username: "ada", status: "finished" })).toEqual(["The Matrix"]);
     expect(await titlesOf({ username: "ada", type: "game", status: "finished" })).toEqual([]);
@@ -130,9 +130,9 @@ describe("public profiles", () => {
   it("keeps one person's library off another person's profile", async () => {
     const ada = await signedInAs("Ada");
     await signedInAs("Grace");
-    await ada.caller.library.save({ mediaId: ids.matrix, status: "finished" });
+    await ada.caller.library.save({ mediaId: ids.matrix, status: "finished", rating: 30 });
 
-    expect(await anonymous.profiles.library({ username: "grace" })).toEqual([]);
+    expect(await signedIn.profiles.library({ username: "grace" })).toEqual([]);
   });
 
   it("draws a library entry from its title's artwork and the person's own rating", async () => {
@@ -143,7 +143,7 @@ describe("public profiles", () => {
     await ada.caller.library.save({ mediaId: ids.show, status: "in_progress" });
     await grace.caller.ratings.save({ target: { mediaId: ids.show }, value: 40 });
 
-    expect(await anonymous.profiles.library({ username: "ada" })).toEqual([
+    expect(await signedIn.profiles.library({ username: "ada" })).toEqual([
       {
         mediaId: ids.matrix,
         type: "movie",
@@ -169,7 +169,7 @@ describe("public profiles", () => {
     await finishAndRate(ada, ids.hades, 28);
     await finishAndRate(ada, ids.matrix, 38);
 
-    const library = await anonymous.profiles.library({ username: "ada" });
+    const library = await signedIn.profiles.library({ username: "ada" });
 
     expect(library.map((entry) => entry.title)).toEqual(["The Matrix", "Hades", "Severance"]);
   });
@@ -186,7 +186,7 @@ describe("public profiles", () => {
     const empty = await ada.caller.lists.create({ name: "Empty" });
     await ada.caller.lists.create({ name: "Secret", visibility: "private" });
 
-    const found = await anonymous.profiles.lists({ username: "ada" });
+    const found = await signedIn.profiles.lists({ username: "ada" });
 
     expect(found).toEqual([
       {
@@ -194,6 +194,7 @@ describe("public profiles", () => {
         name: "Empty",
         description: null,
         visibility: "public",
+        mediaTypes: [],
         itemCount: 0,
         artwork: [],
       },
@@ -202,6 +203,7 @@ describe("public profiles", () => {
         name: "Favorites",
         description: "Watched more than once.",
         visibility: "public",
+        mediaTypes: [],
         itemCount: 4,
         artwork: [
           expect.objectContaining({ mediaId: ids.hades, title: "Hades", providerId: "113112" }),
@@ -236,7 +238,7 @@ describe("public profiles", () => {
       await ada.caller.lists.addItem({ listId: list.id, mediaId });
     }
 
-    const [found] = await anonymous.profiles.lists({ username: "ada" });
+    const [found] = await signedIn.profiles.lists({ username: "ada" });
 
     expect(found?.itemCount).toBe(5);
     expect(found?.artwork.map((title) => title.title)).toEqual([
@@ -258,7 +260,7 @@ describe("public profiles", () => {
       visibility: "private",
     });
 
-    const found = await anonymous.profiles.reviews({ username: "ada" });
+    const found = await signedIn.profiles.reviews({ username: "ada" });
 
     expect(found).toHaveLength(2);
     expect(found).toEqual(
@@ -297,7 +299,7 @@ describe("public profiles", () => {
         .returning({ id: media.id });
       await finishAndRate(ada, second?.id ?? "", 31);
 
-      const stats = await anonymous.profiles.stats({ username: "ada" });
+      const stats = await signedIn.profiles.stats({ username: "ada" });
 
       expect(stats.media).toEqual([
         { type: "movie", titles: 2, average: 33.5 },
@@ -307,7 +309,7 @@ describe("public profiles", () => {
       ]);
       expect(stats.ratings.count).toBe(3);
       expect(stats.ratings.average).toBeCloseTo(97 / 3);
-      expect(stats.counts).toEqual({ titles: 4, reviews: 0, lists: 0 });
+      expect(stats.counts).toEqual({ titles: 4, reviews: 0, lists: 0, clubs: 0 });
     });
 
     it("spreads ratings over 21 half points, a quarter point counting with the half below", async () => {
@@ -317,7 +319,7 @@ describe("public profiles", () => {
       await finishAndRate(ada, ids.show, 32);
       await finishAndRate(ada, ids.dune, 0);
 
-      const { histogram } = (await anonymous.profiles.stats({ username: "ada" })).ratings;
+      const { histogram } = (await signedIn.profiles.stats({ username: "ada" })).ratings;
 
       expect(histogram).toHaveLength(21);
       expect(histogram[0]).toBe(1);
@@ -332,7 +334,7 @@ describe("public profiles", () => {
       await finishAndRate(ada, ids.matrix, 38);
       await ada.caller.library.save({ mediaId: ids.show, status: "want" });
 
-      const { highestRated } = await anonymous.profiles.stats({ username: "ada" });
+      const { highestRated } = await signedIn.profiles.stats({ username: "ada" });
 
       expect(highestRated).toEqual([
         expect.objectContaining({
@@ -350,9 +352,11 @@ describe("public profiles", () => {
       const ada = await signedInAs("Ada");
       await ada.caller.library.save({ mediaId: ids.show, status: "in_progress" });
       await ada.caller.ratings.save({ target: { episodeId: ids.episode }, value: 40 });
+      // Rating a title puts it in the library; taking it out again leaves the rating behind.
       await ada.caller.ratings.save({ target: { mediaId: ids.matrix }, value: 40 });
+      await ada.caller.library.remove({ mediaId: ids.matrix });
 
-      const stats = await anonymous.profiles.stats({ username: "ada" });
+      const stats = await signedIn.profiles.stats({ username: "ada" });
 
       expect(stats.ratings).toMatchObject({ count: 0, average: null });
       expect(stats.highestRated).toEqual([]);
@@ -372,7 +376,7 @@ describe("public profiles", () => {
       });
       await ada.caller.lists.create({ name: "Secret", visibility: "private" });
 
-      for (const reader of [anonymous, grace.caller, ada.caller]) {
+      for (const reader of [signedIn, grace.caller, ada.caller]) {
         const stats = await reader.profiles.stats({ username: "ada" });
         expect(stats.media.find((medium) => medium.type === "game")).toEqual({
           type: "game",
@@ -382,7 +386,7 @@ describe("public profiles", () => {
         expect(stats.ratings).toMatchObject({ count: 1, average: 36 });
         expect(stats.ratings.histogram[4]).toBe(0);
         expect(stats.highestRated.map((title) => title.title)).toEqual(["The Matrix"]);
-        expect(stats.counts).toEqual({ titles: 1, reviews: 0, lists: 0 });
+        expect(stats.counts).toEqual({ titles: 1, reviews: 0, lists: 0, clubs: 0 });
       }
     });
 
@@ -404,20 +408,20 @@ describe("public profiles", () => {
       const friend = await grace.caller.profiles.stats({ username: "ada" });
       expect(friend.ratings).toMatchObject({ count: 2, average: 28 });
       expect(friend.highestRated.map((title) => title.title)).toEqual(["The Matrix", "Hades"]);
-      expect(friend.counts).toEqual({ titles: 2, reviews: 1, lists: 1 });
+      expect(friend.counts).toEqual({ titles: 2, reviews: 1, lists: 1, clubs: 0 });
 
-      for (const reader of [anonymous, linus.caller, ada.caller]) {
+      for (const reader of [signedIn, linus.caller, ada.caller]) {
         const stats = await reader.profiles.stats({ username: "ada" });
         expect(stats.ratings).toMatchObject({ count: 1, average: 36 });
-        expect(stats.counts).toEqual({ titles: 1, reviews: 0, lists: 0 });
+        expect(stats.counts).toEqual({ titles: 1, reviews: 0, lists: 0, clubs: 0 });
       }
     });
 
     it("answers NOT_FOUND for a username nobody has", async () => {
-      await expect(anonymous.profiles.stats({ username: "nobody" })).rejects.toMatchObject({
+      await expect(signedIn.profiles.stats({ username: "nobody" })).rejects.toMatchObject({
         code: "NOT_FOUND",
       });
-      await expect(anonymous.profiles.match({ username: "nobody" })).rejects.toMatchObject({
+      await expect(signedIn.profiles.match({ username: "nobody" })).rejects.toMatchObject({
         code: "NOT_FOUND",
       });
     });
@@ -480,7 +484,7 @@ describe("public profiles", () => {
       expect(match?.bothLoved[0]).not.toHaveProperty("mine");
     });
 
-    it("says nothing for a visitor, for one's own profile, or with too few shared ratings", async () => {
+    it("says nothing for a stranger with no ratings, for one's own profile, or with too few shared ratings", async () => {
       const ada = await signedInAs("Ada");
       const grace = await signedInAs("Grace");
       const shared = [ids.matrix, ids.hades, ids.show].slice(0, MIN_SHARED_RATINGS - 1);
@@ -491,7 +495,7 @@ describe("public profiles", () => {
         await grace.caller.ratings.save({ target: { mediaId }, value: 36 });
       }
 
-      expect(await anonymous.profiles.match({ username: "ada" })).toBeNull();
+      expect(await signedIn.profiles.match({ username: "ada" })).toBeNull();
       expect(await ada.caller.profiles.match({ username: "ada" })).toBeNull();
       expect(await grace.caller.profiles.match({ username: "ada" })).toBeNull();
     });
@@ -552,7 +556,7 @@ describe("public profiles", () => {
       expect(relations.followedBy.sort()).toEqual(["grace", "linus"]);
     });
 
-    it("answers only about the people asked for, and nothing to a visitor", async () => {
+    it("answers only about the people asked for, and nothing to someone with no ties to them", async () => {
       const ada = await signedInAs("Ada");
       const grace = await signedInAs("Grace");
       await signedInAs("Linus");
@@ -566,7 +570,7 @@ describe("public profiles", () => {
         following: [],
         followedBy: [],
       });
-      expect(await anonymous.profiles.relations({ usernames: ["grace"] })).toEqual({
+      expect(await signedIn.profiles.relations({ usernames: ["grace"] })).toEqual({
         following: [],
         followedBy: [],
       });

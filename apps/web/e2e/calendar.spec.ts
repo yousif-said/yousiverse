@@ -1,21 +1,19 @@
 import { signIn } from "./session";
 import { expect, test } from "./test";
 
-test("shows a signed-out visitor the whole catalog's calendar, with type filters", async ({
-  page,
-}) => {
-  await page.goto("/calendar");
+test("shows the whole catalog's calendar, with type filters", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/calendar?show=catalog");
 
   await expect(page.getByRole("heading", { level: 1, name: "Calendar" })).toBeVisible();
   await expect(
     page.getByRole("main").getByText("Everything in the catalog coming out in the next 90 days."),
   ).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Which titles" })).toHaveCount(0);
 
   const types = page.getByRole("navigation", { name: "Filter by type" });
   await expect(types.getByRole("link", { name: /^Books/ })).toHaveCount(0);
   await types.getByRole("link", { name: /^Games\s*, \d+$/ }).click();
-  await expect(page).toHaveURL("/calendar?type=game");
+  await expect(page).toHaveURL(/\/calendar\?.*type=game/);
   await expect(types.getByRole("link", { name: /^Games\s*, \d+$/ })).toHaveAttribute(
     "aria-current",
     "true",

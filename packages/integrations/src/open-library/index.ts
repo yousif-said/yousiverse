@@ -1,7 +1,7 @@
 import type { CatalogBook, CatalogSearchResult } from "../catalog";
 import { ProviderError } from "../errors";
 import { requestJson } from "../http";
-import { AUTHOR_FIELDS, SEARCH_FIELDS, WORK_FIELDS } from "./fields";
+import { AUTHOR_FIELDS, FOUND_FIELDS, SEARCH_FIELDS, WORK_FIELDS } from "./fields";
 import { searchResponse, workResponse } from "./schemas";
 import { plainDescription, readableSubjects } from "./text";
 
@@ -33,7 +33,7 @@ function request<Schema extends Parameters<typeof requestJson>[2]>(
 export async function search(query: string): Promise<CatalogSearchResult[]> {
   const { docs } = await request("/search.json", searchResponse, {
     q: query,
-    fields: SEARCH_FIELDS,
+    fields: FOUND_FIELDS,
     limit: "20",
   });
 
@@ -45,6 +45,7 @@ export async function search(query: string): Promise<CatalogSearchResult[]> {
     posterUrl: coverUrl(doc.cover_i, "M"),
     backdropUrl: null,
     authors: doc.author_name,
+    popularity: doc.readinglog_count ?? 0,
   }));
 }
 
@@ -138,15 +139,21 @@ export async function findBook(book: {
     fields: SEARCH_FIELDS,
     limit: "5",
   });
-  const exact = byTitle.docs.find((doc) => comparable(doc.title) === comparable(book.title));
-  return exact ? toResult(exact) : null;
+  const exact = byTitle.docs.filter((doc) => comparable(doc.title) === comparable(book.title));
+  const [found] = exact;
+  // With no author to narrow the search, two works with the same title cannot be told apart.
+  if (!found || (exact.length > 1 && !book.author)) return null;
+  return toResult(found);
 }
 
 /**
  * Fetches a work. Open Library merges duplicate works, so the returned `providerId` can differ
  * from the one asked for; callers should treat the returned id as the real one.
  */
-export async function getBook(providerId: string): Promise<CatalogBook> {
+/** How many merges in a row are followed before a work is taken as it is. */
+const MAX_MERGES_FOLLOWED = 3;
+
+export async function getBook(providerId: string, mergesFollowed = 0): Promise<CatalogBook> {
   if (!WORK_ID.test(providerId)) {
     throw new ProviderError("open_library", "not_found", `not a work id: ${providerId}`);
   }
@@ -160,7 +167,11 @@ export async function getBook(providerId: string): Promise<CatalogBook> {
       limit: "1",
     }),
   ]);
-  if (work.location) return getBook(workIdOf(work.location));
+  // Some works name themselves as where they moved to; only a different work is followed.
+  const movedTo = work.location ? workIdOf(work.location) : null;
+  if (movedTo && movedTo !== providerId && mergesFollowed < MAX_MERGES_FOLLOWED) {
+    return getBook(movedTo, mergesFollowed + 1);
+  }
 
   const indexed = index.docs[0];
   const title = work.title ?? indexed?.title;

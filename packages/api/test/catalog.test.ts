@@ -5,10 +5,10 @@ import * as igdb from "@yousiverse/integrations/igdb";
 import * as tmdb from "@yousiverse/integrations/tmdb";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { appRouter } from "../src/root";
-import { signedInAs } from "./helpers";
+import { forgetSearches } from "../src/catalog/search";
+import { anonymous, signedIn, signedInAs } from "./helpers";
 
-const caller = appRouter.createCaller({ db, session: null });
+const caller = signedIn;
 
 const MATRIX = "603";
 const SEVERANCE = "95396";
@@ -19,6 +19,7 @@ const EIGHT_DAYS_MS = 8 * 24 * 60 * 60 * 1000;
 beforeEach(async () => {
   await db.delete(media);
   await db.delete(users);
+  forgetSearches();
 });
 
 afterEach(() => {
@@ -38,6 +39,7 @@ describe("catalog.search", () => {
       releaseYear: 2022,
       posterUrl: expect.stringContaining("/w342/"),
       backdropUrl: expect.stringContaining("/w1280/"),
+      popularity: expect.any(Number),
       status: null,
     });
   });
@@ -48,7 +50,59 @@ describe("catalog.search", () => {
     expect(results).toContainEqual(
       expect.objectContaining({ type: "game", providerId: HADES, title: "Hades" }),
     );
-    expect(new Set(results.slice(0, 2).map((result) => result.type)).has("game")).toBe(true);
+    // The media take turns, so no medium's matches are buried under another's.
+    expect(new Set(results.slice(0, 3).map((result) => result.type)).has("game")).toBe(true);
+  });
+
+  it("puts the closest name first, and the best known among namesakes", async () => {
+    const { results } = await caller.catalog.search({ query: "hades", types: ["game"] });
+
+    // IGDB itself lists an unknown game called "Hades" before the one everybody means.
+    expect(results[0]).toMatchObject({ providerId: HADES, title: "Hades" });
+    expect(results[1]?.title).toBe("Hades");
+    expect(results.findIndex((game) => game.title === "Hades II")).toBeGreaterThan(1);
+
+    const shows = await caller.catalog.search({ query: "severance", types: ["tv"] });
+    expect(shows.results[0]).toMatchObject({ providerId: SEVERANCE });
+  });
+
+  it("names the people a search may have been about, with the titles", async () => {
+    const found = await caller.catalog.search({ query: "lana wachowski" });
+
+    expect(found.creators.people[0]).toMatchObject({
+      id: "9340",
+      name: "Lana Wachowski",
+      knownFor: "Directing",
+    });
+    // People make films and shows, so a search of games or books alone names none.
+    const games = await caller.catalog.search({ query: "lana wachowski", types: ["game"] });
+    expect(games.creators.people).toEqual([]);
+
+    const books = await caller.catalog.search({ query: "piranesi", types: ["book"] });
+    expect(books.creators.authors).not.toContain("Susanna Clarke");
+    expect(
+      books.creators.authors.every((author) => author.toLowerCase().includes("piranesi")),
+    ).toBe(true);
+  });
+
+  it("asks a provider once for the same search, and again after it fails", async () => {
+    const searchAll = vi.spyOn(tmdb, "searchAll");
+
+    // Movies and shows are two questions to the site and one to TMDB.
+    await caller.catalog.search({ query: "severance", types: ["movie"] });
+    await caller.catalog.search({ query: "severance", types: ["tv"] });
+    expect(searchAll).toHaveBeenCalledTimes(1);
+
+    forgetSearches();
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    searchAll.mockRejectedValueOnce(new ProviderError("tmdb", "unavailable", "down"));
+    expect(
+      (await caller.catalog.search({ query: "severance", types: ["tv"] })).unavailable,
+    ).toEqual(["tv"]);
+    searchAll.mockRestore();
+    const again = await caller.catalog.search({ query: "severance", types: ["tv"] });
+    expect(again.unavailable).toEqual([]);
+    expect(again.results.length).toBeGreaterThan(0);
   });
 
   it("includes books", async () => {
@@ -75,7 +129,7 @@ describe("catalog.search", () => {
       .values({ type: "movie", title: "Same id", provider: "tmdb", providerId: HADES })
       .returning({ id: media.id });
     await ada.caller.library.save({ mediaId, status: "in_progress" });
-    await grace.caller.library.save({ mediaId: sameId?.id ?? "", status: "finished" });
+    await grace.caller.library.save({ mediaId: sameId?.id ?? "", status: "finished", rating: 30 });
 
     const statusOfHades = async (searcher: typeof caller) => {
       const { results } = await searcher.catalog.search({ query: "hades" });
@@ -92,7 +146,7 @@ describe("catalog.search", () => {
 
   it("still returns other results when one provider fails, and says what is missing", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.spyOn(tmdb, "search").mockRejectedValue(new ProviderError("tmdb", "unavailable", "down"));
+    vi.spyOn(tmdb, "searchAll").mockRejectedValue(new ProviderError("tmdb", "unavailable", "down"));
 
     const { results, unavailable } = await caller.catalog.search({ query: "hades" });
 
@@ -114,11 +168,12 @@ describe("catalog.search", () => {
 
   it("reports only requested media types as unavailable", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.spyOn(tmdb, "search").mockRejectedValue(new ProviderError("tmdb", "unavailable", "down"));
+    vi.spyOn(tmdb, "searchAll").mockRejectedValue(new ProviderError("tmdb", "unavailable", "down"));
 
     expect(await caller.catalog.search({ query: "severance", types: ["movie"] })).toEqual({
       results: [],
       unavailable: ["movie"],
+      creators: { people: [], authors: [] },
     });
   });
 
@@ -126,6 +181,88 @@ describe("catalog.search", () => {
     await expect(caller.catalog.search({ query: "   " })).rejects.toMatchObject({
       code: "BAD_REQUEST",
     });
+  });
+});
+
+describe("catalog.person and catalog.author", () => {
+  it("lists what a person made, with the viewer's own status on each", async () => {
+    const ada = await signedInAs("Ada");
+    const { id } = await ada.caller.media.movie({ providerId: MATRIX });
+    await ada.caller.library.save({ mediaId: id, status: "want" });
+
+    const person = await ada.caller.catalog.person({ id: "9340" });
+
+    expect(person).toMatchObject({ name: "Lana Wachowski", knownFor: "Directing" });
+    expect(person.credits.find((credit) => credit.providerId === MATRIX)).toMatchObject({
+      title: "The Matrix",
+      status: "want",
+    });
+    expect(person.credits.filter((credit) => credit.status !== null)).toHaveLength(1);
+    // Looking at what someone made stores none of it.
+    expect(await db.$count(media)).toBe(1);
+  });
+
+  it("answers NOT_FOUND for nobody, and refuses an id that is not one", async () => {
+    await expect(caller.catalog.person({ id: "999999999" })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    await expect(caller.catalog.person({ id: "9340/../603" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+  });
+
+  it("lists an author's books", async () => {
+    const author = await caller.catalog.author({ name: "Susanna Clarke" });
+
+    expect(author.name).toBe("Susanna Clarke");
+    expect(author.books).toContainEqual(
+      expect.objectContaining({ type: "book", providerId: PIRANESI, status: null }),
+    );
+    expect(await caller.catalog.author({ name: "Zzzzqqqqxxxx Nobody" })).toMatchObject({
+      books: [],
+    });
+  });
+});
+
+describe("signed out", () => {
+  it("opens no title, stored or not, and stores nothing", async () => {
+    await caller.media.movie({ providerId: MATRIX });
+    const getTvShow = vi.spyOn(tmdb, "getTvShow");
+
+    await expect(anonymous.media.movie({ providerId: MATRIX })).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    await expect(anonymous.media.tvShow({ providerId: SEVERANCE })).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    await expect(anonymous.catalog.search({ query: "matrix" })).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    expect(getTvShow).not.toHaveBeenCalled();
+    expect(await db.$count(media)).toBe(1);
+  });
+
+  it("previews a stored title for a shared link, without asking the provider", async () => {
+    await caller.media.movie({ providerId: MATRIX });
+    const getMovie = vi.spyOn(tmdb, "getMovie");
+
+    const preview = await anonymous.catalog.preview({ type: "movie", providerId: MATRIX });
+
+    expect(preview).toEqual({
+      title: "The Matrix",
+      overview: expect.any(String),
+      posterUrl: expect.any(String),
+      backdropUrl: expect.any(String),
+    });
+    expect(getMovie).not.toHaveBeenCalled();
+  });
+
+  it("previews nothing for a title nobody has opened, and stores nothing", async () => {
+    expect(await anonymous.catalog.preview({ type: "tv", providerId: SEVERANCE })).toBeNull();
+    // The right id under the wrong medium is a different address, so it matches nothing.
+    await caller.media.movie({ providerId: MATRIX });
+    expect(await anonymous.catalog.preview({ type: "tv", providerId: MATRIX })).toBeNull();
+    expect(await db.$count(media)).toBe(1);
   });
 });
 

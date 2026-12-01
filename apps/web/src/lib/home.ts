@@ -38,12 +38,6 @@ export function greeting(name: string, now = new Date()): string {
   return firstName ? `Good ${timeOfDay}, ${firstName}.` : `Good ${timeOfDay}.`;
 }
 
-/** What an upcoming entry is waiting on, ready to follow its title: "is back", "opens". */
-export function arrivalVerb(entry: ComingUpEntry): string {
-  if (entry.kind === "episode") return "is back";
-  return entry.title.type === "movie" ? "opens" : "is out";
-}
-
 /** Which episode: "Season 2, episode 7". Specials are season 0. */
 export function episodeLabel(seasonNumber: number, episodeNumber: number): string {
   const season = seasonNumber === 0 ? "Specials" : `Season ${seasonNumber}`;

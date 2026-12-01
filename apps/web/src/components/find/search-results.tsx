@@ -1,13 +1,13 @@
+import Link from "next/link";
 import type { CSSProperties } from "react";
-import { FollowButton } from "@/components/follow-button";
 import { TitleCard, Wall, YearMeta } from "@/components/media/title-card";
-import { PersonRow } from "@/components/people/person-row";
+import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { SectionHead } from "@/components/ui/section-head";
 import { UniverseTile } from "@/components/universe/universe-tile";
+import { authorPath, personPath, tradeOf } from "@/lib/creators";
 import { universeProgress } from "@/lib/links";
 import { MEDIA, MEDIA_TYPES, type MediaType, searchPath } from "@/lib/media";
-import { getSession } from "@/lib/session";
 import { ratioOf } from "@/lib/titles";
 import { getMarksOfAll } from "@/lib/universes";
 import { getQueryClient, trpc } from "@/trpc/server";
@@ -28,15 +28,8 @@ const SOURCES: Record<MediaType, string> = {
  * One medium's results. Every part of the page that needs them asks through here, and the
  * request's query client answers all but the first from what it already holds.
  */
-function searchTitles(query: string, type: MediaType) {
+export function searchTitles(query: string, type: MediaType) {
   return getQueryClient().fetchQuery(trpc.catalog.search.queryOptions({ query, types: [type] }));
-}
-
-/** People whose username or name contains the text. The API takes at most 50 characters. */
-function searchPeople(query: string) {
-  return getQueryClient().fetchQuery(
-    trpc.profiles.search.queryOptions({ query: query.slice(0, 50) }),
-  );
 }
 
 /** Youniverses whose name contains the text. There are few enough to look through them all. */
@@ -150,8 +143,7 @@ export async function ResultCount({ query, types }: { query: string; types: Medi
  * source's own message already says what is missing.
  */
 export async function NothingFound({ query }: { query: string }) {
-  const [people, universes, ...found] = await Promise.all([
-    searchPeople(query),
+  const [universes, ...found] = await Promise.all([
     searchUniverses(query),
     ...MEDIA_TYPES.map((type) => searchTitles(query, type)),
   ]);
@@ -160,7 +152,7 @@ export async function NothingFound({ query }: { query: string }) {
   }
   return (
     <div className="empty" style={sectionStyle}>
-      {people.length > 0 || universes.length > 0
+      {universes.length > 0
         ? `No titles match “${query}”.`
         : `Nothing matches “${query}”. Check the spelling, or try fewer words.`}
     </div>
@@ -172,10 +164,9 @@ export async function UniverseResults({ query }: { query: string }) {
   const universes = await searchUniverses(query);
   if (universes.length === 0) return null;
 
-  const [session, { status }] = await Promise.all([
-    getSession(),
-    getMarksOfAll(universes.flatMap(({ titles }) => titles.map((title) => title.mediaId))),
-  ]);
+  const { status } = await getMarksOfAll(
+    universes.flatMap(({ titles }) => titles.map((title) => title.mediaId)),
+  );
   return (
     <section style={sectionStyle} aria-labelledby="universe-results">
       <SectionHead id="universe-results" title="Youniverses" />
@@ -184,7 +175,7 @@ export async function UniverseResults({ query }: { query: string }) {
           <UniverseTile
             key={universe.id}
             universe={universe}
-            finished={session ? universeProgress(universe.titles, status).finished : undefined}
+            finished={universeProgress(universe.titles, status).finished}
           />
         ))}
       </div>
@@ -192,48 +183,52 @@ export async function UniverseResults({ query }: { query: string }) {
   );
 }
 
-/** People whose username or name matches, each with a way to follow them. Nothing when nobody does. */
-export async function PeopleResults({ query }: { query: string }) {
-  const people = await searchPeople(query);
-  if (people.length === 0) return null;
+type CreatorsProps = { query: string; types: MediaType[] };
 
-  const queryClient = getQueryClient();
-  const signedIn = Boolean(await getSession());
-  const [me, relations] = signedIn
-    ? await Promise.all([
-        queryClient.fetchQuery(trpc.profiles.me.queryOptions()),
-        queryClient.fetchQuery(
-          trpc.profiles.relations.queryOptions({
-            usernames: people.map((person) => person.username),
-          }),
-        ),
-      ])
-    : [null, null];
+/**
+ * The people a search may have been about: directors, actors, and writers when films or shows
+ * are being searched, authors when books are. Each leads to a page of what they made. It asks
+ * nothing new: the people come back with the titles.
+ */
+export async function CreatorResults({ query, types }: CreatorsProps) {
+  const onScreen = types.includes("movie") || types.includes("tv");
+  const [screen, page] = await Promise.all([
+    onScreen ? searchTitles(query, types.includes("movie") ? "movie" : "tv") : null,
+    types.includes("book") ? searchTitles(query, "book") : null,
+  ]);
+  const people = screen?.creators.people ?? [];
+  const authors = page?.creators.authors ?? [];
+  if (people.length === 0 && authors.length === 0) return null;
 
   return (
-    <section style={{ marginTop: 30 }} aria-labelledby="people-results">
-      <SectionHead id="people-results" title="People" />
-      <ul
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))",
-          gap: "0 40px",
-        }}
-      >
-        {people.map(({ username, name }) => (
-          <PersonRow key={username} person={{ username, name }}>
-            {me?.username === username ? (
-              <span className="chip">You</span>
-            ) : (
-              relations && (
-                <FollowButton
-                  username={username}
-                  initiallyFollowing={relations.following.includes(username)}
-                  followsYou={relations.followedBy.includes(username)}
-                />
-              )
-            )}
-          </PersonRow>
+    <section style={sectionStyle} aria-labelledby="creators-results">
+      <SectionHead id="creators-results" title="Creators" />
+      <ul className="creators">
+        {people.map((person) => (
+          <li key={`person:${person.id}`}>
+            <Link className="row" href={personPath(person.id)}>
+              <Avatar username={person.name} name={person.name} size={40} />
+              <span className="min-w-0">
+                <span className="row__title">{person.name}</span>
+                <span className="row__sub block">
+                  {[tradeOf(person.knownFor), person.titles.slice(0, 2).join(", ")]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              </span>
+            </Link>
+          </li>
+        ))}
+        {authors.map((author) => (
+          <li key={`author:${author}`}>
+            <Link className="row" href={authorPath(author)}>
+              <Avatar username={author} name={author} size={40} />
+              <span className="min-w-0">
+                <span className="row__title">{author}</span>
+                <span className="row__sub block">Author</span>
+              </span>
+            </Link>
+          </li>
         ))}
       </ul>
     </section>

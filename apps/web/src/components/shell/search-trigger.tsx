@@ -20,13 +20,3 @@ export function SearchTrigger() {
     </button>
   );
 }
-
-/** Search, in the middle of the mobile bar. */
-export function SearchTab() {
-  return (
-    <button type="button" onClick={openPalette}>
-      <Icon name="search" size="lg" />
-      Search
-    </button>
-  );
-}

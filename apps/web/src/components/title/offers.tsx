@@ -20,7 +20,7 @@ export function OffersLoading({ children }: { children: string }) {
 }
 
 /** Said in place of the panel when there is nothing to list. */
-export function OffersNote({ children }: { children: string }) {
+export function OffersNote({ children }: { children: React.ReactNode }) {
   return (
     <div className="note">
       <Icon name="info" />

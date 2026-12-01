@@ -18,9 +18,6 @@ export function Facts({ type, facts }: Props) {
   const known = facts.filter((fact) => fact.value);
   return (
     <div className="panel">
-      <div className="panel__head">
-        <h3 className="label">Details</h3>
-      </div>
       <dl className="facts">
         {known.map(({ label, value }) => (
           <Fragment key={label}>
@@ -29,9 +26,7 @@ export function Facts({ type, facts }: Props) {
           </Fragment>
         ))}
       </dl>
-      <p className="hint" style={{ marginTop: 14 }}>
-        From {SOURCES[type]}
-      </p>
+      <p className="facts__source">Source: {SOURCES[type]}</p>
     </div>
   );
 }

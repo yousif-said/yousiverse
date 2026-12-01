@@ -3,6 +3,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { startTransition, useOptimistic, useRef, useState } from "react";
+import { beforeFirstSave, useUsualVisibility } from "@/components/ui/first-save";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import {
@@ -15,6 +16,7 @@ import {
 import type { MediaType } from "@/lib/media";
 import { VISIBILITIES, VISIBILITY } from "@/lib/visibility";
 import { useTRPC } from "@/trpc/client";
+import { FinishDialog } from "./finish-dialog";
 
 type Entry = Pick<LibraryEntry, "status" | "visibility">;
 
@@ -24,41 +26,66 @@ type Props = {
   /** The title's name, for the confirmation. */
   title: string;
   entry: Entry | null;
+  /** Whether the person has rated it. Finishing an unrated title asks for the rating first. */
+  rated: boolean;
 };
 
 /**
- * The status control: one click puts a title in the signed-in person's library or moves it
- * along. Once it is there, who can see it and the way to take it out sit beside it.
+ * The status control: one click puts a title in the person's library or moves it along, except
+ * to finished, which asks for the rating that finishes it. Once a title is there, who can see
+ * it and the way to take it out sit beside it.
  */
-export function StatusControl({ mediaId, type, title, entry }: Props) {
+export function StatusControl({ mediaId, type, title, entry, rated }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   // Shows the change at once; the page's own copy takes over when it has loaded again.
   const [shown, setShown] = useOptimistic(entry);
   const [failed, setFailed] = useState(false);
+  const [finishing, setFinishing] = useState(false);
+  const usual = useUsualVisibility();
   const save = useMutation(trpc.library.save.mutationOptions());
   const remove = useMutation(trpc.library.remove.mutationOptions());
   const statuses = useRef<HTMLDivElement>(null);
+  // The rating that went with the title when it was removed, which Undo puts back.
+  const removedRating = useRef<number | undefined>(undefined);
 
-  function change(next: Entry | null, done: string) {
+  async function change(next: Entry | null, done: string, undo?: () => void) {
+    if (next && !(await beforeFirstSave())) return;
     setFailed(false);
     startTransition(async () => {
       setShown(next);
       try {
-        if (next) await save.mutateAsync({ mediaId, ...next });
-        else await remove.mutateAsync({ mediaId });
+        // A title new to the library is given the person's usual visibility by the server,
+        // which knows the choice even when it was made a moment ago.
+        if (next) {
+          const restoring = next.status === "finished" || next.status === "dropped";
+          await save.mutateAsync({
+            mediaId,
+            status: next.status,
+            visibility: shown ? next.visibility : undefined,
+            rating: restoring ? removedRating.current : undefined,
+          });
+          removedRating.current = undefined;
+        } else {
+          const { rating } = await remove.mutateAsync({ mediaId });
+          removedRating.current = rating ?? undefined;
+        }
       } catch {
         setFailed(true);
         return;
       }
-      toast(done);
+      toast(done, undo && { action: { label: "Undo", run: undo } });
       router.refresh();
     });
   }
 
   function setStatus(status: LibraryStatus) {
-    change(
-      { status, visibility: shown?.visibility ?? "public" },
+    if (status === "finished" && !rated && shown?.status !== "finished") {
+      setFinishing(true);
+      return;
+    }
+    void change(
+      { status, visibility: shown?.visibility ?? usual },
       `${title}: ${statusLabel(status, type).toLowerCase()}`,
     );
   }
@@ -66,7 +93,10 @@ export function StatusControl({ mediaId, type, title, entry }: Props) {
   function showToNext(current: Entry) {
     const next = VISIBILITIES[(VISIBILITIES.indexOf(current.visibility) + 1) % VISIBILITIES.length];
     if (!next) return;
-    change({ ...current, visibility: next }, `Visible to: ${VISIBILITY[next].label.toLowerCase()}`);
+    void change(
+      { ...current, visibility: next },
+      `Visible to: ${VISIBILITY[next].label.toLowerCase()}`,
+    );
   }
 
   return (
@@ -107,7 +137,10 @@ export function StatusControl({ mediaId, type, title, entry }: Props) {
             className="btn btn--ghost btn--sm"
             aria-label="Remove from library"
             onClick={() => {
-              change(null, "Removed from your library");
+              // Taking a title out is one click, so putting it back is too.
+              void change(null, "Removed from your library", () =>
+                change(shown, "Back in your library"),
+              );
               // This button is about to go; keep the keyboard on the control.
               statuses.current?.querySelector("button")?.focus();
             }}
@@ -121,6 +154,18 @@ export function StatusControl({ mediaId, type, title, entry }: Props) {
           Your library could not be updated. Check your connection and try again.
         </p>
       )}
+      <FinishDialog
+        title={finishing ? { mediaId, type, title } : null}
+        onClose={(finished) => {
+          setFinishing(false);
+          if (!finished) return;
+          // Shown at once, so the controls beside it act on the finished entry straight away.
+          startTransition(() => {
+            setShown({ status: "finished", visibility: shown?.visibility ?? usual });
+            router.refresh();
+          });
+        }}
+      />
     </>
   );
 }

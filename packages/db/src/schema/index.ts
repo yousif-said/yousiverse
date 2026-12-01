@@ -13,3 +13,4 @@ export * from "./profiles";
 export * from "./ratings";
 export * from "./recommendations";
 export * from "./reviews";
+export * from "./safety";

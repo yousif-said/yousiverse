@@ -3,7 +3,6 @@ import { SectionHead } from "@/components/ui/section-head";
 import { pluralize } from "@/lib/format";
 import { relationTo, universePath, universeProgress, universeTitle } from "@/lib/links";
 import { getMarks } from "@/lib/marks";
-import { getSession } from "@/lib/session";
 import { getUniverseOf } from "@/lib/universes";
 import { getQueryClient, trpc } from "@/trpc/server";
 
@@ -16,10 +15,9 @@ export async function UniverseStrip({ mediaId }: { mediaId: string }) {
   const found = await getUniverseOf(mediaId);
   if (!found) return null;
 
-  const [universe, session] = await Promise.all([
-    getQueryClient().fetchQuery(trpc.links.universe.queryOptions({ id: found.id })),
-    getSession(),
-  ]);
+  const universe = await getQueryClient().fetchQuery(
+    trpc.links.universe.queryOptions({ id: found.id }),
+  );
   const { titles, links } = universe;
   const { status } = await getMarks(titles.map((title) => title.mediaId));
   const mediums = new Set(titles.map((title) => title.type)).size;
@@ -30,11 +28,7 @@ export async function UniverseStrip({ mediaId }: { mediaId: string }) {
       <SectionHead
         id="universe-h"
         title={universeTitle(universe.name)}
-        sub={
-          session
-            ? `${summary} You have finished ${universeProgress(titles, status).finished}.`
-            : summary
-        }
+        sub={`${summary} You have finished ${universeProgress(titles, status).finished}.`}
         more={{ label: "See the map", href: universePath(universe.id) }}
       />
       {/* biome-ignore lint/a11y/useSemanticElements: the design system styles this strip as nested blocks, and it is a list to read. */}

@@ -52,7 +52,20 @@ export async function requestJson<Schema extends z.ZodType>(
     throw new ProviderError(provider, kind, `${url.pathname} responded ${response.status}`);
   }
 
-  const parsed = schema.safeParse(await response.json());
+  let body: unknown;
+  try {
+    body = await response.json();
+  } catch (cause) {
+    throw new ProviderError(
+      provider,
+      "invalid_response",
+      `${url.pathname} did not answer in JSON`,
+      {
+        cause,
+      },
+    );
+  }
+  const parsed = schema.safeParse(body);
   if (!parsed.success) {
     throw new ProviderError(provider, "invalid_response", `unexpected data from ${url.pathname}`, {
       cause: parsed.error,

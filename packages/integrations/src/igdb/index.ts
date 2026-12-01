@@ -86,6 +86,7 @@ export async function search(query: string): Promise<CatalogSearchResult[]> {
     releaseYear: yearOf(isoDate(game.first_release_date)),
     posterUrl: imageUrl(game.cover, "cover_big"),
     backdropUrl: null,
+    popularity: game.total_rating_count ?? 0,
   }));
 }
 

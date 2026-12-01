@@ -7,6 +7,9 @@
 @import "./parts/together.css";
 @import "./parts/people.css";
 @import "./parts/rest.css";
+@import "./parts/cosmos.css";
+@import "./parts/banners.css";
+@import "./parts/help.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -169,6 +172,14 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     overflow-x: hidden;
+    /* A word too long for its box (a pasted link, a run of letters) breaks rather than
+       running out of it. */
+    overflow-wrap: break-word;
+  }
+  /* Prose and headings, which often hold what people wrote, may break a long word anywhere,
+     even inside a flexible row that would otherwise widen to fit it. */
+  :where(p, h1, h2, h3, h4, blockquote, dd, .row__title) {
+    overflow-wrap: anywhere;
   }
 
   :focus-visible {

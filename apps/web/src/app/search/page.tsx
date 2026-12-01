@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { SearchField } from "@/components/find/search-field";
 import {
+  CreatorResults,
   NothingFound,
-  PeopleResults,
   ResultCount,
   ResultsPlaceholder,
   TitleResults,
@@ -11,6 +12,7 @@ import {
 } from "@/components/find/search-results";
 import { type LinkChoice, LinkTabs } from "@/components/ui/link-tabs";
 import { isMediaType, MEDIA, MEDIA_TYPES, type MediaType, searchPath } from "@/lib/media";
+import { requireSession } from "@/lib/session";
 
 const queryOf = (q: string | string[] | undefined) =>
   (typeof q === "string" ? q : "").trim().slice(0, 100);
@@ -47,6 +49,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
   const { q, type } = await searchParams;
   const query = queryOf(q);
   const selected = isMediaType(type) ? type : undefined;
+  await requireSession(searchPath(query, selected));
   const sections = selected ? [selected] : MEDIA_TYPES;
 
   return (
@@ -61,16 +64,20 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       {query ? (
         <>
           <TypeTabs query={query} selected={selected} />
+          <p className="hint" style={{ marginTop: 14 }}>
+            Looking for someone on Yousiverse?{" "}
+            <Link className="link" href={`/people?q=${encodeURIComponent(query.slice(0, 50))}`}>
+              Find users named “{query}”
+            </Link>
+          </p>
           {!selected && (
-            <>
-              <Suspense key={`people-${query}`}>
-                <PeopleResults query={query} />
-              </Suspense>
-              <Suspense key={`universes-${query}`}>
-                <UniverseResults query={query} />
-              </Suspense>
-            </>
+            <Suspense key={`universes-${query}`}>
+              <UniverseResults query={query} />
+            </Suspense>
           )}
+          <Suspense key={`creators-${query}`}>
+            <CreatorResults query={query} types={sections} />
+          </Suspense>
           {/* Each medium comes from a different source, so each section shows up as soon as
               its own source answers instead of waiting for the slowest one. */}
           {sections.map((section) => (
@@ -86,7 +93,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
         </>
       ) : (
         <div className="empty" style={{ marginTop: 20 }}>
-          Start typing to search every movie, show, game, and book, and the people here.
+          Start typing to search every movie, show, game, and book.
           <br />
           <span className="hint">
             Press <span className="kbd">⌘K</span> from anywhere for the quick version.

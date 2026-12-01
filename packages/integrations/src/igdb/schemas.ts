@@ -14,6 +14,8 @@ export const searchResponse = z.array(
     name: z.string(),
     first_release_date: z.number().optional(),
     cover: image.optional(),
+    // How many people and critics rated it: the best sign IGDB gives of how well known it is.
+    total_rating_count: z.number().optional(),
   }),
 );
 

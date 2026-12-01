@@ -10,4 +10,23 @@
     padding: 0 0 14px 8px;
     margin: 0 0 -14px -8px;
   }
+
+  /* An invitation to a club: its banner, its name and who sent it, and the two answers. */
+  .invite {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: center;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+  }
+  @media (max-width: 760px) {
+    /* The answers drop under the club's name, where there is room for both. */
+    .invite {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .invite .row__end {
+      grid-column: 2;
+    }
+  }
 }

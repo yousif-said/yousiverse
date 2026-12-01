@@ -12,11 +12,13 @@ import {
   DropdownMenuTrigger,
 } from "@yousiverse/ui/components/dropdown-menu";
 import { cn } from "cn";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type DragEvent, useEffect, useRef, useState } from "react";
 import { Medium } from "@/components/media/medium";
 import { Score } from "@/components/media/score";
 import { TitleRow } from "@/components/media/title-row";
+import { FinishDialog } from "@/components/title/finish-dialog";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import {
@@ -38,7 +40,16 @@ import {
 } from "@/lib/library-view";
 import { useTRPC } from "@/trpc/client";
 
-type Props = { entries: LibraryListEntry[]; sort: LibrarySort };
+type Props = {
+  entries: LibraryListEntry[];
+  sort: LibrarySort;
+  /** How many titles each status holds, which can be more than a column shows. */
+  totals: Record<LibraryStatus, number>;
+  /** The statuses that hold more titles than were given. */
+  more: LibraryStatus[];
+  /** For each status, the page that shows it in full. */
+  seeAll: Record<LibraryStatus, string>;
+};
 
 const columnId = (status: LibraryStatus) => `board-${status}`;
 const menuId = (mediaId: string) => `board-menu-${mediaId}`;
@@ -91,7 +102,7 @@ function StatusMenu({ entry, onMove }: MenuProps) {
  * or from each row's menu. A move shows at once and is saved behind it; if saving fails the
  * title goes back and the board says so.
  */
-export function LibraryBoard({ entries, sort }: Props) {
+export function LibraryBoard({ entries, sort, totals, more, seeAll }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const save = useMutation(trpc.library.save.mutationOptions());
@@ -102,6 +113,7 @@ export function LibraryBoard({ entries, sort }: Props) {
   const [dragged, setDragged] = useState<string | null>(null);
   const [over, setOver] = useState<LibraryStatus | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  const [finishing, setFinishing] = useState<LibraryListEntry | null>(null);
   // Where the keyboard's focus goes after a move from a menu, which unmounts the row it was on.
   const focusAfterMove = useRef<string | null>(null);
 
@@ -121,12 +133,18 @@ export function LibraryBoard({ entries, sort }: Props) {
 
   async function move(entry: LibraryListEntry, status: LibraryStatus | null) {
     if (status === entry.status) return;
+    // Finishing takes a rating, so an unrated title is asked for one instead of being moved.
+    if (status === "finished" && entry.rating === null) {
+      setFinishing(entry);
+      return;
+    }
     const { mediaId, title, type } = entry;
     setFailure(null);
     setMoves((current) => withMove(current, mediaId, status));
+    let removedRating: number | undefined;
     try {
       if (status) await save.mutateAsync({ mediaId, status });
-      else await remove.mutateAsync({ mediaId });
+      else removedRating = (await remove.mutateAsync({ mediaId })).rating ?? undefined;
     } catch {
       // Unless the title has been moved again since, in which case that move stands.
       setMoves((current) =>
@@ -139,11 +157,24 @@ export function LibraryBoard({ entries, sort }: Props) {
       );
       return;
     }
-    toast(
-      status
-        ? `${title}: ${statusLabel(status, type).toLowerCase()}`
-        : `${title}: removed from your library`,
-    );
+    if (status) toast(`${title}: ${statusLabel(status, type).toLowerCase()}`);
+    else {
+      toast(`${title}: removed from your library`, {
+        action: {
+          label: "Undo",
+          run: async () => {
+            const rated = entry.status === "finished" || entry.status === "dropped";
+            await save.mutateAsync({
+              mediaId,
+              status: entry.status,
+              visibility: entry.visibility,
+              rating: rated ? removedRating : undefined,
+            });
+            router.refresh();
+          },
+        },
+      });
+    }
     router.refresh();
   }
 
@@ -224,7 +255,9 @@ export function LibraryBoard({ entries, sort }: Props) {
                 <span>
                   <Icon name={STATUS_ICONS[status]} size="sm" /> {STATUS_LABELS[status]}
                 </span>
-                <span className="mono">{inColumn.length}</span>
+                <span className="mono">
+                  {Math.max(inColumn.length, totals[status]).toLocaleString("en-US")}
+                </span>
               </div>
               {inColumn.map((entry) => (
                 <TitleRow
@@ -248,6 +281,11 @@ export function LibraryBoard({ entries, sort }: Props) {
                   }
                 />
               ))}
+              {more.includes(status) && (
+                <Link className="sh__more" href={seeAll[status]}>
+                  See all {totals[status].toLocaleString("en-US")}
+                </Link>
+              )}
             </section>
           );
         })}
@@ -255,6 +293,16 @@ export function LibraryBoard({ entries, sort }: Props) {
       <p className="hint mt-3.5">
         Drag a title to another column to change its status, or use the menu on its row.
       </p>
+      <FinishDialog
+        title={finishing}
+        onClose={(finished) => {
+          if (finished && finishing) {
+            setMoves((current) => withMove(current, finishing.mediaId, "finished"));
+            router.refresh();
+          }
+          setFinishing(null);
+        }}
+      />
     </>
   );
 }

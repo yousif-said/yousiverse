@@ -3,9 +3,18 @@
 import { useSyncExternalStore } from "react";
 import { Icon } from "./icon";
 
-type Toast = { id: number; message: string; leaving: boolean };
+type Action = { label: string; run: () => void };
+type Toast = { id: number; message: string; failed: boolean; action?: Action; leaving: boolean };
+type Options = {
+  /** Something went wrong: shown with a different mark, and for longer. */
+  failed?: boolean;
+  /** One thing the person can still do about it, usually "Undo". */
+  action?: Action;
+};
 
 const SHOWN_MS = 2600;
+/** A toast that asks to be read or acted on stays long enough to do so. */
+const SHOWN_LONGER_MS = 7000;
 const LEAVING_MS = 400;
 
 let toasts: Toast[] = [];
@@ -17,14 +26,19 @@ function change(next: Toast[]) {
   for (const listener of listeners) listener();
 }
 
-/** Confirms something that just happened, in a few words, for a few seconds: "Added to Want". */
-export function toast(message: string): void {
+function dismiss(id: number) {
+  change(toasts.map((item) => (item.id === id ? { ...item, leaving: true } : item)));
+  setTimeout(() => change(toasts.filter((item) => item.id !== id)), LEAVING_MS);
+}
+
+/**
+ * Says something that just happened, in a few words, for a few seconds: "Added to Want". With
+ * `failed` it says what went wrong instead, and with an `action` it offers one way to take it back.
+ */
+export function toast(message: string, { failed = false, action }: Options = {}): void {
   const id = nextId++;
-  change([...toasts, { id, message, leaving: false }]);
-  setTimeout(() => {
-    change(toasts.map((item) => (item.id === id ? { ...item, leaving: true } : item)));
-  }, SHOWN_MS);
-  setTimeout(() => change(toasts.filter((item) => item.id !== id)), SHOWN_MS + LEAVING_MS);
+  change([...toasts, { id, message, failed, action, leaving: false }]);
+  setTimeout(() => dismiss(id), failed || action ? SHOWN_LONGER_MS : SHOWN_MS);
 }
 
 function subscribe(listener: () => void) {
@@ -43,10 +57,21 @@ export function Toaster() {
   );
   return (
     <div className="toasts" role="status" aria-live="polite">
-      {shown.map(({ id, message, leaving }) => (
-        <div key={id} className={leaving ? "toast out" : "toast"}>
-          <Icon name="check" size="sm" />
+      {shown.map(({ id, message, failed, action, leaving }) => (
+        <div key={id} className={`toast${failed ? " toast--failed" : ""}${leaving ? " out" : ""}`}>
+          <Icon name={failed ? "info" : "check"} size="sm" />
           <span>{message}</span>
+          {action && (
+            <button
+              type="button"
+              onClick={() => {
+                action.run();
+                dismiss(id);
+              }}
+            >
+              {action.label}
+            </button>
+          )}
         </div>
       ))}
     </div>

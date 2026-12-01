@@ -56,6 +56,13 @@
     width: 100%;
     text-align: left;
   }
+  .row[role="checkbox"]:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .row[role="checkbox"]:disabled:hover {
+    background: none;
+  }
   .row[role="checkbox"] .tick {
     width: 26px;
     height: 26px;
@@ -78,14 +85,24 @@
   .composer .error {
     margin-top: 8px;
   }
+  /* Who can read it on the left and the button on the right, each keeping its side when the bar
+     is too narrow for both and the button drops to a line of its own. */
   .composer__bar {
     flex-wrap: wrap;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
   }
-  .composer__bar > div {
+  .composer__who,
+  .composer__send {
     display: flex;
     align-items: center;
     gap: 8px;
-    flex-wrap: wrap;
+  }
+  .composer__send {
+    margin-left: auto;
+  }
+  .composer__hint {
+    margin-top: 8px;
   }
   .composer__bar .select {
     width: auto;

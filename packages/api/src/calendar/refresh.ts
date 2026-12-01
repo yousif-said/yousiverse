@@ -15,7 +15,7 @@ import {
   or,
   sql,
 } from "drizzle-orm";
-import { type CatalogRef, ensureImported } from "../catalog/import";
+import { type CatalogRef, ensureImported, PROVIDER_FOR } from "../catalog/import";
 import { inBatches, type StepRunner } from "../step-runner";
 import { addDays, usToday } from "./dates";
 
@@ -81,12 +81,26 @@ export async function refreshTitles(db: Database, titles: CatalogRef[]) {
   const result = { refreshed: 0, failed: 0 };
   for (const title of titles) {
     try {
-      await ensureImported(db, title, REFRESH_OLDER_THAN_MS);
+      await ensureImported(db, title, { maxAgeMs: REFRESH_OLDER_THAN_MS });
       result.refreshed += 1;
     } catch (error) {
       if (!(error instanceof ProviderError)) throw error;
       console.warn(`Could not refresh ${title.type} ${title.providerId} for the calendar.`, error);
       result.failed += 1;
+      // A title its provider has removed would otherwise be first in line every day for good.
+      // Counting it as looked at sends it to the back until it is next due.
+      if (error.kind === "not_found") {
+        await db
+          .update(media)
+          .set({ syncedAt: new Date() })
+          .where(
+            and(
+              eq(media.provider, PROVIDER_FOR[title.type]),
+              eq(media.type, title.type),
+              eq(media.providerId, title.providerId),
+            ),
+          );
+      }
     }
   }
   return result;

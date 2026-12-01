@@ -4,14 +4,10 @@ import { type LibraryEntry, type LibraryStatus, statusLabel } from "@/lib/librar
 import { progressLine } from "@/lib/library-view";
 import { universePath } from "@/lib/links";
 import { MEDIA, type MediaType, mediaPath, searchPath } from "@/lib/media";
-import { profilePath } from "@/lib/profile";
 import type { TitleArt } from "@/lib/titles";
 
-/** What leads a row: a title's artwork, a person's avatar, or an icon. */
-export type PaletteLead =
-  | { kind: "title"; title: TitleArt }
-  | { kind: "person"; username: string }
-  | { kind: "icon"; icon: IconName };
+/** What leads a row: a title's artwork, or an icon. */
+export type PaletteLead = { kind: "title"; title: TitleArt } | { kind: "icon"; icon: IconName };
 
 export type PaletteItem = {
   /** Unique among everything the palette lists at once. */
@@ -23,7 +19,10 @@ export type PaletteItem = {
 };
 
 export type PaletteGroup = {
-  /** Null for the last row, which stands alone. */
+  /**
+   * Null for the actions at the end, which take the text somewhere else to search: they stand
+   * apart from the results and are drawn differently.
+   */
   label: string | null;
   items: PaletteItem[];
   /** Something this group could not show, said in its place. */
@@ -39,9 +38,6 @@ export type PaletteSources = {
   };
   /** The title search itself failed. */
   titlesFailed?: boolean;
-  people?: { username: string; name: string }[];
-  /** Usernames among `people` that the signed-in person follows. */
-  following?: string[];
   universes?: { id: string; name: string; titles: unknown[] }[];
   lists?: { id: string; name: string; itemCount: number }[];
   clubs?: { id: string; name: string; memberCount: number }[];
@@ -54,24 +50,22 @@ const RESUME_SHOWN = 4;
 
 type Page = { href: string; label: string; icon: IconName };
 
+/** In the sidebar's order. */
 const PAGES: Page[] = [
   { href: "/", label: "Home", icon: "home" },
   { href: "/library", label: "Library", icon: "library" },
+  { href: "/lists", label: "Lists", icon: "list" },
   { href: "/youniverses", label: "Youniverses", icon: "orbit" },
   { href: "/recommendations", label: "For you", icon: "spark" },
   { href: "/calendar", label: "Calendar", icon: "calendar" },
   { href: "/feed", label: "Feed", icon: "feed" },
+  { href: "/people", label: "People", icon: "user" },
+  { href: "/for-us", label: "For us", icon: "together" },
   { href: "/clubs", label: "Clubs", icon: "clubs" },
-  { href: "/lists", label: "Lists", icon: "list" },
   { href: "/alerts", label: "Alerts", icon: "bell" },
   { href: "/import", label: "Import", icon: "import" },
-  { href: "/account", label: "Account", icon: "sliders" },
-];
-/** What a visitor can open without an account, and the way in. */
-const OPEN_TO_ALL = new Set(["/", "/youniverses", "/calendar", "/clubs"]);
-const PAGES_FOR_VISITORS: Page[] = [
-  ...PAGES.filter(({ href }) => OPEN_TO_ALL.has(href)),
-  { href: "/sign-in", label: "Sign in", icon: "user" },
+  { href: "/settings", label: "Settings", icon: "sliders" },
+  { href: "/help", label: "Help", icon: "help" },
 ];
 
 const titleKey = (title: TitleArt) => `title:${title.type}:${title.providerId}`;
@@ -86,15 +80,16 @@ function namesOf(types: MediaType[]): string {
 /**
  * What the palette lists for the text typed so far. With nothing typed: what the person has
  * under way, the places in the app, and their lists and clubs. With text: matching titles,
- * people, youniverses, lists, clubs, and places, and last a row that takes the text to the
- * search page. A group with nothing in it is left out.
+ * youniverses, lists, clubs, and places, and last the rows that take the text to the search
+ * page for titles or to the search for people. People are never mixed in with titles. A group
+ * with nothing in it is left out.
  */
 export function paletteGroups(
   query: string,
   sources: PaletteSources,
-  viewer: { signedIn: boolean; today: string },
+  today: string,
 ): PaletteGroup[] {
-  const pages = (viewer.signedIn ? PAGES : PAGES_FOR_VISITORS).map(
+  const pages = PAGES.map(
     ({ href, label, icon }): PaletteItem => ({
       key: `page:${href}`,
       href,
@@ -132,9 +127,7 @@ export function paletteGroups(
         href: mediaPath(title.type, title.providerId),
         lead: { kind: "title", title },
         name: title.title,
-        sub: title.progress
-          ? progressLine(title.progress, viewer.today).text
-          : MEDIA[title.type].one,
+        sub: title.progress ? progressLine(title.progress, today).text : MEDIA[title.type].one,
       }),
     );
     return [
@@ -145,7 +138,6 @@ export function paletteGroups(
   }
 
   const matches = (text: string) => text.toLowerCase().includes(query.toLowerCase());
-  const following = new Set(sources.following);
   const unavailable = sources.titles?.unavailable ?? [];
   const titlesNote = sources.titlesFailed
     ? "Titles could not be searched right now. Try again in a minute."
@@ -175,18 +167,6 @@ export function paletteGroups(
       ),
     },
     {
-      label: "People",
-      items: (sources.people ?? []).map(
-        ({ username, name }): PaletteItem => ({
-          key: `person:${username}`,
-          href: profilePath(username),
-          lead: { kind: "person", username },
-          name,
-          sub: following.has(username) ? `@${username} · Following` : `@${username}`,
-        }),
-      ),
-    },
-    {
       label: "Youniverses",
       items: (sources.universes ?? [])
         .filter((universe) => matches(universe.name))
@@ -210,7 +190,14 @@ export function paletteGroups(
           href: searchPath(query),
           lead: { kind: "icon" as const, icon: "search" as const },
           name: `Search everything for “${query}”`,
-          sub: "Movies, shows, games, books, and people",
+          sub: "Movies, shows, games, and books",
+        },
+        {
+          key: "people",
+          href: `/people?q=${encodeURIComponent(query.slice(0, 50))}`,
+          lead: { kind: "icon" as const, icon: "user" as const },
+          name: `Find users named “${query}”`,
+          sub: "By name or username",
         },
       ],
     },

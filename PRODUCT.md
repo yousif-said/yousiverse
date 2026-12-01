@@ -6,18 +6,30 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 
 ### Foundation
 
-- **App shell:** a sidebar with every section and the person's clubs, which becomes a tab bar on a phone. Night and day looks, night by default, chosen from the person's menu. Keyboard navigable. Every medium keeps its own shape wherever it is shown: a movie is a poster, a show a wide screen with its name on it, a game a case, a book a book.
+- **App shell:** a sidebar with every section (the person's own lists and clubs a click away under Lists and Clubs), which becomes a tab bar on a phone. Night and day looks, night by default, chosen from the person's menu. Keyboard navigable. Every medium keeps its own shape wherever it is shown: a movie is a poster, a show a wide screen with its name on it, a game a case, a book a book.
 - **Search palette:** Search in the sidebar (or ⌘K) opens a palette over any page. Empty, it offers what the person has in progress, the sections, and their lists and clubs; typing finds titles, people, and universes, with a way through to the full search page.
-- **Front door:** a signed-out visitor to the home page sees what the app is, over a wall of artwork from the catalog, with sign-in on the page.
+- **Front door:** someone who is not signed in sees what the app is, over a wall of artwork from the catalog, with sign-in on the page. There is no way further in without an account.
+- **Getting around:** a sidebar lists every place in the app, with a person's own lists and clubs in a dropdown under Lists and Clubs, closed until opened. Below a wide screen it becomes a drawer opened from a menu button in a bar along the top, beside search, so a phone reaches exactly the same places. Settings, opened from the person's menu, is split into pages (profile, privacy, subscriptions, appearance, emails, blocked people, your data, sign-in). Old `/account` addresses still lead to the matching Settings page.
+- **Look:** a galaxy mark that turns slowly, a faint sky of stars behind the night look, and artwork that settles slightly off level when lifted. All of it stops for anyone who asks their device for less motion.
+- **Shared links** show a preview. A link to a title shows its name and artwork even though the page itself asks whoever opens it to sign in; any other link shows the galaxy and the app's name.
+- **Confirming and undoing:** deleting something asks first in the app's own dialog. Taking a title out of the library or off a list is one click with Undo offered for a few seconds.
 - **Home:** a signed-in person's home page opens on the title they are in the middle of, with its next episode (which can be marked watched there), their progress, and their other titles in progress. Below it: what is coming up from their library in the next 90 days, "Ready when you are" (titles they want that are on a service they pay for, from availability the app already holds), what the people they follow did lately, alerts that came through, their clubs' latest discussions, and a shelf of suggestions. A new account sees three ways to start: search, import, and people to follow.
-- **Sign-in:** with Google, or with a link sent by email. Entering an email address sends a link that signs the person in, creating their account the first time; there is no password. The link works once and for 10 minutes, and the database keeps only a hash of it. After sending, the form is replaced by "Check your email" with the address, a "Send again" button that unlocks after 30 seconds, and a way to use a different email. A protected account page shows email and join date, with sign out.
+- **Sign-in:** with Google, or with a link sent by email. Entering an email address sends a link that signs the person in, creating their account the first time; there is no password. The link works once and for 10 minutes, and the database keeps only a hash of it. After sending, the form is replaced by "Check your email" with the address, a "Send again" button that unlocks after 30 seconds, and a way to use a different email. The Sign-in page in Settings shows email and join date, with sign out.
 - **Limits on sign-in emails:** one address is sent at most three links in 15 minutes, and the app sends at most 95 emails a day in all, which is what its email service allows. The sign-in page says so when a limit is reached.
-- **Usernames:** on the account page a person chooses a username and a display name. Public reviews and lists are credited to the username; until one is chosen they show no name. Email addresses and Google account names are never shown to others.
+- **Names and usernames:** the first time someone signs in, by Google or by an emailed link, they are asked for a first name (required), a last name (optional), and a username before anything else is shown. Reviews, lists, and club posts are credited to the username, and a person's mark shows the initials of their name. All three can be changed in Settings. Email addresses are never shown to others.
+- **Changing email:** in Settings. A link goes to the new address and the email changes when it is opened.
+- **Your data:** Settings downloads everything a person has put in (library, ratings, watched episodes, reviews, lists, follows, alerts) as one file.
+- **Deleting an account:** from Settings, after typing a word to confirm. It removes the person's library, ratings, reviews, lists, alerts, and follows for good. A club they run passes to its longest-standing other member; a club with nobody else is deleted.
+- **An account is needed for everything:** every page but the front door, the privacy page, the help page, and the unsubscribe link in an alert email sends someone who is not signed in to sign in, and brings them back to the page they asked for afterwards. One visitor can ask for at most ten sign-in links an hour.
+- **Credits page:** `/credits`, open without an account, credits every data provider in the wording its terms ask for (TMDB with its logo). The foot of every page is one line linking to it, Privacy, and Help. Watchmode and IsThereAnyDeal are also credited inside the where-to-watch and price panels.
+- **Privacy page:** says in plain words what is kept, who can see it, which services carry it, and how to download or delete it. Linked from the front door and from the foot of every page.
+- **Help:** a guide at `/help` to what the app does and how to use it: three steps to start, then one short section per part (library, rating, who sees what, where to watch, what comes next, Youniverses, friends and clubs, imports, getting around), each with a small drawing of that part in the app's own style and links to where it lives. A menu beside it jumps to any section, by keyboard too. Open to visitors from "How it works" on the front door, and to people signed in from Help in their menu and in search.
+- **Error reports:** when the app fails for someone, the owner is told what broke and where (through Sentry), without anything that says who it failed for. The owner's Review page has a button that sends a test error.
 - **Development sign-in:** outside production the sign-in link is printed to the server terminal instead of emailed, and no email is sent.
 
 ### Profiles
 
-- **Public profile pages** at `/u/<username>` for everyone who has chosen a username, showing their display name, library (filterable by type and status), lists, and reviews. Visitors see what is public, friends also see what is friends only, and the owner sees their own profile as the public does.
+- **Public profile pages** at `/u/<username>` for everyone who has chosen a username, showing their display name, library (filterable by type and status), lists, reviews, and clubs. Visitors see what is public, friends also see what is friends only, and the owner sees their own profile as the public does.
 - **Taste in numbers:** a profile shows how many titles of each medium the person has and what they rate them on average, how their ratings spread from 0 to 10, and the titles they rated highest. It counts only what the viewer may see.
 - **In tune:** on someone else's profile a signed-in person sees how closely their ratings agree, as a percentage over the titles both rated, and titles both loved. It appears once they share enough rated titles to mean something.
 - Usernames on reviews and lists link to the author's profile.
@@ -25,15 +37,19 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 ### Following
 
 - **Follow anyone with a profile**, with no approval needed, and unfollow again. Two people who follow each other are friends.
-- Profiles show how many followers a person has and how many people they follow, each opening a page that lists them. Followers who have not chosen a username are counted but not named.
+- Profiles show how many followers a person has and how many people they follow. Each count opens that list in a window over the profile, with a way to follow each person; a link can open it directly (`/u/<username>?people=followers`).
 - **Friends-only privacy:** a library entry, review, or list can be shown to everyone, to friends only, or to its owner alone. Friends-only content appears to friends on the owner's profile, on title pages, and at a list's link; everyone else sees nothing.
 - **Feed:** a page listing what the people a person follows have lately added to their libraries (with their rating), reviewed, and made lists of, newest first, 40 at a time with a link to older activity. It only includes what the viewer is allowed to see.
-- **Finding people:** searching also matches usernames and display names, and lists the people found above the titles.
+- **People page:** people are searched for on their own page, by name or username, never mixed in with titles. The same page lists a person's friends, who they follow, who follows them, and people they may know. The title search and the quick search each offer a way across.
+- **New followers** are announced on Home and on the Alerts page, with a count beside Alerts until seen, and a button to follow back.
+- **Blocking:** from someone's profile. The two stop following each other and neither sees the other's profile, library, reviews, or lists. The blocked person is not told. Blocks are lifted in Settings. Inside a club both still see each other's posts.
+- **Reporting:** a person or a review can be reported with a reason. Reports go to the reviewers and nobody reported is told who reported them.
 - **People to follow:** beside the feed, the app suggests people the person does not follow yet: those who follow them, then those followed by the people they follow.
 
 ### Catalog
 
-- **Search** for movies, TV shows, games, and books by title, with results as you type. Results are grouped by type and each group appears as soon as its source answers. A filter narrows the search to one type. If one source is down, the rest still show and the page says what is missing. A book's result names its authors, and a title already in the person's library is marked. People and universes that match are listed too.
+- **Search** for movies, TV shows, games, and books by title, with results as you type. Results are grouped by type and each group appears as soon as its source answers. A filter narrows the search to one type. If one source is down, the rest still show and the page says what is missing. A book's result names its authors, and a title already in the person's library is marked. People and universes that match are listed too. Results from every medium share one order: the closest names first, then the best known, each medium's fame measured on its own provider's scale (so the Hades everyone means comes before a namesake, and the game Black Myth: Wukong before a little-known film of the same name).
+- **Creators:** a search also names the people it may have been about: directors, actors, and writers of films and shows, and authors of books. Each has a page of what they made, the work they are known for first, with what they did on each title ("Director", "as Neo"). Searching for a director finds their films this way.
 - **Movie pages:** poster, description, release date, runtime, and genres.
 - **TV show pages:** a wide picture, description, first air date, status, and genres. Every episode is on the page, a season at a time, with air date, runtime, and description, under a grid of all the episodes colored by everyone's average rating. Each season also has its own page.
 - A title's page takes its color from its artwork, measured once when the title is saved.
@@ -44,16 +60,18 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 ### Library
 
 - **Personal library** across all four media types. Each title page has a status control: want, in progress, finished, or dropped, worded for the type (want to read, playing). A title can be shown to everyone, friends only, or its owner alone, and removed again.
+- **Who sees what a person adds:** the first time someone saves anything (a status, a rating, an episode), they are asked once who should see what they add: everyone, friends, or only them. That becomes the starting choice for every new library entry, review, and list, and can be changed in Settings, under Privacy. Each thing can still be set on its own, and a review's visibility is chosen where it is written.
 - **Library page** showing everything in the library on a shelf per status, filterable by media type and by status, and sorted by most recently changed, by the person's rating, or by name.
 - **Board:** the library can also be seen as four columns, one per status. A title is moved by dragging it to another column or from its menu, and can be removed there.
-- **Progress:** a show's episodes can each be ticked as watched, from the show's page, an episode's page, or Home, and the show then says which episode is next. A book records the page reached and a game the hours played. Ticking an episode of a show that is not in the library, or only wanted, puts it in progress.
+- **Progress:** a show's episodes can each be ticked as watched, from the show's page, an episode's page, or Home, and the show then says which episode is next. A whole season's aired episodes can be marked watched at once, or cleared at once, from the season's list. An episode's page leads to the episodes either side of it, across the end of one season into the start of the next. Ticking an episode of a show that is not in the library, or only wanted, puts it in progress.
 - Library entries are public by default and appear on their owner's profile.
 
 ### Ratings
 
-- **Ratings out of 10 in 0.25 steps** on every title, set on the title's page by dragging, clicking, or the arrow keys along a scale, and saved automatically. A rating can be changed or cleared.
+- **Ratings out of 10 in 0.25 steps** on every title, set on the title's page by dragging, clicking, or the arrow keys along a scale. Moving the needle changes nothing until **Save rating** is pressed, on a phone and on a computer alike; Cancel puts it back.
+- **Finishing and rating are one act.** Marking a title finished asks for its rating in a dialog, with room for a review that is optional, and saves nothing until its button is pressed. Rating a title marks it finished, unless the person dropped it, which it stays. A finished title's rating can be changed but not cleared; moving the title out of finished allows clearing it. Imports are exempt: an imported title can be finished without a rating.
 - The scale is drawn over how everyone's ratings of the title spread from 0 to 10, and marks where the people the viewer follows rated it. A followed person's rating is shown only where their library entry for the title is visible to the viewer.
-- **TV episode ratings:** each episode can be rated from its own page, separately from the rating for the whole show.
+- **TV episode ratings:** each episode can be rated separately from the rating for the whole show: on its own page, or in a dialog from a show's or season's list of episodes and from the grid of episodes, without leaving the page. Rating an episode marks it watched. Ticking an episode watched never asks for a rating.
 - Title and episode pages show the average rating and how many people rated, to everyone.
 
 ### Reviews
@@ -64,21 +82,22 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 
 ### Lists
 
-- **Custom lists** holding any mix of movies, shows, games, and books, each with a name and an optional description. Titles are added and removed from their own pages, or removed from the list's page, and appear in the order they were added. The owner can write a note beside each title.
-- **Lists page** showing a person's lists and how many titles each holds, with a way to create a new one, and the lists made by people they follow.
-- Lists are public by default: anyone with the link can open one. A list can be limited to friends or made private, renamed, or deleted by its owner.
+- **Custom lists** holding any mix of movies, shows, games, and books, each with a name and an optional description. A list can be made for some kinds of title only (a list of games, a list of films and shows); it then takes only those, and a kind cannot be unticked while the list holds titles of it. Titles appear in the order they were added.
+- **Adding to a list** two ways: from the list's own page, by searching (the search looks only for the kinds the list is for), or from a title's page, where ticking lists changes nothing until Done is pressed and lists that are not for that kind of title are shown but cannot be ticked.
+- **Lists page** showing a person's lists and how many titles each holds, with a way to create a new one, and the lists made by people they follow. Anyone else's lists are found on their profile.
+- A new list starts on the person's usual visibility: everyone with an account, friends, or only them. It can be changed, renamed, or deleted by its owner.
 
 ### Where to watch
 
 - **Movie and TV show pages list where to watch** in the US: streaming subscriptions, free services, services that need a TV provider login, and rent and buy prices, each linking to the title on that service. Prices for TV shows are for one episode. Data comes from Watchmode and is checked at most once a week per title. Every service and store is shown with its own icon.
 - **Game pages list what the game costs in US PC stores**, cheapest first, with any discount and the lowest price it has ever had. Each store links to the game there. Data comes from IsThereAnyDeal, found through the game's Steam id, so games that were never on Steam have no prices. Console prices are not covered, and the page says so.
-- **Your subscriptions:** on the account page a person ticks the streaming services they pay for. A movie or show on one of them then opens its where-to-watch panel with "Included with your subscriptions" and a button to watch it there. A person's subscriptions are never shown to anyone else.
+- **Your subscriptions:** in Settings a person ticks the streaming services they pay for. A movie or show on one of them then opens its where-to-watch panel with "Included with your subscriptions" and a button to watch it there. A person's subscriptions are never shown to anyone else.
 - Book prices are not covered.
 
 ### Release calendar
 
 - **A calendar of the next 90 days**, by week and then by month: movies and games on their release dates, and shows by episode, with a show's episodes on one day listed together. Each entry links to its title and says how far off it is; one that is not in the person's library can be put on their want list from there. Small month grids beside the list mark the days with something on them. Dates are US calendar days.
-- A signed-in person sees the titles in their library that they have not dropped, and can switch to the whole catalog. Signed-out visitors see the whole catalog. Both can be filtered by movies, TV, or games.
+- A person sees the titles in their library that they have not dropped, and can switch to the whole catalog. Both can be filtered by movies, TV, or games.
 - Every morning the app fetches fresh details for up to 150 library titles whose dates could still change: shows that have not ended, and movies and games not yet out, just out, or undated. That is how new seasons and moved dates reach the calendar.
 - Books are not on the calendar: their source gives no release dates.
 
@@ -93,33 +112,35 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 
 ### Clubs
 
-- **Clubs** are groups around some kinds of titles. Whoever starts a club names it, describes it, and picks which media types it covers (a book club covers only books).
-- A club is **public**, so anyone can find and join it, or **invite only**, so it can be seen and joined only through its invite link. The owner can make a new link, which stops the old one working.
-- The clubs page lists a person's clubs and the public clubs they could join. A club's page shows what it covers, who runs it, and its members.
-- **Club picks:** any member can pick a title for a club from the title's page, as long as it is a kind the club covers; the page only offers clubs that do. The club's page shows its picks with the average of its members' ratings. A member can remove their own picks and the owner any pick. If a club stops covering a media type, picks of that type stop showing.
-- **Club discussions:** any member can start a discussion with a title and an opening post, and members reply underneath. A club lists its discussions with the most recently active first. Anyone can read a public club's discussions; an invite-only club's are for its members. A post can be deleted by whoever wrote it or by the club's owner, and it stays, without a name, if its author's account is deleted. Posts cannot be edited.
-- Members can leave. The owner can change the club's details, remove members, and delete the club. Starting or joining a club needs a username, because members are shown by username.
+- **Clubs** are groups around some kinds of titles. Whoever starts a club names it, describes it, picks which media types it covers (a book club covers only books) and who can join. Its banner is drawn by the app from what it covers: a patch of sky with one object for each kind of title, in that medium's color (a film reel, a TV set, a controller, an open book). Nothing is chosen for them in advance. They become its admin.
+- A club is **public**, so anyone can find and join it, or **invite only**, so it can be seen and joined only through its invite link or a member's invitation. The admin can make a new link, which stops the old one working.
+- **Inviting friends:** any member can invite their own friends (people who follow them and whom they follow). The friend finds the invitation on their Alerts page and on the club's page, and is not a member until they accept; declining is silent.
+- The clubs page lists a person's clubs and the public clubs they could join, each under its banner with how many discussions it has. A club's page shows what it covers under its banner, its admin, and its members.
+- **Clubs on profiles:** a profile's Clubs tab lists the clubs the person is in: public ones, and invite-only ones only to someone who is a member too. On their own profile a person sees what others see.
+- **Club picks:** any member can pick a title for a club, either by searching on the club's page (only for the kinds the club covers) or from the title's page. The title's page always offers "Pick for a club" and says so when none of the person's clubs cover that kind; ticking clubs changes nothing until Done is pressed. The club's page shows its picks with the average of its members' ratings, and can be narrowed to one medium. A member can remove their own picks and the admin any pick. If a club stops covering a media type, picks of that type stop showing.
+- **Club discussions:** any member can start a discussion with a title and an opening post, and members reply underneath. A discussion can be about one of the club's picks, which it then shows and links to. A club lists its discussions with the most recently active first, each led by the pick it is about (its artwork and name), then its title, then who started it and when it was last replied to. Anyone with an account can read a public club's discussions; an invite-only club's are for its members. A post can be deleted by whoever wrote it or by the club's admin, and it stays, without a name, if its author's account is deleted. Posts cannot be edited.
+- Members can leave. The admin can change the club's details, remove members, and delete the club. Starting or joining a club needs a username, because members are shown by username.
 
 ### Youniverses
 
 - **A universe** is every title joined by verified links, across all four media types: the books, the films made from them, the show, the game. The Youniverses page lists them all, each with how much of it the person has finished.
-- **A universe's page** draws its titles as a map of what is based on what and what follows what, then lists them in order with the person's status and rating beside each. Titles they do not have can be put on their want list one at a time or all at once. A reviewer gives a universe its name and description; until then it goes by its first title.
+- **A universe's page** draws its titles as a map of what is based on what and what follows what, then lists them in release order with the person's status and rating beside each, and what each is based on or follows. The list can be narrowed to some media types (any number at once, only those the universe has); with none chosen it shows them all. Titles they do not have can be put on their want list one at a time or all at once. A reviewer gives a universe its name and description; until then it goes by its first title.
 - **On a title's page** a strip shows the rest of its universe around it: what it is based on, its adaptations, what it follows and what follows it. Two titles are linked at most once.
 - **Links are verified before they appear.** Suggestions come from Wikidata and stay hidden until a reviewer approves them; a rejected suggestion is not raised again. A reviewer can also link two titles by hand, and remove a link.
+- **Reviewers and the owner:** the owner is whoever signs in with an address set where the app is deployed. The owner can do everything a reviewer can and chooses the reviewers, by username. Reviewers reach their pages (franchise links, reports) from Review in the sidebar; nobody else sees them. A reviewer can close a report or remove the review it is about.
 - **Reviewing** happens on one page, open only to the people named in the app's settings. It looks titles up on Wikidata while the page is open, one at a time, newest first, and each title again a month later.
 
 ### Recommendations
 
-- **For you:** a page of titles like the ones a person rated 7 or higher, in one row per liked title ("Because you rated Hades 8"), drawn from up to eight of their highest ratings. It leaves out anything already in their library or rated by them, and shows each suggestion once.
+- **For you:** a page of titles like the ones a person rated 7 or higher, drawn from up to ten of their highest ratings. Each liked title vouches for the titles its provider calls similar, more for a higher rating and for a place nearer the top of the provider's list. Titles two or more liked titles agree on lead the page ("Where your favourites agree", saying which), and Home shows them when there are any; everything else is in one row per liked title ("Because you rated Hades 8"), strongest first. It leaves out anything already in their library or rated by them, and shows each suggestion once. For movies and shows, TMDB's recommendations are blended with its similar titles, and anything with fewer than 30 votes or an average under 6.5 is left out.
 - Movie and show suggestions are TMDB's recommendations and game suggestions are IGDB's similar games. Open Library has no similar books, so a liked book suggests its author's other books that have an English edition.
 - A title's suggestions are fetched the first time they are needed and kept for a month. If a source is down, the page shows the rest and says some are missing.
-- **How long have you got?** The person picks an hour, two hours, an evening, or a weekend, and sees what in their library fits: a movie by its runtime, a show by as many of its next unwatched episodes as the time holds, a book by its pages at 40 pages an hour. What they are already in the middle of comes first. Games are left out, because nothing says how long one takes.
-- **Something for two:** the person picks someone they follow and sees titles for both of them: ones they want that the other rated highly, ones both want, ones they rated highly that the other wants, and the other's favorites they have not tried. It draws only on what the other person lets them see.
+- **For us:** a page of its own. The person chooses one friend or several, up to five, and sees what the group could enjoy together: first "You might all like", then the titles on their want lists, the ones more of them want first. Suggestions are worked out for each person from their own highest ratings (the same number for each), each person's scores are scaled so nobody's taste outweighs the rest, and a title's score for the group is the average of everyone's, raised for each extra person it suits and held back for a medium one of them hardly keeps. Each person's two lowest-rated titles (under 5) count against what is like them, and the person it suits least counts twice when it goes against their taste, so a title like something one of them disliked is left out. Each suggestion names up to two of the liked titles behind it and whose they are, and the page says when someone has rated nothing of the chosen media 7 or higher. The page can be kept to some media types. Nothing is shown until someone is chosen, and nothing any of them has finished or dropped is ever offered. Only friends (people who follow each other) can be chosen, and only what each friend lets the person see is used.
 
 ### Imports
 
 - **Import from Letterboxd, IMDb, Goodreads, and StoryGraph:** a person uploads the files those services export, and the films, shows, and books in them are matched to the catalog and added to their library with status, rating, and review. The person chooses who can see what is imported.
-- **Import from Steam:** a person pastes their Steam profile address or ID, and the games on the account are added. Games never played go in as wanted; played games go in at a status the person picks, because Steam cannot tell finished from unfinished, and with the hours Steam recorded for them. The profile's game details must be public.
+- **Import from Steam:** a person pastes their Steam profile address or ID, and the games on the account are added. Games never played go in as wanted; played games go in at a status the person picks, because Steam cannot tell finished from unfinished. The profile's game details must be public.
 - **Import from Trakt:** a person enters their Trakt username, and the movies and shows they watched, rated, and put on their watchlist are added. A show counts as finished once every aired episode has been played. The Trakt profile has to be public.
 - Matching runs while the import's page is open and shows its progress; leaving and coming back carries on. The page then lists what was added, what was already there, and what could not be matched, with a search link for each unmatched title.
 - An import never changes anything already in the library: an existing status, rating, or review is kept.
@@ -132,7 +153,6 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 - **Google Books** as a second source for books, if Open Library's data proves thin.
 - **Cast and crew** on movie and TV pages.
 - **Reordering the titles on a list** by hand.
-- **Games and audiobooks in "How long have you got?"**, where reliable data exists for how long a game takes or an audiobook runs.
 - **Watched episodes from Trakt:** an import brings in which shows were watched, but not which episodes.
 
 ### Ratings and reviews

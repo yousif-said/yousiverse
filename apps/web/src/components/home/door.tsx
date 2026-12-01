@@ -42,7 +42,9 @@ export function Door({ redirectTo }: { redirectTo: string }) {
           <Logo />
           <span>Yousiverse</span>
         </Link>
-        <h1 className="d1 mt-5">Everything you watch, play, and read. One universe.</h1>
+        <h1 className="d1 mt-5">
+          Everything you watch, play, and read. <em>One universe.</em>
+        </h1>
         <p className="lede">
           Keep your movies, shows, games, and books in one library. Rate them to the quarter point,
           see where to watch them, and follow a story across every medium it touches.
@@ -75,7 +77,8 @@ export function Door({ redirectTo }: { redirectTo: string }) {
           Artwork comes from <a href="https://www.themoviedb.org">TMDB</a>,{" "}
           <a href="https://www.igdb.com">IGDB</a>, and{" "}
           <a href="https://openlibrary.org">Open Library</a>. This product uses the TMDB API but is
-          not endorsed or certified by TMDB.
+          not endorsed or certified by TMDB. <Link href="/help">How it works</Link> ·{" "}
+          <Link href="/credits">Credits</Link> · <Link href="/privacy">Privacy</Link>
         </p>
       </div>
       <Wall />

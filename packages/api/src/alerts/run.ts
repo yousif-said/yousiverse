@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { env as authEnv } from "@yousiverse/auth/env";
 import type { Database } from "@yousiverse/db";
 import {
@@ -10,6 +10,7 @@ import {
   users,
 } from "@yousiverse/db/schema";
 import { EmailLimitError, remainingToday, sendEmail } from "@yousiverse/email";
+import { ProviderError } from "@yousiverse/integrations/errors";
 import { and, asc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { ensureGamePrices } from "../availability/game-prices";
 import { ensureStreamingOffers } from "../availability/streaming";
@@ -128,7 +129,7 @@ export async function ensureEmailPreferences(db: Database, userId: string) {
   return preferences;
 }
 
-type Notified = "emailed" | "muted" | "deferred";
+type Notified = "emailed" | "muted" | "deferred" | "failed";
 
 /**
  * Tells one person about their alerts that came through and have not been reported yet, in a
@@ -173,6 +174,9 @@ async function notifyPerson(db: Database, userId: string): Promise<Notified> {
     return "muted";
   }
 
+  // The same alerts make the same key, so a retried step cannot email this person twice.
+  const alertIds = pending.map((alert) => alert.id).sort();
+  const idempotencyKey = `alerts-${createHash("sha256").update(alertIds.join()).digest("hex")}`;
   try {
     await sendEmail(db, {
       to: user.email,
@@ -181,9 +185,16 @@ async function notifyPerson(db: Database, userId: string): Promise<Notified> {
         origin: authEnv.BETTER_AUTH_URL,
         unsubscribeToken: preferences.unsubscribeToken,
       }),
+      idempotencyKey,
     });
   } catch (error) {
     if (error instanceof EmailLimitError) return "deferred";
+    // One address the email service will not take must not hold up everyone after it. Their
+    // alerts stay waiting and are tried again on the next run.
+    if (error instanceof ProviderError) {
+      console.error("Could not send one person's alert email.", error);
+      return "failed";
+    }
     throw error;
   }
   await settle();
@@ -192,11 +203,12 @@ async function notifyPerson(db: Database, userId: string): Promise<Notified> {
 
 /**
  * Reports to the next few people with alerts waiting to be reported. `finished` is true once
- * nobody is left, or no more email can go out today. Throws a ProviderError when the email
- * service fails, having told nobody twice.
+ * nobody is left, or no more email can go out today. People are taken in a fixed order and
+ * the ones whose email failed stay waiting at the front of it, so `skip` is how many have
+ * failed so far in this run.
  */
-export async function notifyNextPeople(db: Database) {
-  const result = { emailed: 0, muted: 0, finished: false };
+export async function notifyNextPeople(db: Database, skip = 0) {
+  const result = { emailed: 0, muted: 0, failed: 0, finished: false };
   if ((await remainingToday(db, "alerts")) === 0) {
     // Only people who turned emails off can still be settled; do that, then stop.
     const muted = await db
@@ -220,7 +232,8 @@ export async function notifyNextPeople(db: Database) {
     .from(alerts)
     .where(and(isNotNull(alerts.triggeredAt), isNull(alerts.notifiedAt)))
     .orderBy(asc(alerts.userId))
-    .limit(PEOPLE_PER_BATCH);
+    .limit(PEOPLE_PER_BATCH)
+    .offset(skip);
   for (const { userId } of people) {
     const outcome = await notifyPerson(db, userId);
     if (outcome === "deferred") return { ...result, finished: true };

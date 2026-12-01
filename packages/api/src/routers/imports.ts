@@ -175,7 +175,6 @@ export const importsRouter = router({
             status: game.playtimeMinutes > 0 ? input.playedStatus : "want",
             rating: null,
             review: null,
-            minutesPlayed: game.playtimeMinutes > 0 ? game.playtimeMinutes : null,
           })),
         },
       );

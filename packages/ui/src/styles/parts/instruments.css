@@ -1,23 +1,28 @@
 /* Styles that only the rating instrument, where to watch and buy, and episodes need, beyond design.css. Keep to the tokens in globals.css. */
 
 @layer components {
-  /* the rating instrument: what a visitor sees, and a rating that could not be saved */
-  .dial__sub a {
-    font-weight: 600;
-    color: var(--fg-2);
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
+  /* the rating instrument: a rating that could not be saved, and the ruler on its own */
   /* The focus ring is drawn on the needle. Before there is a rating there is no needle. */
   .dial__scale:focus-visible:has(.dial__needle[hidden]) {
     outline: 2px solid var(--fg);
     outline-offset: 6px;
     border-radius: 6px;
   }
-  .dial__scale--locked {
-    display: block;
-    cursor: pointer;
-    touch-action: auto;
+  /* The ruler on its own, in the dialog that finishes a title: no ratings drawn behind it. */
+  .dial__scale--bare {
+    height: 62px;
+  }
+  .dial__scale--bare .dial__needle {
+    top: 6px;
+  }
+  .finish {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 18px;
+    align-items: end;
+  }
+  .finish .dial__num {
+    font-size: 54px;
   }
   .dial__error {
     grid-column: 1 / -1;

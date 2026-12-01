@@ -2,18 +2,27 @@ import type { Metadata } from "next";
 import { NO_DATE, TitlePage } from "@/components/title/title-page";
 import { usToday } from "@/lib/days";
 import { formatDate, pluralize } from "@/lib/format";
+import { mediaPath } from "@/lib/media";
+import { previewOf } from "@/lib/preview";
 import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
 
 /** What TMDB calls a show that will make no more episodes. */
 const OVER = ["Ended", "Canceled"];
 
 function getTvShow(providerId: string) {
-  return orNotFound(getQueryClient().fetchQuery(trpc.media.tvShow.queryOptions({ providerId })));
+  return orNotFound(
+    getQueryClient().fetchQuery(trpc.media.tvShow.queryOptions({ providerId })),
+    mediaPath("tv", providerId),
+  );
 }
 
 export async function generateMetadata({ params }: PageProps<"/tv/[id]">): Promise<Metadata> {
   const show = await getTvShow((await params).id);
-  return { title: show.title, description: show.overview };
+  return {
+    title: show.title,
+    description: show.overview,
+    ...previewOf(show.title, show.overview, show),
+  };
 }
 
 export default async function TvShowPage({ params, searchParams }: PageProps<"/tv/[id]">) {

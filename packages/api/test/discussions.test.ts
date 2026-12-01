@@ -2,7 +2,7 @@ import { db } from "@yousiverse/db";
 import { clubReplies, clubThreads, users } from "@yousiverse/db/schema";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
-import { anonymous, signedInAs } from "./helpers";
+import { anonymous, signedIn, signedInAs } from "./helpers";
 
 type Person = Awaited<ReturnType<typeof signedInAs>>;
 
@@ -29,13 +29,15 @@ describe("discussions", () => {
 
     const { id } = await ada.caller.discussions.start({ clubId: club.id, ...OPENING });
 
-    expect(await anonymous.discussions.list({ clubId: club.id })).toEqual([
+    expect(await signedIn.discussions.list({ clubId: club.id })).toEqual([
       {
         id,
         title: "Chapter one",
         author: "ada",
+        authorName: "Ada",
         activeAt: expect.any(Date),
         replyCount: 0,
+        about: null,
       },
     ]);
   });
@@ -71,7 +73,7 @@ describe("discussions", () => {
     await grace.caller.discussions.reply({ threadId: id, body: "  Unsettling.  " });
     await ada.caller.discussions.reply({ threadId: id, body: "Agreed." });
 
-    const thread = await anonymous.discussions.get({ id });
+    const thread = await signedIn.discussions.get({ id });
 
     expect(thread).toMatchObject({
       id,
@@ -86,7 +88,7 @@ describe("discussions", () => {
       { body: "Unsettling.", author: "grace", canRemove: false },
       { body: "Agreed.", author: "ada", canRemove: false },
     ]);
-    expect((await anonymous.discussions.list({ clubId: club.id }))[0]?.replyCount).toBe(2);
+    expect((await signedIn.discussions.list({ clubId: club.id }))[0]?.replyCount).toBe(2);
   });
 
   it("hides an invite-only club's discussions from everyone but its members", async () => {
@@ -97,7 +99,7 @@ describe("discussions", () => {
     await grace.caller.clubs.join({ id: club.id, invite: club.invite });
     const { id } = await ada.caller.discussions.start({ clubId: club.id, ...OPENING });
 
-    for (const outsider of [anonymous, visitor.caller]) {
+    for (const outsider of [signedIn, visitor.caller]) {
       await expect(outsider.discussions.list({ clubId: club.id })).rejects.toMatchObject({
         code: "NOT_FOUND",
       });
@@ -172,8 +174,8 @@ describe("discussions", () => {
       .where(eq(clubThreads.id, older.id));
     await ada.caller.discussions.start({ clubId: closed.id, title: "Members only", body: "Shh." });
 
-    expect(await anonymous.clubs.discover()).toMatchObject([
-      { id: open.id, latestDiscussion: { id: newer.id, title: "Chapter two", replyCount: 0 } },
+    expect(await signedIn.clubs.discover()).toMatchObject([
+      { id: open.id, discussionCount: 2, latestDiscussion: { id: newer.id, title: "Chapter two" } },
     ]);
 
     await ada.caller.discussions.reply({ threadId: older.id, body: "Back to this." });
@@ -182,13 +184,14 @@ describe("discussions", () => {
     // A reply makes a discussion the latest. The invite-only club is listed for members alone.
     const listed = await grace.caller.clubs.discover();
     expect(listed).toMatchObject([
-      { id: open.id, latestDiscussion: { id: older.id, title: "Chapter one", replyCount: 2 } },
+      { id: open.id, discussionCount: 2, latestDiscussion: { id: older.id, title: "Chapter one" } },
     ]);
     expect(JSON.stringify(listed)).not.toContain("Members only");
     expect(await grace.caller.clubs.mine()).toEqual([]);
     const mine = await ada.caller.clubs.mine();
     expect(mine.find((club) => club.id === closed.id)).toMatchObject({
-      latestDiscussion: { title: "Members only", replyCount: 0 },
+      discussionCount: 1,
+      latestDiscussion: { title: "Members only" },
     });
   });
 
@@ -294,7 +297,7 @@ describe("discussions", () => {
     const id = crypto.randomUUID();
     const ada = await signedInAs("Ada");
 
-    await expect(anonymous.discussions.get({ id })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(signedIn.discussions.get({ id })).rejects.toMatchObject({ code: "NOT_FOUND" });
     await expect(ada.caller.discussions.reply({ threadId: id, body: "?" })).rejects.toMatchObject({
       code: "NOT_FOUND",
     });

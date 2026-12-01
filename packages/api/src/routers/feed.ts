@@ -9,8 +9,10 @@ import {
   reviews,
   seasons,
 } from "@yousiverse/db/schema";
-import { and, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { z } from "zod";
+import { shownName } from "../people";
 import { titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
 import { visibleToOthers } from "../visibility";
@@ -23,18 +25,53 @@ const PER_KIND = FEED_LENGTH + 1;
 /** How many of a new list's titles are shown with it. */
 const LIST_TITLES_SHOWN = 5;
 
+/** The order activity of different kinds is listed in when it happened at the same instant. */
+const KINDS = ["library", "review", "list"] as const;
+type Kind = (typeof KINDS)[number];
+
+/**
+ * Where a page of the feed ended: the instant of its last item to the microsecond (the
+ * database's precision, which a JavaScript date would lose), that item's kind, and its id.
+ * Many items can share an instant, as when someone adds a shelf of titles at once.
+ */
+const pageMarker = z
+  .string()
+  .regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}\|(library|review|list)\|[0-9a-f-]{36}$/)
+  .transform((marker) => {
+    const [at, kind, id] = marker.split("|") as [string, Kind, string];
+    return { at, kind, id };
+  });
+type PageMarker = z.output<typeof pageMarker>;
+
+/** A moment as text that sorts in time order, to the microsecond. */
+const instantOf = (at: AnyPgColumn) =>
+  sql<string>`to_char(${at} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US')`;
+
+/** Limits a query for one kind of activity to what comes after the marker in the feed's order. */
+function after(marker: PageMarker | undefined, kind: Kind, at: AnyPgColumn, id: AnyPgColumn) {
+  if (!marker) return undefined;
+  const moment = sql`(${marker.at} || 'Z')::timestamptz`;
+  const laterKind = KINDS.indexOf(kind) - KINDS.indexOf(marker.kind);
+  if (laterKind > 0) return sql`${at} <= ${moment}`;
+  if (laterKind < 0) return sql`${at} < ${moment}`;
+  return sql`(${at}, ${id}) < (${moment}, ${marker.id}::uuid)`;
+}
+
+/** Newest first; at the same instant by kind, then by id, so the order is the same every time. */
+const newestFirst = (at: AnyPgColumn, id: AnyPgColumn): SQL[] => [desc(at), desc(id)];
+
 export const feedRouter = router({
   /**
    * What the people the signed-in person follows have lately added to their libraries,
    * reviewed, and made lists of, newest first. Only content the viewer may see is included:
    * a list comes with its first titles because the viewer may open that list.
-   * `before` asks for the page of activity older than that moment.
+   * `before` is the `olderThan` of the page before, and asks for the page after it.
    */
   following: protectedProcedure
-    .input(z.object({ before: z.iso.datetime().optional() }).optional())
+    .input(z.object({ before: pageMarker.optional() }).optional())
     .query(async ({ ctx, input }) => {
       const viewerId = ctx.session.user.id;
-      const before = input?.before ? new Date(input.before) : undefined;
+      const before = input?.before;
       const followed = ctx.db
         .select({ id: follows.followedId })
         .from(follows)
@@ -46,7 +83,9 @@ export const feedRouter = router({
           .select({
             id: libraryEntries.id,
             at: libraryEntries.updatedAt,
+            instant: instantOf(libraryEntries.updatedAt),
             username: profiles.username,
+            personName: shownName,
             status: libraryEntries.status,
             // The person's rating of the title, in quarter points.
             rating: ratings.value,
@@ -67,16 +106,18 @@ export const feedRouter = router({
             and(
               inArray(libraryEntries.userId, followed),
               visibleToOthers(viewerId, libraryEntries.userId, libraryEntries.visibility),
-              before && lt(libraryEntries.updatedAt, before),
+              after(before, "library", libraryEntries.updatedAt, libraryEntries.id),
             ),
           )
-          .orderBy(desc(libraryEntries.updatedAt))
+          .orderBy(...newestFirst(libraryEntries.updatedAt, libraryEntries.id))
           .limit(PER_KIND),
         ctx.db
           .select({
             id: reviews.id,
             at: reviews.createdAt,
+            instant: instantOf(reviews.createdAt),
             username: profiles.username,
+            personName: shownName,
             body: reviews.body,
             rating: ratings.value,
             episodeName: episodes.name,
@@ -101,16 +142,18 @@ export const feedRouter = router({
             and(
               inArray(reviews.userId, followed),
               visibleToOthers(viewerId, reviews.userId, reviews.visibility),
-              before && lt(reviews.createdAt, before),
+              after(before, "review", reviews.createdAt, reviews.id),
             ),
           )
-          .orderBy(desc(reviews.createdAt))
+          .orderBy(...newestFirst(reviews.createdAt, reviews.id))
           .limit(PER_KIND),
         ctx.db
           .select({
             id: lists.id,
             at: lists.createdAt,
+            instant: instantOf(lists.createdAt),
             username: profiles.username,
+            personName: shownName,
             name: lists.name,
             itemCount,
           })
@@ -120,10 +163,10 @@ export const feedRouter = router({
             and(
               inArray(lists.userId, followed),
               visibleToOthers(viewerId, lists.userId, lists.visibility),
-              before && lt(lists.createdAt, before),
+              after(before, "list", lists.createdAt, lists.id),
             ),
           )
-          .orderBy(desc(lists.createdAt))
+          .orderBy(...newestFirst(lists.createdAt, lists.id))
           .limit(PER_KIND),
       ]);
 
@@ -142,14 +185,21 @@ export const feedRouter = router({
           ...list,
         })),
       ];
-      items.sort((a, b) => b.at.getTime() - a.at.getTime());
+      items.sort(
+        (a, b) =>
+          b.instant.localeCompare(a.instant) ||
+          KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind) ||
+          b.id.localeCompare(a.id),
+      );
 
       const page = items.slice(0, FEED_LENGTH);
+      const last = page.at(-1);
       return {
         followedCount,
-        items: page,
+        items: page.map(({ instant: _, ...item }) => item),
         /** Pass as `before` for the next page. Null when nothing older is left. */
-        olderThan: items.length > FEED_LENGTH ? (page.at(-1)?.at.toISOString() ?? null) : null,
+        olderThan:
+          last && items.length > FEED_LENGTH ? `${last.instant}|${last.kind}|${last.id}` : null,
       };
     }),
 });

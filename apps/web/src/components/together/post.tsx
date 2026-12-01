@@ -49,7 +49,7 @@ export function Post({ item }: { item: FeedItem }) {
     const href = `/lists/${item.id}`;
     return (
       <li className="post">
-        <Avatar username={item.username} size={44} />
+        <Avatar username={item.username} name={item.personName} size={44} />
         <div>
           <Head username={item.username} verb="made the list">
             <Link href={href}>
@@ -79,7 +79,7 @@ export function Post({ item }: { item: FeedItem }) {
     : titlePath;
   return (
     <li className={cn("post", tonedClass(item))} style={toneStyle(item)}>
-      <Avatar username={item.username} size={44} />
+      <Avatar username={item.username} name={item.personName} size={44} />
       <div>
         <Head
           username={item.username}

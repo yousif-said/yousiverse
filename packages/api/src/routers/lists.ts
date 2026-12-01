@@ -1,11 +1,23 @@
 import { TRPCError } from "@trpc/server";
 import type { Database } from "@yousiverse/db";
-import { follows, listItems, lists, media, profiles, visibilities } from "@yousiverse/db/schema";
-import { and, desc, eq, inArray, isNotNull, lte, sql } from "drizzle-orm";
+import {
+  follows,
+  listItems,
+  lists,
+  type MediaType,
+  media,
+  mediaTypes,
+  profiles,
+  visibilities,
+} from "@yousiverse/db/schema";
+import { and, desc, eq, inArray, isNotNull, lte, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
+import { ensureImported } from "../catalog/import";
+import { shownName } from "../people";
+import { usualVisibility } from "../saving";
 import { titleSummary, withPages } from "../titles";
-import { protectedProcedure, publicProcedure, router } from "../trpc";
-import { areFriends, visibleToOthers } from "../visibility";
+import { protectedProcedure, router } from "../trpc";
+import { areFriends, isBlockedBetween, visibleToOthers } from "../visibility";
 
 const MAX_LISTS_FROM_FOLLOWING = 24;
 /** How many titles a list's tile shows. */
@@ -13,20 +25,40 @@ const TILE_TITLES = 4;
 
 const listId = z.uuid();
 const mediaId = z.uuid();
-const note = z.string().trim().max(280);
 const details = {
   name: z.string().trim().min(1).max(100),
   description: z.string().trim().max(500).optional(),
   visibility: z.enum(visibilities).optional(),
+  // The media types the list is for, in the order of `mediaTypes`. None means any.
+  mediaTypes: z
+    .array(z.enum(mediaTypes))
+    .optional()
+    .transform((chosen) => chosen && mediaTypes.filter((type) => chosen.includes(type))),
 };
 
 /** Stops anyone but a list's owner from changing it, without revealing that it exists. */
-async function requireOwnList(db: Database, userId: string, id: string): Promise<void> {
+async function requireOwnList(db: Database, userId: string, id: string) {
   const [list] = await db
-    .select({ id: lists.id })
+    .select({ id: lists.id, mediaTypes: lists.mediaTypes })
     .from(lists)
     .where(and(eq(lists.id, id), eq(lists.userId, userId)));
   if (!list) throw new TRPCError({ code: "NOT_FOUND" });
+  return list;
+}
+
+/** A list with no media types takes any title; one with some takes only those. */
+function requireCovered(list: { mediaTypes: MediaType[] }, type: MediaType) {
+  if (list.mediaTypes.length > 0 && !list.mediaTypes.includes(type)) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "This list is not for that kind of title.",
+    });
+  }
+}
+
+async function putOnList(db: Database, listId: string, mediaId: string) {
+  await db.insert(listItems).values({ listId, mediaId }).onConflictDoNothing();
+  await db.update(lists).set({ updatedAt: new Date() }).where(eq(lists.id, listId));
 }
 
 // Written out with table names: in a query on `lists` alone, column references are generated
@@ -38,6 +70,7 @@ const tileFields = {
   name: lists.name,
   description: lists.description,
   visibility: lists.visibility,
+  mediaTypes: lists.mediaTypes,
   itemCount,
 };
 
@@ -114,7 +147,7 @@ export const listsRouter = router({
     return withArtwork(
       ctx.db,
       await ctx.db
-        .select({ ...tileFields, owner: profiles.username })
+        .select({ ...tileFields, owner: profiles.username, ownerName: shownName })
         .from(lists)
         .innerJoin(profiles, eq(profiles.userId, lists.userId))
         .where(
@@ -134,6 +167,7 @@ export const listsRouter = router({
       .select({
         id: lists.id,
         name: lists.name,
+        mediaTypes: lists.mediaTypes,
         contains: sql<boolean>`${listItems.id} is not null`,
       })
       .from(lists)
@@ -149,7 +183,7 @@ export const listsRouter = router({
    * A list and its titles. A private list exists only for its owner, and a friends-only list
    * only for its owner and their friends.
    */
-  get: publicProcedure.input(z.object({ id: listId })).query(async ({ ctx, input }) => {
+  get: protectedProcedure.input(z.object({ id: listId })).query(async ({ ctx, input }) => {
     const [list] = await ctx.db
       .select({
         id: lists.id,
@@ -157,29 +191,30 @@ export const listsRouter = router({
         name: lists.name,
         description: lists.description,
         visibility: lists.visibility,
+        mediaTypes: lists.mediaTypes,
         // Null when the owner has not chosen a username.
         owner: profiles.username,
+        ownerName: shownName,
       })
       .from(lists)
       .leftJoin(profiles, eq(profiles.userId, lists.userId))
       .where(eq(lists.id, input.id));
     if (!list) throw new TRPCError({ code: "NOT_FOUND" });
-    const viewerId = ctx.session?.user.id;
+    const viewerId = ctx.session.user.id;
     const isOwner = list.userId === viewerId;
+    const blocked =
+      viewerId !== undefined && (await isBlockedBetween(ctx.db, viewerId, list.userId));
     const allowed =
       isOwner ||
-      list.visibility === "public" ||
-      (list.visibility === "friends" &&
-        viewerId !== undefined &&
-        (await areFriends(ctx.db, viewerId, list.userId)));
+      (!blocked &&
+        (list.visibility === "public" ||
+          (list.visibility === "friends" &&
+            viewerId !== undefined &&
+            (await areFriends(ctx.db, viewerId, list.userId)))));
     if (!allowed) throw new TRPCError({ code: "NOT_FOUND" });
 
     const items = await ctx.db
-      .select({
-        ...titleSummary,
-        /** Why the title is on the list, in its maker's words. */
-        note: listItems.note,
-      })
+      .select(titleSummary)
       .from(listItems)
       .innerJoin(media, eq(media.id, listItems.mediaId))
       .where(eq(listItems.listId, list.id))
@@ -192,18 +227,40 @@ export const listsRouter = router({
   create: protectedProcedure.input(z.object(details)).mutation(async ({ ctx, input }) => {
     const [list] = await ctx.db
       .insert(lists)
-      .values({ userId: ctx.session.user.id, ...input, description: input.description || null })
+      .values({
+        userId: ctx.session.user.id,
+        ...input,
+        description: input.description || null,
+        visibility: input.visibility ?? (await usualVisibility(ctx.db, ctx.session.user.id)),
+      })
       .returning({ id: lists.id });
     if (!list) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
     return list;
   }),
 
-  /** Replaces a list's name and description. Leaving out `visibility` keeps it as is. */
+  /**
+   * Replaces a list's name and description. Leaving out `visibility` or `mediaTypes` keeps
+   * them as they are. A media type cannot be taken away while the list holds titles of it.
+   */
   update: protectedProcedure
     .input(z.object({ id: listId, ...details }))
     .mutation(async ({ ctx, input }) => {
       const { id, ...changes } = input;
       await requireOwnList(ctx.db, ctx.session.user.id, id);
+      if (changes.mediaTypes && changes.mediaTypes.length > 0) {
+        const [left] = await ctx.db
+          .select({ type: media.type })
+          .from(listItems)
+          .innerJoin(media, eq(media.id, listItems.mediaId))
+          .where(and(eq(listItems.listId, id), notInArray(media.type, changes.mediaTypes)))
+          .limit(1);
+        if (left) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "The list still holds titles of a kind you unticked. Remove them first.",
+          });
+        }
+      }
       await ctx.db
         .update(lists)
         .set({ ...changes, description: changes.description || null })
@@ -216,35 +273,38 @@ export const listsRouter = router({
       .where(and(eq(lists.id, input.id), eq(lists.userId, ctx.session.user.id)));
   }),
 
-  /** Puts a title on a list, with a note if one is given. A title already there is left alone. */
+  /**
+   * Puts a title on a list. A title already there is left alone.
+   * A list that is for some media types refuses the others.
+   */
   addItem: protectedProcedure
-    .input(z.object({ listId, mediaId, note: note.optional() }))
+    .input(z.object({ listId, mediaId }))
     .mutation(async ({ ctx, input }) => {
-      await requireOwnList(ctx.db, ctx.session.user.id, input.listId);
+      const list = await requireOwnList(ctx.db, ctx.session.user.id, input.listId);
       const [title] = await ctx.db
-        .select({ id: media.id })
+        .select({ type: media.type })
         .from(media)
         .where(eq(media.id, input.mediaId));
       if (!title) throw new TRPCError({ code: "NOT_FOUND" });
-
-      await ctx.db
-        .insert(listItems)
-        .values({ ...input, note: input.note || null })
-        .onConflictDoNothing();
-      await ctx.db.update(lists).set({ updatedAt: new Date() }).where(eq(lists.id, input.listId));
+      requireCovered(list, title.type);
+      await putOnList(ctx.db, input.listId, input.mediaId);
     }),
 
-  /** Writes, changes, or (with null) clears the note on one of a list's titles. */
-  setNote: protectedProcedure
-    .input(z.object({ listId, mediaId, note: note.nullable() }))
+  /**
+   * Puts a search result on a list: a title named by its provider's id, which is stored the
+   * first time anyone needs it, as when its page is opened.
+   */
+  addFound: protectedProcedure
+    .input(z.object({ listId, type: z.enum(mediaTypes), providerId: z.string().min(1).max(20) }))
     .mutation(async ({ ctx, input }) => {
-      await requireOwnList(ctx.db, ctx.session.user.id, input.listId);
-      const [item] = await ctx.db
-        .update(listItems)
-        .set({ note: input.note || null })
-        .where(and(eq(listItems.listId, input.listId), eq(listItems.mediaId, input.mediaId)))
-        .returning({ id: listItems.id });
-      if (!item) throw new TRPCError({ code: "NOT_FOUND" });
+      const list = await requireOwnList(ctx.db, ctx.session.user.id, input.listId);
+      requireCovered(list, input.type);
+      const found = await ensureImported(ctx.db, {
+        type: input.type,
+        providerId: input.providerId,
+      });
+      await putOnList(ctx.db, input.listId, found);
+      return { mediaId: found };
     }),
 
   removeItem: protectedProcedure

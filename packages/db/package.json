@@ -14,7 +14,8 @@
     "db:generate": "bun --env-file=../../.env run drizzle-kit generate",
     "db:migrate": "bun --env-file=../../.env run drizzle-kit migrate",
     "db:studio": "bun --env-file=../../.env run drizzle-kit studio",
-    "db:seed": "bun --env-file=../../.env run src/seed.ts"
+    "db:seed": "bun --env-file=../../.env run src/seed.ts",
+    "db:seed:demo": "bun --env-file=../../.env run src/seed-demo.ts"
   },
   "dependencies": {
     "drizzle-orm": "^0.45.4",

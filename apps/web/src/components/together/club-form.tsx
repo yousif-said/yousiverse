@@ -4,9 +4,9 @@ import { DialogClose, DialogFooter, DialogTitle } from "@yousiverse/ui/component
 import { Input } from "@yousiverse/ui/components/input";
 import { Textarea } from "@yousiverse/ui/components/textarea";
 import { useId, useState } from "react";
-import { Icon } from "@/components/ui/icon";
 import { ACCESS, CLUB_ACCESS_LEVELS, type Club, type ClubAccess } from "@/lib/clubs";
-import { MEDIA, MEDIA_TYPES, type MediaType } from "@/lib/media";
+import type { MediaType } from "@/lib/media";
+import { MediaPicks } from "./media-picks";
 import { problemFrom } from "./problem";
 import { Segmented } from "./segmented";
 
@@ -34,25 +34,25 @@ const ACCESS_CHOICES = CLUB_ACCESS_LEVELS.map((level) => ({
   icon: ACCESS[level].icon,
 }));
 
-/** The inside of a dialog that starts a club or changes one: name, what it covers, who can join. */
+/**
+ * The inside of a dialog that starts a club or changes one: name, what it covers, and who can
+ * join. A new club starts with nothing chosen. Its banner is drawn from what it covers.
+ */
 export function ClubForm({ heading, club, submitLabel, save, children }: Props) {
   const id = useId();
-  // One kind is chosen from the start, so a club can be started by typing only its name.
-  const [mediaTypes, setMediaTypes] = useState<MediaType[]>(club?.mediaTypes ?? ["book"]);
-  const [access, setAccess] = useState<ClubAccess>(club?.access ?? "public");
+  const [mediaTypes, setMediaTypes] = useState<MediaType[]>(club?.mediaTypes ?? []);
+  const [access, setAccess] = useState<ClubAccess | undefined>(club?.access);
   const [problem, setProblem] = useState<string>();
   const [isSaving, setIsSaving] = useState(false);
-
-  function toggle(type: MediaType) {
-    setMediaTypes((chosen) =>
-      chosen.includes(type) ? chosen.filter((other) => other !== type) : [...chosen, type],
-    );
-  }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (mediaTypes.length === 0) {
       setProblem("Choose at least one kind of title for the club to cover.");
+      return;
+    }
+    if (!access) {
+      setProblem("Choose who can join the club.");
       return;
     }
     const form = new FormData(event.currentTarget);
@@ -99,21 +99,7 @@ export function ClubForm({ heading, club, submitLabel, save, children }: Props) 
       </div>
       <div className="field">
         <span id={`${id}-covers`}>What it covers</span>
-        <fieldset className="picks min-w-0" aria-labelledby={`${id}-covers`}>
-          {MEDIA_TYPES.map((type) => (
-            <button
-              key={type}
-              type="button"
-              aria-pressed={mediaTypes.includes(type)}
-              onClick={() => toggle(type)}
-            >
-              <span className={`c-${type}`}>
-                <Icon name={MEDIA[type].icon} size="lg" />
-              </span>
-              {MEDIA[type].label}
-            </button>
-          ))}
-        </fieldset>
+        <MediaPicks labelledBy={`${id}-covers`} value={mediaTypes} onChange={setMediaTypes} />
         <span className="hint">Members can only pick these kinds of titles.</span>
       </div>
       <div className="field">

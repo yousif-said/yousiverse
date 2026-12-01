@@ -3,6 +3,7 @@ import type { CSSProperties } from "react";
 import { CameCard } from "@/components/alerts/came-card";
 import { Thumb } from "@/components/media/artwork";
 import { Meter } from "@/components/media/score";
+import { NewFollowers } from "@/components/people/new-followers";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { SectionHead } from "@/components/ui/section-head";
@@ -30,7 +31,7 @@ function Activity({ item, today }: { item: ActivityItem; today: string }) {
   const episode = item.kind === "review" ? item.episode : null;
   return (
     <li className="act">
-      <Avatar username={item.username} size={38} />
+      <Avatar username={item.username} name={item.personName} size={38} />
       <div>
         <p className="act__line">
           <Link href={profilePath(item.username)} className="who">
@@ -78,7 +79,7 @@ function FromFollowing({ summary }: { summary: HomeSummary }) {
               : "Follow people to see what they are watching, playing, and reading."}
           </p>
           <div className="mt-4 flex justify-center">
-            <Link className="btn btn--soft btn--sm" href="/feed">
+            <Link className="btn btn--soft btn--sm" href="/people">
               <Icon name="feed" size="sm" />
               {followingCount > 0 ? "Find more people" : "Find people to follow"}
             </Link>
@@ -139,15 +140,16 @@ function ClubDiscussions({ summary }: { summary: HomeSummary }) {
 
 /**
  * The part of Home that is about other people: what those the viewer follows did, beside the
- * viewer's own alerts that came through and their clubs' latest discussions. With nothing for
+ * viewer's new followers, their alerts that came through, and their clubs' latest discussions. With nothing for
  * the second column, the first stands alone.
  */
 export function Together({ summary }: { summary: HomeSummary }) {
-  const { cameThrough, discussions } = summary;
+  const { cameThrough, discussions, newFollowers } = summary;
   const hasAlerts = cameThrough.length > 0;
   const hasDiscussions = discussions.length > 0;
+  const hasFollowers = newFollowers.length > 0;
 
-  if (!hasAlerts && !hasDiscussions) {
+  if (!hasAlerts && !hasDiscussions && !hasFollowers) {
     return (
       <section className="section">
         <FromFollowing summary={summary} />
@@ -158,6 +160,12 @@ export function Together({ summary }: { summary: HomeSummary }) {
     <section className="section duo">
       <FromFollowing summary={summary} />
       <div>
+        {hasFollowers && (
+          <div style={hasAlerts || hasDiscussions ? { marginBottom: 36 } : undefined}>
+            <SectionHead title="New followers" more={{ href: "/alerts", label: "All alerts" }} />
+            <NewFollowers followers={newFollowers} />
+          </div>
+        )}
         {hasAlerts && (
           <>
             <SectionHead

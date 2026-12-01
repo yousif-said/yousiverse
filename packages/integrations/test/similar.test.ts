@@ -5,10 +5,13 @@ import * as openLibrary from "../src/open-library";
 import * as tmdb from "../src/tmdb";
 
 describe("tmdb.getSimilar", () => {
-  it("lists the movies recommended for a movie, best match first", async () => {
+  it("blends the movies recommended for a movie with similar ones, best match first", async () => {
     const similar = await tmdb.getSimilar("movie", "603");
 
-    expect(similar).toHaveLength(20);
+    // Each list has 20; some are on both, and the poorly rated are left out.
+    expect(similar).toHaveLength(18);
+    expect(similar.map((movie) => movie.title)).toContain("The Thirteenth Floor");
+    expect(similar.map((movie) => movie.title)).not.toContain("Geostorm");
     expect(similar[0]).toEqual({
       type: "movie",
       providerId: "604",

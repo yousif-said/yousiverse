@@ -7,11 +7,6 @@ const csv = (name: string, text: string) => ({
   buffer: Buffer.from(text),
 });
 
-test("sends a signed-out visitor to sign in before importing", async ({ page }) => {
-  await page.goto("/import");
-  await expect(page).toHaveURL("/sign-in?next=%2Fimport");
-});
-
 test("imports a Letterboxd export into the library", async ({ page }) => {
   await signIn(page);
   await page.goto("/library");

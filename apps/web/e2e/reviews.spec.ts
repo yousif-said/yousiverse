@@ -1,4 +1,4 @@
-import { signIn } from "./session";
+import { confirm, rate, signIn } from "./session";
 import { expect, test } from "./test";
 
 test("writes, edits, hides, and deletes a review of a book", async ({ page, browser }) => {
@@ -11,11 +11,11 @@ test("writes, edits, hides, and deletes a review of a book", async ({ page, brow
   await expect(page.getByRole("heading", { name: "Your review", exact: true })).toBeVisible();
   await expect(page.getByText(body)).toBeVisible();
 
-  // Someone who is not signed in can read a public review.
+  // Anyone else with an account can read a public review.
   const visitor = await browser.newPage();
+  await signIn(visitor);
   await visitor.goto("/books/OL20893680W");
   await expect(visitor.getByText(body)).toBeVisible();
-  await expect(visitor.getByText("to write a review.")).toBeVisible();
 
   await page.getByRole("button", { name: "Edit review" }).click();
   await page.getByLabel("Your review").fill(`${body} Edited.`);
@@ -31,8 +31,8 @@ test("writes, edits, hides, and deletes a review of a book", async ({ page, brow
   await expect(visitor.getByText(body)).toHaveCount(0);
   await visitor.close();
 
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Delete review" }).click();
+  await confirm(page, "Delete");
   await expect(page.getByLabel("Your review")).toHaveValue("");
   await page.reload();
   await expect(page.getByText(body)).toHaveCount(0);
@@ -48,10 +48,7 @@ test("opens an episode from its season, then rates and reviews it", async ({ pag
   await expect(page.getByRole("link", { name: "Severance", exact: true })).toBeVisible();
   await expect(page.getByText("Season 1, episode 3")).toBeVisible();
 
-  const slider = page.getByRole("slider", { name: "Your rating" });
-  await slider.focus();
-  await slider.press("End");
-  for (let step = 0; step < 6; step++) await slider.press("ArrowLeft");
+  await rate(page, 6);
   await expect(page.locator(".dial__num")).toHaveText("8.5");
   const body = `The wellness session. ${Date.now()}`;
   await page.getByLabel("Your review").fill(body);
@@ -65,6 +62,7 @@ test("opens an episode from its season, then rates and reviews it", async ({ pag
 });
 
 test("shows the not-found page for an episode that does not exist", async ({ page }) => {
+  await signIn(page);
   const response = await page.goto("/tv/95396/seasons/1/episodes/99");
 
   expect(response?.status()).toBe(404);

@@ -15,7 +15,7 @@ export const searchResponse = z.object({
   results: z.array(
     z.object({
       id: z.number(),
-      // "person" results are dropped by the client.
+      // "movie", "tv", or "person".
       media_type: z.string(),
       title: text,
       name: text,
@@ -23,8 +23,41 @@ export const searchResponse = z.object({
       first_air_date: isoDate,
       poster_path: imagePath,
       backdrop_path: imagePath,
+      vote_count: z.number().nullish(),
+      popularity: z.number().nullish(),
+      // On a person: what they mostly do, their picture, and a few titles they are known for.
+      known_for_department: text,
+      profile_path: imagePath,
+      known_for: z.array(z.object({ title: text, name: text })).default([]),
     }),
   ),
+});
+
+const credit = z.object({
+  id: z.number(),
+  media_type: z.string(),
+  title: text,
+  name: text,
+  release_date: isoDate,
+  first_air_date: isoDate,
+  poster_path: imagePath,
+  backdrop_path: imagePath,
+  vote_count: z.number().nullish(),
+  /** On a cast credit: who they played. */
+  character: text,
+  /** On a crew credit: what they did. */
+  job: text,
+});
+
+export const personResponse = z.object({
+  id: z.number(),
+  name: z.string(),
+  known_for_department: text,
+  profile_path: imagePath,
+  combined_credits: z.object({
+    cast: z.array(credit).default([]),
+    crew: z.array(credit).default([]),
+  }),
 });
 
 export const movieResponse = z.object({
@@ -85,6 +118,8 @@ const movieSummary = z.object({
   release_date: isoDate,
   poster_path: imagePath,
   backdrop_path: imagePath,
+  vote_average: z.number().nullish(),
+  vote_count: z.number().nullish(),
 });
 const tvSummary = z.object({
   id: z.number(),
@@ -92,6 +127,8 @@ const tvSummary = z.object({
   first_air_date: isoDate,
   poster_path: imagePath,
   backdrop_path: imagePath,
+  vote_average: z.number().nullish(),
+  vote_count: z.number().nullish(),
 });
 
 export const movieSearchResponse = z.object({ results: z.array(movieSummary) });

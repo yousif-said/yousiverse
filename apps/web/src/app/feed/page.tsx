@@ -11,7 +11,7 @@ import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { agoLabel } from "@/lib/days";
 import { pluralize } from "@/lib/format";
-import { profilePath } from "@/lib/profile";
+import { profilePeoplePath } from "@/lib/profile";
 import { requireSession } from "@/lib/session";
 import { getQueryClient, trpc } from "@/trpc/server";
 
@@ -76,7 +76,7 @@ async function Feed({ before }: { before: string | undefined }) {
                     You are not following anyone yet. Find a person by name or username, then follow
                     them from their profile.
                   </p>
-                  <Link className="btn btn--primary mt-4" href="/search">
+                  <Link className="btn btn--primary mt-4" href="/people">
                     <Icon name="search" />
                     Find people
                   </Link>
@@ -112,7 +112,10 @@ async function Feed({ before }: { before: string | undefined }) {
               <div className="panel__head">
                 <h2 className="label">You follow</h2>
                 {viewer?.username ? (
-                  <Link className="hint link" href={`${profilePath(viewer.username)}/following`}>
+                  <Link
+                    className="hint link"
+                    href={profilePeoplePath(viewer.username, "following")}
+                  >
                     {followedCount}
                   </Link>
                 ) : (

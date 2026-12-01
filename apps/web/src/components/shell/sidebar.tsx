@@ -4,7 +4,8 @@ import { Icon, type IconName } from "@/components/ui/icon";
 import { hueOf } from "@/lib/hue";
 import { Logo } from "./logo";
 import { MeMenu } from "./me-menu";
-import { NavLink } from "./nav-link";
+import { NavBranch, NavLink } from "./nav-link";
+import { SIDE_ID } from "./phone-bar";
 import { SearchTrigger } from "./search-trigger";
 import type { Viewer } from "./viewer";
 
@@ -13,95 +14,105 @@ type Item = { href: string; label: string; icon: IconName; exact?: boolean };
 const YOURS: Item[] = [
   { href: "/", label: "Home", icon: "home", exact: true },
   { href: "/library", label: "Library", icon: "library" },
+  { href: "/lists", label: "Lists", icon: "list" },
   { href: "/youniverses", label: "Youniverses", icon: "orbit" },
   { href: "/recommendations", label: "For you", icon: "spark" },
   { href: "/calendar", label: "Calendar", icon: "calendar" },
 ];
 const TOGETHER: Item[] = [
   { href: "/feed", label: "Feed", icon: "feed" },
-  { href: "/clubs", label: "Clubs", icon: "clubs", exact: true },
-  { href: "/lists", label: "Lists", icon: "list" },
+  { href: "/people", label: "People", icon: "user" },
+  { href: "/for-us", label: "For us", icon: "together" },
+  { href: "/clubs", label: "Clubs", icon: "clubs" },
 ];
-/** What a visitor can open without an account. */
-const OPEN_TO_ALL = new Set(["/", "/youniverses", "/calendar", "/clubs"]);
 
-function Items({ items, children }: { items: Item[]; children?: React.ReactNode }) {
-  return (
-    <>
-      {items.map(({ href, label, icon, exact }) => (
+/** The person's own places under one link: their lists under Lists, their clubs under Clubs. */
+type Branch = { what: string; places: { id: string; name: string; hue?: number | null }[] };
+
+function Items({ items, branches = {} }: { items: Item[]; branches?: Record<string, Branch> }) {
+  return items.map(({ href, label, icon, exact }) => {
+    const link = (
+      <>
+        <Icon name={icon} />
+        <span>{label}</span>
+      </>
+    );
+    const branch = branches[href];
+    if (!branch || branch.places.length === 0) {
+      return (
         <NavLink key={href} href={href} exact={exact}>
-          <Icon name={icon} />
-          <span>{label}</span>
+          {link}
         </NavLink>
-      ))}
-      {children}
-    </>
-  );
+      );
+    }
+    return (
+      <NavBranch key={href} href={href} link={link} what={branch.what}>
+        {branch.places.map((place) => (
+          <NavLink key={place.id} href={`${href}/${place.id}`}>
+            <span className="nav__dot">
+              <i style={{ "--h": place.hue ?? hueOf(place.id) } as CSSProperties} />
+            </span>
+            <span className="truncate">{place.name}</span>
+          </NavLink>
+        ))}
+      </NavBranch>
+    );
+  });
 }
 
-/** Every place in the app, grouped: yours, together, your clubs, and what is waiting for you. */
-export function Sidebar({ viewer }: { viewer: Viewer | null }) {
-  const open = (items: Item[]) =>
-    viewer ? items : items.filter((item) => OPEN_TO_ALL.has(item.href));
-
+/** Every place in the app, grouped: yours, together, and what is waiting for you. */
+export function Sidebar({ viewer }: { viewer: Viewer }) {
+  const waiting = viewer.alertsCameThrough + viewer.newFollowers + viewer.clubInvitations;
   return (
-    <aside className="side">
+    <aside className="side" id={SIDE_ID}>
       <Link className="brand" href="/" aria-label="Yousiverse, home">
         <Logo />
         <span>Yousiverse</span>
       </Link>
       <SearchTrigger />
       <nav className="nav" aria-label="Yours">
-        <Items items={open(YOURS)} />
+        <Items
+          items={YOURS}
+          branches={{ "/lists": { what: "Your lists", places: viewer.lists } }}
+        />
       </nav>
       <div className="label nav__label">Together</div>
       <nav className="nav" aria-label="Together">
-        <Items items={open(TOGETHER)} />
+        <Items
+          items={TOGETHER}
+          branches={{ "/clubs": { what: "Your clubs", places: viewer.clubs } }}
+        />
       </nav>
-      {viewer && viewer.clubs.length > 0 && (
-        <>
-          <div className="label nav__label">Your clubs</div>
-          <nav className="nav nav--pins" aria-label="Your clubs">
-            {viewer.clubs.map((club) => (
-              <NavLink key={club.id} href={`/clubs/${club.id}`}>
-                <span className="nav__dot">
-                  <i style={{ "--h": club.hue ?? hueOf(club.id) } as CSSProperties} />
-                </span>
-                <span className="truncate">{club.name}</span>
-              </NavLink>
-            ))}
-          </nav>
-        </>
-      )}
       <div className="side__foot">
-        {viewer ? (
-          <>
-            <nav className="nav" aria-label="More">
-              <NavLink href="/alerts">
-                <Icon name="bell" />
-                <span>Alerts</span>
-                {viewer.alertsCameThrough > 0 && (
-                  <span className="badge">
-                    {viewer.alertsCameThrough}
-                    <span className="sr-only"> came through</span>
-                  </span>
-                )}
-              </NavLink>
-              <NavLink href="/import">
-                <Icon name="import" />
-                <span>Import</span>
-              </NavLink>
-            </nav>
-            <MeMenu name={viewer.name} username={viewer.username} isReviewer={viewer.isReviewer} />
-          </>
-        ) : (
-          <div className="side__cta">
-            <Link className="btn btn--primary" href="/sign-in">
-              <Icon name="user" />
-              <span>Sign in</span>
-            </Link>
-          </div>
-        )}
+        <nav className="nav" aria-label="More">
+          <NavLink href="/alerts">
+            <Icon name="bell" />
+            <span>Alerts</span>
+            {waiting > 0 && (
+              <span className="badge">
+                {waiting}
+                <span className="sr-only"> new</span>
+              </span>
+            )}
+          </NavLink>
+          <NavLink href="/import">
+            <Icon name="import" />
+            <span>Import</span>
+          </NavLink>
+          {viewer.isReviewer && (
+            <NavLink href="/admin">
+              <Icon name="shield" />
+              <span>Review</span>
+              {viewer.openReports > 0 && (
+                <span className="badge">
+                  {viewer.openReports}
+                  <span className="sr-only"> open reports</span>
+                </span>
+              )}
+            </NavLink>
+          )}
+        </nav>
+        <MeMenu name={viewer.name} username={viewer.username} />
       </div>
     </aside>
   );

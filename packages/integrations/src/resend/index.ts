@@ -14,13 +14,18 @@ export type OutgoingEmail = {
   text: string;
 };
 
-/** Sends one email from the app's own address (EMAIL_FROM). Returns Resend's id for it. */
-export async function sendEmail(email: OutgoingEmail): Promise<string> {
+/**
+ * Sends one email from the app's own address (EMAIL_FROM). Returns Resend's id for it. Resend
+ * sends an `idempotencyKey` it has seen in the last day only once, so sending again after an
+ * answer that never arrived cannot email someone twice.
+ */
+export async function sendEmail(email: OutgoingEmail, idempotencyKey: string): Promise<string> {
   const { id } = await requestJson("resend", new URL(EMAILS_URL), sentResponse, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${env.RESEND_API_KEY}`,
       "Content-Type": "application/json",
+      "Idempotency-Key": idempotencyKey,
     },
     body: JSON.stringify({ from: env.EMAIL_FROM, ...email }),
   });

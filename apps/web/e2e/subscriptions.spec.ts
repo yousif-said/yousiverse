@@ -11,7 +11,7 @@ test("ticks a subscription, which a show's page then points out", async ({ page 
     whereToWatch.getByRole("link", { name: "Your subscriptions", exact: true }),
   ).toHaveCount(0);
   await whereToWatch.getByRole("link", { name: "Tick your subscriptions" }).click();
-  await expect(page).toHaveURL("/account");
+  await expect(page).toHaveURL("/settings/subscriptions");
 
   const saved = page.waitForResponse(/subscriptions\.set/);
   await page.getByRole("button", { name: "AppleTV+", exact: true }).click();

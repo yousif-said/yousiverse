@@ -10,18 +10,20 @@ import {
   seasons,
   visibilities,
 } from "@yousiverse/db/schema";
-import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import { z } from "zod";
+import { usToday } from "../calendar/dates";
 import { progressFor } from "../progress";
+import { ratingValue, startShow, usualVisibility, watchEpisode } from "../saving";
 import { titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
 
 const mediaId = z.uuid();
 const MAX_TITLES_ASKED = 300;
 const MAX_TITLES_ADDED = 60;
-const MAX_PAGES = 100_000;
-// A hundred thousand hours: more than anyone has played anything.
-const MAX_MINUTES = 6_000_000;
+/** How many entries of one status the library returns unless asked for more. */
+const PER_STATUS = 60;
+const MAX_PER_STATUS = 3000;
 
 export const librarySorts = ["recent", "title", "rating", "year"] as const;
 
@@ -38,44 +40,90 @@ export const libraryRouter = router({
     return { ...entry, progress: progress.get(input.mediaId) ?? null };
   }),
 
-  /** Adds a title to the library or updates it. Leaving out `visibility` keeps the current one. */
+  /**
+   * Adds a title to the library or updates it. Leaving out `visibility` keeps the current one,
+   * or uses the person's usual one for a title that is new to them.
+   *
+   * Finishing and rating are one act: a title becomes finished only with a rating, either the
+   * one sent here or one the person gave it before. Without either it answers
+   * PRECONDITION_FAILED. (Imports write finished entries directly and are exempt.)
+   */
   save: protectedProcedure
     .input(
       z.object({
         mediaId,
         status: z.enum(libraryStatuses),
         visibility: z.enum(visibilities).optional(),
+        /** The person's rating in quarter points, saved with a move to finished or dropped. */
+        rating: ratingValue.optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
+      const userId = ctx.session.user.id;
       const [title] = await ctx.db
         .select({ id: media.id })
         .from(media)
         .where(eq(media.id, input.mediaId));
       if (!title) throw new TRPCError({ code: "NOT_FOUND" });
 
-      const changes = { status: input.status, visibility: input.visibility };
-      const [entry] = await ctx.db
-        .insert(libraryEntries)
-        .values({ userId: ctx.session.user.id, mediaId: input.mediaId, ...changes })
-        .onConflictDoUpdate({
-          target: [libraryEntries.userId, libraryEntries.mediaId],
-          set: { ...changes, updatedAt: new Date() },
-        })
-        .returning({ status: libraryEntries.status, visibility: libraryEntries.visibility });
-      if (!entry) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
-      return entry;
+      if (input.rating !== undefined && input.status !== "finished" && input.status !== "dropped") {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Only a finished or dropped title is saved with a rating.",
+        });
+      }
+
+      return ctx.db.transaction(async (tx) => {
+        if (input.rating !== undefined) {
+          await tx
+            .insert(ratings)
+            .values({ userId, mediaId: input.mediaId, value: input.rating })
+            .onConflictDoUpdate({
+              target: [ratings.userId, ratings.mediaId, ratings.episodeId],
+              set: { value: input.rating, updatedAt: new Date() },
+            });
+        } else if (input.status === "finished") {
+          const ofTitle = and(
+            eq(ratings.userId, userId),
+            eq(ratings.mediaId, input.mediaId),
+            isNull(ratings.episodeId),
+          );
+          if ((await tx.$count(ratings, ofTitle)) === 0) {
+            throw new TRPCError({
+              code: "PRECONDITION_FAILED",
+              message: "Rate it to mark it finished.",
+            });
+          }
+        }
+
+        const [entry] = await tx
+          .insert(libraryEntries)
+          .values({
+            userId,
+            mediaId: input.mediaId,
+            status: input.status,
+            visibility: input.visibility ?? (await usualVisibility(tx, userId)),
+          })
+          .onConflictDoUpdate({
+            target: [libraryEntries.userId, libraryEntries.mediaId],
+            set: { status: input.status, visibility: input.visibility, updatedAt: new Date() },
+          })
+          .returning({ status: libraryEntries.status, visibility: libraryEntries.visibility });
+        if (!entry) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+        return entry;
+      });
     }),
 
   /**
    * Adds several titles at once with one status, such as the rest of a universe as "want".
    * Titles already in the library are left exactly as they are. Returns how many were added.
+   * Never as finished: each of those needs its own rating.
    */
   saveMany: protectedProcedure
     .input(
       z.object({
         mediaIds: z.array(mediaId).min(1).max(MAX_TITLES_ADDED),
-        status: z.enum(libraryStatuses),
+        status: z.enum(libraryStatuses).exclude(["finished"]),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -84,6 +132,7 @@ export const libraryRouter = router({
         .from(media)
         .where(inArray(media.id, input.mediaIds));
       if (titles.length === 0) return { added: 0 };
+      const visibility = await usualVisibility(ctx.db, ctx.session.user.id);
       const added = await ctx.db
         .insert(libraryEntries)
         .values(
@@ -91,6 +140,7 @@ export const libraryRouter = router({
             userId: ctx.session.user.id,
             mediaId: title.id,
             status: input.status,
+            visibility,
           })),
         )
         .onConflictDoNothing({ target: [libraryEntries.userId, libraryEntries.mediaId] })
@@ -98,51 +148,30 @@ export const libraryRouter = router({
       return { added: added.length };
     }),
 
-  remove: protectedProcedure.input(z.object({ mediaId })).mutation(async ({ ctx, input }) => {
-    await ctx.db
-      .delete(libraryEntries)
-      .where(
-        and(
-          eq(libraryEntries.userId, ctx.session.user.id),
-          eq(libraryEntries.mediaId, input.mediaId),
-        ),
-      );
-  }),
-
   /**
-   * Records how far through a book or a game the person is: the page they are on, or the
-   * minutes they have played. Null clears it. The title must already be in their library.
+   * Takes a title out of the person's library, and its rating with it: a rating is what
+   * finished it. Episode ratings and reviews stay; a review is deleted on its own. Answers the
+   * rating that went, so Undo can send it back to `save`.
    */
-  setProgress: protectedProcedure
-    .input(
-      z.object({
-        mediaId,
-        pagesRead: z.number().int().min(0).max(MAX_PAGES).nullable().optional(),
-        minutesPlayed: z.number().int().min(0).max(MAX_MINUTES).nullable().optional(),
-      }),
-    )
-    .mutation(async ({ ctx, input }) => {
-      const [entry] = await ctx.db
-        .update(libraryEntries)
-        .set({
-          pagesRead: input.pagesRead,
-          minutesPlayed: input.minutesPlayed,
-          updatedAt: new Date(),
-        })
+  remove: protectedProcedure.input(z.object({ mediaId })).mutation(async ({ ctx, input }) => {
+    const userId = ctx.session.user.id;
+    return ctx.db.transaction(async (tx) => {
+      await tx
+        .delete(libraryEntries)
+        .where(and(eq(libraryEntries.userId, userId), eq(libraryEntries.mediaId, input.mediaId)));
+      const [removed] = await tx
+        .delete(ratings)
         .where(
           and(
-            eq(libraryEntries.userId, ctx.session.user.id),
-            eq(libraryEntries.mediaId, input.mediaId),
+            eq(ratings.userId, userId),
+            eq(ratings.mediaId, input.mediaId),
+            isNull(ratings.episodeId),
           ),
         )
-        .returning({ id: libraryEntries.id });
-      if (!entry) {
-        throw new TRPCError({
-          code: "NOT_FOUND",
-          message: "Add this to your library first, then record how far you are.",
-        });
-      }
-    }),
+        .returning({ value: ratings.value });
+      return { rating: removed?.value ?? null };
+    });
+  }),
 
   /** The ids of the episodes of one show that the person has marked as watched. */
   watchedEpisodes: protectedProcedure.input(z.object({ mediaId })).query(async ({ ctx, input }) => {
@@ -180,19 +209,52 @@ export const libraryRouter = router({
           );
         return;
       }
-      await ctx.db.transaction(async (tx) => {
-        await tx
+      await ctx.db.transaction((tx) =>
+        watchEpisode(tx, userId, { id: input.episodeId, mediaId: episode.mediaId }),
+      );
+    }),
+
+  /**
+   * Marks every episode of a season that has aired as watched, or clears the whole season.
+   * Like one episode, watching puts a show that is new or only wanted in progress. Returns how
+   * many episodes changed.
+   */
+  setSeasonWatched: protectedProcedure
+    .input(z.object({ seasonId: z.uuid(), watched: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      const userId = ctx.session.user.id;
+      const [season] = await ctx.db
+        .select({ mediaId: seasons.mediaId })
+        .from(seasons)
+        .where(eq(seasons.id, input.seasonId));
+      if (!season) throw new TRPCError({ code: "NOT_FOUND" });
+      const ofSeason = ctx.db
+        .select({ id: episodes.id })
+        .from(episodes)
+        .where(eq(episodes.seasonId, input.seasonId));
+
+      if (!input.watched) {
+        const cleared = await ctx.db
+          .delete(episodeWatches)
+          .where(
+            and(eq(episodeWatches.userId, userId), inArray(episodeWatches.episodeId, ofSeason)),
+          )
+          .returning({ id: episodeWatches.episodeId });
+        return { changed: cleared.length };
+      }
+      const aired = await ctx.db
+        .select({ id: episodes.id })
+        .from(episodes)
+        .where(and(eq(episodes.seasonId, input.seasonId), lte(episodes.airDate, usToday())));
+      if (aired.length === 0) return { changed: 0 };
+      return ctx.db.transaction(async (tx) => {
+        const marked = await tx
           .insert(episodeWatches)
-          .values({ userId, episodeId: input.episodeId })
-          .onConflictDoNothing({ target: [episodeWatches.userId, episodeWatches.episodeId] });
-        await tx
-          .insert(libraryEntries)
-          .values({ userId, mediaId: episode.mediaId, status: "in_progress" })
-          .onConflictDoUpdate({
-            target: [libraryEntries.userId, libraryEntries.mediaId],
-            set: { status: "in_progress", updatedAt: new Date() },
-            setWhere: eq(libraryEntries.status, "want"),
-          });
+          .values(aired.map((episode) => ({ userId, episodeId: episode.id })))
+          .onConflictDoNothing({ target: [episodeWatches.userId, episodeWatches.episodeId] })
+          .returning({ id: episodeWatches.episodeId });
+        await startShow(tx, userId, season.mediaId);
+        return { changed: marked.length };
       });
     }),
 
@@ -227,6 +289,8 @@ export const libraryRouter = router({
           type: z.enum(mediaTypes).optional(),
           status: z.enum(libraryStatuses).optional(),
           sort: z.enum(librarySorts).optional(),
+          /** How many entries of each status to return. `counts` says how many there are. */
+          perStatus: z.number().int().min(1).max(MAX_PER_STATUS).optional(),
         })
         .optional(),
     )
@@ -240,34 +304,50 @@ export const libraryRouter = router({
         year: [sql`${media.releaseYear} desc nulls last`, asc(media.title)],
       }[input?.sort ?? "recent"];
 
+      const perStatus = input?.perStatus ?? PER_STATUS;
+      // A library can hold thousands of titles, so each status is cut off after its first few
+      // in the chosen order, and the page asks for more of one status at a time.
+      const ranked = ctx.db
+        .select({
+          position:
+            sql<number>`row_number() over (partition by ${libraryEntries.status} order by ${sql.join(order, sql`, `)})`.as(
+              "position",
+            ),
+          overall: sql<number>`row_number() over (order by ${sql.join(order, sql`, `)})`.as(
+            "overall",
+          ),
+          ...titleSummary,
+          status: libraryEntries.status,
+          visibility: libraryEntries.visibility,
+          updatedAt: libraryEntries.updatedAt,
+          /** The person's own rating, in quarter points. */
+          rating: ratings.value,
+        })
+        .from(libraryEntries)
+        .innerJoin(media, eq(media.id, libraryEntries.mediaId))
+        .leftJoin(
+          ratings,
+          and(
+            eq(ratings.userId, libraryEntries.userId),
+            eq(ratings.mediaId, libraryEntries.mediaId),
+            isNull(ratings.episodeId),
+          ),
+        )
+        .where(
+          and(
+            eq(libraryEntries.userId, userId),
+            input?.type && eq(media.type, input.type),
+            input?.status && eq(libraryEntries.status, input.status),
+          ),
+        )
+        .as("ranked");
       const [rows, counts] = await Promise.all([
         ctx.db
-          .select({
-            ...titleSummary,
-            status: libraryEntries.status,
-            visibility: libraryEntries.visibility,
-            updatedAt: libraryEntries.updatedAt,
-            /** The person's own rating, in quarter points. */
-            rating: ratings.value,
-          })
-          .from(libraryEntries)
-          .innerJoin(media, eq(media.id, libraryEntries.mediaId))
-          .leftJoin(
-            ratings,
-            and(
-              eq(ratings.userId, libraryEntries.userId),
-              eq(ratings.mediaId, libraryEntries.mediaId),
-              isNull(ratings.episodeId),
-            ),
-          )
-          .where(
-            and(
-              eq(libraryEntries.userId, userId),
-              input?.type && eq(media.type, input.type),
-              input?.status && eq(libraryEntries.status, input.status),
-            ),
-          )
-          .orderBy(...order),
+          .select()
+          .from(ranked)
+          // One more than is returned, which says whether a status has more to show.
+          .where(lte(ranked.position, perStatus + 1))
+          .orderBy(ranked.overall),
         ctx.db
           .select({ type: media.type, status: libraryEntries.status, count: count() })
           .from(libraryEntries)
@@ -276,7 +356,15 @@ export const libraryRouter = router({
           .groupBy(media.type, libraryEntries.status),
       ]);
 
-      const entries = withPages(rows);
+      /** The statuses that hold more entries than were returned. */
+      const more = [
+        ...new Set(rows.filter((row) => row.position > perStatus).map((row) => row.status)),
+      ];
+      const entries = withPages(
+        rows
+          .filter((row) => row.position <= perStatus)
+          .map(({ position: _, overall: __, ...row }) => row),
+      );
       const underWay = entries.filter((entry) => entry.status === "in_progress");
       const progress = await progressFor(
         ctx.db,
@@ -289,6 +377,7 @@ export const libraryRouter = router({
           progress: progress.get(entry.mediaId) ?? null,
         })),
         counts,
+        more,
       };
     }),
 });

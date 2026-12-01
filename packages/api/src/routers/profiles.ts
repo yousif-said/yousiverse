@@ -1,6 +1,8 @@
 import { TRPCError } from "@trpc/server";
 import type { Database } from "@yousiverse/db";
 import {
+  clubMembers,
+  clubs,
   episodes,
   follows,
   libraryEntries,
@@ -14,17 +16,35 @@ import {
   ratings,
   reviews,
   seasons,
+  sentEmails,
   users,
+  visibilities,
 } from "@yousiverse/db/schema";
-import { and, count, desc, eq, ilike, inArray, isNull, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  isNull,
+  ne,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { type AnyPgColumn, alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
+import { exportOf } from "../export";
 import { titleSummary, withPages } from "../titles";
-import { protectedProcedure, publicProcedure, router } from "../trpc";
-import { visibleFrom } from "../visibility";
+import { protectedProcedure, router } from "../trpc";
+import { isBlockedBetween, notBlocked, visibleFrom } from "../visibility";
+import { summaryFields as clubSummary, withTileDetails } from "./clubs";
 import { withArtwork } from "./lists";
 
 const MAX_REVIEWS_SHOWN = 50;
+const MAX_ENTRIES_SHOWN = 3000;
 const MAX_PEOPLE_FOUND = 12;
 const MAX_PEOPLE_ASKED = 200;
 const HIGHEST_RATED_SHOWN = 10;
@@ -49,18 +69,43 @@ const username = z
   .toLowerCase()
   .regex(/^[a-z0-9_]{3,20}$/);
 
+/**
+ * Which of a person's clubs a profile names to the viewer: public ones, and invite-only ones
+ * the viewer is a member of too. On their own profile a person sees what others see.
+ */
+function clubsShown(viewerId: string, ownerId: string): SQL {
+  const isPublic = eq(clubs.access, "public");
+  if (viewerId === ownerId) return isPublic;
+  // Written out with table names: the query this sits in already joins "club_members".
+  const viewerIsMember = sql`exists (select 1 from "club_members" as "viewer_clubs" where "viewer_clubs"."club_id" = "clubs"."id" and "viewer_clubs"."user_id" = ${viewerId})`;
+  return or(isPublic, viewerIsMember) as SQL;
+}
+
 /** Finds whose profile a username names. Capitals in the address do not matter. */
-export async function requireProfileOwner(db: Database, name: string): Promise<string> {
+export async function requireProfileOwner(
+  db: Database,
+  name: string,
+  /** Who is asking. Someone who blocked this person, or was blocked by them, finds nobody. */
+  viewerId: string | undefined,
+): Promise<string> {
   const [profile] = await db
     .select({ userId: profiles.userId })
     .from(profiles)
     .where(eq(profiles.username, name.toLowerCase()));
   if (!profile) throw new TRPCError({ code: "NOT_FOUND" });
+  if (viewerId && (await isBlockedBetween(db, viewerId, profile.userId))) {
+    throw new TRPCError({ code: "NOT_FOUND" });
+  }
   return profile.userId;
 }
 
 // Looser than `username`: any text is looked up, and text that is no username is simply not found.
 export const profileOf = z.object({ username: z.string().max(100) });
+/**
+ * How many rows of a long list to return. A page asks for one more than it shows, which tells
+ * it whether to offer "Show more".
+ */
+export const howMany = z.number().int().min(1).max(3001).optional();
 
 type RatingColumns = Record<"userId" | "mediaId" | "episodeId", AnyPgColumn>;
 
@@ -74,8 +119,8 @@ const ratingOfEntry = (rated: RatingColumns) =>
 
 export const profilesRouter = router({
   /** A person's public profile. */
-  get: publicProcedure.input(profileOf).query(async ({ ctx, input }) => {
-    const userId = await requireProfileOwner(ctx.db, input.username);
+  get: protectedProcedure.input(profileOf).query(async ({ ctx, input }) => {
+    const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
     const [profile] = await ctx.db
       .select({ username: profiles.username, name: users.name, joinedAt: users.createdAt })
       .from(profiles)
@@ -83,7 +128,7 @@ export const profilesRouter = router({
       .where(eq(profiles.userId, userId));
     if (!profile) throw new TRPCError({ code: "NOT_FOUND" });
 
-    const viewerId = ctx.session?.user.id;
+    const viewerId = ctx.session.user.id;
     const isOwner = userId === viewerId;
     const follow = (followerId: string, followedId: string) =>
       ctx.db
@@ -108,7 +153,7 @@ export const profilesRouter = router({
   }),
 
   /** People whose username or display name contains the text, for finding someone to follow. */
-  search: publicProcedure
+  search: protectedProcedure
     .input(z.object({ query: z.string().trim().min(1).max(50) }))
     .query(({ ctx, input }) => {
       // The text is matched literally: % and _ would otherwise match anything.
@@ -117,7 +162,12 @@ export const profilesRouter = router({
         .select({ username: profiles.username, name: users.name })
         .from(profiles)
         .innerJoin(users, eq(users.id, profiles.userId))
-        .where(or(ilike(profiles.username, pattern), ilike(users.name, pattern)))
+        .where(
+          and(
+            or(ilike(profiles.username, pattern), ilike(users.name, pattern)),
+            notBlocked(ctx.session.user.id, profiles.userId),
+          ),
+        )
         .orderBy(profiles.username)
         .limit(MAX_PEOPLE_FOUND);
     }),
@@ -128,15 +178,16 @@ export const profilesRouter = router({
    * everyone, and the owner sees their own profile as the public does. Each entry carries the
    * person's own rating of the title, in quarter points.
    */
-  library: publicProcedure
+  library: protectedProcedure
     .input(
       profileOf.extend({
         type: z.enum(mediaTypes).optional(),
         status: z.enum(libraryStatuses).optional(),
+        limit: howMany,
       }),
     )
     .query(async ({ ctx, input }) => {
-      const userId = await requireProfileOwner(ctx.db, input.username);
+      const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
       const entries = await ctx.db
         .select({ ...titleSummary, status: libraryEntries.status, rating: ratings.value })
         .from(libraryEntries)
@@ -145,16 +196,13 @@ export const profilesRouter = router({
         .where(
           and(
             eq(libraryEntries.userId, userId),
-            await visibleFrom(ctx.db, ctx.session?.user.id, userId, libraryEntries.visibility),
+            await visibleFrom(ctx.db, ctx.session.user.id, userId, libraryEntries.visibility),
             input.type && eq(media.type, input.type),
             input.status && eq(libraryEntries.status, input.status),
           ),
         )
-        .orderBy(
-          sql`${ratings.value} desc nulls last`,
-          desc(libraryEntries.updatedAt),
-          media.title,
-        );
+        .orderBy(sql`${ratings.value} desc nulls last`, desc(libraryEntries.updatedAt), media.title)
+        .limit(input.limit ?? MAX_ENTRIES_SHOWN);
       return withPages(entries);
     }),
 
@@ -163,11 +211,11 @@ export const profilesRouter = router({
    * titles of each medium and what they rate them on average, how their ratings spread over
    * the half points from 0 to 10, and the titles they rated highest. A rating counts only
    * where the library entry for its title is visible to the viewer. Averages are in quarter
-   * points. Also how many reviews and lists of theirs the viewer may see.
+   * points. Also how many reviews, lists, and clubs of theirs the viewer may see.
    */
-  stats: publicProcedure.input(profileOf).query(async ({ ctx, input }) => {
-    const userId = await requireProfileOwner(ctx.db, input.username);
-    const viewerId = ctx.session?.user.id;
+  stats: protectedProcedure.input(profileOf).query(async ({ ctx, input }) => {
+    const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
+    const viewerId = ctx.session.user.id;
     const [visibleEntry, visibleReview, visibleList] = await Promise.all([
       visibleFrom(ctx.db, viewerId, userId, libraryEntries.visibility),
       visibleFrom(ctx.db, viewerId, userId, reviews.visibility),
@@ -176,7 +224,7 @@ export const profilesRouter = router({
     const theirEntries = and(eq(libraryEntries.userId, userId), visibleEntry);
     const halfPoint = sql<number>`floor(${ratings.value} / 2.0)::int`;
 
-    const [byType, spread, highestRated, reviewCount, listCount] = await Promise.all([
+    const [byType, spread, highestRated, reviewCount, listCount, clubCount] = await Promise.all([
       ctx.db
         .select({
           type: media.type,
@@ -205,6 +253,11 @@ export const profilesRouter = router({
         .limit(HIGHEST_RATED_SHOWN),
       ctx.db.$count(reviews, and(eq(reviews.userId, userId), visibleReview)),
       ctx.db.$count(lists, and(eq(lists.userId, userId), visibleList)),
+      ctx.db
+        .select({ count: count() })
+        .from(clubMembers)
+        .innerJoin(clubs, eq(clubs.id, clubMembers.clubId))
+        .where(and(eq(clubMembers.userId, userId), clubsShown(viewerId, userId))),
     ]);
 
     const average = (points: number, rated: number) => (rated > 0 ? points / rated : null);
@@ -228,6 +281,7 @@ export const profilesRouter = router({
         titles: byType.reduce((sum, row) => sum + row.titles, 0),
         reviews: reviewCount,
         lists: listCount,
+        clubs: clubCount[0]?.count ?? 0,
       },
     };
   }),
@@ -238,9 +292,9 @@ export const profilesRouter = router({
    * entry for it is visible to the viewer. Null for a visitor, for one's own profile, and until
    * the two share `MIN_SHARED_RATINGS` rated titles, because fewer say nothing about taste.
    */
-  match: publicProcedure.input(profileOf).query(async ({ ctx, input }) => {
-    const userId = await requireProfileOwner(ctx.db, input.username);
-    const viewerId = ctx.session?.user.id;
+  match: protectedProcedure.input(profileOf).query(async ({ ctx, input }) => {
+    const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
+    const viewerId = ctx.session.user.id;
     if (!viewerId || viewerId === userId) return null;
 
     const theirs = alias(ratings, "theirs");
@@ -285,10 +339,10 @@ export const profilesRouter = router({
    * Which of these people the signed-in person follows, and which of them follow back, for
    * drawing follow buttons beside a list of people. Both are empty for a visitor.
    */
-  relations: publicProcedure
+  relations: protectedProcedure
     .input(z.object({ usernames: z.array(z.string().max(100)).max(MAX_PEOPLE_ASKED) }))
     .query(async ({ ctx, input }) => {
-      const viewerId = ctx.session?.user.id;
+      const viewerId = ctx.session.user.id;
       const usernames = input.usernames.map((name) => name.toLowerCase());
       if (!viewerId || usernames.length === 0) return { following: [], followedBy: [] };
 
@@ -315,14 +369,15 @@ export const profilesRouter = router({
    * A person's lists that the viewer may see, most recently changed first, each with the first
    * few of its titles for its artwork: the same shape as the viewer's own lists.
    */
-  lists: publicProcedure.input(profileOf).query(async ({ ctx, input }) => {
-    const userId = await requireProfileOwner(ctx.db, input.username);
+  lists: protectedProcedure.input(profileOf).query(async ({ ctx, input }) => {
+    const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
     const found = await ctx.db
       .select({
         id: lists.id,
         name: lists.name,
         description: lists.description,
         visibility: lists.visibility,
+        mediaTypes: lists.mediaTypes,
         itemCount: count(listItems.id),
       })
       .from(lists)
@@ -330,7 +385,7 @@ export const profilesRouter = router({
       .where(
         and(
           eq(lists.userId, userId),
-          await visibleFrom(ctx.db, ctx.session?.user.id, userId, lists.visibility),
+          await visibleFrom(ctx.db, ctx.session.user.id, userId, lists.visibility),
         ),
       )
       .groupBy(lists.id)
@@ -338,56 +393,94 @@ export const profilesRouter = router({
     return withArtwork(ctx.db, found);
   }),
 
-  /** A person's reviews that the viewer may see, newest first, each with what it is about. */
-  reviews: publicProcedure.input(profileOf).query(async ({ ctx, input }) => {
-    const userId = await requireProfileOwner(ctx.db, input.username);
-    const found = await ctx.db
-      .select({
-        ...titleSummary,
-        id: reviews.id,
-        body: reviews.body,
-        createdAt: reviews.createdAt,
-        // The person's rating of the same title or episode, in quarter points.
-        rating: ratings.value,
-        episodeName: episodes.name,
-        episodeNumber: episodes.episodeNumber,
-        seasonNumber: seasons.seasonNumber,
-      })
-      .from(reviews)
-      .innerJoin(media, eq(media.id, reviews.mediaId))
-      .leftJoin(episodes, eq(episodes.id, reviews.episodeId))
-      .leftJoin(seasons, eq(seasons.id, episodes.seasonId))
-      .leftJoin(
-        ratings,
-        and(
-          eq(ratings.userId, reviews.userId),
-          eq(ratings.mediaId, reviews.mediaId),
-          sql`${ratings.episodeId} is not distinct from ${reviews.episodeId}`,
-        ),
-      )
-      .where(
-        and(
-          eq(reviews.userId, userId),
-          await visibleFrom(ctx.db, ctx.session?.user.id, userId, reviews.visibility),
-        ),
-      )
-      .orderBy(desc(reviews.createdAt))
-      .limit(MAX_REVIEWS_SHOWN);
-    return found.flatMap(({ providerId, episodeName, episodeNumber, seasonNumber, ...review }) => {
-      if (!providerId) return [];
-      // Set only for a review of one episode.
-      const episode =
-        episodeName !== null && episodeNumber !== null && seasonNumber !== null
-          ? { name: episodeName, episodeNumber, seasonNumber }
-          : null;
-      return { ...review, providerId, episode };
-    });
+  /**
+   * The clubs a person is in that the viewer may see, by name, each with what its tile shows
+   * and whether the viewer is a member too.
+   */
+  clubs: protectedProcedure.input(profileOf).query(async ({ ctx, input }) => {
+    const viewerId = ctx.session.user.id;
+    const userId = await requireProfileOwner(ctx.db, input.username, viewerId);
+    const viewerMembership = alias(clubMembers, "viewer_membership");
+    return withTileDetails(
+      ctx.db,
+      await ctx.db
+        .select({ ...clubSummary, isMember: sql<boolean>`${viewerMembership.id} is not null` })
+        .from(clubs)
+        .innerJoin(clubMembers, eq(clubMembers.clubId, clubs.id))
+        .leftJoin(
+          viewerMembership,
+          and(eq(viewerMembership.clubId, clubs.id), eq(viewerMembership.userId, viewerId)),
+        )
+        .leftJoin(profiles, eq(profiles.userId, clubs.ownerId))
+        .where(and(eq(clubMembers.userId, userId), clubsShown(viewerId, userId)))
+        .orderBy(asc(clubs.name)),
+    );
   }),
 
-  /** The signed-in person's own name and username. The username is null until they choose one. */
+  /** A person's reviews that the viewer may see, newest first, each with what it is about. */
+  reviews: protectedProcedure
+    .input(profileOf.extend({ limit: howMany }))
+    .query(async ({ ctx, input }) => {
+      const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
+      const found = await ctx.db
+        .select({
+          ...titleSummary,
+          id: reviews.id,
+          body: reviews.body,
+          createdAt: reviews.createdAt,
+          // The person's rating of the same title or episode, in quarter points.
+          rating: ratings.value,
+          episodeName: episodes.name,
+          episodeNumber: episodes.episodeNumber,
+          seasonNumber: seasons.seasonNumber,
+        })
+        .from(reviews)
+        .innerJoin(media, eq(media.id, reviews.mediaId))
+        .leftJoin(episodes, eq(episodes.id, reviews.episodeId))
+        .leftJoin(seasons, eq(seasons.id, episodes.seasonId))
+        .leftJoin(
+          ratings,
+          and(
+            eq(ratings.userId, reviews.userId),
+            eq(ratings.mediaId, reviews.mediaId),
+            sql`${ratings.episodeId} is not distinct from ${reviews.episodeId}`,
+          ),
+        )
+        .where(
+          and(
+            eq(reviews.userId, userId),
+            await visibleFrom(ctx.db, ctx.session.user.id, userId, reviews.visibility),
+          ),
+        )
+        .orderBy(desc(reviews.createdAt))
+        .limit(input.limit ?? MAX_REVIEWS_SHOWN);
+      return found.flatMap(
+        ({ providerId, episodeName, episodeNumber, seasonNumber, ...review }) => {
+          if (!providerId) return [];
+          // Set only for a review of one episode.
+          const episode =
+            episodeName !== null && episodeNumber !== null && seasonNumber !== null
+              ? { name: episodeName, episodeNumber, seasonNumber }
+              : null;
+          return { ...review, providerId, episode };
+        },
+      );
+    }),
+
+  /**
+   * The signed-in person's own name and username. The username is null, and the first name
+   * empty, until they have set their profile up; `name` is then whatever they signed in with.
+   */
   me: protectedProcedure.query(async ({ ctx }) => {
     const [me] = await ctx.db
-      .select({ name: users.name, username: profiles.username })
+      .select({
+        name: users.name,
+        username: profiles.username,
+        firstName: sql<string>`coalesce(${profiles.firstName}, '')`,
+        lastName: profiles.lastName,
+        /** Who sees what they add unless they say otherwise. Null until they have chosen. */
+        defaultVisibility: profiles.defaultVisibility,
+      })
       .from(users)
       .leftJoin(profiles, eq(profiles.userId, users.id))
       .where(eq(users.id, ctx.session.user.id));
@@ -395,10 +488,37 @@ export const profilesRouter = router({
     return me;
   }),
 
-  /** Sets the display name and chooses or changes the username. Answers CONFLICT if it is taken. */
-  save: protectedProcedure
-    .input(z.object({ username, name: z.string().trim().min(1).max(50) }))
+  /**
+   * Chooses who sees what the person adds from now on, unless they say otherwise for one
+   * thing. What they have already added keeps the visibility it has.
+   */
+  setDefaultVisibility: protectedProcedure
+    .input(z.object({ visibility: z.enum(visibilities) }))
     .mutation(async ({ ctx, input }) => {
+      const [saved] = await ctx.db
+        .update(profiles)
+        .set({ defaultVisibility: input.visibility })
+        .where(eq(profiles.userId, ctx.session.user.id))
+        .returning({ userId: profiles.userId });
+      // Nobody reaches a page that saves anything before the welcome step makes their profile.
+      if (!saved) throw new TRPCError({ code: "PRECONDITION_FAILED" });
+    }),
+
+  /**
+   * Sets the person's name and chooses or changes their username. A first name is required and
+   * a last name is not. Answers CONFLICT if the username is taken.
+   */
+  save: protectedProcedure
+    .input(
+      z.object({
+        username,
+        firstName: z.string().trim().min(1).max(40),
+        lastName: z.string().trim().max(40).optional(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const lastName = input.lastName || null;
+      const name = lastName ? `${input.firstName} ${lastName}` : input.firstName;
       const userId = ctx.session.user.id;
       const [taken] = await ctx.db
         .select({ userId: profiles.userId })
@@ -409,10 +529,41 @@ export const profilesRouter = router({
       await ctx.db.transaction(async (tx) => {
         await tx
           .insert(profiles)
-          .values({ userId, username: input.username })
-          .onConflictDoUpdate({ target: profiles.userId, set: { username: input.username } });
-        await tx.update(users).set({ name: input.name }).where(eq(users.id, userId));
+          .values({ userId, username: input.username, firstName: input.firstName, lastName })
+          .onConflictDoUpdate({
+            target: profiles.userId,
+            set: { username: input.username, firstName: input.firstName, lastName },
+          });
+        await tx.update(users).set({ name }).where(eq(users.id, userId));
       });
-      return input;
+      return { username: input.username, firstName: input.firstName, lastName, name };
     }),
+
+  /** Everything the signed-in person has put into the app, for them to download and keep. */
+  export: protectedProcedure.query(({ ctx }) => exportOf(ctx.db, ctx.session.user.id)),
+
+  /**
+   * Deletes the signed-in person's account and everything of theirs: library, ratings, reviews,
+   * lists, follows, alerts. It cannot be undone. A club they run passes to its longest-standing
+   * other member, and goes only when it has none. Picks and discussions they added to other
+   * people's clubs stay, credited to nobody.
+   */
+  deleteAccount: protectedProcedure.mutation(async ({ ctx }) => {
+    const { id: userId, email } = ctx.session.user;
+    await ctx.db.transaction(async (tx) => {
+      const owned = await tx.select({ id: clubs.id }).from(clubs).where(eq(clubs.ownerId, userId));
+      for (const club of owned) {
+        const [heir] = await tx
+          .select({ userId: clubMembers.userId })
+          .from(clubMembers)
+          .where(and(eq(clubMembers.clubId, club.id), ne(clubMembers.userId, userId)))
+          .orderBy(asc(clubMembers.createdAt), asc(clubMembers.id))
+          .limit(1);
+        if (heir) await tx.update(clubs).set({ ownerId: heir.userId }).where(eq(clubs.id, club.id));
+      }
+      await tx.delete(sentEmails).where(eq(sentEmails.recipient, email.toLowerCase()));
+      // Every table of a person's own things goes with this row.
+      await tx.delete(users).where(eq(users.id, userId));
+    });
+  }),
 });

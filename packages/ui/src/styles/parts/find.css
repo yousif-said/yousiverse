@@ -40,6 +40,32 @@
   .pal > .pal__in {
     flex: none;
   }
+  /* The ways to take the text elsewhere stand apart under a rule, each led by a round ink mark
+     like a primary button's, so they never read as one more result. */
+  .pal__actions {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+  }
+  .pal__actions:first-child {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .pal__item--action {
+    min-height: 44px;
+  }
+  .pal__item--action .pal__ico {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--fg);
+    color: var(--on-fg);
+  }
+  .pal__item--action .pal__ico .i {
+    width: 15px;
+    height: 15px;
+  }
   /* What a group could not show: a source that did not answer. */
   .pal__note {
     padding: 8px 12px;
@@ -65,5 +91,56 @@
     .modal:has(> .pal) {
       padding-top: 16px;
     }
+  }
+
+  /* For us: the friends to choose from, each a link that puts them in the group or takes them out. */
+  .choose {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .choose__one {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 40px;
+    padding: 6px 14px 6px 7px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--fg-2);
+    transition:
+      background 0.15s,
+      border-color 0.15s,
+      color 0.15s;
+  }
+  a.choose__one:hover {
+    border-color: var(--line-strong);
+    color: var(--fg);
+  }
+  .choose__one[aria-current] {
+    border-color: var(--fg);
+    background: var(--surface-2);
+    color: var(--fg);
+  }
+  .choose__one[aria-disabled] {
+    opacity: 0.45;
+  }
+  /* Without an avatar at its start, a media type's choice is evenly padded. */
+  .choose__one--type {
+    min-height: 36px;
+    padding: 5px 14px;
+  }
+
+  /* Search: the people behind the titles, a few to a line. */
+  .creators {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 4px 16px;
+  }
+  .creators .row {
+    grid-template-columns: auto minmax(0, 1fr);
   }
 }

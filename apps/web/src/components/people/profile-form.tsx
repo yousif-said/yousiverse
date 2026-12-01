@@ -16,15 +16,28 @@ type Props = {
   initialProfile: RouterOutputs["profiles"]["me"];
   /** The site's address as the visitor reached it, for showing where their profile lives. */
   host: string | null;
+  /** The first time through, right after signing up: fewer words, and "Continue" to finish. */
+  welcome?: boolean;
 };
 
-/** Chooses the username and display name that other people see. */
-export function ProfileForm({ initialProfile, host }: Props) {
+/**
+ * What to offer in the name fields. Someone who has not been asked yet may have a name from
+ * the account they signed in with, split at its first space.
+ */
+function namesOf({ name, firstName, lastName }: Props["initialProfile"]) {
+  if (firstName) return { firstName, lastName: lastName ?? "" };
+  const [first = "", ...rest] = name.trim().split(/\s+/);
+  return { firstName: first, lastName: rest.join(" ") };
+}
+
+/** Chooses the name and username that other people see. */
+export function ProfileForm({ initialProfile, host, welcome = false }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const [problem, setProblem] = useState<string>();
   const save = useMutation(trpc.profiles.save.mutationOptions());
   const { username } = initialProfile;
+  const names = namesOf(initialProfile);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,16 +46,17 @@ export function ProfileForm({ initialProfile, host }: Props) {
     try {
       await save.mutateAsync({
         username: String(form.get("username")),
-        name: String(form.get("name")),
+        firstName: String(form.get("firstName")),
+        lastName: String(form.get("lastName")),
       });
-      toast("Saved.");
+      if (!welcome) toast("Saved.");
       router.refresh();
     } catch (error) {
       const taken = (error as { data?: { code?: string } }).data?.code === "CONFLICT";
       setProblem(
         taken
           ? "That username is taken. Try another."
-          : "Your profile could not be saved. Check both fields and try again.",
+          : "Your profile could not be saved. Check the fields and try again.",
       );
     }
   }
@@ -50,25 +64,41 @@ export function ProfileForm({ initialProfile, host }: Props) {
   return (
     // The form adds no box of its own: its parts are laid out by the section around it.
     <form onSubmit={submit} className="contents">
-      <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-        <Avatar username={username} size={72} />
-        <p className="hint" style={{ maxWidth: "40ch" }}>
-          Your picture is drawn from your username. Everyone gets one, and nobody has to upload
-          anything.
-        </p>
-      </div>
+      {!welcome && (
+        <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
+          <Avatar username={username} name={initialProfile.name} size={72} />
+          <p className="hint" style={{ maxWidth: "40ch" }}>
+            Your picture is drawn from your initials. Everyone gets one, and nobody has to upload
+            anything.
+          </p>
+        </div>
+      )}
       <div className="formrow">
         <div className="field">
-          <label htmlFor="display-name">Display name</label>
+          <label htmlFor="first-name">First name</label>
           <Input
-            id="display-name"
-            name="name"
+            id="first-name"
+            name="firstName"
             required
-            maxLength={50}
-            autoComplete="name"
-            defaultValue={initialProfile.name}
+            maxLength={40}
+            autoComplete="given-name"
+            defaultValue={names.firstName}
           />
         </div>
+        <div className="field">
+          <label htmlFor="last-name">
+            Last name <span className="hint">(optional)</span>
+          </label>
+          <Input
+            id="last-name"
+            name="lastName"
+            maxLength={40}
+            autoComplete="family-name"
+            defaultValue={names.lastName}
+          />
+        </div>
+      </div>
+      <div className="formrow">
         <div className="field">
           <label htmlFor="username">Username</label>
           <Input
@@ -97,7 +127,7 @@ export function ProfileForm({ initialProfile, host }: Props) {
                     .
                   </>
                 )
-              : "Until you choose one, your reviews and lists show no name."}
+              : "It is how people find you, and it is in the address of your profile."}
           </span>
         </div>
       </div>
@@ -108,9 +138,9 @@ export function ProfileForm({ initialProfile, host }: Props) {
       )}
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
         <Button type="submit" disabled={save.isPending}>
-          Save profile
+          {welcome ? "Continue" : "Save profile"}
         </Button>
-        {username && (
+        {username && !welcome && (
           <Link className="btn btn--soft" href={profilePath(username)}>
             View your profile
           </Link>

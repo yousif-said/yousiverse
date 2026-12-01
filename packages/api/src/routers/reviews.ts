@@ -1,8 +1,10 @@
 import { follows, profiles, ratings, reviews, visibilities } from "@yousiverse/db/schema";
 import { and, desc, eq, isNull, ne, sql } from "drizzle-orm";
 import { z } from "zod";
+import { shownName } from "../people";
+import { usualVisibility } from "../saving";
 import { resolveTarget, type Target, target } from "../targets";
-import { protectedProcedure, publicProcedure, router } from "../trpc";
+import { protectedProcedure, router } from "../trpc";
 import { visibleToOthers } from "../visibility";
 
 const MAX_REVIEW_LENGTH = 10_000;
@@ -34,10 +36,16 @@ export const reviewsRouter = router({
     )
     .mutation(async ({ ctx, input }) => {
       const ids = await resolveTarget(ctx.db, input.target);
+      const userId = ctx.session.user.id;
       const changes = { body: input.body, visibility: input.visibility };
       await ctx.db
         .insert(reviews)
-        .values({ userId: ctx.session.user.id, ...ids, ...changes })
+        .values({
+          userId,
+          ...ids,
+          body: input.body,
+          visibility: input.visibility ?? (await usualVisibility(ctx.db, userId)),
+        })
         .onConflictDoUpdate({
           target: [reviews.userId, reviews.mediaId, reviews.episodeId],
           set: { ...changes, updatedAt: new Date() },
@@ -57,8 +65,8 @@ export const reviewsRouter = router({
    * private review is never returned to anyone but its author. `count` is how many there are
    * to read, their own included, which can be more than `others` holds.
    */
-  list: publicProcedure.input(z.object({ target })).query(async ({ ctx, input }) => {
-    const viewerId = ctx.session?.user.id;
+  list: protectedProcedure.input(z.object({ target })).query(async ({ ctx, input }) => {
+    const viewerId = ctx.session.user.id;
 
     const [mine] = viewerId
       ? await ctx.db
@@ -83,6 +91,7 @@ export const reviewsRouter = router({
         id: reviews.id,
         // Null when the author has not chosen a username.
         author: profiles.username,
+        authorName: shownName,
         body: reviews.body,
         // The author's rating of the same title or episode, in quarter points.
         rating: ratings.value,

@@ -1,0 +1,325 @@
+/* The Help page: each section's words beside a small drawing of the part it explains. Keep to the tokens in globals.css. */
+
+@layer components {
+  .guide {
+    container-type: inline-size;
+  }
+  .guide__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+    gap: 36px;
+    align-items: center;
+  }
+  @container (max-width: 640px) {
+    .guide__row {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 20px;
+    }
+  }
+  .guide__text {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .guide__points {
+    display: grid;
+    gap: 6px;
+    color: var(--fg-2);
+  }
+  .guide__points li {
+    position: relative;
+    padding-left: 18px;
+  }
+  .guide__points li::before {
+    content: "";
+    position: absolute;
+    left: 2px;
+    top: 0.62em;
+    width: 6px;
+    height: 6px;
+    border-radius: 2px;
+    background: var(--fg-3);
+  }
+  .guide__where {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .guide__nav-label {
+    padding: 0 12px 6px;
+  }
+  @media (max-width: 760px) {
+    /* On a phone the sections sit in one scrolling row, which needs no heading. */
+    .guide__nav-label {
+      display: none;
+    }
+  }
+
+  /*
+   * A drawing of part of the app. It looks like the real thing but does nothing, so it ignores
+   * the pointer and stays out of the way of the keyboard and screen readers.
+   */
+  .fig {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    min-height: 200px;
+    padding: 22px 18px;
+    overflow: hidden;
+    border-radius: 18px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    pointer-events: none;
+    user-select: none;
+  }
+  .fig__shelf {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+  }
+  .fig__shelf .art--movie {
+    width: 56px;
+  }
+  .fig__shelf .art--tv {
+    width: 104px;
+  }
+  .fig__shelf .art--game {
+    width: 58px;
+  }
+  .fig__shelf .art--book {
+    width: 52px;
+  }
+  .fig__pills {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+  }
+  .fig__pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 9px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--fg-2);
+  }
+  .fig__pill[data-on] {
+    background: var(--fg);
+    color: var(--on-fg);
+  }
+  .fig__pill .i {
+    width: 13px;
+    height: 13px;
+  }
+
+  /* The rating scale: everyone's spread behind, the needle at the rating. */
+  .fig__dial {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .fig__num {
+    font: 360 52px / 0.9 var(--display);
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+  .fig__scale {
+    position: relative;
+    height: 46px;
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .fig__scale i {
+    flex: 1;
+    height: calc(var(--v) * 1%);
+    border-radius: 2px 2px 0 0;
+    background: var(--surface-3);
+  }
+  .fig__needle {
+    position: absolute;
+    top: -4px;
+    bottom: -6px;
+    left: var(--at);
+    width: 2px;
+    border-radius: 1px;
+    background: var(--fg);
+  }
+  .fig__ticks {
+    display: flex;
+    justify-content: space-between;
+    font: 500 10.5px / 1 var(--mono);
+    color: var(--fg-3);
+  }
+  .fig__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  /* Rows: who can see something, a service, an alert. */
+  .fig__rows {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .fig__row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 38px;
+    padding: 6px 10px;
+    border-radius: 11px;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .fig__row[data-on] {
+    border-color: var(--fg);
+  }
+  .fig__end {
+    margin-left: auto;
+  }
+  .fig__row small {
+    font-weight: 500;
+    color: var(--fg-3);
+  }
+  .fig__mark {
+    width: 26px;
+    height: 26px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 7px;
+    background: var(--surface-3);
+    font: 700 11px / 1 var(--sans);
+    color: var(--fg-2);
+  }
+
+  /* A month with something on some days. */
+  .fig__month {
+    display: grid;
+    grid-template-columns: repeat(7, 22px);
+    gap: 5px;
+  }
+  .fig__day {
+    position: relative;
+    height: 22px;
+    display: grid;
+    place-items: center;
+    border-radius: 6px;
+    font: 500 10px / 1 var(--mono);
+    color: var(--fg-3);
+  }
+  .fig__day[data-on] {
+    color: var(--fg);
+    background: var(--surface-2);
+  }
+  .fig__day[data-on]::after {
+    content: "";
+    position: absolute;
+    bottom: 2px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  /* A universe: titles in different media joined by what they are to each other. */
+  .fig__map {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .fig__map .art--book {
+    width: 50px;
+  }
+  .fig__map .art--movie {
+    width: 52px;
+  }
+  .fig__map .art--tv {
+    width: 92px;
+  }
+  .fig__map .art--game {
+    width: 54px;
+  }
+  .fig__edge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-width: 46px;
+    font: 500 9.5px / 1.1 var(--mono);
+    color: var(--fg-3);
+    text-align: center;
+  }
+  .fig__edge::after {
+    content: "";
+    width: 100%;
+    height: 1px;
+    background: var(--line-strong);
+  }
+
+  /* Services handing their history over: names flowing into one library. */
+  .fig__sources {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+  .fig__into {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  /* The search palette, small. */
+  .fig__pal {
+    width: 100%;
+    border-radius: 14px;
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-pop);
+    overflow: hidden;
+  }
+  .fig__pal-in {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 12px;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--fg-3);
+  }
+  .fig__pal-in > span:not(.kbd) {
+    flex: 1;
+  }
+  .fig__pal .fig__rows {
+    padding: 8px;
+  }
+  .fig__pal .fig__row {
+    background: none;
+    border: 0;
+    min-height: 32px;
+  }
+  .fig__pal .fig__row[data-on] {
+    background: var(--surface-2);
+  }
+}

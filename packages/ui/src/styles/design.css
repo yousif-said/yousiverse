@@ -99,6 +99,24 @@
   .link:hover {
     text-decoration-color: currentColor;
   }
+  /* A name or a title that leads somewhere shifts color a little under the pointer, and is
+     never underlined. The keyboard's focus ring is the global one. */
+  .who,
+  .card__title,
+  a.row__title,
+  .act__line a,
+  .kv__link b,
+  .person a b {
+    transition: color 0.15s;
+  }
+  .who:hover,
+  .card__title:hover,
+  a.row__title:hover,
+  .act__line a:hover,
+  .kv__link:hover b,
+  .person a:hover b {
+    color: var(--fg-2);
+  }
 
   /* ---------- ambient light ---------- */
   .ambient {
@@ -161,9 +179,33 @@
     font: 500 22px / 1 var(--display);
     letter-spacing: -0.02em;
   }
+  /* The galaxy always turns, once every 32 seconds: slow enough to stay calm, quick enough to
+     see. Its center breathes. Each arm is drawn with a thin stroke of its own color, to thicken it. */
+  .logo__swirl {
+    transform-box: view-box;
+    transform-origin: center;
+    animation: swirl 32s linear infinite;
+  }
+  .logo__swirl path {
+    stroke-width: 0.7;
+    stroke-linejoin: round;
+  }
+  .logo__core {
+    animation: breathe 7s ease-in-out infinite;
+  }
+  @keyframes swirl {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes breathe {
+    50% {
+      opacity: 0.55;
+    }
+  }
   .brand svg {
-    width: 26px;
-    height: 26px;
+    width: 29px;
+    height: 29px;
     flex: none;
   }
   .side__search {
@@ -171,14 +213,14 @@
     align-items: center;
     gap: 10px;
     width: 100%;
-    height: 40px;
-    padding: 0 10px 0 12px;
-    margin-bottom: 14px;
-    border-radius: 11px;
+    height: 44px;
+    padding: 0 10px 0 13px;
+    margin-bottom: 16px;
+    border-radius: 12px;
     background: var(--surface);
-    border: 1px solid var(--line);
+    border: 1px solid var(--line-strong);
     color: var(--fg-2);
-    font-size: 14px;
+    font-size: 14.5px;
     text-align: left;
     transition:
       background 0.15s,
@@ -230,8 +272,12 @@
   .nav a[aria-current="page"] .i {
     stroke-width: 2;
   }
+  /* A group's name, with a rule above it so the group reads as its own. */
   .nav__label {
-    padding: 20px 11px 7px;
+    margin-top: 12px;
+    padding: 14px 11px 7px;
+    border-top: 1px solid var(--line);
+    color: var(--fg-2);
   }
   .nav__dot {
     width: 18px;
@@ -314,13 +360,45 @@
     animation: rise 0.42s var(--ease) both;
   }
   body:has(.door) .side,
-  body:has(.door) .tabbar,
+  body:has(.door) .topbar,
   body:has(.door) .foot {
     display: none;
   }
-  body:has(.door) .main {
+  body:has(.door) .main,
+  body:has(.welcome) .main,
+  .main--bare {
     margin-left: 0;
     padding-bottom: 0;
+  }
+  /* Google's mark sits on white whatever the button's color, so its four colors stay true. */
+  .gmark {
+    display: inline-grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #fff;
+  }
+  .welcome {
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    padding: 32px 20px;
+  }
+  .welcome__card {
+    display: flex;
+    flex-direction: column;
+    gap: 26px;
+    width: 100%;
+    max-width: 560px;
+    animation: rise 0.5s var(--ease, ease) both;
+  }
+  .welcome__out {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
   }
   .page--narrow {
     max-width: 920px;
@@ -332,8 +410,60 @@
     }
   }
 
-  .tabbar {
+  .topbar,
+  .scrim {
     display: none;
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+  /* A person's own lists or clubs, under Lists or Clubs. */
+  .nav--sub {
+    margin: 2px 0 4px 20px;
+    padding-left: 8px;
+    border-left: 1px solid var(--line);
+  }
+  .nav--sub a {
+    height: 32px;
+    font-size: 13.5px;
+    gap: 8px;
+  }
+  .nav--sub[hidden] {
+    display: none;
+  }
+  /* A link with its own places under it, and the toggle beside it that shows them. */
+  .nav__branch {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+  .nav__branch > a {
+    flex: 1;
+    min-width: 0;
+  }
+  .nav__toggle {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    color: var(--fg-3);
+    transition:
+      background 0.15s,
+      color 0.15s;
+  }
+  .nav__toggle:hover {
+    background: var(--surface);
+    color: var(--fg);
+  }
+  .nav__toggle .i {
+    transition: transform 0.2s var(--ease);
+  }
+  .nav__toggle[aria-expanded="true"] .i {
+    transform: rotate(180deg);
   }
 
   .foot {
@@ -345,13 +475,49 @@
     line-height: 1.6;
   }
   .foot p {
-    max-width: 96ch;
     padding-top: 20px;
     border-top: 1px solid var(--line);
+    text-align: center;
   }
   .foot a {
     text-decoration: underline;
     text-underline-offset: 2px;
+  }
+
+  /* Credits page */
+  .credit--lead {
+    display: grid;
+    gap: 12px;
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .credit--lead p {
+    color: var(--fg-2);
+  }
+  .credits {
+    display: grid;
+    margin-top: 28px;
+  }
+  .credits li {
+    display: grid;
+    grid-template-columns: 9rem minmax(0, 1fr);
+    gap: 4px 20px;
+    padding: 14px 0;
+    border-top: 1px solid var(--line);
+    color: var(--fg-2);
+  }
+  .credits__name {
+    color: var(--fg);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  @media (max-width: 560px) {
+    .credits li {
+      grid-template-columns: 1fr;
+    }
   }
 
   /* page header */
@@ -375,16 +541,35 @@
     align-items: center;
     flex-wrap: wrap;
   }
+  /* The way back: a small pill in sentence case, so it never reads as the label under it. */
   .crumb {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    color: var(--fg-3);
-    font-size: 13.5px;
+    height: 30px;
+    margin-bottom: 10px;
+    padding: 0 12px 0 9px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--fg-2);
+    font-size: 13px;
     font-weight: 500;
+    transition:
+      color 0.15s,
+      background 0.15s,
+      border-color 0.15s;
   }
   .crumb:hover {
     color: var(--fg);
+    background: var(--surface-2);
+    border-color: var(--line-strong);
+  }
+  /* An icon in a label sits on the label's middle, not on its baseline. */
+  .label:has(> .i) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
   .section {
     margin-top: 56px;
@@ -542,12 +727,16 @@
     border-radius: 8px;
   }
 
+  /* The line under the tabs is drawn inside the bar, under the chosen tab's own line: a tab
+     hanging over a border would overflow, and a bar that scrolls sideways would then scroll
+     up and down too. */
   .tabs {
     position: relative;
     display: flex;
     gap: 28px;
-    border-bottom: 1px solid var(--line);
+    box-shadow: inset 0 -1px var(--line);
     overflow-x: auto;
+    overflow-y: hidden;
     scrollbar-width: none;
   }
   .tabs :is(button, a) {
@@ -555,7 +744,6 @@
     align-items: center;
     gap: 8px;
     padding: 13px 0;
-    margin-bottom: -1px;
     border-bottom: 2px solid transparent;
     color: var(--fg-2);
     font-weight: 600;
@@ -950,10 +1138,6 @@
     -webkit-line-clamp: 2;
     overflow: hidden;
   }
-  .card__title:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
   .card__meta {
     display: flex;
     align-items: center;
@@ -1290,6 +1474,21 @@
     background: var(--surface);
     padding: 20px;
   }
+  .panel__title {
+    font: 460 19px / 1.2 var(--display);
+    letter-spacing: -0.01em;
+    color: var(--fg);
+  }
+  .facts__source {
+    margin-top: 16px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    font: 500 10.5px / 1.2 var(--mono);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-align: right;
+    color: var(--fg-3);
+  }
   .panel__head {
     display: flex;
     align-items: center;
@@ -1345,7 +1544,7 @@
     font-size: 13px;
     color: var(--fg-3);
   }
-  .dial__sub button {
+  .dial__clear {
     font-weight: 600;
     color: var(--fg-2);
     text-decoration: underline;
@@ -1463,7 +1662,7 @@
     background: var(--fg);
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone) 35%, transparent);
   }
-  .dial.dragging .dial__needle {
+  .dial__scale[data-dragging] .dial__needle {
     transition: none;
   }
   .dial__friends {
@@ -1703,6 +1902,10 @@
   }
   .heat__cell.hi {
     color: #0b0b0d;
+  }
+  button.heat__cell {
+    width: 100%;
+    cursor: pointer;
   }
   .heat__cell:hover {
     transform: scale(1.12);
@@ -2117,6 +2320,10 @@
     flex-direction: column;
     gap: 12px;
   }
+  /* Beside the lead a card is as tall as what it holds, not a share of the lead's height. */
+  .resume__side .prog {
+    flex: none;
+  }
   .prog {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -2144,6 +2351,9 @@
     line-height: 1.25;
   }
   .prog__s {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     margin: 3px 0 10px;
     font-size: 12.5px;
     color: var(--fg-3);
@@ -2170,8 +2380,11 @@
     font-size: 14.5px;
     line-height: 1.4;
   }
-  .act__line b {
-    font-weight: 600;
+  /* Who did it and what they did it to stand a little above the words between them. */
+  .act__line b,
+  .act__line .who {
+    font-size: 15.5px;
+    font-weight: 700;
   }
   .act__when {
     font-size: 12.5px;
@@ -2423,6 +2636,9 @@
   }
   .feed__day {
     margin: 34px 0 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--fg-2);
   }
   .feed__day:first-child {
     margin-top: 0;
@@ -2586,14 +2802,43 @@
   .thread:hover {
     background: var(--surface);
   }
+  /* What a discussion is about comes first and reads loudest; who started it, last. */
+  .thread__about {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font: 600 11.5px / 1.3 var(--sans);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--fg-2);
+  }
+  .thread__about > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .thread__open {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    aspect-ratio: 1;
+    border-radius: 12px;
+    background: var(--surface-2);
+    color: var(--fg-3);
+  }
   .thread__t {
+    margin-top: 3px;
     font-weight: 600;
     font-size: 15.5px;
   }
   .thread__s {
+    display: flex;
+    align-items: center;
+    gap: 7px;
     font-size: 12.5px;
     color: var(--fg-3);
-    margin-top: 2px;
+    margin-top: 5px;
   }
   .thread__n {
     display: inline-flex;
@@ -2889,6 +3134,11 @@
     background: var(--surface);
     color: var(--fg);
   }
+  .set__nav a[aria-current="page"] {
+    background: var(--surface-2);
+    color: var(--fg);
+    font-weight: 600;
+  }
   .set__sec {
     padding: 0 0 44px;
     margin-bottom: 44px;
@@ -3177,7 +3427,17 @@
     flex-direction: column;
     gap: 20px;
     animation: pop 0.24s var(--ease) both;
+  } /* Wide enough for the rating dial. */
+  .dialog.dialog--wide {
+    width: min(680px, 100%);
   }
+  .dial--waiting {
+    min-height: 196px;
+  }
+  .ep__rated {
+    border-radius: 999px;
+  }
+
   .dialog__foot {
     display: flex;
     justify-content: flex-end;
@@ -3229,6 +3489,22 @@
     font-size: 14px;
     box-shadow: var(--shadow-pop);
     animation: toast 0.3s var(--ease) both;
+  }
+  .toast--failed {
+    background: var(--surface-2);
+    color: var(--fg);
+    border: 1px solid var(--warn);
+  }
+  .toast--failed .i {
+    color: var(--warn);
+  }
+  .toast button {
+    margin-left: 6px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
   .toast.out {
     opacity: 0;
@@ -3496,57 +3772,83 @@
   }
   @media (max-width: 1080px) {
     :root {
-      --side-w: 68px;
+      --side-w: 0px;
     }
+    /* Below a wide screen the sidebar is a drawer, opened from the bar along the top. */
     .side {
-      padding: 14px 10px;
-      align-items: center;
+      width: min(86vw, 320px);
+      z-index: 60;
+      /* Solid here: over a page, a see-through drawer shows that page's artwork through itself. */
+      background: var(--bg);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+      transform: translateX(-102%);
+      visibility: hidden;
+      transition:
+        transform 0.28s var(--ease, ease),
+        visibility 0s linear 0.28s;
+      box-shadow: 24px 0 60px rgb(0 0 0 / 0.35);
     }
-    .brand span,
-    .side__search span,
-    .side__search .kbd,
-    .nav a span,
-    .nav__label,
-    .nav--pins,
-    .me__text,
-    .me > .i,
-    .side__cta span {
+    body[data-nav-open] .side {
+      transform: none;
+      visibility: visible;
+      transition: transform 0.28s var(--ease, ease);
+    }
+    body[data-nav-open] {
+      overflow: hidden;
+    }
+    .side > .brand,
+    .side__search .kbd {
       display: none;
     }
-    .side__cta .btn {
-      width: 44px;
-      padding: 0;
-    }
-    .brand {
-      padding: 6px 0 14px;
-    }
-    .side__search {
-      width: 44px;
-      justify-content: center;
-      padding: 0;
+    .side {
+      padding-top: 14px;
     }
     .nav a {
+      height: 44px;
+      font-size: 15.5px;
+    }
+    .nav__toggle {
       width: 44px;
-      justify-content: center;
+      height: 44px;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr) 44px;
+      align-items: center;
+      gap: 6px;
+      height: 56px;
+      padding: 0 8px;
+      background: var(--side-bg);
+      border-bottom: 1px solid var(--line);
+      -webkit-backdrop-filter: blur(24px) saturate(1.4);
+      backdrop-filter: blur(24px) saturate(1.4);
+    }
+    .topbar button {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      color: var(--fg);
+    }
+    .topbar button:hover {
+      background: var(--surface);
+    }
+    .topbar .brand {
+      justify-self: center;
       padding: 0;
-      position: relative;
+      font-size: 20px;
     }
-    .nav a .badge {
-      position: absolute;
-      top: 2px;
-      right: 0;
-      min-width: 16px;
-      height: 16px;
-      font-size: 10px;
-      line-height: 16px;
-      padding: 0 4px;
-    }
-    .me {
-      width: 44px;
-      padding: 5px;
-      justify-content: center;
-      border: 0;
-      background: none;
+    .scrim {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgb(0 0 0 / 0.5);
+      animation: fade 0.2s ease both;
     }
     .tgrid,
     .cal,
@@ -3590,44 +3892,10 @@
   }
   @media (max-width: 760px) {
     :root {
-      --side-w: 0px;
       --pad: 18px;
     }
     body {
       font-size: 15px;
-    }
-    .side {
-      display: none;
-    }
-    .main {
-      padding-bottom: 76px;
-    }
-    .tabbar {
-      position: fixed;
-      inset: auto 0 0 0;
-      z-index: 40;
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
-      background: var(--side-bg);
-      border-top: 1px solid var(--line);
-      -webkit-backdrop-filter: blur(24px);
-      backdrop-filter: blur(24px);
-    }
-    .tabbar a,
-    .tabbar button {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      padding: 7px 0 5px;
-      border-radius: 11px;
-      font-size: 10.5px;
-      font-weight: 600;
-      color: var(--fg-3);
-    }
-    .tabbar [aria-current="page"] {
-      color: var(--fg);
     }
     .page {
       padding-top: 26px;
@@ -3697,6 +3965,10 @@
       position: relative;
       flex-direction: row;
       overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .set__nav a {
+      white-space: nowrap;
     }
     .prof {
       grid-template-columns: auto minmax(0, 1fr);
@@ -3784,7 +4056,7 @@
     .toasts {
       left: 16px;
       right: 16px;
-      bottom: 88px;
+      bottom: 20px;
     }
     .palette {
       padding-top: 16px;
@@ -3803,6 +4075,70 @@
 ::view-transition-group(.morph) {
   animation-duration: 0.42s;
   animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+/* ---------- touch screens ---------- */
+@layer components {
+  @media (pointer: coarse) {
+    /* iOS zooms the whole page into any field whose text is under 16px. */
+    input,
+    textarea,
+    select,
+    .input {
+      font-size: 16px;
+    }
+    /* Small controls grow to a size a thumb can hit. */
+    .board__menu,
+    .iconbtn--sm {
+      min-width: 44px;
+      min-height: 44px;
+    }
+    .seg :is(button, a) {
+      min-height: 40px;
+    }
+    /* The mark stays its size; the area that takes the tap grows around it. */
+    .tick {
+      position: relative;
+    }
+    .tick::after {
+      content: "";
+      position: absolute;
+      inset: -9px;
+    }
+  }
+
+  /* A row of filters that scrolls sideways fades at the edge it continues past, so a choice
+     cut off by the screen reads as "more this way". With nothing to scroll there is no fade. */
+  @supports (animation-timeline: scroll()) {
+    .seg,
+    .tabs,
+    .set__nav {
+      animation: more-this-way linear both;
+      animation-timeline: scroll(self inline);
+    }
+    @keyframes more-this-way {
+      from {
+        mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
+      }
+      1%,
+      99% {
+        mask-image: linear-gradient(90deg, transparent, #000 28px calc(100% - 36px), transparent);
+      }
+      to {
+        mask-image: linear-gradient(90deg, transparent, #000 28px);
+      }
+    }
+  }
+
+  /* The four media marks, a touch larger than the icons around them: they are how a title's
+     kind is told at a glance. */
+  .med .i {
+    width: 17px;
+    height: 17px;
+  }
+  .i:is(.c-movie, .c-tv, .c-game, .c-book) {
+    width: 20px;
+    height: 20px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,

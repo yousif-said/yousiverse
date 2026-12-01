@@ -3,11 +3,13 @@ import { redirect } from "next/navigation";
 import { NO_DATE, TitlePage } from "@/components/title/title-page";
 import { pluralize } from "@/lib/format";
 import { mediaPath } from "@/lib/media";
+import { previewOf } from "@/lib/preview";
 import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
 
 async function getBook(providerId: string) {
   const book = await orNotFound(
     getQueryClient().fetchQuery(trpc.media.book.queryOptions({ providerId })),
+    mediaPath("book", providerId),
   );
   // Open Library merges duplicate works; keep one address per book.
   if (book.providerId && book.providerId !== providerId) {
@@ -18,7 +20,11 @@ async function getBook(providerId: string) {
 
 export async function generateMetadata({ params }: PageProps<"/books/[id]">): Promise<Metadata> {
   const book = await getBook((await params).id);
-  return { title: book.title, description: book.overview };
+  return {
+    title: book.title,
+    description: book.overview,
+    ...previewOf(book.title, book.overview, book),
+  };
 }
 
 export default async function BookPage({ params }: PageProps<"/books/[id]">) {

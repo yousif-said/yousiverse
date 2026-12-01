@@ -12,7 +12,6 @@ import { Crumb } from "@/components/ui/page-header";
 import { midSentence, untilLabel, usToday } from "@/lib/days";
 import { formatDate, formatRuntime } from "@/lib/format";
 import { mediaPath } from "@/lib/media";
-import { getSession } from "@/lib/session";
 import { tonedClass, toneStyle } from "@/lib/titles";
 import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
 
@@ -29,6 +28,7 @@ async function getEpisode(params: Props["params"]) {
         episodeNumber: Number(episode),
       }),
     ),
+    `${mediaPath("tv", id)}/seasons/${number}/episodes/${episode}`,
   );
 }
 
@@ -41,19 +41,23 @@ export default async function EpisodePage({ params }: Props) {
   const episode = await getEpisode(params);
   const { show, season } = episode;
   const showPath = mediaPath("tv", show.providerId);
-  const episodePath = (number: number) =>
-    `${showPath}/seasons/${season.seasonNumber}/episodes/${number}`;
+  type Neighbor = { seasonNumber: number; episodeNumber: number };
+  const episodePath = (to: Neighbor) =>
+    `${showPath}/seasons/${to.seasonNumber}/episodes/${to.episodeNumber}`;
+  // An episode in another season says which, so the step across is no surprise.
+  const neighborLabel = (to: Neighbor) =>
+    to.seasonNumber === season.seasonNumber
+      ? `Episode ${to.episodeNumber}`
+      : `Season ${to.seasonNumber}, episode ${to.episodeNumber}`;
   const target = { episodeId: episode.id };
   const aired = episode.airDate !== null && episode.airDate <= usToday();
   const picture = episode.stillUrl ?? show.backdropUrl;
 
-  const session = await getSession();
-  const watched =
-    session && aired
-      ? await getQueryClient().fetchQuery(
-          trpc.library.watchedEpisodes.queryOptions({ mediaId: show.mediaId }),
-        )
-      : null;
+  const watched = aired
+    ? await getQueryClient().fetchQuery(
+        trpc.library.watchedEpisodes.queryOptions({ mediaId: show.mediaId }),
+      )
+    : null;
 
   return (
     <>
@@ -103,7 +107,7 @@ export default async function EpisodePage({ params }: Props) {
           </div>
 
           {aired ? (
-            <RatingDial target={target} friends={false} />
+            <RatingDial target={target} alsoDone="Episode marked watched" friends={false} />
           ) : (
             <div className="note">
               <Icon name="clock" />
@@ -133,12 +137,12 @@ export default async function EpisodePage({ params }: Props) {
             ) : (
               <Link className="btn btn--soft" href={episodePath(episode.previous)}>
                 <Icon name="chev-l" size="sm" />
-                Episode {episode.previous}
+                {neighborLabel(episode.previous)}
               </Link>
             )}
             {episode.next !== null && (
               <Link className="btn btn--soft" href={episodePath(episode.next)}>
-                Episode {episode.next}
+                {neighborLabel(episode.next)}
                 <Icon name="chev-r" size="sm" />
               </Link>
             )}

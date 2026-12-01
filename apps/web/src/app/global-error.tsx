@@ -1,6 +1,7 @@
 "use client";
 
 import "./globals.css";
+import * as Sentry from "@sentry/nextjs";
 import type { ErrorInfo } from "next/error";
 import { useEffect } from "react";
 import { NOT_LOADED, Notice } from "@/components/states/notice";
@@ -13,6 +14,7 @@ import { NOT_LOADED, Notice } from "@/components/states/notice";
 export default function GlobalError({ error, retry }: ErrorInfo) {
   useEffect(() => {
     console.error(error);
+    Sentry.captureException(error);
   }, [error]);
 
   return (

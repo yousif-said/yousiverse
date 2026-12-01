@@ -14,15 +14,19 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import { pluralize } from "@/lib/format";
+import { MEDIA, type MediaType } from "@/lib/media";
 import { VISIBILITIES, VISIBILITY, type Visibility } from "@/lib/visibility";
 import { useTRPC } from "@/trpc/client";
 import { CheckRow } from "./check-row";
+import { useTicks } from "./use-ticks";
 
 type OwnList = {
   id: string;
   name: string;
   visibility: Visibility;
   itemCount: number;
+  /** The kinds of title the list is for. Empty for any kind. */
+  mediaTypes: MediaType[];
   /** Whether the list holds this title. */
   contains: boolean;
 };
@@ -31,49 +35,73 @@ type Props = {
   mediaId: string;
   /** The title's name, shown under the dialog's heading. */
   title: string;
+  type: MediaType;
   lists: OwnList[];
 };
 
-/** Puts a title on the signed-in person's lists or takes it off, and makes a new list for it. */
-export function AddToList({ mediaId, title, lists: initialLists }: Props) {
+/** What the toast says once Done has saved the ticks. */
+function saved(added: OwnList[], removed: OwnList[]): string {
+  const [only, ...rest] = [...added, ...removed];
+  if (!only || rest.length > 0) return "Lists updated";
+  return added.length > 0 ? `Added to ${only.name}` : `Removed from ${only.name}`;
+}
+
+/**
+ * Puts a title on the signed-in person's lists or takes it off, and makes a new list for it.
+ * The ticks are only a choice until Done is pressed; closing any other way forgets them.
+ */
+export function AddToList({ mediaId, title, type, lists: stored }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
-  const [lists, setLists] = useState(initialLists);
+  const [open, setOpen] = useState(false);
+  // Lists made here, shown until the page behind brings them back with the rest.
+  const [made, setMade] = useState<OwnList[]>([]);
   const [creating, setCreating] = useState(false);
   const [problem, setProblem] = useState<string>();
   const addItem = useMutation(trpc.lists.addItem.mutationOptions());
   const removeItem = useMutation(trpc.lists.removeItem.mutationOptions());
-
-  async function toggle(listId: string, contains: boolean) {
-    const show = (value: boolean) =>
-      setLists((current) =>
-        current.map((list) =>
-          list.id === listId
-            ? { ...list, contains: value, itemCount: list.itemCount + (value ? 1 : -1) }
-            : list,
-        ),
-      );
-    show(contains);
-    setProblem(undefined);
-    try {
-      await (contains ? addItem : removeItem).mutateAsync({ listId, mediaId });
-      router.refresh();
-    } catch {
-      show(!contains);
-      setProblem("The list could not be updated. Check your connection and try again.");
-    }
-  }
+  const lists = [
+    ...stored,
+    ...made.filter((list) => !stored.some((other) => other.id === list.id)),
+  ].sort((a, b) => a.name.localeCompare(b.name));
+  const ticks = useTicks(lists.filter((list) => list.contains).map((list) => list.id));
+  const among = (ids: string[]) => lists.filter((list) => ids.includes(list.id));
 
   function created(list: OwnList) {
-    setLists((current) => [...current, list].sort((a, b) => a.name.localeCompare(b.name)));
+    setMade((current) => [...current, list]);
+    ticks.tick(list.id, true);
     setCreating(false);
     toast("List created");
-    void toggle(list.id, true);
+    router.refresh();
+  }
+
+  async function done() {
+    const added = among(ticks.added);
+    const removed = among(ticks.removed);
+    if (added.length + removed.length === 0) {
+      setOpen(false);
+      return;
+    }
+    setProblem(undefined);
+    try {
+      await Promise.all([
+        ...added.map((list) => addItem.mutateAsync({ listId: list.id, mediaId })),
+        ...removed.map((list) => removeItem.mutateAsync({ listId: list.id, mediaId })),
+      ]);
+      toast(saved(added, removed));
+      setOpen(false);
+    } catch {
+      setProblem("The lists could not be updated. Check your connection and try again.");
+    }
+    router.refresh();
   }
 
   return (
     <Dialog
-      onOpenChange={() => {
+      open={open}
+      onOpenChange={(next) => {
+        if (next) ticks.reset();
+        setOpen(next);
         setCreating(false);
         setProblem(undefined);
       }}
@@ -97,15 +125,24 @@ export function AddToList({ mediaId, title, lists: initialLists }: Props) {
               <p className="dim">You have no lists yet. Make the first one for this.</p>
             ) : (
               <ul className="rows">
-                {lists.map((list) => (
-                  <CheckRow
-                    key={list.id}
-                    checked={list.contains}
-                    onChange={(contains) => toggle(list.id, contains)}
-                    name={list.name}
-                    sub={`${pluralize(list.itemCount, "title")} · ${VISIBILITY[list.visibility].label}`}
-                  />
-                ))}
+                {lists.map((list) => {
+                  const takesIt =
+                    list.contains || list.mediaTypes.length === 0 || list.mediaTypes.includes(type);
+                  return (
+                    <CheckRow
+                      key={list.id}
+                      checked={ticks.isTicked(list.id)}
+                      onChange={(on) => ticks.tick(list.id, on)}
+                      disabled={!takesIt}
+                      name={list.name}
+                      sub={
+                        takesIt
+                          ? `${pluralize(list.itemCount, "title")} · ${VISIBILITY[list.visibility].label}`
+                          : `Not for ${MEDIA[type].plural}`
+                      }
+                    />
+                  );
+                })}
               </ul>
             )}
             {problem && (
@@ -113,16 +150,28 @@ export function AddToList({ mediaId, title, lists: initialLists }: Props) {
                 {problem}
               </p>
             )}
-            <DialogFooter>
-              <button type="button" className="btn btn--ghost" onClick={() => setCreating(true)}>
+            <DialogFooter className="flex-wrap">
+              <button
+                type="button"
+                className="btn btn--ghost mr-auto"
+                onClick={() => setCreating(true)}
+              >
                 <Icon name="plus" size="sm" />
                 New list
               </button>
               <DialogClose asChild>
-                <button type="button" className="btn btn--primary">
-                  Done
+                <button type="button" className="btn btn--ghost">
+                  Cancel
                 </button>
               </DialogClose>
+              <button
+                type="button"
+                className="btn btn--primary"
+                disabled={addItem.isPending || removeItem.isPending}
+                onClick={done}
+              >
+                Done
+              </button>
             </DialogFooter>
           </>
         )}
@@ -133,7 +182,7 @@ export function AddToList({ mediaId, title, lists: initialLists }: Props) {
 
 type NewListProps = { onCreated: (list: OwnList) => void; onCancel: () => void };
 
-/** The form for a new list, shown in place of the lists. The title goes on it once it exists. */
+/** The form for a new list, shown in place of the lists. It comes back ticked, for Done to fill. */
 function NewList({ onCreated, onCancel }: NewListProps) {
   const trpc = useTRPC();
   const nameId = useId();
@@ -156,7 +205,7 @@ function NewList({ onCreated, onCancel }: NewListProps) {
         description: String(form.get("description")),
         visibility,
       });
-      onCreated({ id, name, visibility, itemCount: 0, contains: false });
+      onCreated({ id, name, visibility, itemCount: 0, mediaTypes: [], contains: false });
     } catch {
       setFailed(true);
     }

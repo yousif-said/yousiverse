@@ -1,4 +1,14 @@
-import { date, integer, pgEnum, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import {
+  date,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 export const mediaTypes = ["movie", "tv", "game", "book"] as const;
 export type MediaType = (typeof mediaTypes)[number];
@@ -36,7 +46,12 @@ export const media = pgTable(
     syncedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [unique().on(table.provider, table.type, table.providerId)],
+  (table) => [
+    unique().on(table.provider, table.type, table.providerId),
+    // The calendar reads by date; the catalog's shelves read the newest titles.
+    index().on(table.releaseDate),
+    index().on(table.createdAt),
+  ],
 );
 
 export const movies = pgTable("movies", {
@@ -104,5 +119,5 @@ export const episodes = pgTable(
     runtimeMinutes: integer(),
     stillUrl: text(),
   },
-  (table) => [unique().on(table.seasonId, table.episodeNumber)],
+  (table) => [unique().on(table.seasonId, table.episodeNumber), index().on(table.airDate)],
 );

@@ -1,4 +1,4 @@
-import { signIn } from "./session";
+import { confirm, signIn } from "./session";
 import { expect, test } from "./test";
 
 const REVIEWER = "e2e-reviewer@example.com";
@@ -8,18 +8,19 @@ test("hides the review page from people who are not reviewers", async ({ page })
   await signIn(page);
 
   expect((await page.goto("/admin/links"))?.status()).toBe(404);
-  await page.goto("/account");
-  await expect(page.getByRole("heading", { name: "Account" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Review franchise links" })).toHaveCount(0);
+  expect((await page.goto("/admin"))?.status()).toBe(404);
+  await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Review", exact: true })).toHaveCount(0);
 });
 
 test("a reviewer links two titles, which then point at each other, and removes the link", async ({
   page,
 }) => {
-  page.on("dialog", (dialog) => dialog.accept());
   await signIn(page, REVIEWER);
-  await page.goto("/account");
-  await page.getByRole("link", { name: "Review franchise links" }).click();
+  await page.getByRole("link", { name: /^Review/ }).click();
+  await expect(page).toHaveURL("/admin");
+  await page.getByRole("link", { name: /Franchise links/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Franchise links" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Look for suggestions" })).toBeVisible();
 
@@ -28,6 +29,7 @@ test("a reviewer links two titles, which then point at each other, and removes t
   const leftover = verified.getByRole("button", { name: `Remove link: ${LINK}` });
   if (await leftover.isVisible()) {
     await leftover.click();
+    await confirm(page, "Remove");
     await expect(leftover).toHaveCount(0);
   }
 
@@ -62,6 +64,7 @@ test("a reviewer links two titles, which then point at each other, and removes t
 
   await page.goto("/admin/links");
   await verified.getByRole("button", { name: `Remove link: ${LINK}` }).click();
+  await confirm(page, "Remove");
   await expect(verified.getByText(LINK)).toHaveCount(0);
   await page.goto("/movies/603");
   await expect(page.getByRole("heading", { level: 1, name: "The Matrix" })).toBeVisible();

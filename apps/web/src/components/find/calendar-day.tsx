@@ -12,12 +12,10 @@ type Props = {
   today: string;
   /** The signed-in person's status for each title, by media id. */
   statuses: Map<string, LibraryStatus>;
-  /** Offer to add what is not in the library yet. Off for a visitor, who has none. */
-  canAdd: boolean;
 };
 
 /** One day of the calendar: its date, and a row for everything that comes out on it. */
-export function CalendarDay({ day, today, statuses, canAdd }: Props) {
+export function CalendarDay({ day, today, statuses }: Props) {
   const isToday = day.date === today;
   return (
     <div className={cn("day", isToday && "today")} id={`day-${day.date}`}>
@@ -49,9 +47,7 @@ export function CalendarDay({ day, today, statuses, canAdd }: Props) {
                       {statusLabel(status, title.type)}
                     </span>
                   ) : (
-                    canAdd && (
-                      <WantButton mediaId={title.mediaId} type={title.type} title={title.title} />
-                    )
+                    <WantButton mediaId={title.mediaId} type={title.type} title={title.title} />
                   )}
                 </>
               }

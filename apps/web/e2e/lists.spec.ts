@@ -1,21 +1,23 @@
 import type { Page } from "@playwright/test";
-import { signIn } from "./session";
+import { confirm, signIn } from "./session";
 import { expect, test } from "./test";
 
 async function addToList(page: Page, path: string, listName: string) {
   await page.goto(path);
   await page.getByRole("button", { name: "Add to a list" }).click();
-  const stored = page.waitForResponse(/lists\.addItem/);
   await page.getByRole("checkbox", { name: new RegExp(`^${listName}`) }).click();
-  await stored;
+  // Ticking changes nothing; Done is what saves.
+  const stored = page.waitForResponse(/lists\.addItem/);
   await page.getByRole("button", { name: "Done" }).click();
+  await stored;
 }
 
 test("makes a list, fills it from title pages, shares it, then hides and deletes it", async ({
   page,
   browser,
 }) => {
-  await signIn(page);
+  const listMaker = `lists_${Date.now().toString(36)}`;
+  await signIn(page, undefined, { username: listMaker });
   await page.goto("/lists");
   await expect(page.getByText("You have no lists yet.")).toBeVisible();
 
@@ -31,19 +33,24 @@ test("makes a list, fills it from title pages, shares it, then hides and deletes
   await addToList(page, "/movies/603", "Weekend picks");
   await page.getByRole("button", { name: "Add to a list" }).click();
   await expect(page.getByRole("checkbox", { name: /^Weekend picks/ })).toBeChecked();
-  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
 
   await page.goto("/lists");
-  await page.getByRole("link", { name: /Weekend picks.*2 titles/ }).click();
+  // Lists by people they follow are on the page too, so open theirs from "Your lists".
+  await page
+    .getByRole("region", { name: "Your lists" })
+    .getByRole("link", { name: /Weekend picks.*2 titles/ })
+    .click();
   const titles = page.getByRole("main").getByRole("listitem");
   await expect(titles).toHaveCount(2);
   await expect(titles.first()).toContainText("Hades");
   await expect(titles.last()).toContainText("The Matrix");
 
-  // A public list can be opened by someone who is not signed in, but not changed.
+  // A public list can be opened by anyone else with an account, but not changed.
   const visitor = await browser.newPage();
+  await signIn(visitor);
   await visitor.goto(listUrl);
-  await expect(visitor.getByText(/By\s*A Yousiverse member/)).toBeVisible();
+  await expect(visitor.getByText(new RegExp(`By\\s*${listMaker}`))).toBeVisible();
   await expect(visitor.getByRole("main").getByRole("listitem")).toHaveCount(2);
   await expect(visitor.getByRole("button", { name: "Edit list" })).toHaveCount(0);
   await expect(visitor.getByRole("button", { name: /Remove/ })).toHaveCount(0);
@@ -70,14 +77,40 @@ test("makes a list, fills it from title pages, shares it, then hides and deletes
   await visitor.close();
 
   await page.getByRole("button", { name: "Edit list" }).click();
-  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Delete list" }).click();
+  await confirm(page, "Delete list");
   await expect(page).toHaveURL("/lists");
   await expect(page.getByText("You have no lists yet.")).toBeVisible();
 });
 
-test("sends a signed-out visitor to sign in before showing their lists", async ({ page }) => {
+test("makes a list for books only, fills it by searching, and keeps other kinds out", async ({
+  page,
+}) => {
+  await signIn(page);
   await page.goto("/lists");
+  await page.getByRole("button", { name: "New list" }).first().click();
+  const form = page.getByRole("dialog", { name: "New list" });
+  await form.getByLabel("Name").fill("Books to finish");
+  await form.getByRole("button", { name: "Books", exact: true }).click();
+  await form.getByRole("button", { name: "Create list" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Books to finish" })).toBeVisible();
 
-  await expect(page).toHaveURL("/sign-in?next=%2Flists");
+  await page.getByRole("button", { name: "Add titles" }).click();
+  const search = page.getByRole("dialog", { name: "Add titles" });
+  await search.getByLabel("Search for a title").fill("piranesi");
+  const added = page.waitForResponse(/lists\.addFound/);
+  await search.getByRole("button", { name: "Add Piranesi", exact: true }).first().click();
+  await added;
+  await expect(search.getByText("Added", { exact: true }).first()).toBeVisible();
+  await search.getByRole("button", { name: "Done" }).click();
+  const titles = page.getByRole("main").getByRole("listitem");
+  await expect(titles).toHaveCount(1);
+  await expect(titles).toContainText("Piranesi");
+
+  // A movie's page shows the list, and why it cannot be ticked.
+  await page.goto("/movies/603");
+  await page.getByRole("button", { name: "Add to a list" }).click();
+  const choice = page.getByRole("checkbox", { name: /^Books to finish/ });
+  await expect(choice).toBeDisabled();
+  await expect(page.getByRole("dialog").getByText("Not for movies")).toBeVisible();
 });

@@ -1,5 +1,5 @@
 import { db } from "@yousiverse/db";
-import { media, users } from "@yousiverse/db/schema";
+import { libraryEntries, media, users } from "@yousiverse/db/schema";
 import { beforeEach, describe, expect, it } from "vitest";
 import { anonymous, signedInAs } from "./helpers";
 
@@ -54,7 +54,7 @@ describe("library", () => {
     const { caller } = await signedInAs("Ada");
     await caller.library.save({ mediaId: titles.matrix, status: "want", visibility: "private" });
 
-    await caller.library.save({ mediaId: titles.matrix, status: "finished" });
+    await caller.library.save({ mediaId: titles.matrix, status: "finished", rating: 30 });
 
     expect((await caller.library.list()).entries).toMatchObject([
       { title: "The Matrix", status: "finished", visibility: "private" },
@@ -87,11 +87,34 @@ describe("library", () => {
     expect((await caller.library.list()).entries).toEqual([]);
   });
 
+  it("takes the title's rating with it, and puts it back when the rating is sent again", async () => {
+    const { caller } = await signedInAs("Ada");
+    await caller.library.save({ mediaId: titles.matrix, status: "finished", rating: 34 });
+    const target = { mediaId: titles.matrix };
+
+    expect(await caller.library.remove({ mediaId: titles.matrix })).toEqual({ rating: 34 });
+    expect((await caller.ratings.summary({ target })).mine).toBeNull();
+    expect(await caller.library.remove({ mediaId: titles.matrix })).toEqual({ rating: null });
+
+    // Undo: the same status and the rating that went.
+    await caller.library.save({ mediaId: titles.matrix, status: "finished", rating: 34 });
+    expect((await caller.ratings.summary({ target })).mine).toBe(34);
+  });
+
+  it("keeps a rating only with a finished or dropped title", async () => {
+    const { caller } = await signedInAs("Ada");
+
+    await caller.library.save({ mediaId: titles.hades, status: "dropped", rating: 12 });
+    await expect(
+      caller.library.save({ mediaId: titles.dune, status: "want", rating: 12 }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
   it("filters by media type and by status", async () => {
     const { caller } = await signedInAs("Ada");
-    await caller.library.save({ mediaId: titles.matrix, status: "finished" });
+    await caller.library.save({ mediaId: titles.matrix, status: "finished", rating: 30 });
     await caller.library.save({ mediaId: titles.hades, status: "in_progress" });
-    await caller.library.save({ mediaId: titles.dune, status: "finished" });
+    await caller.library.save({ mediaId: titles.dune, status: "finished", rating: 30 });
 
     const titlesOf = (list: { entries: { title: string }[] }) =>
       list.entries.map((entry) => entry.title).sort();
@@ -107,7 +130,7 @@ describe("library", () => {
   it("keeps each person's library separate", async () => {
     const ada = await signedInAs("Ada");
     const grace = await signedInAs("Grace");
-    await ada.caller.library.save({ mediaId: titles.matrix, status: "finished" });
+    await ada.caller.library.save({ mediaId: titles.matrix, status: "finished", rating: 30 });
     await grace.caller.library.save({ mediaId: titles.matrix, status: "dropped" });
 
     await grace.caller.library.remove({ mediaId: titles.matrix });
@@ -117,5 +140,46 @@ describe("library", () => {
     expect((await ada.caller.library.list()).entries).toMatchObject([
       { title: "The Matrix", status: "finished" },
     ]);
+  });
+
+  it("returns the first few titles of each status, in order, and counts them all", async () => {
+    const { caller, user } = await signedInAs("Ada");
+    const titles = await db
+      .insert(media)
+      .values(
+        Array.from({ length: 7 }, (_, index) => ({
+          type: "movie" as const,
+          title: `Film ${index + 1}`,
+          provider: "tmdb" as const,
+          providerId: String(700_000 + index),
+        })),
+      )
+      .returning({ id: media.id });
+    await db.insert(libraryEntries).values(
+      titles.map(({ id }, index) => ({
+        userId: user.id,
+        mediaId: id,
+        status: index < 5 ? ("finished" as const) : ("want" as const),
+      })),
+    );
+
+    const { entries, counts, more } = await caller.library.list({ sort: "title", perStatus: 3 });
+
+    expect(more).toEqual(["finished"]);
+    expect((await caller.library.list({ perStatus: 5 })).more).toEqual([]);
+
+    expect(entries.map((entry) => `${entry.status}: ${entry.title}`)).toEqual([
+      "finished: Film 1",
+      "finished: Film 2",
+      "finished: Film 3",
+      "want: Film 6",
+      "want: Film 7",
+    ]);
+    expect(counts).toEqual(
+      expect.arrayContaining([
+        { type: "movie", status: "finished", count: 5 },
+        { type: "movie", status: "want", count: 2 },
+      ]),
+    );
   });
 });

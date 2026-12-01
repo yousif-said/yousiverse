@@ -14,18 +14,21 @@ import { Input } from "@yousiverse/ui/components/input";
 import { Textarea } from "@yousiverse/ui/components/textarea";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
+import { confirmAction } from "@/components/ui/confirm";
+import { useUsualVisibility } from "@/components/ui/first-save";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
-import { VISIBILITIES, VISIBILITY, type Visibility } from "@/lib/visibility";
+import type { MediaType } from "@/lib/media";
+import { VISIBILITY_CHOICES, type Visibility } from "@/lib/visibility";
 import { useTRPC } from "@/trpc/client";
+import { MediaPicks } from "./media-picks";
+import { problemFrom } from "./problem";
 import { Segmented } from "./segmented";
 
-type List = Pick<RouterOutputs["lists"]["get"], "id" | "name" | "description" | "visibility">;
-
-const VISIBILITY_CHOICES = VISIBILITIES.map((visibility) => ({
-  value: visibility,
-  ...VISIBILITY[visibility],
-}));
+type List = Pick<
+  RouterOutputs["lists"]["get"],
+  "id" | "name" | "description" | "visibility" | "mediaTypes"
+>;
 
 type FormProps = {
   /** The list being edited. Left out to make a new one. */
@@ -38,7 +41,9 @@ function ListForm({ list, onSaved }: FormProps) {
   const trpc = useTRPC();
   const router = useRouter();
   const id = useId();
-  const [visibility, setVisibility] = useState<Visibility>(list?.visibility ?? "public");
+  const usual = useUsualVisibility();
+  const [visibility, setVisibility] = useState<Visibility>(list?.visibility ?? usual);
+  const [mediaTypes, setMediaTypes] = useState<MediaType[]>(list?.mediaTypes ?? []);
   const [problem, setProblem] = useState<string>();
   const create = useMutation(trpc.lists.create.mutationOptions());
   const update = useMutation(trpc.lists.update.mutationOptions());
@@ -51,6 +56,7 @@ function ListForm({ list, onSaved }: FormProps) {
       name: String(form.get("name")),
       description: String(form.get("description")),
       visibility,
+      mediaTypes,
     };
     setProblem(undefined);
     try {
@@ -64,13 +70,18 @@ function ListForm({ list, onSaved }: FormProps) {
         router.push(`/lists/${created.id}`);
       }
       onSaved();
-    } catch {
-      setProblem("The list could not be saved. Check the name and try again.");
+    } catch (error) {
+      setProblem(problemFrom(error, "The list could not be saved. Check the name and try again."));
     }
   }
 
   async function deleteList(listId: string, name: string) {
-    if (!window.confirm(`Delete “${name}”? This cannot be undone.`)) return;
+    const sure = await confirmAction({
+      title: `Delete “${name}”?`,
+      body: "This cannot be undone.",
+      confirm: "Delete list",
+    });
+    if (!sure) return;
     setProblem(undefined);
     try {
       await remove.mutateAsync({ id: listId });
@@ -118,6 +129,15 @@ function ListForm({ list, onSaved }: FormProps) {
           onChange={setVisibility}
         />
       </div>
+      <div className="field">
+        <span id={`${id}-for`}>
+          What it is for <span className="hint">(optional)</span>
+        </span>
+        <MediaPicks labelledBy={`${id}-for`} value={mediaTypes} onChange={setMediaTypes} />
+        <span className="hint">
+          With none chosen the list takes any kind of title. Choose some and it takes only those.
+        </span>
+      </div>
       {list && (
         <div className="field">
           <span className="hint">Deleting the list leaves your library as it is.</span>
@@ -156,7 +176,7 @@ function ListForm({ list, onSaved }: FormProps) {
 
 /**
  * The button and dialog that make a list or, given a list, change its name, its description,
- * and who can see it, or delete it.
+ * who can see it, and the kinds of title it is for, or delete it.
  */
 export function ListDialog({ list }: { list?: List }) {
   const [open, setOpen] = useState(false);

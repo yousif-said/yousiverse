@@ -3,6 +3,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { confirmAction } from "@/components/ui/confirm";
 import { toast } from "@/components/ui/toast";
 import { clubPath } from "@/lib/clubs";
 import { useTRPC } from "@/trpc/client";
@@ -21,11 +22,13 @@ export function DeletePostButton(props: Props) {
   const removeReply = useMutation(trpc.discussions.removeReply.mutationOptions());
 
   async function remove() {
-    const question =
+    const title =
       props.kind === "discussion"
         ? "Delete this discussion and all its replies?"
         : "Delete this reply?";
-    if (!window.confirm(question)) return;
+    if (!(await confirmAction({ title, body: "This cannot be undone.", confirm: "Delete" }))) {
+      return;
+    }
     setFailed(false);
     try {
       if (props.kind === "discussion") {

@@ -3,6 +3,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { beforeFirstSave } from "@/components/ui/first-save";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
@@ -26,6 +27,7 @@ export function WantTheRest({ universeName, mediaIds, label }: RestProps) {
   const [failed, setFailed] = useState(false);
 
   async function wantAll() {
+    if (!(await beforeFirstSave())) return;
     setFailed(false);
     try {
       for (let start = 0; start < mediaIds.length; start += TITLES_PER_REQUEST) {

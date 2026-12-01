@@ -1,10 +1,13 @@
-import { signIn } from "./session";
-import { expect, test } from "./test";
+import type { Page } from "@playwright/test";
+import { rate, signIn } from "./session";
 
-test("asks a signed-out visitor to sign in before showing recommendations", async ({ page }) => {
-  await page.goto("/recommendations");
-  await expect(page).toHaveURL("/sign-in?next=%2Frecommendations");
-});
+async function andStore(page: Page, request: RegExp, action: Promise<unknown>) {
+  const stored = page.waitForResponse(request);
+  await action;
+  await stored;
+}
+
+import { expect, test } from "./test";
 
 test("suggests titles like one rated highly, and none before anything is rated", async ({
   page,
@@ -19,13 +22,11 @@ test("suggests titles like one rated highly, and none before anything is rated",
   ).toBeVisible();
 
   await page.goto("/books/OL20893680W");
-  const slider = page.getByRole("slider", { name: "Your rating" });
-  const stored = page.waitForResponse(/ratings\.save/);
-  await slider.focus();
-  await slider.press("End");
-  for (let step = 0; step < 6; step++) await slider.press("ArrowLeft");
-  await stored;
-  await expect(slider).toHaveAttribute("aria-valuenow", "8.5");
+  await rate(page, 6);
+  await expect(page.getByRole("slider", { name: "Your rating" })).toHaveAttribute(
+    "aria-valuenow",
+    "8.5",
+  );
 
   await page.goto("/recommendations");
   const row = page.getByRole("region", { name: "More by Susanna Clarke Piranesi 8.5" });
@@ -38,4 +39,81 @@ test("suggests titles like one rated highly, and none before anything is rated",
   await expect(row.getByRole("article").filter({ hasText: "Piranesi" })).toHaveCount(0);
   await row.getByRole("link", { name: /Jonathan Strange and Mr\. Norrell/ }).click();
   await expect(page).toHaveURL("/books/OL5703422W");
+});
+
+test("finds something for a group of friends: what they all want, then what they might like", async ({
+  page,
+  browser,
+}) => {
+  const stamp = Date.now().toString(36);
+  const [me, friend] = [`us_one_${stamp}`, `us_two_${stamp}`];
+  await signIn(page, undefined, { username: me, name: "First Friend" });
+  const other = await browser.newPage();
+  await signIn(other, undefined, { username: friend, name: "Second Friend" });
+
+  // Nobody to choose yet: For us is for friends.
+  await page.goto("/library");
+  await page.getByRole("navigation").getByRole("link", { name: "For us", exact: true }).click();
+  await expect(page).toHaveURL("/for-us");
+  await expect(page.getByText("For us is for you and your friends")).toBeVisible();
+
+  await page.goto(`/u/${friend}`);
+  await andStore(
+    page,
+    /follows\.follow/,
+    page.getByRole("button", { name: "Follow", exact: true }).click(),
+  );
+  await other.goto(`/u/${me}`);
+  await andStore(
+    other,
+    /follows\.follow/,
+    other.getByRole("button", { name: "Follow back", exact: true }).click(),
+  );
+
+  // Both want Hades. One of them has finished The Matrix, so it is never offered.
+  for (const person of [page, other]) {
+    await person.goto("/games/113112");
+    await andStore(
+      person,
+      /library\.save/,
+      person.getByRole("button", { name: "Want to play" }).click(),
+    );
+  }
+  await page.goto("/movies/603");
+  await andStore(
+    page,
+    /library\.save/,
+    page.getByRole("button", { name: "Want to watch" }).click(),
+  );
+  await other.goto("/movies/603");
+  await rate(other, 4);
+  await page.goto("/books/OL20893680W");
+  await rate(page, 6);
+  await other.close();
+
+  // Nothing is shown until someone is chosen.
+  await page.goto("/for-us");
+  await expect(page.getByText("Nobody is chosen yet.")).toBeVisible();
+  await expect(page.getByRole("article")).toHaveCount(0);
+  await page
+    .getByRole("navigation", { name: "Who you are with" })
+    .getByRole("link", { name: /Second Friend/ })
+    .click();
+  await expect(page).toHaveURL(`/for-us?with=${friend}`);
+
+  const wanted = page.getByRole("region", { name: "On your want lists" });
+  await expect(wanted.getByRole("article")).toHaveCount(1);
+  await expect(wanted.getByRole("article")).toContainText("Hades");
+  await expect(wanted.getByRole("article")).toContainText("You both want it");
+  await expect(page.getByRole("main").getByText("The Matrix", { exact: true })).toHaveCount(0);
+  const suggested = page.getByRole("region", { name: "You might all like" });
+  await expect(suggested.getByText("Like Piranesi, which you rated 8.5").first()).toBeVisible();
+
+  // Choosing them again takes them out.
+  await page
+    .getByRole("navigation", { name: "Who you are with" })
+    .getByRole("link", { name: /Second Friend/ })
+    .click();
+  await expect(page).toHaveURL("/for-us");
+  await expect(page.getByText("Nobody is chosen yet.")).toBeVisible();
 });

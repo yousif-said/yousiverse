@@ -45,6 +45,7 @@ describe("runAlertCheck", () => {
       refreshed: 0,
       triggered: 0,
       emailed: 0,
+      emailsFailed: 0,
     });
     expect(names).toEqual(["find-titles", "trigger-alerts", "notify-0"]);
   });
@@ -66,6 +67,7 @@ describe("runAlertCheck", () => {
       refreshed: 1,
       triggered: 1,
       emailed: 1,
+      emailsFailed: 0,
     });
     expect(first.names).toEqual(["find-titles", "refresh-0", "trigger-alerts", "notify-0"]);
     expect(await db.select().from(sentEmails)).toMatchObject([
@@ -77,6 +79,7 @@ describe("runAlertCheck", () => {
       refreshed: 0,
       triggered: 0,
       emailed: 0,
+      emailsFailed: 0,
     });
     expect(await db.select().from(sentEmails)).toHaveLength(1);
   });
