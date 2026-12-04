@@ -59,11 +59,11 @@ test("shows where a movie and a show can be watched", async ({ page }) => {
   const amazon = whereToWatch.getByRole("link", { name: /^Amazon \$4\.99/ });
   await expect(amazon).toHaveAttribute("href", /^https:\/\//);
   await expect(amazon).toHaveAttribute("target", "_blank");
-  await expect(whereToWatch.getByText(/US only\. Checked /)).toBeVisible();
+  await expect(whereToWatch.getByText(/US only\. Refreshed /)).toBeVisible();
 
   await page.goto("/tv/95396");
   await expect(whereToWatch.getByRole("link", { name: /^AppleTV\+ \(/ })).toBeVisible();
-  await expect(whereToWatch.getByText(/prices are for one episode/)).toBeVisible();
+  await expect(whereToWatch.getByText(/prices per episode/)).toBeVisible();
 
   await page.goto("/games/113112");
   await expect(page.getByRole("heading", { level: 1, name: "Hades" })).toBeVisible();
