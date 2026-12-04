@@ -2767,10 +2767,10 @@
     gap: 4px;
   }
   .row.rel {
-    grid-template-columns: 116px minmax(0, 1fr) auto;
+    grid-template-columns: 194px minmax(0, 1fr) auto;
   }
   .rel .thumb {
-    --art-h: 64px;
+    --art-h: 108px;
     justify-self: center;
   }
   .month {
@@ -3506,6 +3506,63 @@
     max-width: 56ch;
   }
 
+  /* ---------- moderation: one box for each job ---------- */
+  .jobs {
+    display: grid;
+    gap: 14px;
+  }
+  .job {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    gap: 16px;
+    align-items: center;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    transition:
+      background 0.15s,
+      border-color 0.15s;
+  }
+  .job:hover {
+    background: var(--surface-2);
+    border-color: var(--line-strong);
+  }
+  .job__mark {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--surface-3);
+  }
+  .job__title {
+    display: block;
+    font: 460 19px / 1.2 var(--display);
+    letter-spacing: -0.01em;
+  }
+  .job__what {
+    display: block;
+    margin-top: 4px;
+    font-size: 13.5px;
+    color: var(--fg-2);
+  }
+  .job > .i:last-child {
+    color: var(--fg-3);
+  }
+  @media (max-width: 520px) {
+    .job {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .job > .chip {
+      grid-column: 2;
+      justify-self: start;
+    }
+    .job > .i:last-child {
+      display: none;
+    }
+  }
+
   /* ---------- review queue ---------- */
   .pair {
     display: grid;
@@ -3832,6 +3889,10 @@
     box-shadow: var(--shadow-pop);
     animation: toast 0.3s var(--ease) both;
   }
+  /* A toast is ink on ivory, the other way round from the page: a title in it takes its ink. */
+  .toast cite {
+    color: inherit;
+  }
   .toast--failed {
     background: var(--bg-raised);
     color: var(--fg);
@@ -3934,11 +3995,11 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-    animation: drift 153s linear infinite;
+    animation: drift 255s linear infinite;
   }
   .door__col:nth-child(even) {
     animation-direction: reverse;
-    animation-duration: 195s;
+    animation-duration: 325s;
   }
   .door__col .art {
     width: 100%;
@@ -4032,6 +4093,33 @@
   }
   .art--blank .art__title {
     background: none;
+  }
+  /* No picture and so no color of its own: the same night sky for every such title, lit from
+     one corner in its medium's color. */
+  .art--generic {
+    --m: var(--movie);
+    background:
+      radial-gradient(circle at 24% 20%, var(--movie) 0 1.5px, transparent 2.5px),
+      radial-gradient(circle at 72% 13%, var(--tv) 0 1px, transparent 2px),
+      radial-gradient(circle at 84% 44%, var(--game) 0 1.5px, transparent 2.5px),
+      radial-gradient(circle at 40% 50%, var(--book) 0 1px, transparent 2px),
+      radial-gradient(circle at 12% 62%, var(--ink-light) 0 0.5px, transparent 1.5px),
+      radial-gradient(circle at 58% 30%, var(--ink-light) 0 0.5px, transparent 1.5px),
+      radial-gradient(
+        130% 90% at 100% 0%,
+        color-mix(in srgb, var(--m) 46%, transparent),
+        transparent 72%
+      ),
+      linear-gradient(160deg, color-mix(in srgb, var(--m) 16%, var(--ink-dark)), var(--ink-dark));
+  }
+  .art--generic.art--tv {
+    --m: var(--tv);
+  }
+  .art--generic.art--game {
+    --m: var(--game);
+  }
+  .art--generic.art--book {
+    --m: var(--book);
   }
   /* A block still loading, in the shape of what is coming. */
   .skel {

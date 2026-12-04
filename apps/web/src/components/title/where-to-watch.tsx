@@ -166,7 +166,7 @@ async function Offers({ title }: Props) {
 
       <div className="offers__foot">
         <span>
-          US only{isShow && ", and prices are for one episode"}. Checked {checked}
+          US only{isShow && ", prices per episode"}. Refreshed {checked}
           {availability.outOfDate && ", and it could not be checked again just now"}. Streaming data
           from{" "}
           <a className="link" href="https://www.watchmode.com" {...OUTBOUND}>

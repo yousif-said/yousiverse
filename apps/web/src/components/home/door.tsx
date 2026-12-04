@@ -46,7 +46,7 @@ export function Door({ redirectTo }: { redirectTo: string }) {
           Everything you watch, play, and read. <em>One universe.</em>
         </h1>
         <p className="lede">
-          Yousiverse is your home for movies, TV shows, video games, and books. Track, rate, and
+          Yousiverse is your home for TV shows, movies, video games, and books. Track, rate, and
           discover more titles with friends.
         </p>
         <SignInForm methods={signInMethods} redirectTo={redirectTo} />

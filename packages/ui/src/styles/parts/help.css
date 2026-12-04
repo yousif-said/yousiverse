@@ -102,23 +102,6 @@
     border-radius: 1px;
     background: var(--fg);
   }
-  /* The one drawing that works: an unseen slider lies over its scale. */
-  .fig--live {
-    pointer-events: auto;
-    user-select: auto;
-  }
-  .fig__range {
-    position: absolute;
-    inset: -10px 0;
-    width: 100%;
-    opacity: 0;
-    cursor: ew-resize;
-  }
-  .fig__scale:has(.fig__range:focus-visible) {
-    outline: 2px solid var(--fg);
-    outline-offset: 8px;
-    border-radius: var(--r-xs);
-  }
   .fig__ticks {
     display: flex;
     justify-content: space-between;
@@ -243,6 +226,16 @@
     flex-wrap: wrap;
     justify-content: center;
     gap: 6px;
+  }
+  .fig__source {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 10px 5px 5px;
+    border: 1px solid var(--line);
+    border-radius: var(--r);
+    font-size: 12.5px;
+    font-weight: 600;
   }
   .fig__into {
     display: flex;

@@ -5,7 +5,7 @@ import { MonthGrid } from "@/components/find/month-grid";
 import { CalendarSkeleton } from "@/components/states/page-skeletons";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { PageHeader } from "@/components/ui/page-header";
-import { byWeek, calendarPath, monthGrids, spanLabel } from "@/lib/calendar";
+import { byWeek, calendarPath, monthGrids } from "@/lib/calendar";
 import { getMarks } from "@/lib/marks";
 import { isMediaType, MEDIA, type MediaType } from "@/lib/media";
 import { requireSession } from "@/lib/session";
@@ -75,7 +75,6 @@ async function Calendar({ type }: { type: Exclude<MediaType, "book"> | undefined
                 <h2 className="d3" id={`week-${days[0]?.date}`}>
                   {name}
                 </h2>
-                <span className="hint mono">{spanLabel(days)}</span>
               </div>
               {days.map((day) => (
                 <CalendarDay key={day.date} day={day} today={today} statuses={marks.status} />

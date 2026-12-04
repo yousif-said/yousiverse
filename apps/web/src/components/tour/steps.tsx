@@ -3,6 +3,7 @@ import {
   ImportFigure,
   LibraryFigure,
   ListFigure,
+  RatingFigure,
   SearchFigure,
   SuggestFigure,
   TogetherFigure,
@@ -10,7 +11,6 @@ import {
   VisibilityFigure,
   WatchFigure,
 } from "@/components/help/figures";
-import { RatingTry } from "@/components/help/rating-try";
 
 export type TourStep = {
   /** Also the step's address on the Help page (`/help#<id>`). */
@@ -19,7 +19,7 @@ export type TourStep = {
   /** One or two short sentences. */
   text: string;
   figure: React.ReactNode;
-  /** The page where the step can be tried out. A step without one is tried in its drawing. */
+  /** The page where the step can be tried out, when one page is the place for it. */
   tryIt?: { href: string; label: string };
 };
 
@@ -32,27 +32,27 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: "find",
     title: "Find anything",
-    text: "Search titles, creators, people, lists, and clubs at once. Press ⌘K or Ctrl K on any page.",
+    text: "Search titles, creators, people, lists, and clubs. Press ⌘K or Ctrl K on any page.",
     figure: <SearchFigure />,
     tryIt: { href: "/search", label: "Search the catalog" },
   },
   {
     id: "library",
     title: "Your library",
-    text: "Mark every title Want, In progress, Finished, or Didn't finish. This is your own record of it all.",
+    text: "Mark every title Want, In progress, Finished, or Didn't finish. This is your personal collection",
     figure: <LibraryFigure />,
     tryIt: { href: "/library", label: "Open your library" },
   },
   {
     id: "rate",
     title: "Rate what you finish",
-    text: "Try it here: drag the needle, then press Save. Rating a title also marks it finished.",
-    figure: <RatingTry />,
+    text: "Rate from 0 to 10. Saving a rating marks the title finished.",
+    figure: <RatingFigure />,
   },
   {
     id: "import",
     title: "Transfer your history",
-    text: "Already track things elsewhere? Bring it all over. Nothing already in your library changes.",
+    text: "Import your history from other services. Nothing in your library gets overwritten.",
     figure: <ImportFigure />,
     tryIt: { href: "/import", label: "Import your history" },
   },
@@ -87,21 +87,21 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: "who-sees",
     title: "Who sees what",
-    text: "Share with everyone, only friends, or nobody. Set it once, then change it for any one thing.",
+    text: "Share with everyone, only friends, or nobody.",
     figure: <VisibilityFigure />,
     tryIt: { href: "/settings/privacy", label: "Open privacy settings" },
   },
   {
     id: "watch",
     title: "Where to watch",
-    text: "Select your subscriptions, and what you can already watch comes first.",
+    text: "Select your subscriptions to see what's available.",
     figure: <WatchFigure />,
     tryIt: { href: "/settings/subscriptions", label: "Choose your services" },
   },
   {
     id: "next",
     title: "Calendar and alerts",
-    text: "See what is coming out, and get an alert when a title reaches your services or your price.",
+    text: "See upcoming releases from your library. Get alerts for streaming arrivals and price drops.",
     figure: <CalendarFigure />,
     tryIt: { href: "/calendar", label: "Open the Calendar" },
   },

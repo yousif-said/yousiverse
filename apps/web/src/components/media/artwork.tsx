@@ -44,7 +44,13 @@ export function Artwork({
   style,
 }: Props) {
   const source = title.type === "tv" ? (title.backdropUrl ?? title.posterUrl) : title.posterUrl;
-  const classes = cn("art", `art--${title.type}`, !source && "art--blank", className);
+  const classes = cn(
+    "art",
+    `art--${title.type}`,
+    !source && "art--blank",
+    !source && title.artHue == null && "art--generic",
+    className,
+  );
   // Without a stored color the glow comes from `ArtColors`, which measures a small copy of the
   // image in the browser and colors every artwork showing it.
   const unmeasured = source && title.artHue == null;

@@ -102,17 +102,20 @@ describe("public profiles", () => {
     expect(JSON.stringify(profile)).not.toContain("@example.com");
   });
 
-  it("shows only the public part of a library, even to its owner", async () => {
+  it("shows only the public part of a library, and all of it to its owner", async () => {
     const ada = await signedInAs("Ada");
     await ada.caller.library.save({ mediaId: ids.matrix, status: "finished", rating: 30 });
     await ada.caller.library.save({ mediaId: ids.hades, status: "want", visibility: "private" });
 
+    // Asking to see it as others do narrows the owner's view and nobody else's.
     for (const reader of [signedIn, ada.caller]) {
-      const entries = await reader.profiles.library({ username: "ada" });
+      const entries = await reader.profiles.library({ username: "ada", asOthers: true });
       expect(entries.map(({ title, status }) => ({ title, status }))).toEqual([
         { title: "The Matrix", status: "finished" },
       ]);
     }
+    const own = await ada.caller.profiles.library({ username: "ada" });
+    expect(own.map((entry) => entry.title).sort()).toEqual(["Hades", "The Matrix"]);
   });
 
   it("filters a public library by type and status", async () => {
@@ -396,7 +399,7 @@ describe("public profiles", () => {
       expect(stats.counts.titles).toBe(1);
     });
 
-    it("never lets a private entry into the numbers, even for its owner", async () => {
+    it("lets a private entry into the numbers for its owner alone", async () => {
       const ada = await signedInAs("Ada");
       const grace = await signedInAs("Grace");
       await befriend(ada, grace);
@@ -409,8 +412,12 @@ describe("public profiles", () => {
       });
       await ada.caller.lists.create({ name: "Secret", visibility: "private" });
 
+      const own = await ada.caller.profiles.stats({ username: "ada" });
+      expect(own.ratings).toMatchObject({ count: 2 });
+      expect(own.counts).toEqual({ titles: 2, reviews: 1, lists: 1, clubs: 0 });
+
       for (const reader of [signedIn, grace.caller, ada.caller]) {
-        const stats = await reader.profiles.stats({ username: "ada" });
+        const stats = await reader.profiles.stats({ username: "ada", asOthers: true });
         expect(stats.media.find((medium) => medium.type === "game")).toEqual({
           type: "game",
           titles: 0,
@@ -444,7 +451,7 @@ describe("public profiles", () => {
       expect(friend.counts).toEqual({ titles: 2, reviews: 1, lists: 1, clubs: 0 });
 
       for (const reader of [signedIn, linus.caller, ada.caller]) {
-        const stats = await reader.profiles.stats({ username: "ada" });
+        const stats = await reader.profiles.stats({ username: "ada", asOthers: true });
         expect(stats.ratings).toMatchObject({ count: 1, average: 36 });
         expect(stats.counts).toEqual({ titles: 1, reviews: 0, lists: 0, clubs: 0 });
       }

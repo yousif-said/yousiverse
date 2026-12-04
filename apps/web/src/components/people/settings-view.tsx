@@ -39,7 +39,7 @@ export const settingsPath = (section: SettingsSection) =>
 /** What each page is for, under its heading. */
 const SUBS: Partial<Record<SettingsSection, string>> = {
   subscriptions: "Select your subscriptions.",
-  blocked: "Block an account. Blocked users will not be notified.",
+  blocked: "Blocked users will not be notified.",
 };
 
 async function Profile() {

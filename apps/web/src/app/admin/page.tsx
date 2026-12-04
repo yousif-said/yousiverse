@@ -30,14 +30,14 @@ export default async function ReviewPage() {
       href: "/admin/links",
       icon: "orbit",
       title: "Check Youniverse links",
-      what: "Decide which titles belong to the same story: approve or reject suggestions, or link two titles yourself.",
+      what: "Approve and reject suggested links, or link two titles yourself.",
       waiting: `${pluralize(pendingCount, "suggestion")} waiting`,
     },
     {
       href: "/admin/reports",
       icon: "shield",
       title: "Handle reports",
-      what: "Read what people reported, remove a review or a picture that breaks the rules, then close the report.",
+      what: "Remove reported reviews and profile pictures.",
       waiting: `${pluralize(viewer.openReports, "report")} open`,
     },
     ...(reviewers
@@ -46,7 +46,7 @@ export default async function ReviewPage() {
             href: "/admin/reviewers",
             icon: "user" as const,
             title: "Choose reviewers",
-            what: "Let someone else do the two jobs above, or stop them. Only you can.",
+            what: "Only the owner can add or remove reviewers.",
             waiting: pluralize(reviewers.length, "reviewer"),
           },
         ]
@@ -55,30 +55,20 @@ export default async function ReviewPage() {
 
   return (
     <div className="page page--narrow">
-      <PageHeader
-        title="Moderation"
-        lede={
-          viewer.isOwner
-            ? "Keep Youniverses accurate and the community safe. Pick a job below, or choose who helps you with them."
-            : "Keep Youniverses accurate and the community safe. Pick a job below. Only reviewers see these pages."
-        }
-      />
-      <ul className="rows">
+      <PageHeader title="Moderation" />
+      <ul className="jobs">
         {jobs.map((job) => (
           <li key={job.href}>
-            <Link
-              className="row"
-              href={job.href}
-              style={{ gridTemplateColumns: "auto minmax(0, 1fr) auto", padding: "16px 12px" }}
-            >
-              <Icon name={job.icon} size="lg" />
-              <span>
-                <span className="row__title">{job.title}</span>
-                <span className="row__sub" style={{ whiteSpace: "normal" }}>
-                  {job.what}
-                </span>
+            <Link className="job" href={job.href}>
+              <span className="job__mark">
+                <Icon name={job.icon} />
               </span>
-              <span className="mono">{job.waiting}</span>
+              <span className="min-w-0">
+                <span className="job__title">{job.title}</span>
+                <span className="job__what">{job.what}</span>
+              </span>
+              <span className="chip chip--line mono">{job.waiting}</span>
+              <Icon name="arrow-r" size="sm" />
             </Link>
           </li>
         ))}

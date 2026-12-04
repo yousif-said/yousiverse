@@ -57,12 +57,14 @@ describe("friends-only visibility", () => {
     world = await setUp();
   });
 
-  const seenOnProfile = async (caller: Caller) => ({
-    library: (await caller.profiles.library({ username: "ada" }))
+  const seenOnProfile = async (caller: Caller, asOthers?: boolean) => ({
+    library: (await caller.profiles.library({ username: "ada", asOthers }))
       .map((entry) => entry.title)
       .sort(),
-    lists: (await caller.profiles.lists({ username: "ada" })).map((list) => list.name).sort(),
-    reviews: (await caller.profiles.reviews({ username: "ada" }))
+    lists: (await caller.profiles.lists({ username: "ada", asOthers }))
+      .map((list) => list.name)
+      .sort(),
+    reviews: (await caller.profiles.reviews({ username: "ada", asOthers }))
       .map((review) => review.body)
       .sort(),
   });
@@ -87,8 +89,22 @@ describe("friends-only visibility", () => {
     }
   });
 
-  it("shows the owner their own profile as the public sees it", async () => {
-    expect(await seenOnProfile(world.ada.caller)).toEqual(PUBLIC_ONLY);
+  it("shows the owner everything on their own profile, or the public part when they ask", async () => {
+    const all = await seenOnProfile(world.ada.caller);
+    expect(all.library).toHaveLength(3);
+    expect(all.lists).toEqual(["friends list", "private list", "public list"]);
+    expect(all.reviews).toEqual(["friends review", "private review", "public review"]);
+
+    expect(await seenOnProfile(world.ada.caller, true)).toEqual(PUBLIC_ONLY);
+  });
+
+  it("lets nobody see more of someone else's profile by asking to see it as others do", async () => {
+    expect(await seenOnProfile(world.grace.caller, true)).toEqual({
+      library: ["Hades", "The Matrix"],
+      lists: ["friends list", "public list"],
+      reviews: ["friends review", "public review"],
+    });
+    expect(await seenOnProfile(signedIn, true)).toEqual(PUBLIC_ONLY);
   });
 
   it("stops showing friends-only content once either person unfollows", async () => {

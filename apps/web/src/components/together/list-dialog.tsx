@@ -134,9 +134,7 @@ function ListForm({ list, onSaved }: FormProps) {
           What it is for <span className="hint">(optional)</span>
         </span>
         <MediaPicks labelledBy={`${id}-for`} value={mediaTypes} onChange={setMediaTypes} />
-        <span className="hint">
-          With none chosen the list takes any kind of title. Choose some and it takes only those.
-        </span>
+        <span className="hint">Leave empty to allow all media types.</span>
       </div>
       {list && (
         <div className="field">

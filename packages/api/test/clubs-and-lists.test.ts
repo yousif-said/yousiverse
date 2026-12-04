@@ -349,13 +349,19 @@ describe("the clubs on a person's profile", () => {
     ]);
   });
 
-  it("shows a person the clubs on their own profile as others see them", async () => {
+  it("shows a person every club on their own profile, or only the public ones when they ask", async () => {
     await startClubs();
 
-    expect(await grace.caller.profiles.clubs({ username: "grace" })).toMatchObject([
+    const all = await grace.caller.profiles.clubs({ username: "grace" });
+    expect(all.map((club) => club.name)).toEqual(["Open Shelf", "Quiet Club"]);
+    expect(await grace.caller.profiles.stats({ username: "grace" })).toMatchObject({
+      counts: { clubs: 2 },
+    });
+
+    expect(await grace.caller.profiles.clubs({ username: "grace", asOthers: true })).toMatchObject([
       { name: "Open Shelf", isMember: true },
     ]);
-    expect(await grace.caller.profiles.stats({ username: "grace" })).toMatchObject({
+    expect(await grace.caller.profiles.stats({ username: "grace", asOthers: true })).toMatchObject({
       counts: { clubs: 1 },
     });
   });

@@ -1,6 +1,5 @@
 import type { RouterOutputs } from "@yousiverse/api";
 import { addDays } from "@yousiverse/api/dates";
-import { shortDate } from "./days";
 import type { MediaType } from "./media";
 
 export type CalendarEntry = RouterOutputs["calendar"]["upcoming"]["entries"][number];
@@ -74,15 +73,6 @@ export function byWeek(entries: CalendarEntry[], today: string): CalendarWeek[] 
     else week.days.push({ date: entry.date, entries: [entry] });
   }
   return weeks;
-}
-
-/** The days a group covers: "Nov 26", or "Nov 26 to Nov 29". */
-export function spanLabel(days: CalendarDay[]): string {
-  const [first, last] = [days.at(0), days.at(-1)];
-  if (!first || !last) return "";
-  return first === last
-    ? shortDate(first.date)
-    : `${shortDate(first.date)} to ${shortDate(last.date)}`;
 }
 
 /** Every month from the one `from` falls in to the one `until` falls in, as a grid of days. */

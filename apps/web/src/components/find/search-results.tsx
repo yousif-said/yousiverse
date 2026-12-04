@@ -179,22 +179,49 @@ export async function UniverseResults({ query }: { query: string }) {
   );
 }
 
-type CreatorsProps = { query: string; types: MediaType[] };
+/** The people a search may have been about. They come back with the titles, so this asks nothing new. */
+async function searchCreators(query: string) {
+  const [screen, page] = await Promise.all([
+    searchTitles(query, "movie"),
+    searchTitles(query, "book"),
+  ]);
+  return { people: screen.creators.people, authors: page.creators.authors };
+}
+
+/** How many creators match, for their tab. */
+export async function CreatorCount({ query }: { query: string }) {
+  const { people, authors } = await searchCreators(query);
+  return (
+    <>
+      <span className="sr-only">, </span>
+      <span className="n">{people.length + authors.length}</span>
+    </>
+  );
+}
+
+type CreatorsProps = {
+  query: string;
+  /** Say so when nobody matches: for the view that holds only creators. */
+  alone?: boolean;
+};
 
 /**
- * The people a search may have been about: directors, actors, and writers when films or shows
- * are being searched, authors when books are. Each leads to a page of what they made. It asks
- * nothing new: the people come back with the titles.
+ * Directors, actors, writers, and authors whose name matches. Each leads to a page of what
+ * they made.
  */
-export async function CreatorResults({ query, types }: CreatorsProps) {
-  const onScreen = types.includes("movie") || types.includes("tv");
-  const [screen, page] = await Promise.all([
-    onScreen ? searchTitles(query, types.includes("movie") ? "movie" : "tv") : null,
-    types.includes("book") ? searchTitles(query, "book") : null,
-  ]);
-  const people = screen?.creators.people ?? [];
-  const authors = page?.creators.authors ?? [];
-  if (people.length === 0 && authors.length === 0) return null;
+export async function CreatorResults({ query, alone = false }: CreatorsProps) {
+  const { people, authors } = await searchCreators(query);
+  if (people.length === 0 && authors.length === 0) {
+    if (!alone) return null;
+    return (
+      <div className="empty section--tight">
+        <p>No creators match “{query}”</p>
+        <Link className="btn btn--soft btn--sm" href={searchPath(query)}>
+          Search everything
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <section className="section--tight" aria-labelledby="creators-results">

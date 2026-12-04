@@ -1,7 +1,7 @@
 import { Shelf, TitleCard } from "@/components/media/title-card";
 import { getViewer } from "@/components/shell/viewer";
 import { Icon } from "@/components/ui/icon";
-import { LinkTabs } from "@/components/ui/link-tabs";
+import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
 import { SectionHead } from "@/components/ui/section-head";
 import type { LibraryStatus } from "@/lib/library";
 import type { MediaType } from "@/lib/media";
@@ -9,6 +9,7 @@ import {
   PROFILE_TABS,
   type ProfilePeopleSide,
   type ProfileTab,
+  profilePath,
   profileTabPath,
 } from "@/lib/profile";
 import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
@@ -67,26 +68,39 @@ type Props = {
   people?: ProfilePeopleSide;
   /** How many rows of the library or reviews to show, once "Show more" has been used. */
   show?: number;
+  /** For the profile's owner: show it as everyone else sees it. */
+  asOthers?: boolean;
 };
 
 /**
- * A person's profile: who they are, their taste in numbers, and what they have made public,
- * one tab at a time. The viewer sees only what they are allowed to, their own profile included.
+ * A person's profile: who they are, their taste in numbers, and what they share, one tab at a
+ * time. The viewer sees only what they are allowed to. Its owner sees all of it, or switches
+ * to what everyone else sees.
  */
-export async function ProfileView({ username: asked, tab, type, status, people, show }: Props) {
+export async function ProfileView({
+  username: asked,
+  tab,
+  type,
+  status,
+  people,
+  show,
+  asOthers: askedAsOthers = false,
+}: Props) {
+  // Only the owner's view changes with this; the API ignores it from anyone else.
+  const asOthers = askedAsOthers || undefined;
   const queryClient = getQueryClient();
   // Usernames are stored in lower case, so this is the name the profile will come back with.
   // Each of these checks for itself what the viewer may see; asking for them beside the profile
   // saves waiting for it first. Their answers are read below, once the profile is found.
   const named = decodeURIComponent(asked).toLowerCase();
-  void queryClient.prefetchQuery(trpc.profiles.stats.queryOptions({ username: named }));
+  void queryClient.prefetchQuery(trpc.profiles.stats.queryOptions({ username: named, asOthers }));
   void queryClient.prefetchQuery(trpc.profiles.match.queryOptions({ username: named }));
-  prefetchTab(tab, { username: named, type, status, show });
+  prefetchTab(tab, { username: named, asOthers, type, status, show });
 
   const profile = await getProfile(asked, people);
   const { username, isOwner } = profile;
   const [stats, match, viewer] = await Promise.all([
-    queryClient.fetchQuery(trpc.profiles.stats.queryOptions({ username })),
+    queryClient.fetchQuery(trpc.profiles.stats.queryOptions({ username, asOthers })),
     queryClient.fetchQuery(trpc.profiles.match.queryOptions({ username })),
     getViewer(),
   ]);
@@ -103,6 +117,23 @@ export async function ProfileView({ username: asked, tab, type, status, people, 
   return (
     <div className="page">
       <ProfileHeader profile={profile} viewer={viewer?.username ?? null} open={people} />
+      {isOwner && (
+        <div className="toolbar__group mt-5">
+          <LinkSegmented
+            small
+            label="Whose view of your profile"
+            choices={[
+              { href: profilePath(username), label: "Your view", current: !asOthers },
+              {
+                href: profilePath(username, undefined, undefined, undefined, true),
+                label: "Others' view",
+                current: Boolean(asOthers),
+              },
+            ]}
+          />
+          {asOthers && <span className="hint">This is how your profile displays to others</span>}
+        </div>
+      )}
       {!isOwner && keeps && (
         <div className="note mt-5">
           <Icon name={keeps.icon} />
@@ -138,7 +169,7 @@ export async function ProfileView({ username: asked, tab, type, status, people, 
         <LinkTabs
           label="Profile sections"
           choices={PROFILE_TABS.map((option) => ({
-            href: profileTabPath(username, option),
+            href: profileTabPath(username, option, undefined, asOthers),
             label: TAB_LABELS[option],
             current: option === tab,
             count: counts[option],
@@ -149,16 +180,21 @@ export async function ProfileView({ username: asked, tab, type, status, people, 
             <ProfileLibrary
               username={username}
               isOwner={isOwner}
+              asOthers={asOthers}
               type={type}
               status={status}
               show={show}
             />
           )}
           {tab === "reviews" && (
-            <ProfileReviews username={username} isOwner={isOwner} show={show} />
+            <ProfileReviews username={username} isOwner={isOwner} asOthers={asOthers} show={show} />
           )}
-          {tab === "lists" && <ProfileLists username={username} isOwner={isOwner} />}
-          {tab === "clubs" && <ProfileClubs username={username} isOwner={isOwner} />}
+          {tab === "lists" && (
+            <ProfileLists username={username} isOwner={isOwner} asOthers={asOthers} />
+          )}
+          {tab === "clubs" && (
+            <ProfileClubs username={username} isOwner={isOwner} asOthers={asOthers} />
+          )}
         </section>
       </section>
     </div>

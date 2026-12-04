@@ -3,13 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useTransition } from "react";
 import { Icon } from "@/components/ui/icon";
-import { type MediaType, searchPath } from "@/lib/media";
+import { type SearchView, searchPath } from "@/lib/media";
 
 const DEBOUNCE_MS = 300;
 
 type Props = {
   initialQuery: string;
-  type?: MediaType;
+  type?: SearchView;
   /** Search for people, at `/people`, instead of titles. The two are never mixed. */
   people?: boolean;
 };

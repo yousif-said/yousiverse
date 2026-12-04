@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { SearchField } from "@/components/find/search-field";
 import {
+  CreatorCount,
   CreatorResults,
   NothingFound,
   ResultCount,
@@ -11,7 +12,14 @@ import {
   UniverseResults,
 } from "@/components/find/search-results";
 import { type LinkChoice, LinkTabs } from "@/components/ui/link-tabs";
-import { isMediaType, MEDIA, MEDIA_TYPES, type MediaType, searchPath } from "@/lib/media";
+import {
+  isMediaType,
+  MEDIA,
+  MEDIA_TYPES,
+  type MediaType,
+  type SearchView,
+  searchPath,
+} from "@/lib/media";
 import { requireSession } from "@/lib/session";
 
 const queryOf = (q: string | string[] | undefined) =>
@@ -23,7 +31,7 @@ export async function generateMetadata({ searchParams }: PageProps<"/search">): 
 }
 
 /** The media types as tabs, each with how many titles match once its source has answered. */
-function TypeTabs({ query, selected }: { query: string; selected: MediaType | undefined }) {
+function TypeTabs({ query, selected }: { query: string; selected: SearchView | undefined }) {
   const counted = (label: string, types: MediaType[]) => (
     <>
       {label}
@@ -41,6 +49,19 @@ function TypeTabs({ query, selected }: { query: string; selected: MediaType | un
       icon: MEDIA[type].icon,
       iconClassName: `c-${type}`,
     })),
+    {
+      href: searchPath(query, "creators"),
+      label: (
+        <>
+          Creators
+          <Suspense key={query}>
+            <CreatorCount query={query} />
+          </Suspense>
+        </>
+      ),
+      current: selected === "creators",
+      icon: "user",
+    },
   ];
   return <LinkTabs label="Filter results by type" choices={choices} />;
 }
@@ -48,9 +69,11 @@ function TypeTabs({ query, selected }: { query: string; selected: MediaType | un
 export default async function SearchPage({ searchParams }: PageProps<"/search">) {
   const { q, type } = await searchParams;
   const query = queryOf(q);
-  const selected = isMediaType(type) ? type : undefined;
+  const selected: SearchView | undefined =
+    type === "creators" || isMediaType(type) ? type : undefined;
   await requireSession(searchPath(query, selected));
-  const sections = selected ? [selected] : MEDIA_TYPES;
+  const creatorsOnly = selected === "creators";
+  const sections = creatorsOnly ? [] : selected ? [selected] : MEDIA_TYPES;
 
   return (
     <div className="page">
@@ -75,9 +98,11 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
               <UniverseResults query={query} />
             </Suspense>
           )}
-          <Suspense key={`creators-${query}`}>
-            <CreatorResults query={query} types={sections} />
-          </Suspense>
+          {(!selected || creatorsOnly) && (
+            <Suspense key={`creators-${query}`}>
+              <CreatorResults query={query} alone={creatorsOnly} />
+            </Suspense>
+          )}
           {/* Each medium comes from a different source, so each section shows up as soon as
               its own source answers instead of waiting for the slowest one. */}
           {sections.map((section) => (

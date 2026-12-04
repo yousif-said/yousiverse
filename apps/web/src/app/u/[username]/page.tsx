@@ -22,6 +22,7 @@ export default async function ProfilePage({ params, searchParams }: Props) {
       type={isMediaType(query.type) ? query.type : undefined}
       status={isLibraryStatus(query.status) ? query.status : undefined}
       show={shownFrom(query.show)}
+      asOthers={query.view === "others"}
       people={isProfilePeopleSide(query.people) ? query.people : undefined}
     />
   );

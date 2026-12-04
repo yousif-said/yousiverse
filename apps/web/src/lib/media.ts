@@ -72,7 +72,10 @@ export function mediaPath(type: MediaType, providerId: string): string {
   return `${MEDIA[type].path}/${encodeURIComponent(providerId)}`;
 }
 
-export function searchPath(query: string, type?: MediaType): string {
+/** What a search can be narrowed to: one medium, or the people who make titles. */
+export type SearchView = MediaType | "creators";
+
+export function searchPath(query: string, type?: SearchView): string {
   const params = new URLSearchParams();
   if (query) params.set("q", query);
   if (type) params.set("type", type);

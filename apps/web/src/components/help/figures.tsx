@@ -1,9 +1,13 @@
+import type { CSSProperties } from "react";
 import { Artwork } from "@/components/media/artwork";
 import { Medium } from "@/components/media/medium";
 import { Meter } from "@/components/media/score";
+import { ServiceMark } from "@/components/media/service-mark";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
-import { LIBRARY_STATUSES, STATUS_ICONS, STATUS_LABELS } from "@/lib/library";
+import { formatRating } from "@/lib/format";
+import { IMPORT_SOURCES, SOURCES } from "@/lib/imports";
+import { LIBRARY_STATUSES, STATUS_ICONS, STATUS_LABELS, statusLabel } from "@/lib/library";
 import type { MediaType } from "@/lib/media";
 import { VISIBILITY, VISIBILITY_CHOICES } from "@/lib/visibility";
 
@@ -73,7 +77,6 @@ export function VisibilityFigure() {
           </span>
         ))}
       </div>
-      <span className="hint">Asked once, the first time you save something</span>
     </Figure>
   );
 }
@@ -197,15 +200,14 @@ export function TogetherFigure() {
   );
 }
 
-const SOURCES = ["Letterboxd", "IMDb", "Goodreads", "StoryGraph", "Steam", "Trakt"];
-
 export function ImportFigure() {
   return (
     <Figure>
       <div className="fig__sources">
-        {SOURCES.map((source) => (
-          <span key={source} className="chip chip--line">
-            {source}
+        {IMPORT_SOURCES.map((source) => (
+          <span key={source} className="fig__source">
+            <ServiceMark name={SOURCES[source].name} />
+            {SOURCES[source].name}
           </span>
         ))}
       </div>
@@ -214,7 +216,47 @@ export function ImportFigure() {
         <Icon name="library" />
         Your library
       </span>
-      <span className="hint">Kept: everything already there. Doubtful: listed, not guessed.</span>
+    </Figure>
+  );
+}
+
+/** How everyone's ratings spread, from 0 to 10, as heights out of 100. */
+const SPREAD = [4, 3, 6, 8, 14, 22, 38, 64, 92, 70, 34];
+const RATED = 33;
+
+export function RatingFigure() {
+  return (
+    <Figure>
+      <div className="fig__dial">
+        <div className="fig__foot">
+          <span className="fig__num">{formatRating(RATED)}</span>
+          <Medium type="movie" />
+        </div>
+        <div>
+          <div className="fig__scale">
+            {SPREAD.map((height, point) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: each bar is a fixed point on the scale, never reordered.
+              <i key={point} style={{ "--v": height } as CSSProperties} />
+            ))}
+            <span
+              className="fig__needle"
+              style={{ "--at": `${(RATED / 40) * 100}%` } as CSSProperties}
+            />
+          </div>
+          <div className="fig__ticks mt-2">
+            <span>0</span>
+            <span>5</span>
+            <span>10</span>
+          </div>
+        </div>
+        <div className="fig__foot">
+          <span className="fig__pill" data-on>
+            <Icon name={STATUS_ICONS.finished} />
+            {statusLabel("finished", "movie")}
+          </span>
+          <span className="btn btn--primary btn--sm">Save rating</span>
+        </div>
+      </div>
     </Figure>
   );
 }
@@ -286,7 +328,7 @@ export function SuggestFigure() {
           <Artwork title={LANTERNS} link={false} />
           <Artwork title={HOLLOW_BELL} link={false} />
         </div>
-        <span className="label mt-2">For us</span>
+        <span className="label mt-5">For us</span>
         <span className="fig__row">
           <span className="fig__mark">
             <Icon name="together" size="sm" />

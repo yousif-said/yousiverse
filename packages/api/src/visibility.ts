@@ -47,7 +47,8 @@ export function notBlocked(viewerId: string | undefined, owner: AnyPgColumn): SQ
 /**
  * What one known person's content a viewer may see, leaving out what is private: everything
  * public, plus what is for friends when the viewer is one, and nothing at all when either has
- * blocked the other. The owner, looking at their own content this way, sees what the public sees.
+ * blocked the other. It is for a viewer who is not the owner: asked about their own content,
+ * the owner gets what the public sees.
  */
 export async function visibleFrom(
   db: Database,

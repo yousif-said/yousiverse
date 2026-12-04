@@ -65,14 +65,29 @@ const HIGHEST_RATED_SHOWN = 10;
 const HALF_POINTS = MAX_RATING / 2 + 1;
 
 /**
+ * What a profile shows the viewer of its owner's content. On their own profile a person sees
+ * everything of theirs, or only what everyone sees once they ask to see it as others do.
+ */
+async function shownOnProfile(
+  db: Database,
+  viewerId: string,
+  ownerId: string,
+  visibility: AnyPgColumn,
+  asOthers?: boolean,
+): Promise<SQL> {
+  if (viewerId === ownerId) return asOthers ? eq(visibility, "public") : sql`true`;
+  return visibleFrom(db, viewerId, ownerId, visibility);
+}
+
+/**
  * Which of a person's reviews their profile shows the viewer: those the viewer may see, of titles
  * with a page to link to. Needs `media` joined on the review. The count and the list both use it,
  * so they agree.
  */
-async function reviewsShown(db: Database, viewerId: string, userId: string) {
+async function reviewsShown(db: Database, viewerId: string, userId: string, asOthers?: boolean) {
   return and(
     eq(reviews.userId, userId),
-    await visibleFrom(db, viewerId, userId, reviews.visibility),
+    await shownOnProfile(db, viewerId, userId, reviews.visibility, asOthers),
     isNotNull(media.providerId),
   );
 }
@@ -97,11 +112,12 @@ const username = z
 
 /**
  * Which of a person's clubs a profile names to the viewer: public ones, and invite-only ones
- * the viewer is a member of too. On their own profile a person sees what others see.
+ * the viewer is a member of too. On their own profile a person sees them all, or only the
+ * public ones once they ask to see it as others do.
  */
-function clubsShown(viewerId: string, ownerId: string): SQL {
+function clubsShown(viewerId: string, ownerId: string, asOthers?: boolean): SQL {
   const isPublic = eq(clubs.access, "public");
-  if (viewerId === ownerId) return isPublic;
+  if (viewerId === ownerId) return asOthers ? isPublic : sql`true`;
   // Written out with table names: the query this sits in already joins "club_members".
   const viewerIsMember = sql`exists (select 1 from "club_members" as "viewer_clubs" where "viewer_clubs"."club_id" = "clubs"."id" and "viewer_clubs"."user_id" = ${viewerId})`;
   return or(isPublic, viewerIsMember) as SQL;
@@ -125,6 +141,8 @@ export async function requireProfileOwner(
 
 // Looser than `username`: any text is looked up, and text that is no username is simply not found.
 export const profileOf = z.object({ username: z.string().max(100) });
+/** A profile's content. `asOthers` shows its owner only what everyone sees; it changes nothing for anyone else. */
+const profileSeen = profileOf.extend({ asOthers: z.boolean().optional() });
 /**
  * How many rows of a long list to return. A page asks for one more than it shows, which tells
  * it whether to offer "Show more".
@@ -223,7 +241,7 @@ export const profilesRouter = router({
    */
   library: protectedProcedure
     .input(
-      profileOf.extend({
+      profileSeen.extend({
         type: z.enum(mediaTypes).optional(),
         status: z.enum(libraryStatuses).optional(),
         limit: howMany,
@@ -239,7 +257,13 @@ export const profilesRouter = router({
         .where(
           and(
             eq(libraryEntries.userId, userId),
-            await visibleFrom(ctx.db, ctx.session.user.id, userId, libraryEntries.visibility),
+            await shownOnProfile(
+              ctx.db,
+              ctx.session.user.id,
+              userId,
+              libraryEntries.visibility,
+              input.asOthers,
+            ),
             hasPage,
             input.type && eq(media.type, input.type),
             input.status && eq(libraryEntries.status, input.status),
@@ -257,13 +281,13 @@ export const profilesRouter = router({
    * where the library entry for its title is visible to the viewer. Averages are in quarter
    * points. Also how many reviews, lists, and clubs of theirs the viewer may see.
    */
-  stats: protectedProcedure.input(profileOf).query(async ({ ctx, input }) => {
+  stats: protectedProcedure.input(profileSeen).query(async ({ ctx, input }) => {
     const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
     const viewerId = ctx.session.user.id;
     const [visibleEntry, shownReviews, visibleList] = await Promise.all([
-      visibleFrom(ctx.db, viewerId, userId, libraryEntries.visibility),
-      reviewsShown(ctx.db, viewerId, userId),
-      visibleFrom(ctx.db, viewerId, userId, lists.visibility),
+      shownOnProfile(ctx.db, viewerId, userId, libraryEntries.visibility, input.asOthers),
+      reviewsShown(ctx.db, viewerId, userId, input.asOthers),
+      shownOnProfile(ctx.db, viewerId, userId, lists.visibility, input.asOthers),
     ]);
     const theirEntries = and(eq(libraryEntries.userId, userId), visibleEntry, hasPage);
     const halfPoint = sql<number>`floor(${ratings.value} / 2.0)::int`;
@@ -306,7 +330,7 @@ export const profilesRouter = router({
         .select({ count: count() })
         .from(clubMembers)
         .innerJoin(clubs, eq(clubs.id, clubMembers.clubId))
-        .where(and(eq(clubMembers.userId, userId), clubsShown(viewerId, userId))),
+        .where(and(eq(clubMembers.userId, userId), clubsShown(viewerId, userId, input.asOthers))),
     ]);
 
     const average = (points: number, rated: number) => (rated > 0 ? points / rated : null);
@@ -418,7 +442,7 @@ export const profilesRouter = router({
    * A person's lists that the viewer may see, most recently changed first, each with the first
    * few of its titles for its artwork: the same shape as the viewer's own lists.
    */
-  lists: protectedProcedure.input(profileOf).query(async ({ ctx, input }) => {
+  lists: protectedProcedure.input(profileSeen).query(async ({ ctx, input }) => {
     const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
     const found = await ctx.db
       .select({
@@ -433,7 +457,13 @@ export const profilesRouter = router({
       .where(
         and(
           eq(lists.userId, userId),
-          await visibleFrom(ctx.db, ctx.session.user.id, userId, lists.visibility),
+          await shownOnProfile(
+            ctx.db,
+            ctx.session.user.id,
+            userId,
+            lists.visibility,
+            input.asOthers,
+          ),
         ),
       )
       .orderBy(desc(lists.updatedAt), lists.name);
@@ -444,7 +474,7 @@ export const profilesRouter = router({
    * The clubs a person is in that the viewer may see, by name, each with what its tile shows
    * and whether the viewer is a member too.
    */
-  clubs: protectedProcedure.input(profileOf).query(async ({ ctx, input }) => {
+  clubs: protectedProcedure.input(profileSeen).query(async ({ ctx, input }) => {
     const viewerId = ctx.session.user.id;
     const userId = await requireProfileOwner(ctx.db, input.username, viewerId);
     const viewerMembership = alias(clubMembers, "viewer_membership");
@@ -459,14 +489,14 @@ export const profilesRouter = router({
           and(eq(viewerMembership.clubId, clubs.id), eq(viewerMembership.userId, viewerId)),
         )
         .leftJoin(profiles, eq(profiles.userId, clubs.ownerId))
-        .where(and(eq(clubMembers.userId, userId), clubsShown(viewerId, userId)))
+        .where(and(eq(clubMembers.userId, userId), clubsShown(viewerId, userId, input.asOthers)))
         .orderBy(asc(clubs.name)),
     );
   }),
 
   /** A person's reviews that the viewer may see, newest first, each with what it is about. */
   reviews: protectedProcedure
-    .input(profileOf.extend({ limit: howMany }))
+    .input(profileSeen.extend({ limit: howMany }))
     .query(async ({ ctx, input }) => {
       const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
       const found = await ctx.db
@@ -493,7 +523,7 @@ export const profilesRouter = router({
             sql`${ratings.episodeId} is not distinct from ${reviews.episodeId}`,
           ),
         )
-        .where(await reviewsShown(ctx.db, ctx.session.user.id, userId))
+        .where(await reviewsShown(ctx.db, ctx.session.user.id, userId, input.asOthers))
         .orderBy(desc(reviews.createdAt))
         .limit(input.limit ?? MAX_REVIEWS_SHOWN);
       return found.flatMap(
