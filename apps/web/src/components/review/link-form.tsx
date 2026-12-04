@@ -48,7 +48,7 @@ export function LinkForm() {
   }
 
   return (
-    <form onSubmit={submit} className="panel" style={{ padding: 28 }}>
+    <form onSubmit={submit} className="panel">
       <div className="formrow">
         <div className="field">
           <label htmlFor={`${id}-from`}>First title&apos;s page address</label>

@@ -1,4 +1,4 @@
-import { like } from "drizzle-orm";
+import { isNotNull, like } from "drizzle-orm";
 import { db } from "./index";
 import {
   clubMembers,
@@ -61,7 +61,10 @@ const REVIEWS = [
   "Went in with no expectations and stayed up far too late.",
 ];
 
-const titles = await db.select({ id: media.id, type: media.type, title: media.title }).from(media);
+const titles = await db
+  .select({ id: media.id, type: media.type, title: media.title })
+  .from(media)
+  .where(isNotNull(media.providerId));
 if (titles.length < 12) {
   throw new Error("The catalog is nearly empty. Run `bun run db:seed` first.");
 }
@@ -76,7 +79,16 @@ const people = PEOPLE.map((name) => {
 await db
   .insert(users)
   .values(people.map(({ id, name, email }) => ({ id, name, email, emailVerified: true })));
-await db.insert(profiles).values(people.map(({ id, username }) => ({ userId: id, username })));
+// Some keep their initials and some chose one of the app's drawings, so both kinds of picture show.
+const DEMO_DRAWINGS = ["astronaut", null, "detective", "witch", null, "robot"];
+await db.insert(profiles).values(
+  people.map(({ id, username }, index) => {
+    const drawing = DEMO_DRAWINGS[index % DEMO_DRAWINGS.length] ?? null;
+    return drawing
+      ? { userId: id, username, pictureKind: "drawn" as const, pictureDrawing: drawing }
+      : { userId: id, username };
+  }),
+);
 
 // Everyone follows the next two people round the table, so some pairs are friends and some are not.
 await db.insert(follows).values(

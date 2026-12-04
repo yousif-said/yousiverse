@@ -7,6 +7,7 @@ import {
   media,
   mediaTypes,
   ratings,
+  reviews,
   seasons,
   visibilities,
 } from "@yousiverse/db/schema";
@@ -14,8 +15,15 @@ import { and, asc, count, desc, eq, inArray, isNull, lte, sql } from "drizzle-or
 import { z } from "zod";
 import { usToday } from "../calendar/dates";
 import { progressFor } from "../progress";
-import { ratingValue, startShow, usualVisibility, watchEpisode } from "../saving";
-import { titleSummary, withPages } from "../titles";
+import {
+  MAX_REVIEW_LENGTH,
+  ratingValue,
+  startShow,
+  usualVisibility,
+  watchEpisode,
+} from "../saving";
+import { resolveTarget } from "../targets";
+import { hasPage, titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
 
 const mediaId = z.uuid();
@@ -25,18 +33,26 @@ const MAX_TITLES_ADDED = 60;
 const PER_STATUS = 60;
 const MAX_PER_STATUS = 3000;
 
+/** Thrown inside a transaction, so the review it found is kept until the person says otherwise. */
+const reviewInTheWay = () =>
+  new TRPCError({ code: "CONFLICT", message: "Your review would be deleted too." });
+
 export const librarySorts = ["recent", "title", "rating", "year"] as const;
 
 /** A signed-in person's own library. Nothing here returns another person's entries. */
 export const libraryRouter = router({
   entry: protectedProcedure.input(z.object({ mediaId })).query(async ({ ctx, input }) => {
     const userId = ctx.session.user.id;
-    const [entry] = await ctx.db
-      .select({ status: libraryEntries.status, visibility: libraryEntries.visibility })
-      .from(libraryEntries)
-      .where(and(eq(libraryEntries.userId, userId), eq(libraryEntries.mediaId, input.mediaId)));
+    // Progress is read beside the entry rather than after it: one wait instead of two. It is
+    // wasted only when the title is not in the library, and finds nothing for a non-show.
+    const [[entry], progress] = await Promise.all([
+      ctx.db
+        .select({ status: libraryEntries.status, visibility: libraryEntries.visibility })
+        .from(libraryEntries)
+        .where(and(eq(libraryEntries.userId, userId), eq(libraryEntries.mediaId, input.mediaId))),
+      progressFor(ctx.db, userId, [input.mediaId]),
+    ]);
     if (!entry) return null;
-    const progress = await progressFor(ctx.db, userId, [input.mediaId]);
     return { ...entry, progress: progress.get(input.mediaId) ?? null };
   }),
 
@@ -103,10 +119,20 @@ export const libraryRouter = router({
             mediaId: input.mediaId,
             status: input.status,
             visibility: input.visibility ?? (await usualVisibility(tx, userId)),
+            finishedAt: input.status === "finished" ? new Date() : null,
           })
           .onConflictDoUpdate({
             target: [libraryEntries.userId, libraryEntries.mediaId],
-            set: { status: input.status, visibility: input.visibility, updatedAt: new Date() },
+            set: {
+              status: input.status,
+              visibility: input.visibility,
+              // The day it was finished stays while it stays finished, and goes when it does not.
+              finishedAt:
+                input.status === "finished"
+                  ? sql`coalesce(${libraryEntries.finishedAt}, now())`
+                  : null,
+              updatedAt: new Date(),
+            },
           })
           .returning({ status: libraryEntries.status, visibility: libraryEntries.visibility });
         if (!entry) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
@@ -149,29 +175,91 @@ export const libraryRouter = router({
     }),
 
   /**
-   * Takes a title out of the person's library, and its rating with it: a rating is what
-   * finished it. Episode ratings and reviews stay; a review is deleted on its own. Answers the
-   * rating that went, so Undo can send it back to `save`.
+   * Takes a title out of the person's library, and their rating and review of it too: those are
+   * what finished it. Answers CONFLICT when there is a review, unless `deleteReview` says they
+   * know it goes. Episode ratings and reviews stay. Answers what went, for `restore`.
    */
-  remove: protectedProcedure.input(z.object({ mediaId })).mutation(async ({ ctx, input }) => {
-    const userId = ctx.session.user.id;
-    return ctx.db.transaction(async (tx) => {
-      await tx
-        .delete(libraryEntries)
-        .where(and(eq(libraryEntries.userId, userId), eq(libraryEntries.mediaId, input.mediaId)));
-      const [removed] = await tx
-        .delete(ratings)
-        .where(
-          and(
-            eq(ratings.userId, userId),
-            eq(ratings.mediaId, input.mediaId),
-            isNull(ratings.episodeId),
-          ),
-        )
-        .returning({ value: ratings.value });
-      return { rating: removed?.value ?? null };
-    });
-  }),
+  remove: protectedProcedure
+    .input(z.object({ mediaId, deleteReview: z.boolean().default(false) }))
+    .mutation(async ({ ctx, input }) => {
+      const userId = ctx.session.user.id;
+      return ctx.db.transaction(async (tx) => {
+        const [review] = await tx
+          .delete(reviews)
+          .where(
+            and(
+              eq(reviews.userId, userId),
+              eq(reviews.mediaId, input.mediaId),
+              isNull(reviews.episodeId),
+            ),
+          )
+          .returning({ body: reviews.body, visibility: reviews.visibility });
+        if (review && !input.deleteReview) throw reviewInTheWay();
+        const [entry] = await tx
+          .delete(libraryEntries)
+          .where(and(eq(libraryEntries.userId, userId), eq(libraryEntries.mediaId, input.mediaId)))
+          .returning({
+            status: libraryEntries.status,
+            visibility: libraryEntries.visibility,
+            finishedAt: libraryEntries.finishedAt,
+          });
+        const [rated] = await tx
+          .delete(ratings)
+          .where(
+            and(
+              eq(ratings.userId, userId),
+              eq(ratings.mediaId, input.mediaId),
+              isNull(ratings.episodeId),
+            ),
+          )
+          .returning({ value: ratings.value });
+        return entry ? { ...entry, rating: rated?.value ?? null, review: review ?? null } : null;
+      });
+    }),
+
+  /**
+   * Undoes `remove` with what it answered. It puts everything back as it was, so a title that was
+   * imported as finished without a rating comes back that way. Anything added since is kept.
+   */
+  restore: protectedProcedure
+    .input(
+      z.object({
+        mediaId,
+        status: z.enum(libraryStatuses),
+        visibility: z.enum(visibilities),
+        finishedAt: z.coerce.date().nullable().optional(),
+        rating: ratingValue.nullable(),
+        review: z
+          .object({
+            body: z.string().trim().min(1).max(MAX_REVIEW_LENGTH),
+            visibility: z.enum(visibilities),
+          })
+          .nullable(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const { status, visibility, finishedAt, rating, review } = input;
+      const { mediaId: titleId } = await resolveTarget(ctx.db, { mediaId: input.mediaId });
+      const own = { userId: ctx.session.user.id, mediaId: titleId };
+      await ctx.db.transaction(async (tx) => {
+        await tx
+          .insert(libraryEntries)
+          .values({ ...own, status, visibility, finishedAt })
+          .onConflictDoNothing();
+        if (rating !== null) {
+          await tx
+            .insert(ratings)
+            .values({ ...own, value: rating })
+            .onConflictDoNothing();
+        }
+        if (review) {
+          await tx
+            .insert(reviews)
+            .values({ ...own, ...review })
+            .onConflictDoNothing();
+        }
+      });
+    }),
 
   /** The ids of the episodes of one show that the person has marked as watched. */
   watchedEpisodes: protectedProcedure.input(z.object({ mediaId })).query(async ({ ctx, input }) => {
@@ -189,9 +277,17 @@ export const libraryRouter = router({
   /**
    * Marks one episode as watched or not. Watching an episode of a show that is not in the
    * library, or is only wanted, puts the show in progress; any other status is left alone.
+   * Unwatching takes the episode's rating and review with it, as removing a title does, and asks
+   * about a review the same way. It answers the rating that went, so Undo can save it again.
    */
   setWatched: protectedProcedure
-    .input(z.object({ episodeId: z.uuid(), watched: z.boolean() }))
+    .input(
+      z.object({
+        episodeId: z.uuid(),
+        watched: z.boolean(),
+        deleteReview: z.boolean().default(false),
+      }),
+    )
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id;
       const [episode] = await ctx.db
@@ -202,20 +298,33 @@ export const libraryRouter = router({
       if (!episode) throw new TRPCError({ code: "NOT_FOUND" });
 
       if (!input.watched) {
-        await ctx.db
-          .delete(episodeWatches)
-          .where(
-            and(eq(episodeWatches.userId, userId), eq(episodeWatches.episodeId, input.episodeId)),
-          );
-        return;
+        return ctx.db.transaction(async (tx) => {
+          const deleted = await tx
+            .delete(reviews)
+            .where(and(eq(reviews.userId, userId), eq(reviews.episodeId, input.episodeId)))
+            .returning({ id: reviews.id });
+          if (deleted.length > 0 && !input.deleteReview) throw reviewInTheWay();
+          await tx
+            .delete(episodeWatches)
+            .where(
+              and(eq(episodeWatches.userId, userId), eq(episodeWatches.episodeId, input.episodeId)),
+            );
+          const [removed] = await tx
+            .delete(ratings)
+            .where(and(eq(ratings.userId, userId), eq(ratings.episodeId, input.episodeId)))
+            .returning({ value: ratings.value });
+          return { rating: removed?.value ?? null };
+        });
       }
       await ctx.db.transaction((tx) =>
         watchEpisode(tx, userId, { id: input.episodeId, mediaId: episode.mediaId }),
       );
+      return { rating: null };
     }),
 
   /**
-   * Marks every episode of a season that has aired as watched, or clears the whole season.
+   * Marks every episode of a season that has aired as watched, or clears the whole season and
+   * its episodes' ratings and reviews. The page asks first, since it knows what was rated.
    * Like one episode, watching puts a show that is new or only wanted in progress. Returns how
    * many episodes changed.
    */
@@ -234,13 +343,21 @@ export const libraryRouter = router({
         .where(eq(episodes.seasonId, input.seasonId));
 
       if (!input.watched) {
-        const cleared = await ctx.db
-          .delete(episodeWatches)
-          .where(
-            and(eq(episodeWatches.userId, userId), inArray(episodeWatches.episodeId, ofSeason)),
-          )
-          .returning({ id: episodeWatches.episodeId });
-        return { changed: cleared.length };
+        return ctx.db.transaction(async (tx) => {
+          const cleared = await tx
+            .delete(episodeWatches)
+            .where(
+              and(eq(episodeWatches.userId, userId), inArray(episodeWatches.episodeId, ofSeason)),
+            )
+            .returning({ id: episodeWatches.episodeId });
+          await tx
+            .delete(ratings)
+            .where(and(eq(ratings.userId, userId), inArray(ratings.episodeId, ofSeason)));
+          await tx
+            .delete(reviews)
+            .where(and(eq(reviews.userId, userId), inArray(reviews.episodeId, ofSeason)));
+          return { changed: cleared.length };
+        });
       }
       const aired = await ctx.db
         .select({ id: episodes.id })
@@ -336,6 +453,7 @@ export const libraryRouter = router({
         .where(
           and(
             eq(libraryEntries.userId, userId),
+            hasPage,
             input?.type && eq(media.type, input.type),
             input?.status && eq(libraryEntries.status, input.status),
           ),
@@ -352,7 +470,7 @@ export const libraryRouter = router({
           .select({ type: media.type, status: libraryEntries.status, count: count() })
           .from(libraryEntries)
           .innerJoin(media, eq(media.id, libraryEntries.mediaId))
-          .where(eq(libraryEntries.userId, userId))
+          .where(and(eq(libraryEntries.userId, userId), hasPage))
           .groupBy(media.type, libraryEntries.status),
       ]);
 

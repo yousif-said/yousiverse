@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Thumb } from "@/components/media/artwork";
 import { Medium } from "@/components/media/medium";
 import { MemberName } from "@/components/member-name";
+import { TheirScore } from "@/components/people/their-score";
 import { Avatar } from "@/components/ui/avatar";
 import { formatRating, pluralize } from "@/lib/format";
 import { activityPhrase } from "@/lib/library";
@@ -49,7 +50,12 @@ export function Post({ item }: { item: FeedItem }) {
     const href = `/lists/${item.id}`;
     return (
       <li className="post">
-        <Avatar username={item.username} name={item.personName} size={44} />
+        <Avatar
+          username={item.username}
+          name={item.personName}
+          picture={item.personPicture}
+          size={44}
+        />
         <div>
           <Head username={item.username} verb="made the list">
             <Link href={href}>
@@ -79,14 +85,20 @@ export function Post({ item }: { item: FeedItem }) {
     : titlePath;
   return (
     <li className={cn("post", tonedClass(item))} style={toneStyle(item)}>
-      <Avatar username={item.username} name={item.personName} size={44} />
+      <Avatar
+        username={item.username}
+        name={item.personName}
+        picture={item.personPicture}
+        size={44}
+      />
       <div>
         <Head
           username={item.username}
           verb={item.kind === "review" ? "reviewed" : activityPhrase(item.status, item.type)}
         >
           <Link href={href}>
-            <b>{episode ? `${item.title}: ${episode.name}` : item.title}</b>
+            <cite>{item.title}</cite>
+            {episode && <b> “{episode.name}”</b>}
           </Link>
           {item.rating !== null && (
             <span className="sr-only">, rated {formatRating(item.rating)} out of 10</span>
@@ -105,7 +117,9 @@ export function Post({ item }: { item: FeedItem }) {
             </div>
           </div>
           {item.rating !== null && (
-            <div className="post__big ml-auto">{formatRating(item.rating)}</div>
+            <div className="ml-auto">
+              <TheirScore value={item.rating} username={item.username} />
+            </div>
           )}
         </Media>
       </div>

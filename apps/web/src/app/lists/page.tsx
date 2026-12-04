@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { TilesBones } from "@/components/states/skeleton";
 import { ListDialog } from "@/components/together/list-dialog";
@@ -16,10 +17,18 @@ export default async function ListsPage() {
     <div className="page">
       <PageHeader
         title="Lists"
-        lede="Any mix of movies, shows, games, and books."
+        lede={
+          <>
+            Your personal lists to organize titles. To choose titles with other people,{" "}
+            <Link className="link" href="/clubs">
+              join a club
+            </Link>
+            .
+          </>
+        }
         actions={<ListDialog />}
       />
-      <Suspense fallback={<TilesBones count={3} />}>
+      <Suspense fallback={<TilesBones />}>
         <Lists />
       </Suspense>
     </div>
@@ -40,12 +49,12 @@ async function Lists() {
         <SectionHead title="Your lists" id="your-lists-h" />
         {mine.length === 0 ? (
           <div className="empty">
-            You have no lists yet. Make one, then add titles to it from their own pages.
+            <p>No lists yet</p>
           </div>
         ) : (
           <div className="tiles">
-            {mine.map((list) => (
-              <ListTile key={list.id} list={list} />
+            {mine.map((list, index) => (
+              <ListTile key={list.id} list={list} lead={index === 0 && list.artwork.length > 0} />
             ))}
           </div>
         )}

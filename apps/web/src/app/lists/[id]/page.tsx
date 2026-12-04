@@ -12,7 +12,7 @@ import { RemoveListItemButton } from "@/components/together/list-item-controls";
 import { Ambient } from "@/components/ui/ambient";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
-import { Crumb } from "@/components/ui/page-header";
+import { Crumb, PageHeader } from "@/components/ui/page-header";
 import { VisibilityChip } from "@/components/ui/visibility-chip";
 import { pluralize } from "@/lib/format";
 import { getMarks } from "@/lib/marks";
@@ -50,9 +50,11 @@ export default async function ListPage({ params }: Props) {
       <Ambient src={lead ? ambientOf(lead) : null} />
       <div className={cn("page page--narrow", tonedClass(lead))} style={toneStyle(lead)}>
         <Crumb href="/lists">Lists</Crumb>
-        <header className="ph" style={{ marginTop: 14 }}>
-          <div className="ph__text">
-            {list.mediaTypes.length > 0 && (
+        <PageHeader
+          size="item"
+          title={list.name}
+          eyebrow={
+            list.mediaTypes.length > 0 && (
               <div className="tile__meta">
                 {list.mediaTypes.map((type) => (
                   <span key={type} className={`med med--${type}`}>
@@ -61,53 +63,58 @@ export default async function ListPage({ params }: Props) {
                   </span>
                 ))}
               </div>
-            )}
-            <h1 className="d1">{list.name}</h1>
-            {list.description && <p className="lede whitespace-pre-line">{list.description}</p>}
-            <div className="tile__meta" style={{ marginTop: 4 }}>
-              <Avatar username={list.owner} name={list.ownerName} size={26} />
-              <span>
-                {list.isOwner ? (
-                  "Your list"
-                ) : (
-                  <>
-                    By <MemberName username={list.owner} />
-                  </>
-                )}{" "}
-                · {pluralize(list.items.length, "title")}
-              </span>
-              <VisibilityChip visibility={list.visibility} />
-            </div>
+            )
+          }
+          actions={
+            list.isOwner && (
+              <>
+                <AddListTitles
+                  listId={list.id}
+                  types={list.mediaTypes}
+                  added={list.items.map(titleKey)}
+                />
+                <CopyLinkButton path={`/lists/${list.id}`}>
+                  <Icon name="link" />
+                  Copy link
+                </CopyLinkButton>
+                <ListDialog
+                  list={{
+                    id: list.id,
+                    name: list.name,
+                    description: list.description,
+                    visibility: list.visibility,
+                    mediaTypes: list.mediaTypes,
+                  }}
+                />
+              </>
+            )
+          }
+        >
+          {list.description && <p className="lede whitespace-pre-line">{list.description}</p>}
+          <div className="tile__meta">
+            <Avatar
+              username={list.owner}
+              name={list.ownerName}
+              picture={list.ownerPicture}
+              size={26}
+            />
+            <span>
+              {list.isOwner ? (
+                "Your list"
+              ) : (
+                <>
+                  By <MemberName username={list.owner} />
+                </>
+              )}{" "}
+              · {pluralize(list.items.length, "title")}
+            </span>
+            <VisibilityChip visibility={list.visibility} />
           </div>
-          {list.isOwner && (
-            <div className="ph__actions">
-              <AddListTitles
-                listId={list.id}
-                types={list.mediaTypes}
-                added={list.items.map(titleKey)}
-              />
-              <CopyLinkButton path={`/lists/${list.id}`}>
-                <Icon name="link" />
-                Copy link
-              </CopyLinkButton>
-              <ListDialog
-                list={{
-                  id: list.id,
-                  name: list.name,
-                  description: list.description,
-                  visibility: list.visibility,
-                  mediaTypes: list.mediaTypes,
-                }}
-              />
-            </div>
-          )}
-        </header>
+        </PageHeader>
 
         {list.items.length === 0 ? (
           <div className="empty">
-            This list is empty.
-            {list.isOwner &&
-              " Choose “Add titles” to search for one, or open a title’s page and choose “Add to a list”."}
+            <h2 className="d3">This list is empty.</h2>
           </div>
         ) : (
           <ol>
@@ -117,9 +124,8 @@ export default async function ListPage({ params }: Props) {
                 <Thumb title={item} decorative />
                 <div className="min-w-0">
                   <Link
-                    className="row__title block"
+                    className="row__title row__title--lead block"
                     href={mediaPath(item.type, item.providerId)}
-                    style={{ fontSize: 16.5 }}
                   >
                     {item.title}
                   </Link>

@@ -73,8 +73,13 @@ export function Hero({
     >
       <div className="hero__bg">
         {behind && (
+          // Without a backdrop the poster is blurred out of focus here, so the smallest copy will do.
           // biome-ignore lint/performance/noImgElement: provider CDNs already serve sized images, so Next's optimizer would only add cost.
-          <img src={imageAt(behind, title.backdropUrl ? "large" : "medium")} alt="" />
+          <img
+            src={imageAt(behind, title.backdropUrl ? "large" : "small")}
+            alt=""
+            fetchPriority="high"
+          />
         )}
       </div>
       <div className={cn("hero__in", isShow && "hero__in--solo")}>
@@ -158,8 +163,14 @@ function Stats({ type, comingOn, average, ratingCount, followed, universe }: Sta
           <span className="label">People you follow</span>
           <b>
             <span className="avs">
-              {followed.slice(0, 4).map(({ username, name }) => (
-                <Avatar key={username} username={username} name={name} size={26} />
+              {followed.slice(0, 4).map(({ username, name, picture }) => (
+                <Avatar
+                  key={username}
+                  username={username}
+                  name={name}
+                  picture={picture}
+                  size={26}
+                />
               ))}
             </span>
             <span className="sr-only">{pluralize(followed.length, "rating")}</span>
@@ -168,7 +179,7 @@ function Stats({ type, comingOn, average, ratingCount, followed, universe }: Sta
       )}
       {universe && (
         <Link className="stat" href={universePath(universe.id)}>
-          <span className="label">Universe</span>
+          <span className="label">Youniverse</span>
           <b>
             <Icon name="orbit" size="lg" />
             {universe.name}

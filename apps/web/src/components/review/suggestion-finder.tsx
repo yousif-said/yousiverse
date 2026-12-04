@@ -66,7 +66,7 @@ export function SuggestionFinder({ uncheckedTitles }: Props) {
 
   return (
     <div className="panel">
-      <div className="kv" style={{ padding: 0 }}>
+      <div className="kv">
         <div>
           <b>
             {remaining > 0

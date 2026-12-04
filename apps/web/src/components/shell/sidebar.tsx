@@ -20,7 +20,6 @@ const YOURS: Item[] = [
   { href: "/calendar", label: "Calendar", icon: "calendar" },
 ];
 const TOGETHER: Item[] = [
-  { href: "/feed", label: "Feed", icon: "feed" },
   { href: "/people", label: "People", icon: "user" },
   { href: "/for-us", label: "For us", icon: "together" },
   { href: "/clubs", label: "Clubs", icon: "clubs" },
@@ -84,6 +83,7 @@ export function Sidebar({ viewer }: { viewer: Viewer }) {
         />
       </nav>
       <div className="side__foot">
+        <hr className="nav__rule" />
         <nav className="nav" aria-label="More">
           <NavLink href="/alerts">
             <Icon name="bell" />
@@ -102,7 +102,7 @@ export function Sidebar({ viewer }: { viewer: Viewer }) {
           {viewer.isReviewer && (
             <NavLink href="/admin">
               <Icon name="shield" />
-              <span>Review</span>
+              <span>Moderation</span>
               {viewer.openReports > 0 && (
                 <span className="badge">
                   {viewer.openReports}
@@ -112,7 +112,7 @@ export function Sidebar({ viewer }: { viewer: Viewer }) {
             </NavLink>
           )}
         </nav>
-        <MeMenu name={viewer.name} username={viewer.username} />
+        <MeMenu name={viewer.name} username={viewer.username} picture={viewer.picture} />
       </div>
     </aside>
   );

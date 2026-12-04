@@ -7,7 +7,7 @@
       "token_type": "bearer"
     }
   },
-  "POST api.igdb.com/v4/games fields name,summary,first_release_date,cover.image_id,artworks.image_id,genres.name,platforms.name,involved_companies.developer,involved_companies.publisher,involved_companies.company.name,external_games.uid,external_games.external_game_source; where id = 113112;": {
+  "POST api.igdb.com/v4/games fields name,summary,first_release_date,cover.image_id,artworks.image_id,genres.name,platforms.name,involved_companies.developer,involved_companies.publisher,involved_companies.company.name,external_games.uid,external_games.external_game_source,release_dates.date,release_dates.release_region.region,release_dates.status.name; where id = 113112;": {
     "status": 200,
     "body": [
       {
@@ -123,11 +123,6 @@
             "external_game_source": 20
           },
           {
-            "id": 2175860,
-            "uid": "10002648",
-            "external_game_source": 36
-          },
-          {
             "id": 2717182,
             "uid": "B096C4TK3J",
             "external_game_source": 20
@@ -151,6 +146,16 @@
             "id": 2063075,
             "uid": "B097FN1GYK",
             "external_game_source": 20
+          },
+          {
+            "id": 2175860,
+            "uid": "10002648",
+            "external_game_source": 36
+          },
+          {
+            "id": 1740294,
+            "uid": "1145360",
+            "external_game_source": 1
           },
           {
             "id": 2410999,
@@ -236,11 +241,6 @@
             "id": 2118714,
             "uid": "54fb014e-a694-4a6c-b945-0c132e1e2d6a",
             "external_game_source": 26
-          },
-          {
-            "id": 1740294,
-            "uid": "1145360",
-            "external_game_source": 1
           },
           {
             "id": 1697473,
@@ -331,11 +331,169 @@
             "name": "Nintendo Switch"
           }
         ],
+        "release_dates": [
+          {
+            "id": 465216,
+            "date": 1600300800,
+            "status": {
+              "id": 6,
+              "name": "Full Release"
+            },
+            "release_region": {
+              "id": 8,
+              "region": "worldwide"
+            }
+          },
+          {
+            "id": 482856,
+            "date": 1628812800,
+            "status": {
+              "id": 6,
+              "name": "Full Release"
+            },
+            "release_region": {
+              "id": 8,
+              "region": "worldwide"
+            }
+          },
+          {
+            "id": 482857,
+            "date": 1628812800,
+            "status": {
+              "id": 6,
+              "name": "Full Release"
+            },
+            "release_region": {
+              "id": 8,
+              "region": "worldwide"
+            }
+          },
+          {
+            "id": 482858,
+            "date": 1628812800,
+            "status": {
+              "id": 6,
+              "name": "Full Release"
+            },
+            "release_region": {
+              "id": 8,
+              "region": "worldwide"
+            }
+          },
+          {
+            "id": 575593,
+            "date": 1710806400,
+            "status": {
+              "id": 6,
+              "name": "Full Release"
+            },
+            "release_region": {
+              "id": 8,
+              "region": "worldwide"
+            }
+          },
+          {
+            "id": 482849,
+            "date": 1600300800,
+            "status": {
+              "id": 6,
+              "name": "Full Release"
+            },
+            "release_region": {
+              "id": 8,
+              "region": "worldwide"
+            }
+          },
+          {
+            "id": 482850,
+            "date": 1624492800,
+            "status": {
+              "id": 6,
+              "name": "Full Release"
+            },
+            "release_region": {
+              "id": 5,
+              "region": "japan"
+            }
+          },
+          {
+            "id": 482855,
+            "date": 1628812800,
+            "status": {
+              "id": 6,
+              "name": "Full Release"
+            },
+            "release_region": {
+              "id": 8,
+              "region": "worldwide"
+            }
+          },
+          {
+            "id": 482848,
+            "date": 1575936000,
+            "status": {
+              "id": 3,
+              "name": "Early Access"
+            },
+            "release_region": {
+              "id": 8,
+              "region": "worldwide"
+            }
+          },
+          {
+            "id": 482851,
+            "date": 1600300800,
+            "status": {
+              "id": 6,
+              "name": "Full Release"
+            },
+            "release_region": {
+              "id": 2,
+              "region": "north_america"
+            }
+          },
+          {
+            "id": 482852,
+            "date": 1616025600,
+            "status": {
+              "id": 6,
+              "name": "Full Release"
+            },
+            "release_region": {
+              "id": 1,
+              "region": "europe"
+            }
+          },
+          {
+            "id": 482853,
+            "date": 1600300800,
+            "status": {
+              "id": 6,
+              "name": "Full Release"
+            },
+            "release_region": {
+              "id": 8,
+              "region": "worldwide"
+            }
+          },
+          {
+            "id": 482854,
+            "date": 1544140800,
+            "status": {
+              "id": 3,
+              "name": "Early Access"
+            },
+            "release_region": {
+              "id": 8,
+              "region": "worldwide"
+            }
+          }
+        ],
         "summary": "A rogue-lite hack and slash dungeon crawler in which Zagreus, son of Hades the Greek god of the dead, attempts to escape his home and his oppressive father by fighting the souls of the dead through the various layers of the ever-shifting underworld, while getting to know and forging relationships with its inhabitants."
       }
     ]
   },
-  "POST api.igdb.com/v4/games fields name,summary,first_release_date,cover.image_id,artworks.image_id,genres.name,platforms.name,involved_companies.developer,involved_companies.publisher,involved_companies.company.name,external_games.uid,external_games.external_game_source; where id = 999999999;": {
+  "POST api.igdb.com/v4/games fields name,summary,first_release_date,cover.image_id,artworks.image_id,genres.name,platforms.name,involved_companies.developer,involved_companies.publisher,involved_companies.company.name,external_games.uid,external_games.external_game_source,release_dates.date,release_dates.release_region.region,release_dates.status.name; where id = 999999999;": {
     "status": 200,
     "body": []
   },

@@ -64,7 +64,11 @@ export function FinishDialog({ title, onClose }: Props) {
       setFailed(true);
       return;
     }
-    toast(`${title.title}: ${done}, rated ${formatRating(rating)}`);
+    toast(
+      <>
+        <cite>{title.title}</cite>: {done}, rated {formatRating(rating)}
+      </>,
+    );
     close(true);
   }
 
@@ -75,7 +79,7 @@ export function FinishDialog({ title, onClose }: Props) {
           <div>
             <DialogTitle>Rate it to mark it as {done}</DialogTitle>
             <DialogDescription>
-              {title?.title}. Your rating is what finishes it; a review is up to you.
+              Your rating is what finishes <cite>{title?.title}</cite>; a review is up to you.
             </DialogDescription>
           </div>
           <div className="finish">

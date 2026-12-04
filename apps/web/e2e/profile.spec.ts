@@ -1,4 +1,4 @@
-import { signIn } from "./session";
+import { openReviews, setDial, signIn } from "./session";
 import { expect, test } from "./test";
 
 test("asks someone new for a name and a username before anything else", async ({
@@ -20,7 +20,19 @@ test("asks someone new for a name and a username before anything else", async ({
   await expect(page.getByRole("heading", { name: "Who are you here?" })).toBeVisible();
   await page.getByLabel("First name").fill("Eve");
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
+
+  // Then, once and only if they like, the streaming services they pay for.
+  await expect(page.getByRole("heading", { name: "Select your subscriptions" })).toBeVisible();
+  const stored = page.waitForResponse(/subscriptions\.set/);
+  await page.getByRole("button", { name: "Netflix", exact: true }).click();
+  await stored;
+  await page.getByRole("button", { name: "Go to Yousiverse" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Your library" })).toBeVisible();
+  await page.goto("/settings/subscriptions");
+  await expect(page.getByRole("button", { name: "Netflix", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
 
   await page.goto("/settings");
   await expect(page.getByLabel("Username")).toHaveValue(username);
@@ -29,12 +41,16 @@ test("asks someone new for a name and a username before anything else", async ({
 
   // What they post is credited to them.
   await page.goto("/games/113112");
+  await setDial(page, 8);
   await page.getByLabel("Your review").fill(body);
   await page.getByRole("button", { name: "Post review" }).click();
+  // Their first save, so it asks who should see what they add.
+  await page.getByRole("button", { name: "Save and continue" }).click();
   await expect(page.getByRole("heading", { name: "Your review", exact: true })).toBeVisible();
   const visitor = await browser.newPage();
   await signIn(visitor);
   await visitor.goto("/games/113112");
+  await openReviews(visitor);
   await expect(visitor.getByRole("listitem").filter({ hasText: body })).toContainText(username);
   await visitor.close();
 });
@@ -71,4 +87,38 @@ test("deletes an account after typing the word, and signs the person out", async
   await expect(page.getByRole("button", { name: "Send sign-in link" })).toBeVisible();
   await page.goto("/settings");
   await expect(page).toHaveURL("/sign-in?next=%2Fsettings");
+});
+
+test("chooses a drawing as a picture, shown on the profile, and goes back to initials", async ({
+  page,
+}) => {
+  const username = `pic_${Date.now().toString(36)}`;
+  await signIn(page, undefined, { username, name: "Pia Picture" });
+  await page.goto("/settings");
+
+  await page.getByRole("button", { name: "Change picture" }).click();
+  const dialog = page.getByRole("dialog", { name: "Your picture" });
+  await expect(dialog.getByRole("button", { name: "Save picture" })).toBeDisabled();
+  // The drawings are radio buttons: arrow keys move between them. A person clicks the drawing,
+  // which is the radio button's label.
+  await dialog
+    .locator("label")
+    .filter({ has: page.getByRole("radio", { name: "Detective" }) })
+    .click();
+  await expect(dialog.getByRole("radio", { name: "Detective" })).toBeChecked();
+  await page.keyboard.press("ArrowRight");
+  await expect(dialog.getByRole("radio", { name: "Astronaut" })).toBeChecked();
+  await dialog.getByRole("button", { name: "Save picture" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Picture saved." })).toBeVisible();
+
+  await page.goto(`/u/${username}`);
+  await expect(page.locator(".prof .av--art svg")).toBeVisible();
+
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Change picture" }).click();
+  await dialog.getByRole("button", { name: "Initials" }).click();
+  await dialog.getByRole("button", { name: "Save picture" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Picture saved." })).toBeVisible();
+  await page.goto(`/u/${username}`);
+  await expect(page.locator(".prof .av")).toHaveText("PP");
 });

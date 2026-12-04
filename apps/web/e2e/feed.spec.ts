@@ -1,4 +1,4 @@
-import { chooseUsername, signIn } from "./session";
+import { chooseUsername, signIn, writeReview } from "./session";
 import { expect, test } from "./test";
 
 test("shows what a followed person adds and reviews", async ({ page, browser }) => {
@@ -7,9 +7,9 @@ test("shows what a followed person adds and reviews", async ({ page, browser }) 
   await signIn(page);
   await chooseUsername(page, reader, "Feed Reader");
 
-  await page.getByRole("link", { name: "Feed", exact: true }).click();
-  await expect(page).toHaveURL("/feed");
-  await expect(page.getByText("You are not following anyone yet.")).toBeVisible();
+  await page.getByRole("link", { name: "People", exact: true }).click();
+  await expect(page).toHaveURL("/people");
+  await expect(page.getByText("Follow people to see their activity")).toBeVisible();
 
   const other = await browser.newPage();
   await signIn(other);
@@ -18,9 +18,8 @@ test("shows what a followed person adds and reviews", async ({ page, browser }) 
   const stored = other.waitForResponse(/library\.save/);
   await other.getByRole("button", { name: "Playing" }).click();
   await stored;
-  await other.getByLabel("Your review").fill(`Feed review by ${writer}`);
-  await other.getByRole("button", { name: "Post review" }).click();
-  await expect(other.getByRole("heading", { name: "Your review", exact: true })).toBeVisible();
+  await other.goto("/movies/603");
+  await writeReview(other, `Feed review by ${writer}`);
   await other.close();
 
   await page.goto(`/u/${writer}`);
@@ -28,7 +27,7 @@ test("shows what a followed person adds and reviews", async ({ page, browser }) 
   await page.getByRole("button", { name: "Follow", exact: true }).click();
   await followed;
 
-  await page.goto("/feed");
+  await page.goto("/people");
   const items = page.locator("li.post");
   await expect(items).toHaveCount(2);
   await expect(items.filter({ hasText: "reviewed" })).toContainText(`Feed review by ${writer}`);

@@ -7,6 +7,7 @@
     "./catalog": "./src/catalog.ts",
     "./images": "./src/images.ts",
     "./artwork": "./src/artwork/index.ts",
+    "./artwork/color": "./src/artwork/color.ts",
     "./tmdb": "./src/tmdb/index.ts",
     "./igdb": "./src/igdb/index.ts",
     "./open-library": "./src/open-library/index.ts",
@@ -25,13 +26,13 @@
     "record": "bun --env-file=../../.env run scripts/record.ts"
   },
   "dependencies": {
-    "sharp": "^0.35.5",
+    "sharp": "^0.35.6",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@yousiverse/config": "workspace:*",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   }
 }

@@ -7,7 +7,6 @@ import { Input } from "@yousiverse/ui/components/input";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Avatar } from "@/components/ui/avatar";
 import { toast } from "@/components/ui/toast";
 import { profilePath } from "@/lib/profile";
 import { useTRPC } from "@/trpc/client";
@@ -16,8 +15,8 @@ type Props = {
   initialProfile: RouterOutputs["profiles"]["me"];
   /** The site's address as the visitor reached it, for showing where their profile lives. */
   host: string | null;
-  /** The first time through, right after signing up: fewer words, and "Continue" to finish. */
-  welcome?: boolean;
+  /** The first time through, right after signing up: fewer words, then on to what comes next. */
+  onWelcomed?: () => void;
 };
 
 /**
@@ -31,7 +30,7 @@ function namesOf({ name, firstName, lastName }: Props["initialProfile"]) {
 }
 
 /** Chooses the name and username that other people see. */
-export function ProfileForm({ initialProfile, host, welcome = false }: Props) {
+export function ProfileForm({ initialProfile, host, onWelcomed }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const [problem, setProblem] = useState<string>();
@@ -49,7 +48,11 @@ export function ProfileForm({ initialProfile, host, welcome = false }: Props) {
         firstName: String(form.get("firstName")),
         lastName: String(form.get("lastName")),
       });
-      if (!welcome) toast("Saved.");
+      if (onWelcomed) {
+        onWelcomed();
+        return;
+      }
+      toast("Saved.");
       router.refresh();
     } catch (error) {
       const taken = (error as { data?: { code?: string } }).data?.code === "CONFLICT";
@@ -64,15 +67,6 @@ export function ProfileForm({ initialProfile, host, welcome = false }: Props) {
   return (
     // The form adds no box of its own: its parts are laid out by the section around it.
     <form onSubmit={submit} className="contents">
-      {!welcome && (
-        <div style={{ display: "flex", alignItems: "center", gap: 18 }}>
-          <Avatar username={username} name={initialProfile.name} size={72} />
-          <p className="hint" style={{ maxWidth: "40ch" }}>
-            Your picture is drawn from your initials. Everyone gets one, and nobody has to upload
-            anything.
-          </p>
-        </div>
-      )}
       <div className="formrow">
         <div className="field">
           <label htmlFor="first-name">First name</label>
@@ -138,9 +132,9 @@ export function ProfileForm({ initialProfile, host, welcome = false }: Props) {
       )}
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
         <Button type="submit" disabled={save.isPending}>
-          {welcome ? "Continue" : "Save profile"}
+          {onWelcomed ? "Continue" : "Save profile"}
         </Button>
-        {username && !welcome && (
+        {username && !onWelcomed && (
           <Link className="btn btn--soft" href={profilePath(username)}>
             View your profile
           </Link>

@@ -18,7 +18,7 @@ const outline = (groups: ReturnType<typeof paletteGroups>) =>
   groups.map((group) => [group.label, group.items.map((item) => item.name)]);
 
 describe("paletteGroups with nothing typed", () => {
-  it("lists what is under way, the places in the app, and the person's lists and clubs", () => {
+  it("lists what is under way and the person's lists and clubs, and no places in the app", () => {
     const groups = paletteGroups(
       "",
       {
@@ -59,26 +59,7 @@ describe("paletteGroups with nothing typed", () => {
     expect(outline(groups)).toEqual([
       // Only the four touched most recently.
       ["Pick up where you left off", ["Severance", "A Game", "Film 2", "Film 3"]],
-      [
-        "Go to",
-        [
-          "Home",
-          "Library",
-          "Lists",
-          "Youniverses",
-          "For you",
-          "Calendar",
-          "Feed",
-          "People",
-          "For us",
-          "Clubs",
-          "Alerts",
-          "Import",
-          "Settings",
-          "Help",
-        ],
-      ],
-      ["Lists and clubs", ["Desert planets", "Dune readers"]],
+      ["Your lists and clubs", ["Desert planets", "Dune readers"]],
     ]);
     expect(groups[0]?.items.slice(0, 2)).toEqual([
       {
@@ -90,7 +71,7 @@ describe("paletteGroups with nothing typed", () => {
       },
       expect.objectContaining({ href: "/games/1", sub: "Game" }),
     ]);
-    expect(groups[2]?.items.map((item) => [item.href, item.sub])).toEqual([
+    expect(groups[1]?.items.map((item) => [item.href, item.sub])).toEqual([
       ["/lists/l1", "List · 1 title"],
       ["/clubs/c1", "Club · 12 members"],
     ]);
@@ -103,8 +84,25 @@ describe("paletteGroups with text typed", () => {
       "dune",
       {
         ...mine,
+        people: [{ username: "dunefan", name: "Dana Dune", picture: null }],
+        foundLists: [
+          { id: "l1", name: "Desert planets, Dune first", owner: "ada", mine: true },
+          { id: "l2", name: "Dune adaptations", owner: "grace", mine: false },
+        ],
+        foundClubs: [{ id: "c1", name: "Dune readers", memberCount: 12 }],
         titles: {
           unavailable: [],
+          creators: {
+            people: [
+              {
+                id: "137427",
+                name: "Denis Villeneuve",
+                knownFor: "Directing",
+                titles: ["Dune", "Arrival", "Sicario"],
+              },
+            ],
+            authors: ["Frank Herbert"],
+          },
           results: [
             {
               type: "movie",
@@ -139,27 +137,39 @@ describe("paletteGroups with text typed", () => {
 
     expect(outline(groups)).toEqual([
       ["Titles", ["Dune", "Dune", "Dune: Prophecy", "Dune II"]],
+      ["Creators", ["Denis Villeneuve", "Frank Herbert"]],
+      ["People", ["Dana Dune"]],
+      ["Lists", ["Desert planets, Dune first", "Dune adaptations"]],
+      ["Clubs", ["Dune readers"]],
       ["Youniverses", ["Dune"]],
-      ["Lists and clubs", ["Dune readers"]],
-      [null, ["Search everything for “dune”", "Find users named “dune”"]],
+      [null, ["All titles for “dune”", "All people for “dune”"]],
     ]);
+    const rows = (label: string) =>
+      groups.find((group) => group.label === label)?.items.map((item) => [item.href, item.sub]);
+    expect(rows("Creators")).toEqual([
+      ["/creators/person/137427", "Director · Dune, Arrival"],
+      ["/creators/author/Frank%20Herbert", "Author"],
+    ]);
+    expect(rows("People")).toEqual([["/u/dunefan", "@dunefan"]]);
+    expect(rows("Lists")).toEqual([
+      ["/lists/l1", "Your list"],
+      ["/lists/l2", "List by @grace"],
+    ]);
+    expect(rows("Clubs")).toEqual([["/clubs/c1", "Club · 12 members"]]);
     expect(groups[0]?.items.map((item) => [item.href, item.sub])).toEqual([
       ["/movies/438631", "Movie · 2021 · Watched"],
       ["/books/OL893415W", "Book · 1965 · Frank Herbert"],
       ["/tv/90228", "Show · 2021"],
       ["/games/7", "Game · TBA"],
     ]);
-    expect(groups[1]?.items[0]).toMatchObject({
-      href: "/youniverses/u1",
-      sub: "Universe · 3 titles",
-    });
+    expect(rows("Youniverses")).toEqual([["/youniverses/u1", "Youniverse · 3 titles"]]);
     expect(groups.at(-1)?.items.map((item) => item.href)).toEqual([
       "/search?q=dune",
       "/people?q=dune",
     ]);
   });
 
-  it("matches places, lists, and clubs whatever the capitals, and shows seven titles at most", () => {
+  it("matches youniverses whatever the capitals, and shows seven titles at most", () => {
     const results = Array.from({ length: 9 }, (_, index) => ({
       type: "movie" as const,
       providerId: String(index),
@@ -168,18 +178,18 @@ describe("paletteGroups with text typed", () => {
       status: null,
     }));
 
-    const groups = paletteGroups("LI", { ...mine, titles: { results, unavailable: [] } }, TODAY);
+    const groups = paletteGroups("WITCH", { ...mine, titles: { results, unavailable: [] } }, TODAY);
 
     expect(groups[0]?.items).toHaveLength(7);
     expect(outline(groups).slice(1)).toEqual([
-      ["Go to", ["Library", "Lists"]],
-      [null, ["Search everything for “LI”", "Find users named “LI”"]],
+      ["Youniverses", ["The Witcher"]],
+      [null, ["All titles for “WITCH”", "All people for “WITCH”"]],
     ]);
   });
 
   it("always ends with the search rows, even when nothing matches", () => {
     expect(outline(paletteGroups("zzzz", mine, TODAY))).toEqual([
-      [null, ["Search everything for “zzzz”", "Find users named “zzzz”"]],
+      [null, ["All titles for “zzzz”", "All people for “zzzz”"]],
     ]);
   });
 

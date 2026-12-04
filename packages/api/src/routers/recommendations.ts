@@ -1,8 +1,16 @@
 import { TRPCError } from "@trpc/server";
 import { books, libraryEntries, media, mediaTypes, ratings } from "@yousiverse/db/schema";
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { LIKED_FROM, type Scored, scoreSimilar } from "../recommendations/score";
+import {
+  DISLIKED_BELOW,
+  dealByMedium,
+  LIKED_FROM,
+  onePerAuthor,
+  type Scored,
+  scoreSimilar,
+  topPicks,
+} from "../recommendations/score";
 import { ensureSimilarAll, readSimilar } from "../recommendations/similar";
 import { friendsOf, MAX_GROUP, titlesForUs } from "../recommendations/together";
 import { titleSummary, withPages } from "../titles";
@@ -11,9 +19,11 @@ import { areFriends } from "../visibility";
 import { requireProfileOwner } from "./profiles";
 
 /** How many liked titles suggestions are drawn from. Each can cost a provider request. */
-const MAX_LIKED_TITLES = 10;
+const MAX_LIKED_TITLES = 12;
+/** How many of the lowest-rated titles count against what is like them. */
+const MAX_DISLIKED_TITLES = 2;
 const TITLES_PER_ROW = 6;
-/** How many titles that several liked titles agree on lead the page. */
+/** How many of the best suggestions lead the page, whatever their medium. */
 const MAX_PICKS = 10;
 
 const keyOf = (title: { type: string; providerId: string | null }) =>
@@ -21,17 +31,18 @@ const keyOf = (title: { type: string; providerId: string | null }) =>
 
 export const recommendationsRouter = router({
   /**
-   * Titles like the ones the signed-in person rated highest. Every liked title vouches for what
-   * its provider calls similar, more for a higher rating and a place nearer the top of the
-   * provider's list (`score.ts`). Titles two or more liked titles agree on come first, as
-   * picks; every other title goes in the row of the liked title that vouches for it most,
-   * best first. Leaves out everything already in their library or rated by them, and shows
+   * Titles like the ones the signed-in person rated highest, drawn evenly from every medium
+   * they like. Every liked title vouches for what its provider calls similar, more for a higher
+   * rating and a place nearer the top of the provider's list, and the titles they rated lowest
+   * count against what is like them (`score.ts`). The best of every medium come first, as picks;
+   * every other title goes in the row of the liked title that vouches for it most, best first.
+   * Leaves out everything already in their library or rated by them, and shows
    * each suggestion once. A suggestion that is in the catalog and has been rated carries
    * everyone's average.
    */
   forYou: protectedProcedure.query(async ({ ctx }) => {
     const userId = ctx.session.user.id;
-    const seeds = withPages(
+    const felt = withPages(
       await ctx.db
         .select({ ...titleSummary, rating: ratings.value })
         .from(ratings)
@@ -40,16 +51,24 @@ export const recommendationsRouter = router({
           and(
             eq(ratings.userId, userId),
             isNull(ratings.episodeId),
-            gte(ratings.value, LIKED_FROM),
+            or(gte(ratings.value, LIKED_FROM), lt(ratings.value, DISLIKED_BELOW)),
             isNotNull(media.providerId),
           ),
         )
-        .orderBy(desc(ratings.value), desc(ratings.updatedAt), asc(media.id))
-        .limit(MAX_LIKED_TITLES),
+        .orderBy(desc(ratings.value), desc(ratings.updatedAt), asc(media.id)),
     );
-    if (seeds.length === 0) {
+    const liked = dealByMedium(
+      felt.filter((title) => title.rating >= LIKED_FROM),
+      (title) => title.type,
+      MAX_LIKED_TITLES,
+    ).sort((a, b) => b.rating - a.rating);
+    if (liked.length === 0) {
       return { picks: [], rows: [], hasLikedTitles: false, incomplete: false };
     }
+    const disliked = felt
+      .filter((title) => title.rating < DISLIKED_BELOW)
+      .slice(-MAX_DISLIKED_TITLES);
+    const seeds = [...liked, ...disliked];
 
     const complete = await ensureSimilarAll(
       ctx.db,
@@ -89,19 +108,21 @@ export const recommendationsRouter = router({
     ]);
 
     const taken = new Set(known.map(keyOf));
+    const authorOf = new Map(written.map((book) => [book.mediaId, book.authors[0] ?? null]));
     const scored = scoreSimilar(
-      seeds,
+      [...onePerAuthor(liked, authorOf), ...disliked],
       listed
         .filter((title) => !taken.has(keyOf(title)))
         .map(({ seedId, position, ...title }) => ({ seedId, position, title })),
       (seed) => seed.rating,
       keyOf,
     );
-    const ranked = [...scored.values()].sort(
-      (a, b) => b.score - a.score || keyOf(a.title).localeCompare(keyOf(b.title)),
-    );
-    const agreed = ranked.filter((entry) => entry.vouches.length >= 2).slice(0, MAX_PICKS);
-    const picked = new Set(agreed.map((entry) => keyOf(entry.title)));
+    const ranked = [...scored.values()]
+      .filter((entry) => entry.score > 0)
+      .sort((a, b) => b.score - a.score || keyOf(a.title).localeCompare(keyOf(b.title)));
+    // With one favorite there is nothing to combine: its own row says it all.
+    const best = liked.length > 1 ? topPicks(ranked, MAX_PICKS) : [];
+    const picked = new Set(best.map((entry) => keyOf(entry.title)));
     const rowOf = new Map<
       string,
       Scored<(typeof ranked)[number]["title"], (typeof seeds)[number]>[]
@@ -112,8 +133,7 @@ export const recommendationsRouter = router({
       rowOf.set(strongest, [...(rowOf.get(strongest) ?? []), entry]);
     }
 
-    const authorOf = new Map(written.map((book) => [book.mediaId, book.authors[0] ?? null]));
-    const suggested = seeds.flatMap((seed) => {
+    const suggested = liked.flatMap((seed) => {
       const titles = (rowOf.get(seed.mediaId) ?? [])
         .slice(0, TITLES_PER_ROW)
         .map((entry) => entry.title);
@@ -122,7 +142,7 @@ export const recommendationsRouter = router({
     });
 
     const providerIds = [
-      ...agreed.map((entry) => entry.title.providerId),
+      ...best.map((entry) => entry.title.providerId),
       ...suggested.flatMap((row) => row.titles.map((title) => title.providerId)),
     ];
     const rated =
@@ -145,7 +165,7 @@ export const recommendationsRouter = router({
       average: averageOf.get(keyOf(title)) ?? null,
     });
 
-    const picks = agreed.map((entry) => ({
+    const picks = best.map((entry) => ({
       ...withAverage(entry.title),
       /** The liked titles it is like, the strongest first. */
       because: entry.vouches.map(({ seed }) => seed.title),
@@ -156,9 +176,10 @@ export const recommendationsRouter = router({
 
   /** The signed-in person's friends: the people "For us" can be for. */
   friends: protectedProcedure.query(async ({ ctx }) =>
-    (await friendsOf(ctx.db, ctx.session.user.id)).map(({ username, name }) => ({
+    (await friendsOf(ctx.db, ctx.session.user.id)).map(({ username, name, picture }) => ({
       username,
       name,
+      picture,
     })),
   ),
 

@@ -13,7 +13,6 @@ const buttonVariants = cva("", {
       outline: "btn--soft",
       ghost: "btn--ghost",
       destructive: "btn--soft btn--danger",
-      link: "btn--link",
     },
     size: {
       default: "btn",

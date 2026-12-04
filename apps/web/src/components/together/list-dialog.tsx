@@ -17,13 +17,13 @@ import { useId, useState } from "react";
 import { confirmAction } from "@/components/ui/confirm";
 import { useUsualVisibility } from "@/components/ui/first-save";
 import { Icon } from "@/components/ui/icon";
+import { Segmented } from "@/components/ui/segmented";
 import { toast } from "@/components/ui/toast";
 import type { MediaType } from "@/lib/media";
 import { VISIBILITY_CHOICES, type Visibility } from "@/lib/visibility";
 import { useTRPC } from "@/trpc/client";
 import { MediaPicks } from "./media-picks";
 import { problemFrom } from "./problem";
-import { Segmented } from "./segmented";
 
 type List = Pick<
   RouterOutputs["lists"]["get"],

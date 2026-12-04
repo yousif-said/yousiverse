@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { finish, signIn } from "./session";
+import { finish, openReviews, signIn } from "./session";
 import { expect, test } from "./test";
 
 async function andStore(page: Page, request: RegExp, action: Promise<unknown>) {
@@ -68,21 +68,24 @@ test("a public profile shows what its owner made public and nothing private", as
   ).toBeVisible();
   await visitor.goto(`/u/${username}`);
 
-  await visitor.getByRole("link", { name: "Games", exact: true }).click();
+  await visitor
+    .getByRole("navigation", { name: "Filter library by type" })
+    .getByRole("link", { name: /^Games\s*, \d+$/ })
+    .click();
   await expect(visitor).toHaveURL(`/u/${username}?type=game`);
   await expect(visitor.getByText("Nothing in this library matches these filters.")).toBeVisible();
 
   // The review on the title's page links back to the profile.
   await visitor.goto("/movies/603");
+  await openReviews(visitor);
   await visitor.getByRole("link", { name: username }).click();
   await expect(visitor).toHaveURL(`/u/${username}`);
   await visitor.close();
 
-  // The owner sees the same public view, with a note saying so.
+  // The owner sees the same public view.
   await page.goto("/settings");
   await page.getByRole("link", { name: "View your profile" }).click();
   await expect(page).toHaveURL(`/u/${username}`);
-  await expect(page.getByText("This is your profile as everyone sees it.")).toBeVisible();
   await expect(page.getByText("Hades")).toHaveCount(0);
 });
 

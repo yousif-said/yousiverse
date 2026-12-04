@@ -9,37 +9,13 @@ export const metadata: Metadata = {
   description: "Where Yousiverse's information about movies, shows, games, and books comes from.",
 };
 
+/** TMDB leads the page with its own logo and notice; these follow it. */
 const SOURCES = [
-  {
-    name: "TMDB",
-    href: "https://www.themoviedb.org",
-    what: "Movie and TV information and images: titles, seasons, episodes, cast, crew, and recommendations.",
-  },
-  {
-    name: "IGDB",
-    href: "https://www.igdb.com",
-    what: "Video game information and images, and similar games.",
-  },
-  {
-    name: "Open Library",
-    href: "https://openlibrary.org",
-    what: "Book information and covers, and an author's other books.",
-  },
-  {
-    name: "Watchmode",
-    href: "https://www.watchmode.com",
-    what: "Where a movie or show streams, rents, and sells in the US.",
-  },
-  {
-    name: "IsThereAnyDeal",
-    href: "https://isthereanydeal.com",
-    what: "PC game prices and their lowest ever.",
-  },
-  {
-    name: "Wikidata",
-    href: "https://www.wikidata.org",
-    what: "Suggestions for which titles belong to the same universe, checked by a person before they appear.",
-  },
+  { name: "IGDB", href: "https://www.igdb.com", logo: "/credits/igdb.svg" },
+  { name: "Open Library", href: "https://openlibrary.org", logo: "/credits/openlibrary.png" },
+  { name: "Watchmode", href: "https://www.watchmode.com", logo: "/credits/watchmode.png" },
+  { name: "IsThereAnyDeal", href: "https://isthereanydeal.com", logo: "/credits/itad.svg" },
+  { name: "Wikidata", href: "https://www.wikidata.org", logo: "/credits/wikidata.svg" },
 ] as const;
 
 /**
@@ -51,15 +27,12 @@ export default async function CreditsPage() {
   return (
     <div className="page page--narrow">
       {!signedIn && (
-        <Link className="brand" href="/" style={{ padding: 0, marginBottom: 24 }}>
+        <Link className="brand brand--bare mb-6" href="/">
           <Logo />
           <span>Yousiverse</span>
         </Link>
       )}
-      <PageHeader
-        title="Credits"
-        lede="Yousiverse is built on information that these services share. Thank you to each of them."
-      />
+      <PageHeader title="Credits" />
 
       <div className="credit credit--lead">
         {/* TMDB's terms ask for its own logo, unaltered, beside the credit. */}
@@ -74,9 +47,12 @@ export default async function CreditsPage() {
         {SOURCES.map((source) => (
           <li key={source.name}>
             <a className="credits__name" href={source.href}>
+              <span className="credits__mark">
+                {/* biome-ignore lint/performance/noImgElement: a few KB at most; there is nothing to optimize. */}
+                <img src={source.logo} alt="" width={28} height={28} />
+              </span>
               {source.name}
             </a>
-            <span>{source.what}</span>
           </li>
         ))}
       </ul>

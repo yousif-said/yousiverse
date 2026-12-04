@@ -68,7 +68,7 @@ test("finds a person on the People page, follows them, and is followed back from
   await expect(news.getByRole("link", { name: /Ada Follower/ })).toBeVisible();
 
   // The two are now friends, and Ada's People page says so.
-  await page.goto("/people");
+  await page.goto("/people?show=friends");
   await expect(
     page.getByRole("region", { name: "Friends" }).getByRole("link", { name: /Grace Followed/ }),
   ).toBeVisible();

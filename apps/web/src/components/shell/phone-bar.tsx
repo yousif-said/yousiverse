@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { openPalette } from "./command-palette";
 import { Logo } from "./logo";
@@ -17,6 +17,13 @@ export const SIDE_ID = "side";
 export function PhoneBar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+
+  // Closing without going anywhere hands focus back to the button that opened it.
+  const close = () => {
+    setOpen(false);
+    menuButton.current?.focus();
+  };
 
   // Going anywhere closes the drawer, including by the back button.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the address changing is the signal.
@@ -32,7 +39,9 @@ export function PhoneBar() {
 
     side.querySelector<HTMLElement>("a, button")?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key !== "Escape") return;
+      setOpen(false);
+      menuButton.current?.focus();
     };
     // A link to the page already showing changes no address, so the click itself closes it.
     const onClick = (event: MouseEvent) => {
@@ -50,6 +59,7 @@ export function PhoneBar() {
     <>
       <header className="topbar">
         <button
+          ref={menuButton}
           type="button"
           aria-label={open ? "Close menu" : "Open menu"}
           aria-expanded={open}
@@ -66,13 +76,14 @@ export function PhoneBar() {
           <Icon name="search" size="lg" />
         </button>
       </header>
+      {/* Over everything outside the drawer, the bar along the top included: a tap there closes it. */}
       {open && (
         <button
           type="button"
           className="scrim"
           aria-label="Close menu"
           tabIndex={-1}
-          onClick={() => setOpen(false)}
+          onClick={close}
         />
       )}
     </>

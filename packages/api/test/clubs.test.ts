@@ -93,6 +93,41 @@ describe("clubs", () => {
     expect(await grace.caller.clubs.mine()).toMatchObject([{ id }]);
   });
 
+  it("finds public clubs by name, and an invite-only club only for its members", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    const open = await ada.caller.clubs.create({ ...BOOK_CLUB, name: "Slow Readers" });
+    const closed = await ada.caller.clubs.create({
+      ...BOOK_CLUB,
+      name: "Secret readers",
+      access: "invite_only",
+    });
+
+    expect(await grace.caller.clubs.search({ query: "readers" })).toEqual([
+      { id: open.id, name: "Slow Readers", memberCount: 1 },
+    ]);
+    expect(await ada.caller.clubs.search({ query: "readers" })).toEqual([
+      { id: closed.id, name: "Secret readers", memberCount: 1 },
+      { id: open.id, name: "Slow Readers", memberCount: 1 },
+    ]);
+  });
+
+  it("closes every way back in when a member is removed", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    const { id } = await ada.caller.clubs.create(FILM_CLUB);
+    const { inviteCode } = await ada.caller.clubs.get({ id });
+    if (!inviteCode) throw new Error("The club has no invite code.");
+    await grace.caller.clubs.join({ id, invite: inviteCode });
+
+    await ada.caller.clubs.removeMember({ id, username: "grace" });
+
+    expect((await ada.caller.clubs.get({ id })).inviteCode).not.toBe(inviteCode);
+    await expect(grace.caller.clubs.join({ id, invite: inviteCode })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+  });
+
   it("says who runs each listed club and who its first four members are, the owner first", async () => {
     const ada = await signedInAs("Ada");
     const { id } = await ada.caller.clubs.create(BOOK_CLUB);
@@ -131,14 +166,14 @@ describe("clubs", () => {
 
     const nobody = { isFollowing: false, followsYou: false, isViewer: false };
     expect((await grace.caller.clubs.get({ id })).members).toEqual([
-      { username: "ada", name: "Ada", ...nobody, isFollowing: true },
-      { username: "grace", name: "Grace", ...nobody, isViewer: true },
-      { username: "linus", name: "Linus", ...nobody, followsYou: true },
+      { username: "ada", name: "Ada", picture: null, ...nobody, isFollowing: true },
+      { username: "grace", name: "Grace", picture: null, ...nobody, isViewer: true },
+      { username: "linus", name: "Linus", picture: null, ...nobody, followsYou: true },
     ]);
     expect((await signedIn.clubs.get({ id })).members).toEqual([
-      { username: "ada", name: "Ada", ...nobody },
-      { username: "grace", name: "Grace", ...nobody },
-      { username: "linus", name: "Linus", ...nobody },
+      { username: "ada", name: "Ada", picture: null, ...nobody },
+      { username: "grace", name: "Grace", picture: null, ...nobody },
+      { username: "linus", name: "Linus", picture: null, ...nobody },
     ]);
   });
 

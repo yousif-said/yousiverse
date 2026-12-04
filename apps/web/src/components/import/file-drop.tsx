@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { Icon } from "@/components/ui/icon";
+import { unzipped } from "@/lib/unzip";
 
 type Props = {
-  /** The service the files come from, named in the hint. */
-  sourceName: string;
   files: File[];
   onChange: (files: File[]) => void;
 };
@@ -18,8 +17,18 @@ function withAdded(files: File[], added: File[]): File[] {
  * Where exported files go in: a target to drop them on, and an ordinary file input under it for
  * a keyboard or a screen reader. Files add up, so they can be brought over one at a time.
  */
-export function FileDrop({ sourceName, files, onChange }: Props) {
+export function FileDrop({ files, onChange }: Props) {
   const [over, setOver] = useState(false);
+  const [unreadable, setUnreadable] = useState(false);
+
+  async function add(chosen: File[]) {
+    setUnreadable(false);
+    try {
+      onChange(withAdded(files, await unzipped(chosen)));
+    } catch {
+      setUnreadable(true);
+    }
+  }
 
   return (
     <>
@@ -35,27 +44,29 @@ export function FileDrop({ sourceName, files, onChange }: Props) {
         onDrop={(event) => {
           event.preventDefault();
           setOver(false);
-          onChange(withAdded(files, [...event.dataTransfer.files]));
+          void add([...event.dataTransfer.files]);
         }}
       >
         <Icon name="upload" size="lg" />
-        <span>
-          <b>Drop the files here</b>, or choose them
-        </span>
-        <span className="hint">CSV files, as {sourceName} names them</span>
+        <b>Drop or select files</b>
         <input
           id="import-files"
           type="file"
           multiple
-          accept=".csv,text/csv"
+          accept=".csv,.zip,text/csv,application/zip"
           className="sr-only"
           onChange={(event) => {
-            onChange(withAdded(files, [...(event.target.files ?? [])]));
+            void add([...(event.target.files ?? [])]);
             // Cleared so that choosing the same file again, after removing it, still counts.
             event.target.value = "";
           }}
         />
       </label>
+      {unreadable && (
+        <p role="alert" className="error">
+          That zip could not be read. Unzip it yourself and add the CSV files inside.
+        </p>
+      )}
       {files.length > 0 && (
         <ul className="files" aria-label="Files to import">
           {files.map((file) => (

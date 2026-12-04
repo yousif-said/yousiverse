@@ -12,6 +12,8 @@ const parsed = z
     UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
     KV_REST_API_URL: z.url().optional(),
     KV_REST_API_TOKEN: z.string().min(1).optional(),
+    // Vercel Blob, where uploaded profile pictures are kept. Without it nobody can upload one.
+    BLOB_READ_WRITE_TOKEN: z.string().min(1).optional(),
   })
   .parse(process.env);
 
@@ -30,3 +32,6 @@ const redisToken = parsed.UPSTASH_REDIS_REST_TOKEN ?? parsed.KV_REST_API_TOKEN;
 /** Where provider answers are shared between servers. Without it each server keeps its own. */
 export const sharedCacheConfig =
   redisUrl && redisToken ? { url: redisUrl, token: redisToken } : null;
+
+/** The token for Vercel Blob. Null where it is not set, and uploading a picture is then not offered. */
+export const pictureStoreToken = parsed.BLOB_READ_WRITE_TOKEN ?? null;

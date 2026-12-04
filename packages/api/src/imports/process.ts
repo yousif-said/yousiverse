@@ -88,6 +88,8 @@ async function apply(db: Database, job: Import, item: Item, mediaId: string): Pr
               mediaId,
               status: item.status,
               visibility,
+              finishedAt:
+                item.status === "finished" && item.finishedOn ? new Date(item.finishedOn) : null,
             })
             .onConflictDoNothing()
             .returning({ id: libraryEntries.id })

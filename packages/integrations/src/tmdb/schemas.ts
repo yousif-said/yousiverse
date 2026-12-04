@@ -60,12 +60,26 @@ export const personResponse = z.object({
   }),
 });
 
+/** A movie's release in each country: "2026-12-18T00:00:00.000Z", and its kind (3 is theatrical). */
+const releaseDates = z.object({
+  results: z
+    .array(
+      z.object({
+        iso_3166_1: z.string(),
+        release_dates: z.array(z.object({ release_date: z.string(), type: z.number() })),
+      }),
+    )
+    .default([]),
+});
+export type MovieReleaseDates = z.infer<typeof releaseDates>;
+
 export const movieResponse = z.object({
   id: z.number(),
   title: z.string(),
   overview: text,
   tagline: text,
   release_date: isoDate,
+  release_dates: releaseDates.default({ results: [] }),
   runtime: z.number().nullish(),
   poster_path: imagePath,
   backdrop_path: imagePath,

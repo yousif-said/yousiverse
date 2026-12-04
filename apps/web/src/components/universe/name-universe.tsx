@@ -25,19 +25,16 @@ type Props = {
   /** What it goes by now: a reviewer's name for it, or its oldest title's. */
   name: string;
   description: string | null;
-  /** Whether a reviewer has named it already. */
-  named: boolean;
 };
 
 /** For reviewers: gives a universe its own name and a line that says what it is. */
-export function NameUniverse({ mediaId, name, description, named }: Props) {
+export function NameUniverse({ mediaId, name, description }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const id = useId();
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
   const save = useMutation(trpc.links.nameUniverse.mutationOptions());
-  const action = named ? "Edit name" : "Name this universe";
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -50,7 +47,7 @@ export function NameUniverse({ mediaId, name, description, named }: Props) {
         description: String(form.get("description")),
       });
       setOpen(false);
-      toast("Universe named");
+      toast("Youniverse saved");
       router.refresh();
     } catch {
       setFailed(true);
@@ -68,12 +65,12 @@ export function NameUniverse({ mediaId, name, description, named }: Props) {
       <DialogTrigger asChild>
         <Button variant="ghost" size="sm">
           <Icon name="pencil" size="sm" />
-          {action}
+          Edit
         </Button>
       </DialogTrigger>
       <DialogContent>
         <form onSubmit={submit} style={{ display: "contents" }}>
-          <DialogTitle>{action}</DialogTitle>
+          <DialogTitle>Edit this Youniverse</DialogTitle>
           <div className="field">
             <Label htmlFor={`${id}-name`}>Name</Label>
             <Input id={`${id}-name`} name="name" required maxLength={80} defaultValue={name} />
@@ -89,11 +86,13 @@ export function NameUniverse({ mediaId, name, description, named }: Props) {
               defaultValue={description ?? ""}
               style={{ minHeight: 80 }}
             />
-            <p className="hint">One line on what joins these titles, shown under the name.</p>
+            <p className="hint">
+              One line on what joins these titles, shown under the name. Everyone sees both.
+            </p>
           </div>
           {failed && (
             <p role="alert" className="error">
-              The name could not be saved. Try again in a little while.
+              This could not be saved. Try again in a little while.
             </p>
           )}
           <DialogFooter>

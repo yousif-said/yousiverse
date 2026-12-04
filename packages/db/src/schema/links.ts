@@ -80,6 +80,8 @@ export const linkSuggestions = pgTable(
     // True when the link reads from the target to this title: the target is the adaptation or
     // the sequel.
     reversed: boolean().notNull().default(false),
+    // The series or franchise Wikidata says both titles belong to, for the reviewer to go by.
+    franchise: text(),
     state: suggestionState().notNull().default("pending"),
     reviewedBy: text().references(() => users.id, { onDelete: "set null" }),
     reviewedAt: timestamp({ withTimezone: true }),

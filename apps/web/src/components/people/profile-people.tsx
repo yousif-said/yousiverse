@@ -11,6 +11,7 @@ import {
 } from "@yousiverse/ui/components/dialog";
 import { useState } from "react";
 import { FollowButton } from "@/components/follow-button";
+import { ShowMore } from "@/components/ui/show-more";
 import { MAX_SHOWN, PROFILE_STEP, type ProfilePeopleSide } from "@/lib/profile";
 import { useTRPC } from "@/trpc/client";
 import { PersonRow } from "./person-row";
@@ -49,6 +50,12 @@ function forgetOpenedPeople() {
  */
 export function ProfilePeopleCount({ username, side, count, viewer, initiallyOpen }: Props) {
   const [open, setOpen] = useState(initiallyOpen);
+  // A link to this list (`?people=`) on the profile already showing opens it too.
+  const [lastKnown, setLastKnown] = useState(initiallyOpen);
+  if (initiallyOpen !== lastKnown) {
+    setLastKnown(initiallyOpen);
+    setOpen(initiallyOpen);
+  }
 
   function changeOpen(next: boolean) {
     setOpen(next);
@@ -59,13 +66,13 @@ export function ProfilePeopleCount({ username, side, count, viewer, initiallyOpe
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
         <button type="button">
-          <b>{count.toLocaleString("en-US")}</b>{" "}
+          <b className="mono">{count.toLocaleString("en-US")}</b>{" "}
           {side === "following" ? "following" : count === 1 ? "follower" : "followers"}
         </button>
       </DialogTrigger>
       <DialogContent>
         <DialogTitle>{HEADINGS[side]}</DialogTitle>
-        <PeopleList username={username} side={side} viewer={viewer} />
+        <PeopleList username={username} side={side} count={count} viewer={viewer} />
         <DialogFooter>
           <DialogClose asChild>
             <button type="button" className="btn btn--primary">
@@ -79,7 +86,7 @@ export function ProfilePeopleCount({ username, side, count, viewer, initiallyOpe
 }
 
 /** The people themselves, `PROFILE_STEP` at a time, each with a way to follow them too. */
-function PeopleList({ username, side, viewer }: Omit<Props, "count" | "initiallyOpen">) {
+function PeopleList({ username, side, count, viewer }: Omit<Props, "initiallyOpen">) {
   const trpc = useTRPC();
   const [shown, setShown] = useState(PROFILE_STEP);
   const list = side === "followers" ? trpc.follows.followers : trpc.follows.following;
@@ -139,15 +146,10 @@ function PeopleList({ username, side, viewer }: Omit<Props, "count" | "initially
         })}
       </ul>
       {found.data.people.length > shown && shown < MAX_SHOWN && (
-        <div style={{ display: "flex", justifyContent: "center" }}>
-          <button
-            type="button"
-            className="btn btn--soft"
-            onClick={() => setShown(shown + PROFILE_STEP)}
-          >
-            Show more
-          </button>
-        </div>
+        <ShowMore
+          onClick={() => setShown(shown + PROFILE_STEP)}
+          of={{ shown: people.length, total: count }}
+        />
       )}
     </>
   );

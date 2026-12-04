@@ -37,3 +37,18 @@ export function wantedByLabel(wantedBy: string[], everyone: boolean, viewer: str
   const wants = names.length === 1 && names[0] !== "You" ? "wants" : "want";
   return `${namesOf(names)} ${wants} it`;
 }
+
+/** Who has been through a title already: "ada finished it", "You finished it and grace didn't finish it". */
+export function alreadyLabel(
+  { finishedBy, droppedBy }: { finishedBy: string[]; droppedBy: string[] },
+  viewer: string,
+): string {
+  const named = (usernames: string[]) =>
+    namesOf(usernames.map((username) => (username === viewer ? "you" : username)));
+  const said = [
+    finishedBy.length > 0 && `${named(finishedBy)} finished it`,
+    droppedBy.length > 0 && `${named(droppedBy)} didn't finish it`,
+  ].filter((part) => part !== false);
+  const label = said.join(" and ");
+  return label.startsWith("you ") ? `You${label.slice(3)}` : label;
+}

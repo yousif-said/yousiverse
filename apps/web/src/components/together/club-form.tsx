@@ -4,11 +4,11 @@ import { DialogClose, DialogFooter, DialogTitle } from "@yousiverse/ui/component
 import { Input } from "@yousiverse/ui/components/input";
 import { Textarea } from "@yousiverse/ui/components/textarea";
 import { useId, useState } from "react";
+import { Segmented } from "@/components/ui/segmented";
 import { ACCESS, CLUB_ACCESS_LEVELS, type Club, type ClubAccess } from "@/lib/clubs";
 import type { MediaType } from "@/lib/media";
 import { MediaPicks } from "./media-picks";
 import { problemFrom } from "./problem";
-import { Segmented } from "./segmented";
 
 export type ClubDetails = {
   name: string;
@@ -100,7 +100,7 @@ export function ClubForm({ heading, club, submitLabel, save, children }: Props) 
       <div className="field">
         <span id={`${id}-covers`}>What it covers</span>
         <MediaPicks labelledBy={`${id}-covers`} value={mediaTypes} onChange={setMediaTypes} />
-        <span className="hint">Members can only pick these kinds of titles.</span>
+        <span className="hint">Members can only pick titles from these types of media.</span>
       </div>
       <div className="field">
         <span id={`${id}-access`}>Who can join</span>

@@ -4,11 +4,12 @@ import { useMutation } from "@tanstack/react-query";
 import { Input } from "@yousiverse/ui/components/input";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Avatar } from "@/components/ui/avatar";
+import { PersonRow } from "@/components/people/person-row";
+import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
 
-type Person = { username: string; name: string };
+type Person = { username: string; name: string; picture: string | null };
 
 /** The owner's list of reviewers: add one by username, or make one an ordinary member again. */
 export function ReviewersForm({ reviewers }: { reviewers: Person[] }) {
@@ -17,7 +18,12 @@ export function ReviewersForm({ reviewers }: { reviewers: Person[] }) {
   const [problem, setProblem] = useState<string>();
   const setRole = useMutation(trpc.safety.setRole.mutationOptions());
 
-  async function change(username: string, role: "reviewer" | "member", done: string) {
+  async function change(
+    username: string,
+    role: "reviewer" | "member",
+    done: string,
+    undo?: () => void,
+  ) {
     setProblem(undefined);
     try {
       await setRole.mutateAsync({ username, role });
@@ -32,7 +38,7 @@ export function ReviewersForm({ reviewers }: { reviewers: Person[] }) {
       );
       return false;
     }
-    toast(done);
+    toast(done, undo && { action: { label: "Undo", run: undo } });
     router.refresh();
     return true;
   }
@@ -78,23 +84,21 @@ export function ReviewersForm({ reviewers }: { reviewers: Person[] }) {
       ) : (
         <ul style={{ marginTop: 22, maxWidth: 560 }}>
           {reviewers.map((person) => (
-            <li key={person.username} className="person">
-              <Avatar username={person.username} name={person.name} size={32} />
-              <div>
-                <b>{person.name}</b> <span>@{person.username}</span>
-              </div>
+            <PersonRow key={person.username} person={person}>
               <button
                 type="button"
-                className="btn btn--soft btn--sm"
+                className="iconbtn iconbtn--sm"
                 disabled={setRole.isPending}
+                aria-label={`Remove ${person.name} as a reviewer`}
                 onClick={() =>
-                  change(person.username, "member", `${person.name} is no longer a reviewer`)
+                  change(person.username, "member", `${person.name} is no longer a reviewer`, () =>
+                    change(person.username, "reviewer", `${person.name} is a reviewer again`),
+                  )
                 }
               >
-                Remove
-                <span className="sr-only"> {person.name} as a reviewer</span>
+                <Icon name="x" size="sm" />
               </button>
-            </li>
+            </PersonRow>
           ))}
         </ul>
       )}

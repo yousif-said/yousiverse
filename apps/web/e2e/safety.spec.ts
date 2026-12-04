@@ -25,7 +25,7 @@ test("blocks a person, which hides each from the other, and unblocks them", asyn
   expect((await other.goto(`/u/${ada}`))?.status()).toBe(404);
 
   await page.goto("/settings/blocked");
-  const blocked = page.getByRole("region", { name: "Blocked people" });
+  const blocked = page.getByRole("region", { name: "Blocked" });
   await expect(blocked).toContainText("Grace Blocked");
   await blocked.getByRole("button", { name: "Unblock Grace Blocked" }).click();
   await expect(blocked).toContainText("You have not blocked anyone.");
@@ -58,8 +58,8 @@ test("reports a person to the reviewers, and the owner chooses who reviews", asy
   const ownerContext = await browser.newContext();
   const owner = await ownerContext.newPage();
   await signIn(owner, OWNER);
-  await owner.getByRole("link", { name: /^Review/ }).click();
-  await owner.getByRole("link", { name: /Reports/ }).click();
+  await owner.getByRole("link", { name: /^Moderation/ }).click();
+  await owner.getByRole("link", { name: /Handle reports/ }).click();
   const report = owner.getByRole("listitem").filter({ hasText: reason });
   await expect(report).toContainText(`@${reporter} reported @${reported}`);
   await report.getByRole("button", { name: "Close, nothing to do" }).click();
@@ -71,9 +71,9 @@ test("reports a person to the reviewers, and the owner chooses who reviews", asy
   await owner.getByRole("button", { name: "Add" }).click();
   await expect(owner.getByRole("main")).toContainText("Rex Reported");
   await other.goto("/admin");
-  await expect(other.getByRole("heading", { level: 1, name: "Review" })).toBeVisible();
+  await expect(other.getByRole("heading", { level: 1, name: "Moderation" })).toBeVisible();
   // A reviewer cannot choose reviewers.
-  await expect(other.getByRole("link", { name: /Reviewers/ })).toHaveCount(0);
+  await expect(other.getByRole("link", { name: /Choose reviewers/ })).toHaveCount(0);
   expect((await other.goto("/admin/reviewers"))?.status()).toBe(404);
 
   await owner.getByRole("button", { name: "Remove Rex Reported as a reviewer" }).click();

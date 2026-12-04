@@ -9,7 +9,7 @@ import { pluralize } from "@/lib/format";
 import { requireSession } from "@/lib/session";
 import { getQueryClient, trpc } from "@/trpc/server";
 
-export const metadata: Metadata = { title: "Review" };
+export const metadata: Metadata = { title: "Moderation" };
 
 type Job = { href: string; icon: IconName; title: string; what: string; waiting: string };
 
@@ -29,15 +29,15 @@ export default async function ReviewPage() {
     {
       href: "/admin/links",
       icon: "orbit",
-      title: "Franchise links",
-      what: "Approve or reject the links that build Youniverses, or link two titles by hand.",
+      title: "Check Youniverse links",
+      what: "Decide which titles belong to the same story: approve or reject suggestions, or link two titles yourself.",
       waiting: `${pluralize(pendingCount, "suggestion")} waiting`,
     },
     {
       href: "/admin/reports",
       icon: "shield",
-      title: "Reports",
-      what: "Read what people have reported about a person or a review, and close it.",
+      title: "Handle reports",
+      what: "Read what people reported, remove a review or a picture that breaks the rules, then close the report.",
       waiting: `${pluralize(viewer.openReports, "report")} open`,
     },
     ...(reviewers
@@ -45,8 +45,8 @@ export default async function ReviewPage() {
           {
             href: "/admin/reviewers",
             icon: "user" as const,
-            title: "Reviewers",
-            what: "Choose who else may do the two jobs above. Only you can.",
+            title: "Choose reviewers",
+            what: "Let someone else do the two jobs above, or stop them. Only you can.",
             waiting: pluralize(reviewers.length, "reviewer"),
           },
         ]
@@ -56,11 +56,11 @@ export default async function ReviewPage() {
   return (
     <div className="page page--narrow">
       <PageHeader
-        title="Review"
+        title="Moderation"
         lede={
           viewer.isOwner
-            ? "You own this Yousiverse. You can do everything here, and choose who helps."
-            : "You are a reviewer. Nobody else sees these pages."
+            ? "Keep Youniverses accurate and the community safe. Pick a job below, or choose who helps you with them."
+            : "Keep Youniverses accurate and the community safe. Pick a job below. Only reviewers see these pages."
         }
       />
       <ul className="rows">

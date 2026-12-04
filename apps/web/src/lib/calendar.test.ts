@@ -177,8 +177,6 @@ describe("monthGrids", () => {
 describe("calendarPath", () => {
   it("builds the address of a filtered calendar", () => {
     expect(calendarPath()).toBe("/calendar");
-    expect(calendarPath("catalog")).toBe("/calendar?show=catalog");
-    expect(calendarPath("library", "tv")).toBe("/calendar?show=library&type=tv");
-    expect(calendarPath(undefined, "game")).toBe("/calendar?type=game");
+    expect(calendarPath("game")).toBe("/calendar?type=game");
   });
 });

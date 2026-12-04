@@ -10,16 +10,18 @@ import {
   profiles,
   visibilities,
 } from "@yousiverse/db/schema";
-import { and, desc, eq, inArray, isNotNull, lte, notInArray, sql } from "drizzle-orm";
+import { and, desc, eq, ilike, inArray, isNotNull, lte, notInArray, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { ensureImported } from "../catalog/import";
-import { shownName } from "../people";
+import { containing } from "../containing";
+import { shownName, shownPicture } from "../people";
 import { usualVisibility } from "../saving";
 import { titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
 import { areFriends, isBlockedBetween, visibleToOthers } from "../visibility";
 
 const MAX_LISTS_FROM_FOLLOWING = 24;
+const MAX_LISTS_FOUND = 8;
 /** How many titles a list's tile shows. */
 const TILE_TITLES = 4;
 
@@ -63,7 +65,7 @@ async function putOnList(db: Database, listId: string, mediaId: string) {
 
 // Written out with table names: in a query on `lists` alone, column references are generated
 // without them, and a bare "id" inside the subquery would mean the item's own id.
-export const itemCount = sql<number>`(select count(*)::int from "list_items" where "list_items"."list_id" = "lists"."id")`;
+export const itemCount = sql<number>`(select count(*)::int from "list_items" inner join "media" on "media"."id" = "list_items"."media_id" where "list_items"."list_id" = "lists"."id" and "media"."provider_id" is not null)`;
 
 const tileFields = {
   id: lists.id,
@@ -147,7 +149,12 @@ export const listsRouter = router({
     return withArtwork(
       ctx.db,
       await ctx.db
-        .select({ ...tileFields, owner: profiles.username, ownerName: shownName })
+        .select({
+          ...tileFields,
+          owner: profiles.username,
+          ownerName: shownName,
+          ownerPicture: shownPicture,
+        })
         .from(lists)
         .innerJoin(profiles, eq(profiles.userId, lists.userId))
         .where(
@@ -160,6 +167,29 @@ export const listsRouter = router({
         .limit(MAX_LISTS_FROM_FOLLOWING),
     );
   }),
+
+  /**
+   * Lists whose name contains the text, for the search: the viewer's own first, then anyone's
+   * that the viewer may see.
+   */
+  search: protectedProcedure
+    .input(z.object({ query: z.string().trim().min(1).max(100) }))
+    .query(({ ctx, input }) => {
+      const viewerId = ctx.session.user.id;
+      const mine = sql<boolean>`${lists.userId} = ${viewerId}`;
+      return ctx.db
+        .select({ id: lists.id, name: lists.name, owner: profiles.username, mine })
+        .from(lists)
+        .innerJoin(profiles, eq(profiles.userId, lists.userId))
+        .where(
+          and(
+            ilike(lists.name, containing(input.query)),
+            or(mine, visibleToOthers(viewerId, lists.userId, lists.visibility)),
+          ),
+        )
+        .orderBy(desc(mine), lists.name)
+        .limit(MAX_LISTS_FOUND);
+    }),
 
   /** The signed-in person's lists, each saying whether it holds the given title. */
   forTitle: protectedProcedure.input(z.object({ mediaId })).query(({ ctx, input }) =>
@@ -195,6 +225,7 @@ export const listsRouter = router({
         // Null when the owner has not chosen a username.
         owner: profiles.username,
         ownerName: shownName,
+        ownerPicture: shownPicture,
       })
       .from(lists)
       .leftJoin(profiles, eq(profiles.userId, lists.userId))

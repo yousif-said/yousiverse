@@ -56,7 +56,9 @@ describe("blocking", () => {
         code: "NOT_FOUND",
       });
     }
-    expect(await ada.caller.safety.blocked()).toEqual([{ username: "grace", name: "Grace" }]);
+    expect(await ada.caller.safety.blocked()).toEqual([
+      { username: "grace", name: "Grace", picture: null },
+    ]);
     expect(await grace.caller.safety.blocked()).toEqual([]);
   });
 
@@ -93,6 +95,12 @@ describe("blocking", () => {
       username: "grace",
     });
     expect((await linus.caller.reviews.list({ target: { mediaId } })).others).toHaveLength(2);
+    // Nor is either named to the other among someone else's followers.
+    for (const person of [ada, grace]) await person.caller.follows.follow({ username: "linus" });
+    expect(await ada.caller.follows.followers({ username: "linus" })).toEqual({
+      people: [expect.objectContaining({ username: "ada" })],
+      unnamed: 0,
+    });
     expect(await signedIn.lists.get({ id: list.id })).toMatchObject({ name: "Grace's list" });
   });
 
@@ -115,7 +123,7 @@ describe("reports and reviewers", () => {
   const owner = () => signedInAs("Reviewer");
 
   it("takes a report about a person or a review from anyone signed in, but not about themselves", async () => {
-    await grace.caller.reviews.save({ target: { mediaId }, body: "Spoilers ahead" });
+    await grace.caller.reviews.save({ target: { mediaId }, rating: 32, body: "Spoilers ahead" });
     const [review] = await db.select({ id: reviews.id }).from(reviews);
     const reviewId = review?.id ?? "";
 
@@ -157,7 +165,9 @@ describe("reports and reviewers", () => {
 
     await asOwner.safety.setRole({ username: "linus", role: "reviewer" });
 
-    expect(await asOwner.safety.reviewers()).toEqual([{ username: "linus", name: "Linus" }]);
+    expect(await asOwner.safety.reviewers()).toEqual([
+      { username: "linus", name: "Linus", picture: null },
+    ]);
     expect(await linus.caller.home.shell()).toMatchObject({ isReviewer: true, isOwner: false });
     expect(await linus.caller.links.canReview()).toBe(true);
     expect(await linus.caller.safety.reports()).toMatchObject([
@@ -172,7 +182,7 @@ describe("reports and reviewers", () => {
 
   it("closes a report, removing the review when asked, and keeps the review's words", async () => {
     const { caller: asOwner } = await owner();
-    await grace.caller.reviews.save({ target: { mediaId }, body: "Spoilers ahead" });
+    await grace.caller.reviews.save({ target: { mediaId }, rating: 32, body: "Spoilers ahead" });
     const [review] = await db.select({ id: reviews.id }).from(reviews);
     const reviewId = review?.id ?? "";
     await ada.caller.safety.report({ subject: "review", reviewId, reason: "Spoils it" });
@@ -217,7 +227,7 @@ describe("profiles.export", () => {
     await ada.caller.lists.addItem({ listId: list.id, mediaId });
     await ada.caller.follows.follow({ username: "grace" });
     await grace.caller.library.save({ mediaId, status: "want" });
-    await grace.caller.reviews.save({ target: { mediaId }, body: "Grace's words" });
+    await grace.caller.reviews.save({ target: { mediaId }, rating: 32, body: "Grace's words" });
 
     const exported = await ada.caller.profiles.export();
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { hueOf } from "./hue";
+import { IMPORT_SOURCES, SOURCES } from "./imports";
 import { storeGlyph } from "./store-glyphs";
 
 describe("storeGlyph", () => {
@@ -9,6 +10,12 @@ describe("storeGlyph", () => {
     expect(storeGlyph("GOG")).toBe(storeGlyph("GOG.com"));
     expect(storeGlyph("Humble Store")).not.toBeNull();
     expect(storeGlyph("Microsoft Store")).not.toBe(storeGlyph("Steam"));
+  });
+
+  it("has a glyph for every service an import can come from, each its own", () => {
+    const glyphs = IMPORT_SOURCES.map((source) => storeGlyph(SOURCES[source].name));
+    expect(glyphs).not.toContain(null);
+    expect(new Set(glyphs).size).toBe(IMPORT_SOURCES.length);
   });
 
   it("has nothing for a store it does not know, which then shows its initial", () => {

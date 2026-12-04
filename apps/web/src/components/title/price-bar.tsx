@@ -26,7 +26,7 @@ export function PriceBar({ nowCents, regularCents, lowestEverCents, targetCents 
   const at = (cents: number) => `${scale(cents)}%`;
 
   return (
-    <div style={{ padding: "16px 22px 6px", borderTop: "1px solid var(--line)" }}>
+    <div className="offers__prices">
       <div className="pricebar">
         <div className="pricebar__line" />
         {lowestEverCents !== null && (

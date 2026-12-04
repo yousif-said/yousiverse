@@ -3,8 +3,7 @@ import { SectionHead } from "@/components/ui/section-head";
 import { pluralize } from "@/lib/format";
 import { relationTo, universePath, universeProgress, universeTitle } from "@/lib/links";
 import { getMarks } from "@/lib/marks";
-import { getUniverseOf } from "@/lib/universes";
-import { getQueryClient, trpc } from "@/trpc/server";
+import { getUniverseOfTitle } from "@/lib/universes";
 
 /**
  * The universe a title belongs to, as a strip along its page: every linked title in release
@@ -12,12 +11,9 @@ import { getQueryClient, trpc } from "@/trpc/server";
  */
 export async function UniverseStrip({ mediaId }: { mediaId: string }) {
   // Most titles stand alone, and the page has usually asked this already for its hero.
-  const found = await getUniverseOf(mediaId);
-  if (!found) return null;
+  const universe = await getUniverseOfTitle(mediaId);
+  if (!universe) return null;
 
-  const universe = await getQueryClient().fetchQuery(
-    trpc.links.universe.queryOptions({ id: found.id }),
-  );
   const { titles, links } = universe;
   const { status } = await getMarks(titles.map((title) => title.mediaId));
   const mediums = new Set(titles.map((title) => title.type)).size;

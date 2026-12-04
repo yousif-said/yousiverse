@@ -45,9 +45,7 @@ export function ComingOut({ label, date, note, action }: ComingOutProps) {
       <div className="offers__now">
         <div>
           <span className="label">{label}</span>
-          <div className="d3" style={{ marginTop: 6 }}>
-            {formatDate(date)}
-          </div>
+          <div className="d3">{formatDate(date)}</div>
           <p>
             {untilLabel(date)}. {note}
           </p>

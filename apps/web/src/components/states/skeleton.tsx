@@ -9,8 +9,11 @@ import { ratioOf } from "@/lib/titles";
  */
 
 type BoneProps = {
-  /** A size from the parts file: `d1`, `d2`, `d3`, `lede`, `text`, `seg`, `thumb`. */
-  as?: "d1" | "d2" | "d3" | "lede" | "text" | "seg" | "thumb";
+  /**
+   * A size from the parts file (`d1`, `d2`, `d3`, `lede`, `text`, `seg`, `thumb`), or a shape:
+   * `panel` and `surface` take those corners, `round` is a circle.
+   */
+  as?: "d1" | "d2" | "d3" | "lede" | "text" | "seg" | "thumb" | "panel" | "surface" | "round";
   width?: number | string;
   height?: number | string;
   className?: string;
@@ -130,16 +133,16 @@ export function RowBones({ className }: { className?: string }) {
 
 /** A panel in a side column, as tall as the one it stands in for. */
 export function PanelBones({ height }: { height: number }) {
-  return <Bone height={height} style={{ borderRadius: 18 }} />;
+  return <Bone as="panel" height={height} />;
 }
 
 /** A grid of tiles still loading: lists, clubs, or universes, under a page header already drawn. */
-export function TilesBones({ count = 6 }: { count?: number }) {
+export function TilesBones({ count = 3 }: { count?: number }) {
   return (
     <div className="tiles" aria-busy="true">
       <span className="sr-only">Loading</span>
       {times(count).map((tile) => (
-        <Bone key={tile} height={220} style={{ borderRadius: 22 }} />
+        <Bone key={tile} as="surface" height={220} />
       ))}
     </div>
   );

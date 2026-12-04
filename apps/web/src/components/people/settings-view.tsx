@@ -10,6 +10,7 @@ import { getQueryClient, trpc } from "@/trpc/server";
 import { AppearanceChoice } from "./appearance-choice";
 import { ChangeEmail } from "./change-email";
 import { DeleteAccount } from "./delete-account";
+import { PicturePicker } from "./picture-picker";
 import { ProfileForm } from "./profile-form";
 import { SignOutButton } from "./sign-out-button";
 import { SubscriptionTiles } from "./subscription-tiles";
@@ -21,8 +22,8 @@ export const SETTINGS_SECTIONS = [
   { id: "privacy", title: "Privacy" },
   { id: "subscriptions", title: "Subscriptions" },
   { id: "appearance", title: "Appearance" },
-  { id: "emails", title: "Emails" },
-  { id: "blocked", title: "Blocked people" },
+  { id: "emails", title: "Alert Emails" },
+  { id: "blocked", title: "Blocked" },
   { id: "data", title: "Your data" },
   { id: "sign-in", title: "Sign-in" },
 ] as const;
@@ -37,15 +38,8 @@ export const settingsPath = (section: SettingsSection) =>
 
 /** What each page is for, under its heading. */
 const SUBS: Partial<Record<SettingsSection, string>> = {
-  profile:
-    "Your reviews and lists are credited to your username, and your profile shows your name. Your email is never shown.",
-  privacy:
-    "Who sees what you add from now on, unless you choose differently for one thing. What you have already added keeps the setting it has.",
-  subscriptions:
-    "Tick the services you pay for. Movie and show pages then put what you can already watch first. Only you can see this.",
-  blocked:
-    "Someone you block cannot see your profile, reviews, lists, or activity, and you do not see theirs. They are not told.",
-  data: "Everything you have put here in one file: your library, ratings, reviews, lists, follows, and alerts. Or bring your history in from somewhere else.",
+  subscriptions: "Select your subscriptions.",
+  blocked: "Block an account. Blocked users will not be notified.",
 };
 
 async function Profile() {
@@ -53,7 +47,12 @@ async function Profile() {
     getQueryClient().fetchQuery(trpc.profiles.me.queryOptions()),
     headers(),
   ]);
-  return <ProfileForm initialProfile={profile} host={requestHeaders.get("host")} />;
+  return (
+    <>
+      <PicturePicker me={profile} />
+      <ProfileForm initialProfile={profile} host={requestHeaders.get("host")} />
+    </>
+  );
 }
 
 async function Privacy() {
@@ -63,7 +62,7 @@ async function Privacy() {
       <UsualVisibility initial={me.defaultVisibility} />
       <p className="hint" style={{ marginTop: 16 }}>
         <Link className="link" href="/privacy">
-          What Yousiverse keeps about you, and who can see it
+          Privacy information
         </Link>
       </p>
     </>
@@ -81,20 +80,9 @@ async function Subscriptions() {
   );
 }
 
-async function Emails() {
+async function EmailsSwitch() {
   const alerts = await getQueryClient().fetchQuery(trpc.alerts.mine.queryOptions());
-  return (
-    <div className="kv">
-      <div>
-        <b>Alert emails</b>
-        <p>
-          One email a morning when something you are waiting for comes through. With this off,
-          alerts still show on the Alerts page.
-        </p>
-      </div>
-      <AlertEmailsSwitch enabled={alerts.emails} />
-    </div>
-  );
+  return <AlertEmailsSwitch enabled={alerts.emails} />;
 }
 
 async function Blocked() {
@@ -130,7 +118,7 @@ function SignIn({ user }: { user: { email: string; createdAt: Date } }) {
         <div className="kv">
           <dt className="dim">Joined</dt>
           <dd>
-            <b>{formatDay(user.createdAt)}</b>
+            <b className="mono">{formatDay(user.createdAt)}</b>
           </dd>
         </div>
         <div className="kv">
@@ -174,17 +162,19 @@ export async function SettingsView({ section }: { section: SettingsSection }) {
           ))}
         </nav>
         <section className="set__sec" aria-labelledby="settings-section">
-          <div>
-            <h2 className="d3" id="settings-section">
-              {title}
-            </h2>
-            {sub && <p className="sh__sub">{sub}</p>}
+          <div className={section === "emails" ? "kv" : undefined}>
+            <div>
+              <h2 className="d3" id="settings-section">
+                {title}
+              </h2>
+              {sub && <p className="sh__sub">{sub}</p>}
+            </div>
+            {section === "emails" && <EmailsSwitch />}
           </div>
           {section === "profile" && <Profile />}
           {section === "privacy" && <Privacy />}
           {section === "subscriptions" && <Subscriptions />}
           {section === "appearance" && <AppearanceChoice />}
-          {section === "emails" && <Emails />}
           {section === "blocked" && <Blocked />}
           {section === "data" && <Data />}
           {section === "sign-in" && <SignIn user={user} />}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { episodeLabel, greeting, longDay, wallColumns, weekdayDate } from "./home";
+import { dayAndCountdown, episodeLabel, greeting, longDay, wallColumns, weekdayDate } from "./home";
 
 describe("greeting", () => {
   it("goes by the time of day in the US, whatever the server's clock says", () => {
@@ -22,6 +22,12 @@ describe("days", () => {
   it("writes a calendar day out without shifting it into another time zone", () => {
     expect(longDay("2026-11-26")).toBe("Thursday, November 26");
     expect(weekdayDate("2026-11-28")).toBe("Sat, Nov 28");
+  });
+
+  it("says how far off a coming day is, beside the day itself", () => {
+    expect(dayAndCountdown("2026-11-28", "2026-11-28")).toBe("Sat, Nov 28 · today");
+    expect(dayAndCountdown("2026-11-28", "2026-11-29")).toBe("Sun, Nov 29 · tomorrow");
+    expect(dayAndCountdown("2026-11-28", "2026-12-02")).toBe("Wed, Dec 2 · in 4 days");
   });
 });
 

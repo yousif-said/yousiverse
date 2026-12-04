@@ -26,12 +26,13 @@ export default async function AuthorPage({ params }: Props) {
     <div className="page">
       <Crumb href="/search">Search</Crumb>
       <PageHeader
+        size="item"
         title={author.name}
         lede={`Author. ${pluralize(author.books.length, "book")}, from Open Library.`}
       />
       {author.books.length === 0 ? (
         <div className="empty">
-          No books by {author.name} were found. Check the spelling of the name.
+          <p>No books by {author.name} were found. Check the spelling of the name.</p>
         </div>
       ) : (
         <Wall>

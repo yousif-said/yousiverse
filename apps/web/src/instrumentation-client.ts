@@ -1,5 +1,3 @@
-import * as Sentry from "@sentry/nextjs";
-import { errorReports } from "@/lib/error-reports";
+import { startErrorReports } from "@/lib/report-error";
 
-// Errors in the browser. Session Replay and the feedback widget are left out on purpose.
-Sentry.init(errorReports);
+startErrorReports();

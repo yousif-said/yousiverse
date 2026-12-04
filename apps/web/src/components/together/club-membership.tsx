@@ -67,12 +67,7 @@ export function ClubMembership({ club, isMember, invite }: Props) {
           Leave club
         </button>
       ) : (
-        <button
-          type="button"
-          className="btn btn--primary btn--lg"
-          disabled={isPending}
-          onClick={change}
-        >
+        <button type="button" className="btn btn--primary" disabled={isPending} onClick={change}>
           <Icon name="plus" />
           Join club
         </button>

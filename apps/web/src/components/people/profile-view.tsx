@@ -14,7 +14,13 @@ import {
 import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
 import { MatchPanel } from "./match-panel";
 import { ProfileHeader } from "./profile-header";
-import { ProfileClubs, ProfileLibrary, ProfileLists, ProfileReviews } from "./profile-tabs";
+import {
+  ProfileClubs,
+  ProfileLibrary,
+  ProfileLists,
+  ProfileReviews,
+  prefetchTab,
+} from "./profile-tabs";
 import { TasteStrip } from "./taste-strip";
 import { TheirScore } from "./their-score";
 
@@ -24,6 +30,21 @@ const TAB_LABELS: Record<ProfileTab, string> = {
   lists: "Lists",
   clubs: "Clubs",
 };
+
+/** What a profile says when its owner does not usually share with everyone. */
+const KEEPS_TO = {
+  public: null,
+  friends: {
+    icon: "clubs",
+    title: "Mostly for friends.",
+    what: "shares with friends first, so some of what is here may be hidden from you.",
+  },
+  private: {
+    icon: "lock",
+    title: "Private profile.",
+    what: "keeps things private, so you only see what was chosen to be shown.",
+  },
+} as const;
 
 /** The profile a username in an address names, or the not-found page when nobody has it. */
 export function getProfile(username: string, people?: ProfilePeopleSide) {
@@ -53,9 +74,17 @@ type Props = {
  * one tab at a time. The viewer sees only what they are allowed to, their own profile included.
  */
 export async function ProfileView({ username: asked, tab, type, status, people, show }: Props) {
+  const queryClient = getQueryClient();
+  // Usernames are stored in lower case, so this is the name the profile will come back with.
+  // Each of these checks for itself what the viewer may see; asking for them beside the profile
+  // saves waiting for it first. Their answers are read below, once the profile is found.
+  const named = decodeURIComponent(asked).toLowerCase();
+  void queryClient.prefetchQuery(trpc.profiles.stats.queryOptions({ username: named }));
+  void queryClient.prefetchQuery(trpc.profiles.match.queryOptions({ username: named }));
+  prefetchTab(tab, { username: named, type, status, show });
+
   const profile = await getProfile(asked, people);
   const { username, isOwner } = profile;
-  const queryClient = getQueryClient();
   const [stats, match, viewer] = await Promise.all([
     queryClient.fetchQuery(trpc.profiles.stats.queryOptions({ username })),
     queryClient.fetchQuery(trpc.profiles.match.queryOptions({ username })),
@@ -68,17 +97,17 @@ export async function ProfileView({ username: asked, tab, type, status, people, 
     lists: stats.counts.lists,
     clubs: stats.counts.clubs,
   };
+  const keeps = KEEPS_TO[profile.keepsTo];
   const [firstName = profile.name] = profile.name.split(" ");
 
   return (
     <div className="page">
       <ProfileHeader profile={profile} viewer={viewer?.username ?? null} open={people} />
-      {isOwner && (
-        <div className="note" style={{ marginTop: 22 }}>
-          <Icon name="globe" />
+      {!isOwner && keeps && (
+        <div className="note mt-5">
+          <Icon name={keeps.icon} />
           <span>
-            This is your profile as everyone sees it. Friends also see what you marked friends only,
-            and nobody sees what you marked private.
+            <b>{keeps.title}</b> {firstName} {keeps.what}
           </span>
         </div>
       )}
@@ -115,7 +144,7 @@ export async function ProfileView({ username: asked, tab, type, status, people, 
             count: counts[option],
           }))}
         />
-        <section aria-label={TAB_LABELS[tab]} style={{ marginTop: 30 }}>
+        <section className="section--tight" aria-label={TAB_LABELS[tab]}>
           {tab === "library" && (
             <ProfileLibrary
               username={username}

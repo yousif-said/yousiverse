@@ -103,6 +103,7 @@ export function AddBySearch({ types, label, placeholder, added, onAdd }: Props) 
           {found.results.slice(0, RESULTS_SHOWN).map((title) => (
             <li key={titleKey(title)}>
               <TitleRow
+                className="row--art"
                 title={title}
                 sub={
                   <>

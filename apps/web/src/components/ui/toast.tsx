@@ -4,7 +4,13 @@ import { useSyncExternalStore } from "react";
 import { Icon } from "./icon";
 
 type Action = { label: string; run: () => void };
-type Toast = { id: number; message: string; failed: boolean; action?: Action; leaving: boolean };
+type Toast = {
+  id: number;
+  message: React.ReactNode;
+  failed: boolean;
+  action?: Action;
+  leaving: boolean;
+};
 type Options = {
   /** Something went wrong: shown with a different mark, and for longer. */
   failed?: boolean;
@@ -35,7 +41,8 @@ function dismiss(id: number) {
  * Says something that just happened, in a few words, for a few seconds: "Added to Want". With
  * `failed` it says what went wrong instead, and with an `action` it offers one way to take it back.
  */
-export function toast(message: string, { failed = false, action }: Options = {}): void {
+export function toast(message: React.ReactNode, options?: Options | null): void {
+  const { failed = false, action } = options ?? {};
   const id = nextId++;
   change([...toasts, { id, message, failed, action, leaving: false }]);
   setTimeout(() => dismiss(id), failed || action ? SHOWN_LONGER_MS : SHOWN_MS);
@@ -64,6 +71,7 @@ export function Toaster() {
           {action && (
             <button
               type="button"
+              className="link"
               onClick={() => {
                 action.run();
                 dismiss(id);

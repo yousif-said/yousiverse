@@ -12,6 +12,7 @@ import {
 } from "@yousiverse/ui/components/dialog";
 import { Input } from "@yousiverse/ui/components/input";
 import { useState } from "react";
+import { authClient } from "@/lib/auth-client";
 import { useTRPC } from "@/trpc/client";
 
 const CONFIRM_WORD = "delete";
@@ -22,8 +23,13 @@ export function DeleteAccount() {
   const [typed, setTyped] = useState("");
   const remove = useMutation(
     trpc.profiles.deleteAccount.mutationOptions({
-      // A full page load: nothing the browser still holds belongs to anyone now.
-      onSuccess: () => window.location.assign("/"),
+      // Signing out clears the copy of the session kept in a cookie, which would otherwise
+      // outlive the account for a few minutes. Then a full page load: nothing the browser
+      // still holds belongs to anyone now.
+      onSuccess: async () => {
+        await authClient.signOut();
+        window.location.assign("/");
+      },
     }),
   );
   const confirmed = typed.trim().toLowerCase() === CONFIRM_WORD;
@@ -31,7 +37,7 @@ export function DeleteAccount() {
   return (
     <Dialog onOpenChange={() => setTyped("")}>
       <DialogTrigger asChild>
-        <button type="button" className="btn btn--soft">
+        <button type="button" className="btn btn--soft btn--danger">
           Delete account
         </button>
       </DialogTrigger>

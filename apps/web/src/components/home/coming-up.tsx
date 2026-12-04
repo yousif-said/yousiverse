@@ -1,27 +1,9 @@
 import { Medium } from "@/components/media/medium";
 import { Shelf, TitleCard } from "@/components/media/title-card";
 import { SectionHead } from "@/components/ui/section-head";
-import { daysBetween } from "@/lib/days";
-import { type ComingUpEntry, episodeLabel, weekdayDate } from "@/lib/home";
+import { type ComingUpEntry, dayAndCountdown, episodeLabel } from "@/lib/home";
 
-/** How long until a day: a big number of days, or "Today", over the date itself. */
-function Countdown({ date, today }: { date: string; today: string }) {
-  const days = daysBetween(today, date);
-  return (
-    <div>
-      <span className="d3">{days === 0 ? "Today" : days}</span>
-      {days !== 0 && (
-        <>
-          {" "}
-          <span className="label">{days === 1 ? "day" : "days"}</span>
-        </>
-      )}
-      <div className="hint mt-0.5">{weekdayDate(date)}</div>
-    </div>
-  );
-}
-
-function EntryCard({ entry }: { entry: ComingUpEntry }) {
+function EntryCard({ entry, today }: { entry: ComingUpEntry; today: string }) {
   const meta =
     entry.kind === "episode" ? (
       <span>{episodeLabel(entry.seasonNumber, entry.episodeNumber)}</span>
@@ -31,10 +13,11 @@ function EntryCard({ entry }: { entry: ComingUpEntry }) {
         <span>{entry.title.type === "movie" ? "In theaters" : "Release day"}</span>
       </>
     );
-  return <TitleCard title={entry.title} meta={meta} />;
+  const when = <span className="mono">{dayAndCountdown(today, entry.date)}</span>;
+  return <TitleCard title={entry.title} meta={meta} why={when} />;
 }
 
-/** The next dated thing for each title in the library, soonest first, counted down in days. */
+/** The next dated thing for each title in the library, soonest first, each with its countdown. */
 export function ComingUp({ entries, today }: { entries: ComingUpEntry[]; today: string }) {
   return (
     <section className="section" aria-labelledby="soon-h">
@@ -46,10 +29,7 @@ export function ComingUp({ entries, today }: { entries: ComingUpEntry[]; today: 
       />
       <Shelf>
         {entries.map((entry) => (
-          <div key={entry.title.mediaId} className="flex flex-none flex-col gap-3">
-            <Countdown date={entry.date} today={today} />
-            <EntryCard entry={entry} />
-          </div>
+          <EntryCard key={entry.title.mediaId} entry={entry} today={today} />
         ))}
       </Shelf>
     </section>

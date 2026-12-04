@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ProviderError } from "../src/errors";
-import { getGame, search } from "../src/igdb";
+import { getGame, search, usReleaseDate } from "../src/igdb";
 import { gameQuery, searchQuery } from "../src/igdb/queries";
 
 describe("igdb.search", () => {
@@ -50,6 +50,43 @@ describe("igdb.getGame", () => {
 
     expect(error).toBeInstanceOf(ProviderError);
     expect(error).toMatchObject({ provider: "igdb", kind: "not_found" });
+  });
+});
+
+describe("igdb.usReleaseDate", () => {
+  /** Midnight UTC of a day, as IGDB gives dates. */
+  const day = (date: string) => Date.parse(`${date}T00:00:00Z`) / 1000;
+  const release = (date: string, region: string, status = "Full Release") => ({
+    date: day(date),
+    release_region: { region },
+    status: { name: status },
+  });
+
+  it("reads the day in UTC, whatever the server's time zone", () => {
+    expect(usReleaseDate(day("2020-09-17"), [])).toBe("2020-09-17");
+  });
+
+  it("takes the earliest full release in North America or worldwide", () => {
+    // Persona 5: out in Japan in 2016, in the US in 2017.
+    const persona = [
+      release("2016-09-15", "japan"),
+      release("2017-04-04", "north_america"),
+      release("2017-04-20", "worldwide"),
+    ];
+    expect(usReleaseDate(day("2016-09-15"), persona)).toBe("2017-04-04");
+  });
+
+  it("does not count early access", () => {
+    const hadesTwo = [
+      release("2024-05-06", "worldwide", "Early Access"),
+      release("2025-09-25", "worldwide"),
+    ];
+    expect(usReleaseDate(day("2025-09-25"), hadesTwo)).toBe("2025-09-25");
+  });
+
+  it("falls back to the first release anywhere, or nothing", () => {
+    expect(usReleaseDate(day("2016-09-15"), [release("2016-09-15", "japan")])).toBe("2016-09-15");
+    expect(usReleaseDate(undefined, [])).toBeNull();
   });
 });
 

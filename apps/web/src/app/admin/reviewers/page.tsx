@@ -16,7 +16,7 @@ export default async function ReviewersPage() {
 
   return (
     <div className="page page--narrow">
-      <Crumb href="/admin">Review</Crumb>
+      <Crumb href="/admin">Moderation</Crumb>
       <PageHeader
         title="Reviewers"
         lede="A reviewer can approve franchise links and read reports. They cannot choose other reviewers; only you can."

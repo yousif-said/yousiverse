@@ -53,7 +53,7 @@ describe("inviting friends to a club", () => {
     await befriend(ada, grace);
 
     expect(await ada.caller.clubs.friendsToInvite({ id: club.id })).toEqual([
-      { username: "grace", name: "Grace", isMember: false, invited: false },
+      { username: "grace", name: "Grace", picture: null, isMember: false, invited: false },
     ]);
     await ada.caller.clubs.invite({ id: club.id, username: "grace" });
     // Asking twice leaves one invitation.
@@ -73,6 +73,7 @@ describe("inviting friends to a club", () => {
         memberCount: 1,
         by: "ada",
         byName: "Ada",
+        byPicture: null,
       },
     ]);
     // An invitation opens the door as the invite link does, and no further: no members listed.

@@ -6,12 +6,13 @@ import { APIError } from "better-auth/api";
 /** How long an emailed sign-in link works. Email can be slow, so longer than the default 5. */
 export const SIGN_IN_LINK_MINUTES = 10;
 
-export function signInEmail(url: string): EmailContent {
+export function signInEmail(url: string, code: string): EmailContent {
   return renderEmail({
     subject: "Your Yousiverse sign-in link",
     heading: "Sign in to Yousiverse",
     paragraphs: [
-      `Use the button below to sign in. The link works once and expires in ${SIGN_IN_LINK_MINUTES} minutes.`,
+      `Use the button below to sign in, or type this code on the sign-in page: ${code}`,
+      `Each works once and expires in ${SIGN_IN_LINK_MINUTES} minutes.`,
     ],
     action: { label: "Sign in", url },
     footnotes: [{ text: "If you did not ask for this, you can ignore this email." }],
@@ -52,9 +53,9 @@ async function sendAccountEmail(email: string, content: EmailContent, refusals: 
   }
 }
 
-/** Emails a sign-in link. */
-export function sendSignInEmail(email: string, url: string): Promise<void> {
-  return sendAccountEmail(email, signInEmail(url), {
+/** Emails a sign-in link and the code that does the same. */
+export function sendSignInEmail(email: string, url: string, code: string): Promise<void> {
+  return sendAccountEmail(email, signInEmail(url, code), {
     address:
       "Several sign-in links were just sent to this address. Use the newest one, or wait 15 minutes to ask for another.",
     daily: "No more sign-in emails can be sent today. Sign in another way, or try again tomorrow.",

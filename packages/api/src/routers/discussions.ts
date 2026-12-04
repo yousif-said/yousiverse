@@ -3,7 +3,7 @@ import type { Database } from "@yousiverse/db";
 import { clubPicks, clubReplies, clubThreads, media, profiles } from "@yousiverse/db/schema";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { z } from "zod";
-import { shownName } from "../people";
+import { shownName, shownPicture } from "../people";
 import { titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
 import { replyCount, requireMembership, requireVisibleClub } from "./clubs";
@@ -12,6 +12,7 @@ const MAX_THREADS_LISTED = 50;
 const MAX_REPLIES_SHOWN = 500;
 
 const threadId = z.uuid();
+const title = z.string().trim().min(1).max(120);
 const body = z.string().trim().min(1).max(5000);
 
 async function findThread(db: Database, id: string) {
@@ -20,6 +21,7 @@ async function findThread(db: Database, id: string) {
   return thread;
 }
 
+const ONLY_AUTHOR = "Only the member who wrote it can change it.";
 const ONLY_AUTHOR_OR_OWNER = "Only the member who wrote it, or the club's admin, can delete it.";
 
 export const discussionsRouter = router({
@@ -35,6 +37,7 @@ export const discussionsRouter = router({
         title: clubThreads.title,
         author: profiles.username,
         authorName: shownName,
+        authorPicture: shownPicture,
         activeAt: clubThreads.activeAt,
         replyCount,
         about: titleSummary,
@@ -59,10 +62,12 @@ export const discussionsRouter = router({
     const { club, member } = await requireVisibleClub(ctx.db, thread.clubId, viewerId);
     const mayRemove = (authorId: string | null) =>
       member && viewerId !== undefined && (viewerId === authorId || viewerId === club.ownerId);
+    // A post is its author's words: the club's admin may delete it, never rewrite it.
+    const mayEdit = (authorId: string | null) => member && viewerId === authorId;
 
     const [[author], about, replies] = await Promise.all([
       ctx.db
-        .select({ username: profiles.username, name: shownName })
+        .select({ username: profiles.username, name: shownName, picture: shownPicture })
         .from(profiles)
         .where(eq(profiles.userId, thread.authorId ?? "")),
       thread.mediaId
@@ -75,7 +80,9 @@ export const discussionsRouter = router({
           authorId: clubReplies.authorId,
           author: profiles.username,
           authorName: shownName,
+          authorPicture: shownPicture,
           createdAt: clubReplies.createdAt,
+          editedAt: clubReplies.editedAt,
         })
         .from(clubReplies)
         .leftJoin(profiles, eq(profiles.userId, clubReplies.authorId))
@@ -92,12 +99,16 @@ export const discussionsRouter = router({
       about: withPages(about)[0] ?? null,
       author: author?.username ?? null,
       authorName: author?.name ?? null,
+      authorPicture: author?.picture ?? null,
       createdAt: thread.createdAt,
+      editedAt: thread.editedAt,
+      canEdit: mayEdit(thread.authorId),
       canRemove: mayRemove(thread.authorId),
       /** Whether the viewer is a member, and so may reply. */
       isMember: member,
       replies: replies.map(({ authorId, ...reply }) => ({
         ...reply,
+        canEdit: mayEdit(authorId),
         canRemove: mayRemove(authorId),
       })),
     };
@@ -111,7 +122,7 @@ export const discussionsRouter = router({
     .input(
       z.object({
         clubId: z.uuid(),
-        title: z.string().trim().min(1).max(120),
+        title,
         body,
         mediaId: z.uuid().optional(),
       }),
@@ -157,6 +168,40 @@ export const discussionsRouter = router({
       return { id: reply.id };
     });
   }),
+
+  /** Changes a discussion's title and opening post. Only for its author, while still a member. */
+  edit: protectedProcedure
+    .input(z.object({ id: threadId, title, body }))
+    .mutation(async ({ ctx, input }) => {
+      const userId = ctx.session.user.id;
+      const thread = await findThread(ctx.db, input.id);
+      await requireMembership(ctx.db, thread.clubId, userId);
+      if (thread.authorId !== userId) {
+        throw new TRPCError({ code: "FORBIDDEN", message: ONLY_AUTHOR });
+      }
+      await ctx.db
+        .update(clubThreads)
+        .set({ title: input.title, body: input.body, editedAt: new Date() })
+        .where(eq(clubThreads.id, thread.id));
+    }),
+
+  /** Changes one reply. Only for its author, while still a member. */
+  editReply: protectedProcedure
+    .input(z.object({ id: z.uuid(), body }))
+    .mutation(async ({ ctx, input }) => {
+      const userId = ctx.session.user.id;
+      const [reply] = await ctx.db.select().from(clubReplies).where(eq(clubReplies.id, input.id));
+      if (!reply) throw new TRPCError({ code: "NOT_FOUND" });
+      const thread = await findThread(ctx.db, reply.threadId);
+      await requireMembership(ctx.db, thread.clubId, userId);
+      if (reply.authorId !== userId) {
+        throw new TRPCError({ code: "FORBIDDEN", message: ONLY_AUTHOR });
+      }
+      await ctx.db
+        .update(clubReplies)
+        .set({ body: input.body, editedAt: new Date() })
+        .where(eq(clubReplies.id, reply.id));
+    }),
 
   /** Deletes a discussion and its replies. For its author or the club's owner. */
   remove: protectedProcedure.input(z.object({ id: threadId })).mutation(async ({ ctx, input }) => {

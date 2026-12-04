@@ -87,18 +87,68 @@ describe("library", () => {
     expect((await caller.library.list()).entries).toEqual([]);
   });
 
-  it("takes the title's rating with it, and puts it back when the rating is sent again", async () => {
+  it("takes the title's rating with it, and puts both back as they were", async () => {
     const { caller } = await signedInAs("Ada");
-    await caller.library.save({ mediaId: titles.matrix, status: "finished", rating: 34 });
-    const target = { mediaId: titles.matrix };
+    const { matrix: mediaId } = titles;
+    const target = { mediaId };
+    await caller.library.save({ mediaId, status: "finished", rating: 34 });
 
-    expect(await caller.library.remove({ mediaId: titles.matrix })).toEqual({ rating: 34 });
+    const removed = await caller.library.remove({ mediaId });
+    expect(removed).toEqual({
+      status: "finished",
+      visibility: "public",
+      finishedAt: expect.any(Date),
+      rating: 34,
+      review: null,
+    });
     expect((await caller.ratings.summary({ target })).mine).toBeNull();
-    expect(await caller.library.remove({ mediaId: titles.matrix })).toEqual({ rating: null });
+    expect(await caller.library.remove({ mediaId })).toBeNull();
 
-    // Undo: the same status and the rating that went.
-    await caller.library.save({ mediaId: titles.matrix, status: "finished", rating: 34 });
+    if (!removed) throw new Error("Nothing was removed.");
+    await caller.library.restore({ mediaId, ...removed });
+    expect(await caller.library.entry({ mediaId })).toMatchObject({ status: "finished" });
     expect((await caller.ratings.summary({ target })).mine).toBe(34);
+  });
+
+  it("keeps the day a title was finished, while it stays finished", async () => {
+    const { caller } = await signedInAs("Ada");
+    const { matrix: mediaId } = titles;
+    const finishedAt = async () =>
+      (await db.select({ at: libraryEntries.finishedAt }).from(libraryEntries))[0]?.at;
+
+    await caller.library.save({ mediaId, status: "in_progress" });
+    expect(await finishedAt()).toBeNull();
+
+    await caller.ratings.save({ target: { mediaId }, value: 30 });
+    const first = await finishedAt();
+    expect(first).toBeInstanceOf(Date);
+    // Saving it as finished again, to change who sees it, does not move the day.
+    await caller.library.save({ mediaId, status: "finished", visibility: "private" });
+    expect(await finishedAt()).toEqual(first);
+
+    await caller.library.save({ mediaId, status: "dropped" });
+    expect(await finishedAt()).toBeNull();
+  });
+
+  it("deletes a review with the title only when told to, and can put it back", async () => {
+    const { caller } = await signedInAs("Ada");
+    const { matrix: mediaId } = titles;
+    const target = { mediaId };
+    await caller.reviews.save({ target, body: "Whoa.", visibility: "friends", rating: 36 });
+
+    await expect(caller.library.remove({ mediaId })).rejects.toMatchObject({ code: "CONFLICT" });
+    expect((await caller.reviews.list({ target })).mine).toMatchObject({ body: "Whoa." });
+    expect(await caller.library.entry({ mediaId })).toMatchObject({ status: "finished" });
+
+    const removed = await caller.library.remove({ mediaId, deleteReview: true });
+    expect((await caller.reviews.list({ target })).mine).toBeNull();
+    if (!removed) throw new Error("Nothing was removed.");
+    await caller.library.restore({ mediaId, ...removed });
+    expect((await caller.reviews.list({ target })).mine).toMatchObject({
+      body: "Whoa.",
+      visibility: "friends",
+      rating: 36,
+    });
   });
 
   it("keeps a rating only with a finished or dropped title", async () => {

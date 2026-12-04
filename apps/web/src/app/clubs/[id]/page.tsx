@@ -6,7 +6,7 @@ import Link from "next/link";
 import { FollowButton } from "@/components/follow-button";
 import { Thumb } from "@/components/media/artwork";
 import { Medium } from "@/components/media/medium";
-import { Meter } from "@/components/media/score";
+import { Average } from "@/components/media/score";
 import { Shelf, TitleCard } from "@/components/media/title-card";
 import { MemberName } from "@/components/member-name";
 import { PersonRow } from "@/components/people/person-row";
@@ -25,7 +25,7 @@ import { Ambient } from "@/components/ui/ambient";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { LinkSegmented } from "@/components/ui/link-tabs";
-import { Crumb } from "@/components/ui/page-header";
+import { Crumb, PageHeader } from "@/components/ui/page-header";
 import { SectionHead } from "@/components/ui/section-head";
 import { clubPath, discussionPath } from "@/lib/clubs";
 import { agoLabel, dayOf, midSentence } from "@/lib/days";
@@ -72,11 +72,7 @@ function ClubRating({ rating }: { rating: ClubPick["clubRating"] }) {
   if (!rating) return <span>No club ratings yet</span>;
   return (
     <>
-      <span className="score score--all" title="Club average">
-        <Meter value={(rating.average / 40) * 100} />
-        <span className="sr-only">Club average: </span>
-        {(rating.average / 4).toFixed(1)}
-      </span>
+      <Average value={rating.average} of="Club average" />
       <span>
         from {rating.count}
         <span className="sr-only"> {rating.count === 1 ? "rating" : "ratings"}</span>
@@ -107,7 +103,7 @@ function DiscussionRow({ clubId, discussion }: { clubId: string; discussion: Dis
             {about ? (
               <>
                 <Medium type={about.type} label={false} />
-                <span>{about.title}</span>
+                <cite>{about.title}</cite>
               </>
             ) : (
               <span>Open discussion</span>
@@ -115,7 +111,12 @@ function DiscussionRow({ clubId, discussion }: { clubId: string; discussion: Dis
           </div>
           <div className="thread__t">{discussion.title}</div>
           <div className="thread__s">
-            <Avatar username={discussion.author} name={discussion.authorName} size={18} />
+            <Avatar
+              username={discussion.author}
+              name={discussion.authorName}
+              picture={discussion.authorPicture}
+              size={18}
+            />
             <span>
               {discussion.author ?? "A former member"} ·{" "}
               {discussion.replyCount > 0 ? `last reply ${lastActive}` : "no replies yet"}
@@ -129,6 +130,10 @@ function DiscussionRow({ clubId, discussion }: { clubId: string; discussion: Dis
 }
 
 export default async function ClubPage(props: Props) {
+  // Picks and discussions check for themselves who may see them, so they start beside the club.
+  const { id } = await props.params;
+  void getQueryClient().prefetchQuery(trpc.clubs.picks.queryOptions({ id }));
+  void getQueryClient().prefetchQuery(trpc.discussions.list.queryOptions({ clubId: id }));
   const [{ club, invite, type }, viewer] = await Promise.all([getClub(props), getViewer()]);
   const inside = club.isMember || club.access === "public";
   // Someone only holding an invite is not shown the club's picks or discussions.
@@ -157,8 +162,10 @@ export default async function ClubPage(props: Props) {
       <div className={cn("page", tonedClass(lead))} style={toneStyle(lead)}>
         <Crumb href="/clubs">Clubs</Crumb>
         <ClubBanner types={club.mediaTypes} className="clubsky" />
-        <header className="clubhead">
-          <div className="ph__text">
+        <PageHeader
+          size="item"
+          title={club.name}
+          eyebrow={
             <div className="tile__meta">
               <span className="inline-flex gap-3">
                 {club.mediaTypes.map((type) => (
@@ -170,56 +177,59 @@ export default async function ClubPage(props: Props) {
               </span>
               <AccessChip access={club.access} />
             </div>
-            <h1 className="d1">{club.name}</h1>
-            {club.description && <p className="lede whitespace-pre-line">{club.description}</p>}
-            <div className="tile__meta" style={{ marginTop: 4 }}>
-              {club.members.length > 0 && (
-                <span className="avs">
-                  {club.members.slice(0, MEMBERS_IN_HEAD).map((member) => (
-                    <Avatar
-                      key={member.username}
-                      username={member.username}
-                      name={member.name}
-                      size={28}
-                    />
-                  ))}
-                </span>
+          }
+          actions={
+            <>
+              {club.isMember && <InviteFriendsButton clubId={club.id} />}
+              {club.isOwner ? (
+                <>
+                  <CopyLinkButton path={clubPath(club.id, club.inviteCode)}>
+                    <Icon name="link" />
+                    Copy invite link
+                  </CopyLinkButton>
+                  <ClubSettings
+                    club={club}
+                    inviteLink={`${await siteOrigin()}${clubPath(club.id, club.inviteCode)}`}
+                  />
+                </>
+              ) : (
+                (club.isMember || club.canJoin) && (
+                  <ClubMembership
+                    club={{ id: club.id, name: club.name, access: club.access }}
+                    isMember={club.isMember}
+                    invite={invite}
+                  />
+                )
               )}
-              <span>
-                {pluralize(club.memberCount, "member")} · Admin:{" "}
-                {club.isOwner ? "you" : <MemberName username={club.owner} />}
+              {club.invitation && (
+                <DeclineInvitationButton club={{ id: club.id, name: club.name }} leaveTo="/clubs" />
+              )}
+            </>
+          }
+        >
+          {club.description && <p className="lede whitespace-pre-line">{club.description}</p>}
+          <div className="tile__meta">
+            {club.members.length > 0 && (
+              <span className="avs">
+                {club.members.slice(0, MEMBERS_IN_HEAD).map((member) => (
+                  <Avatar
+                    key={member.username}
+                    username={member.username}
+                    name={member.name}
+                    picture={member.picture}
+                    size={28}
+                  />
+                ))}
               </span>
-            </div>
-          </div>
-          <div className="ph__actions">
-            {club.isMember && <InviteFriendsButton clubId={club.id} />}
-            {club.isOwner ? (
-              <>
-                <CopyLinkButton path={clubPath(club.id, club.inviteCode)}>
-                  <Icon name="link" />
-                  Copy invite link
-                </CopyLinkButton>
-                <ClubSettings
-                  club={club}
-                  inviteLink={`${await siteOrigin()}${clubPath(club.id, club.inviteCode)}`}
-                />
-              </>
-            ) : (
-              (club.isMember || club.canJoin) && (
-                <ClubMembership
-                  club={{ id: club.id, name: club.name, access: club.access }}
-                  isMember={club.isMember}
-                  invite={invite}
-                />
-              )
             )}
-            {club.invitation && (
-              <DeclineInvitationButton club={{ id: club.id, name: club.name }} leaveTo="/clubs" />
-            )}
+            <span>
+              {pluralize(club.memberCount, "member")} · Admin:{" "}
+              {club.isOwner ? "you" : <MemberName username={club.owner} />}
+            </span>
           </div>
-        </header>
+        </PageHeader>
         {club.invitation && (
-          <p className="note" style={{ marginTop: 20 }}>
+          <p className="note mt-5">
             <Icon name="clubs" />
             <span>
               <MemberName username={club.invitation.by} /> invited you to this club.
@@ -233,7 +243,6 @@ export default async function ClubPage(props: Props) {
               <SectionHead
                 title="Picks"
                 id="picks-h"
-                sub={club.isMember ? "Add one here, or from a title’s own page" : undefined}
                 action={
                   club.isMember ? (
                     <AddClubPick
@@ -250,7 +259,7 @@ export default async function ClubPage(props: Props) {
                   label="Filter picks by medium"
                   className="mb-4"
                   choices={[
-                    { href: picksOf(), label: "All", current: !only },
+                    { href: picksOf(), label: "Everything", current: !only },
                     ...club.mediaTypes.map((medium) => ({
                       href: picksOf(medium),
                       label: MEDIA[medium].label,
@@ -263,11 +272,15 @@ export default async function ClubPage(props: Props) {
               )}
               {picks.length === 0 ? (
                 <div className="empty">
-                  No picks yet.
-                  {club.isMember && " Choose “Add a pick” to search for the first one."}
+                  <p>No picks yet</p>
                 </div>
               ) : shown.length === 0 && only ? (
-                <div className="empty">No {MEDIA[only].plural} picked yet.</div>
+                <div className="empty">
+                  <p>No {MEDIA[only].plural} picked yet.</p>
+                  <Link className="btn btn--soft btn--sm" href={picksOf()}>
+                    Show every pick
+                  </Link>
+                </div>
               ) : (
                 <Shelf>
                   {shown.map((pick) => {
@@ -288,6 +301,7 @@ export default async function ClubPage(props: Props) {
                                   clubId={club.id}
                                   mediaId={pick.mediaId}
                                   title={pick.title}
+                                  mine={pick.addedBy === viewer?.username}
                                 />
                               </>
                             )}
@@ -315,7 +329,7 @@ export default async function ClubPage(props: Props) {
               />
               {discussions.length === 0 ? (
                 <div className="empty">
-                  No discussions yet.{club.isMember && " Start the first one."}
+                  <p>No discussions yet</p>
                 </div>
               ) : (
                 <ul>
@@ -361,8 +375,11 @@ export default async function ClubPage(props: Props) {
             </section>
           </>
         ) : (
-          <div className="empty" style={{ marginTop: 40 }}>
-            You have been invited to this club. Join it to see its picks, discussions, and members.
+          <div className="empty">
+            <p>
+              You have been invited to this club. Join it to see its picks, discussions, and
+              members.
+            </p>
           </div>
         )}
       </div>

@@ -3,6 +3,7 @@ import {
   ImportFileError,
   type ParsedImport,
   RowCollection,
+  toDay,
   toQuarterPoints,
   toYear,
 } from "../rows";
@@ -47,6 +48,8 @@ export function parseImdb(files: UploadedFile[]): ParsedImport {
         status: rating === null ? "want" : "finished",
         rating,
         review: null,
+        // IMDb keeps no watch dates; the day it was rated is the nearest it has.
+        finishedOn: rating === null ? null : toDay(cell(record, "date rated")),
       });
     }
   }

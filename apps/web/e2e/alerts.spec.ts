@@ -34,9 +34,8 @@ test("sets a price alert on a game, sees it on the alerts page, and removes it",
     .getByRole("link", { name: "Alerts" })
     .click();
   await expect(page).toHaveURL("/alerts");
-  const waiting = page.getByRole("region", { name: "Still waiting" });
+  const waiting = page.getByRole("region", { name: "Alerts" });
   await expect(waiting.getByRole("link", { name: "Hades" })).toBeVisible();
-  await expect(waiting.getByText("$9.99 or less at a PC store")).toBeVisible();
 
   const emails = page.getByRole("switch", { name: "Alert emails" });
   await expect(emails).toBeChecked();
@@ -51,7 +50,7 @@ test("sets a price alert on a game, sees it on the alerts page, and removes it",
       name: "Remove the alert on Hades for when it costs $9.99 or less",
     })
     .click();
-  await expect(page.getByText("You have no alerts yet.")).toBeVisible();
+  await expect(page.getByText("No alerts yet")).toBeVisible();
 });
 
 test("offers streaming alerts on a movie only when they can be set", async ({ page }) => {
@@ -61,7 +60,7 @@ test("offers streaming alerts on a movie only when they can be set", async ({ pa
 
   // The Matrix can already be streamed and this person has ticked nothing, so the page asks
   // for subscriptions instead of offering an alert that would be refused.
-  await expect(watch.getByRole("link", { name: "Tick your subscriptions" })).toBeVisible();
+  await expect(watch.getByRole("link", { name: "Select your subscriptions" })).toBeVisible();
   await expect(watch.getByRole("button", { name: /^Tell me when/ })).toHaveCount(0);
 
   await page.goto("/settings/subscriptions");

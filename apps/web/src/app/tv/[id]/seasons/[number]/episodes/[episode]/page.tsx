@@ -5,10 +5,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { WatchedButton } from "@/components/title/episodes-watched";
 import { RatingDial } from "@/components/title/rating-dial";
+import { RatingDraft } from "@/components/title/rating-draft";
 import { Reviews } from "@/components/title/reviews";
 import { Ambient } from "@/components/ui/ambient";
 import { Icon } from "@/components/ui/icon";
-import { Crumb } from "@/components/ui/page-header";
+import { Crumb, PageHeader } from "@/components/ui/page-header";
 import { midSentence, untilLabel, usToday } from "@/lib/days";
 import { formatDate, formatRuntime } from "@/lib/format";
 import { mediaPath } from "@/lib/media";
@@ -64,50 +65,59 @@ export default async function EpisodePage({ params }: Props) {
       <Ambient src={picture} />
       <div className={cn("page page--narrow", tonedClass(show))} style={toneStyle(show)}>
         <Crumb href={showPath}>{show.title}</Crumb>
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "minmax(0,1fr)",
-            gap: 28,
-            marginTop: 18,
-          }}
-        >
+        <div className="episode">
           {picture && (
-            <div className="art art--tv" style={{ aspectRatio: "21/9", borderRadius: 22 }}>
+            <div className="art art--tv art--still">
               {/* biome-ignore lint/performance/noImgElement: the provider's CDN already serves sized images, so Next's optimizer would only add cost. */}
-              <img src={imageAt(picture, "large", "wide")} alt="" />
+              <img src={imageAt(picture, "large", "wide")} alt="" fetchPriority="high" />
             </div>
           )}
-          <div className="ph" style={{ margin: 0 }}>
-            <div className="ph__text">
+          <PageHeader
+            size="item"
+            title={episode.name}
+            eyebrow={
               <span className="label">
                 {season.seasonNumber === 0
                   ? `Special ${episode.episodeNumber}`
                   : `Season ${season.seasonNumber}, episode ${episode.episodeNumber}`}
               </span>
-              <h1 className="d2">{episode.name}</h1>
-              <p className="dim">
-                {[
-                  episode.airDate ? formatDate(episode.airDate) : "Date to be announced",
-                  episode.runtimeMinutes ? formatRuntime(episode.runtimeMinutes) : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-            </div>
-            {watched && (
-              <div className="ph__actions">
+            }
+            actions={
+              watched && (
                 <WatchedButton
                   episodeId={episode.id}
                   episodeNumber={episode.episodeNumber}
                   watched={watched.includes(episode.id)}
                 />
-              </div>
-            )}
-          </div>
+              )
+            }
+          >
+            <p className="dim">
+              {episode.airDate ? (
+                <span className="mono">{formatDate(episode.airDate)}</span>
+              ) : (
+                "Date to be announced"
+              )}
+              {episode.runtimeMinutes ? (
+                <>
+                  {" · "}
+                  <span className="mono">{formatRuntime(episode.runtimeMinutes)}</span>
+                </>
+              ) : null}
+            </p>
+          </PageHeader>
 
           {aired ? (
-            <RatingDial target={target} alsoDone="Episode marked watched" friends={false} />
+            <RatingDraft>
+              <div className="verdict">
+                <RatingDial target={target} alsoDone="Episode marked watched" friends={false} />
+                <Reviews
+                  target={target}
+                  heading="Reviews of this episode"
+                  hint="Episode reviews are separate from the show's."
+                />
+              </div>
+            </RatingDraft>
           ) : (
             <div className="note">
               <Icon name="clock" />
@@ -122,16 +132,7 @@ export default async function EpisodePage({ params }: Props) {
 
           {episode.overview && <p className="prose">{episode.overview}</p>}
 
-          <nav
-            aria-label="Episodes either side of this one"
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              gap: 12,
-              paddingTop: 20,
-              borderTop: "1px solid var(--line)",
-            }}
-          >
+          <nav className="episode__nav" aria-label="Episodes either side of this one">
             {episode.previous === null ? (
               <span />
             ) : (
@@ -147,14 +148,6 @@ export default async function EpisodePage({ params }: Props) {
               </Link>
             )}
           </nav>
-
-          {aired && (
-            <Reviews
-              target={target}
-              heading="Reviews of this episode"
-              hint="Episode reviews are separate from the show's."
-            />
-          )}
         </div>
       </div>
     </>

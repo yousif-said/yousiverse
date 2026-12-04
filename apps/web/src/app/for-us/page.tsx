@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { SectionHead } from "@/components/ui/section-head";
 import { TypeFilter } from "@/components/ui/type-filter";
 import {
+  alreadyLabel,
   chosenFrom,
   forUsPath,
   MAX_FRIENDS,
@@ -40,25 +41,24 @@ export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) 
 
   return (
     <div className="page">
-      <PageHeader
-        title="For us"
-        lede="Pick the friends you are with. First what you might all enjoy, then what you all want, leaving out anything one of you has finished."
-      />
+      <PageHeader title="For us" lede="Get recommendations for a group." />
 
       {friends.length === 0 ? (
         <div className="empty">
-          For us is for you and your friends: people you follow who follow you back.{" "}
-          <Link className="link" href="/people">
+          <h2 className="d3">No friends here yet.</h2>
+          <p>For us is for you and your friends: people you follow who follow you back.</p>
+          <Link className="btn btn--primary" href="/people">
+            <Icon name="search" />
             Find people
           </Link>
         </div>
       ) : (
         <nav className="choose" aria-label="Who you are with">
-          {friends.map(({ username, name }) => {
+          {friends.map(({ username, name, picture }) => {
             const isChosen = chosen.includes(username);
             const mark = (
               <>
-                <Avatar username={username} name={name} size={26} />
+                <Avatar username={username} name={name} picture={picture} size={26} />
                 {name ?? username}
                 {isChosen && <Icon name="check" size="sm" />}
               </>
@@ -84,13 +84,13 @@ export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) 
       )}
 
       {friends.length > 0 && chosen.length === 0 && (
-        <div className="empty section">
-          Nobody is chosen yet. Choose one friend or several, up to {MAX_FRIENDS}.
+        <div className="empty section--tight">
+          <p>Select friends above</p>
         </div>
       )}
       {chosen.length > 0 && (
         <>
-          <div className="section" style={{ marginTop: 22 }}>
+          <div className="section--tight">
             <TypeFilter
               offered={MEDIA_TYPES}
               chosen={types}
@@ -119,16 +119,28 @@ function reasonFor(because: { title: string; username: string; rating: number }[
   const [first, second] = because;
   if (!first) return undefined;
   if (!second) {
-    return `Like ${first.title}, which ${whose(first.username, me)} rated ${formatRating(first.rating)}`;
+    return (
+      <>
+        Like <cite>{first.title}</cite>, which {whose(first.username, me)} rated{" "}
+        {formatRating(first.rating)}
+      </>
+    );
   }
-  const one = ({ title, username, rating }: typeof first) =>
-    `${title} (${whose(username, me)}, ${formatRating(rating)})`;
-  return `Like ${one(first)} and ${one(second)}`;
+  const one = ({ title, username, rating }: typeof first) => (
+    <>
+      <cite>{title}</cite> ({whose(username, me)}, {formatRating(rating)})
+    </>
+  );
+  return (
+    <>
+      Like {one(first)} and {one(second)}
+    </>
+  );
 }
 
 /** What the group might like, then what they want. The first can ask a provider the first time. */
 async function Together({ chosen, types }: { chosen: string[]; types: MediaType[] }) {
-  const [{ wanted, suggested, withoutFavourites, incomplete }, viewer] = await Promise.all([
+  const [{ wanted, behind, suggested, withoutFavourites, incomplete }, viewer] = await Promise.all([
     getQueryClient().fetchQuery(
       trpc.recommendations.forUs.queryOptions({ usernames: chosen, types }),
     ),
@@ -137,12 +149,14 @@ async function Together({ chosen, types }: { chosen: string[]; types: MediaType[
   const me = viewer?.username ?? "";
   const unheard = namesOf(withoutFavourites.map((username) => whose(username, me)));
 
-  if (wanted.length === 0 && suggested.length === 0) {
+  if (wanted.length + behind.length + suggested.length === 0) {
     return (
       <div className="empty section">
-        {incomplete
-          ? "Suggestions could not be loaded right now. Try again in a little while."
-          : `Nothing yet for you and ${namesOf(chosen)}. It fills in as each of you adds to a want list and rates what you finish.`}
+        <p>
+          {incomplete
+            ? "Suggestions could not be loaded right now. Try again in a little while."
+            : `Nothing yet for you and ${namesOf(chosen)}. It fills in as each of you adds to a want list and rates what you finish.`}
+        </p>
       </div>
     );
   }
@@ -151,11 +165,7 @@ async function Together({ chosen, types }: { chosen: string[]; types: MediaType[
     <>
       {suggested.length > 0 && (
         <section className="section" aria-labelledby="suggested-h">
-          <SectionHead
-            title="You might all like"
-            id="suggested-h"
-            sub="Best for the whole group first, from what each of you rated highest and lowest"
-          />
+          <SectionHead title="You might all like" id="suggested-h" />
           <Shelf>
             {suggested.map((title) => (
               <TitleCard
@@ -167,12 +177,12 @@ async function Together({ chosen, types }: { chosen: string[]; types: MediaType[
             ))}
           </Shelf>
           {withoutFavourites.length > 0 && (
-            <p className="note" style={{ marginTop: 14 }}>
+            <p className="note mt-5">
               <Icon name="info" size="sm" />
               <span>
                 {unheard.charAt(0).toUpperCase() + unheard.slice(1)} rated nothing
                 {types.length > 0 ? " of these kinds" : ""} 7 or higher yet, so these follow the
-                others' favourites, and still steer clear of what was rated low.
+                others' favorites, and still steer clear of what was rated low.
               </span>
             </p>
           )}
@@ -180,11 +190,7 @@ async function Together({ chosen, types }: { chosen: string[]; types: MediaType[
       )}
       {wanted.length > 0 && (
         <section className="section" aria-labelledby="wanted-h">
-          <SectionHead
-            title="On your want lists"
-            id="wanted-h"
-            sub="What more of you want comes first"
-          />
+          <SectionHead title="On your want lists" id="wanted-h" />
           <Shelf>
             {wanted.map((title) => (
               <TitleCard
@@ -192,6 +198,21 @@ async function Together({ chosen, types }: { chosen: string[]; types: MediaType[
                 title={title}
                 meta={<YearMeta title={title} />}
                 why={wantedByLabel(title.wantedBy, title.everyone, me)}
+              />
+            ))}
+          </Shelf>
+        </section>
+      )}
+      {behind.length > 0 && (
+        <section className="section" aria-labelledby="behind-h">
+          <SectionHead title="Wanted, but not new to everyone" id="behind-h" />
+          <Shelf>
+            {behind.map((title) => (
+              <TitleCard
+                key={title.mediaId}
+                title={title}
+                meta={<YearMeta title={title} />}
+                why={`${wantedByLabel(title.wantedBy, false, me)}. ${alreadyLabel(title, me)}.`}
               />
             ))}
           </Shelf>

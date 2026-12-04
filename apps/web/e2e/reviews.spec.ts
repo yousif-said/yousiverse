@@ -1,4 +1,4 @@
-import { confirm, rate, signIn } from "./session";
+import { confirm, openReviews, rate, signIn, writeReview } from "./session";
 import { expect, test } from "./test";
 
 test("writes, edits, hides, and deletes a review of a book", async ({ page, browser }) => {
@@ -6,15 +6,21 @@ test("writes, edits, hides, and deletes a review of a book", async ({ page, brow
   await page.goto("/books/OL20893680W");
   const body = `The House is beautiful. ${Date.now()}`;
 
+  // A review goes with a rating, and finishes the book as a rating does.
   await page.getByLabel("Your review").fill(body);
-  await page.getByRole("button", { name: "Post review" }).click();
-  await expect(page.getByRole("heading", { name: "Your review", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Post review" })).toBeDisabled();
+  await writeReview(page, body);
+  await expect(page.getByRole("button", { name: "Read", exact: true })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
   await expect(page.getByText(body)).toBeVisible();
 
   // Anyone else with an account can read a public review.
   const visitor = await browser.newPage();
   await signIn(visitor);
   await visitor.goto("/books/OL20893680W");
+  await openReviews(visitor);
   await expect(visitor.getByText(body)).toBeVisible();
 
   await page.getByRole("button", { name: "Edit review" }).click();

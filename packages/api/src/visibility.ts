@@ -55,9 +55,14 @@ export async function visibleFrom(
   ownerId: string,
   visibility: AnyPgColumn,
 ): Promise<SQL> {
-  if (viewerId && (await isBlockedBetween(db, viewerId, ownerId))) return sql`false`;
-  const levels: Visibility[] =
-    viewerId && (await areFriends(db, viewerId, ownerId)) ? ["public", "friends"] : ["public"];
+  if (!viewerId) return inArray(visibility, ["public"]);
+  // Both asked at once: one wait instead of two.
+  const [blocked, friends] = await Promise.all([
+    isBlockedBetween(db, viewerId, ownerId),
+    areFriends(db, viewerId, ownerId),
+  ]);
+  if (blocked) return sql`false`;
+  const levels: Visibility[] = friends ? ["public", "friends"] : ["public"];
   return inArray(visibility, levels);
 }
 

@@ -69,7 +69,11 @@ describe("feed.following", () => {
 
     await grace.caller.library.save({ mediaId: ids.matrix, status: "finished", rating: 30 });
     await grace.caller.ratings.save({ target: { mediaId: ids.matrix }, value: 36 });
-    await grace.caller.reviews.save({ target: { episodeId: ids.episode }, body: "Tense." });
+    await grace.caller.reviews.save({
+      target: { episodeId: ids.episode },
+      rating: 32,
+      body: "Tense.",
+    });
     await grace.caller.lists.create({ name: "Weekend" });
 
     const feed = await ada.caller.feed.following();
@@ -77,6 +81,8 @@ describe("feed.following", () => {
     expect(feed.followedCount).toBe(1);
     expect(feed.items).toMatchObject([
       { kind: "list", username: "grace", name: "Weekend" },
+      // Reviewing an episode is also how she started the show.
+      { kind: "library", username: "grace", title: "Severance", status: "in_progress" },
       {
         kind: "review",
         username: "grace",
@@ -99,8 +105,8 @@ describe("feed.following", () => {
     const ada = await signedInAs("Ada");
     const grace = await signedInAs("Grace");
     await ada.caller.follows.follow({ username: "grace" });
-    await grace.caller.library.save({ mediaId: ids.matrix, status: "want" });
-    await grace.caller.reviews.save({ target: { mediaId: ids.matrix }, body: "Whoa." });
+    await grace.caller.reviews.save({ target: { mediaId: ids.matrix }, rating: 32, body: "Whoa." });
+    await grace.caller.library.save({ mediaId: ids.hades, status: "want" });
 
     const artwork = {
       mediaId: ids.matrix,
@@ -114,9 +120,10 @@ describe("feed.following", () => {
       artSaturation: 60,
       posterAspect: null,
     };
+    // The review finished the title too, and one post says both.
     expect((await ada.caller.feed.following()).items).toMatchObject([
+      { kind: "library", title: "Hades" },
       { kind: "review", ...artwork },
-      { kind: "library", ...artwork },
     ]);
   });
 
@@ -249,6 +256,7 @@ describe("feed.following", () => {
     });
     await grace.caller.reviews.save({
       target: { mediaId: ids.matrix },
+      rating: 32,
       body: "For friends.",
       visibility: "friends",
     });
@@ -264,6 +272,7 @@ describe("feed.following", () => {
     });
     await grace.caller.reviews.save({
       target: { mediaId: ids.hades },
+      rating: 32,
       body: "Secret.",
       visibility: "private",
     });
@@ -278,7 +287,7 @@ describe("feed.following", () => {
 
     await grace.caller.follows.follow({ username: "ada" });
     const { items } = await ada.caller.feed.following();
-    expect(items.map((item) => item.kind).sort()).toEqual(["library", "list", "review"]);
+    expect(items.map((item) => item.kind).sort()).toEqual(["list", "review"]);
     // A friend sees what is on the friends-only list; nobody sees the private one.
     expect(items.find((item) => item.kind === "list")).toMatchObject({
       name: "Friends list",

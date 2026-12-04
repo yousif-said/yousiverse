@@ -21,15 +21,7 @@ async function NoUniverses() {
   return (
     <div className="empty">
       <h2 className="d3">No Youniverses yet.</h2>
-      <p style={{ marginTop: 12 }}>
-        One appears here once a reviewer has linked two titles that belong together: a book and its
-        film, a game and its sequel.
-      </p>
-      <Link
-        className="btn btn--primary"
-        href={canReview ? "/admin/links" : "/search"}
-        style={{ marginTop: 20 }}
-      >
+      <Link className="btn btn--primary" href={canReview ? "/admin/links" : "/search"}>
         {canReview ? "Review suggested links" : "Find a title"}
       </Link>
     </div>
@@ -40,10 +32,7 @@ export default async function YouniversesPage() {
   await requireSession("/youniverses");
   return (
     <div className="page">
-      <PageHeader
-        title="Youniverses"
-        lede="Books, films, shows, and games from the same story, and how far you are through each."
-      />
+      <PageHeader title="Youniverses" lede="Explore your favorite collections." />
       <Suspense fallback={<TilesBones />}>
         <Universes />
       </Suspense>

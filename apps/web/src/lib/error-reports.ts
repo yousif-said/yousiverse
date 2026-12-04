@@ -1,14 +1,12 @@
 import type { BrowserOptions } from "@sentry/nextjs";
-import { z } from "zod";
+// The browser loads this file on every page: Zod Mini validates the same way at a fraction of the size.
+import * as z from "zod/mini";
 
 /**
  * Where error reports go. A public value by nature: the browser needs it to send a report. Left
  * unset (on a developer's machine, in tests, in CI) nothing is reported anywhere.
  */
-const dsn = z
-  .url()
-  .optional()
-  .parse(process.env.NEXT_PUBLIC_SENTRY_DSN || undefined);
+const dsn = z.optional(z.url()).parse(process.env.NEXT_PUBLIC_SENTRY_DSN || undefined);
 
 /**
  * How Sentry is set up, in the browser and on the server alike: errors only, with nothing that

@@ -169,6 +169,23 @@ describe("episodes", () => {
     expect(await db.$count(ratings)).toBe(0);
   });
 
+  it("takes an episode's rating with it when it is unmarked, and says what went", async () => {
+    const { caller } = await signedInAs("Ada");
+    await caller.ratings.save({ target: { episodeId: aired[0] as string }, value: 30 });
+
+    expect(
+      await caller.library.setWatched({ episodeId: aired[0] as string, watched: false }),
+    ).toEqual({ rating: 30 });
+    expect(await db.$count(episodeWatches)).toBe(0);
+    expect(await db.$count(ratings)).toBe(0);
+
+    // Unmarking an episode that was never rated has no rating to give back.
+    await caller.library.setWatched({ episodeId: aired[0] as string, watched: true });
+    expect(
+      await caller.library.setWatched({ episodeId: aired[0] as string, watched: false }),
+    ).toEqual({ rating: null });
+  });
+
   it("marks a season's aired episodes watched at once, and clears them at once", async () => {
     const ada = await signedInAs("Ada");
     const grace = await signedInAs("Grace");
@@ -184,10 +201,14 @@ describe("episodes", () => {
     expect(await ada.caller.library.watchedEpisodes({ mediaId: show })).not.toContain(upcoming);
     expect(await entryOf(ada.caller, show)).toBe("in_progress");
 
+    await ada.caller.ratings.save({ target: { episodeId: aired[1] as string }, value: 28 });
+    await grace.caller.ratings.save({ target: { episodeId: aired[0] as string }, value: 24 });
     expect(await ada.caller.library.setSeasonWatched({ seasonId: season, watched: false })).toEqual(
       { changed: 2 },
     );
     expect(await ada.caller.library.watchedEpisodes({ mediaId: show })).toEqual([]);
+    // The season's ratings go with its marks, and only the person's own.
+    expect(await db.$count(ratings)).toBe(1);
     // Nobody else's marks are touched.
     expect(await grace.caller.library.watchedEpisodes({ mediaId: show })).toEqual([aired[0]]);
   });
@@ -224,7 +245,7 @@ describe("a person's usual visibility", () => {
     expect(await caller.profiles.me()).toMatchObject({ defaultVisibility: "friends" });
 
     await caller.library.setWatched({ episodeId: aired[0] as string, watched: true });
-    await caller.reviews.save({ target: { mediaId: movie }, body: "Good." });
+    await caller.reviews.save({ target: { mediaId: movie }, rating: 32, body: "Good." });
     const list = await caller.lists.create({ name: "Mine" });
 
     // What was there before keeps what it had.

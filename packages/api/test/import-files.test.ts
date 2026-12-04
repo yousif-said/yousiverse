@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { parseCsv, readTable } from "../src/imports/csv";
-import { ImportFileError, toQuarterPoints } from "../src/imports/rows";
+import { ImportFileError, toDay, toQuarterPoints } from "../src/imports/rows";
 import { parseGoodreads, parseStoryGraph } from "../src/imports/sources/books";
 import { parseImdb } from "../src/imports/sources/imdb";
 import { parseLetterboxd } from "../src/imports/sources/letterboxd";
@@ -30,6 +30,16 @@ describe("readTable", () => {
       columns: ["name", "year"],
       records: [{ name: "Dune", year: "1984" }],
     });
+  });
+});
+
+describe("toDay", () => {
+  it("reads a day written with dashes or slashes, and nothing else", () => {
+    expect(toDay("2024-03-09")).toBe("2024-03-09");
+    expect(toDay("2024/03/09")).toBe("2024-03-09");
+    expect(toDay("2024-13-40")).toBeNull();
+    expect(toDay("March 9")).toBeNull();
+    expect(toDay(null)).toBeNull();
   });
 });
 
@@ -89,12 +99,27 @@ describe("parseLetterboxd", () => {
       // The ratings file has the last word over the rating on an old review.
       rating: 36,
       review: "Whoa.\nStill holds up.",
+      // The day the review says it was watched, not the day it was logged.
+      finishedOn: "2024-01-04",
     });
+    expect(rows).toContainEqual(
+      expect.objectContaining({ title: "Heat", finishedOn: "2024-01-06" }),
+    );
+    expect(rows).toContainEqual(expect.objectContaining({ title: "Dune", finishedOn: null }));
     // Watched and on the watchlist: watched wins.
     expect(rows).toContainEqual(expect.objectContaining({ title: "Heat", status: "finished" }));
     expect(rows).toContainEqual(
       expect.objectContaining({ title: "Dune", status: "want", rating: null, review: null }),
     );
+  });
+
+  it("passes over the files of an export that are not about films", () => {
+    const { rows } = parseLetterboxd([
+      { name: "profile.csv", text: "Date Joined,Username\n2020-01-01,ada\n" },
+      { name: "watched.csv", text: WATCHED },
+    ]);
+
+    expect(rows).toHaveLength(2);
   });
 
   it("refuses a file without the Letterboxd columns, naming the file", () => {
@@ -169,6 +194,7 @@ describe("parseGoodreads", () => {
         status: "finished",
         rating: 40,
         review: "Sand, worms.\nLoved it & more.",
+        finishedOn: "2023-05-01",
       },
       expect.objectContaining({
         title: "Piranesi",
@@ -176,6 +202,7 @@ describe("parseGoodreads", () => {
         status: "want",
         rating: null,
         review: null,
+        finishedOn: null,
       }),
       expect.objectContaining({ title: "Half Read", status: "in_progress", externalId: null }),
       expect.objectContaining({ title: "Gave Up", status: "dropped" }),
@@ -212,6 +239,7 @@ describe("parseStoryGraph", () => {
         status: "finished",
         rating: 34,
         review: "The House is kind.",
+        finishedOn: "2024-01-10",
       },
       expect.objectContaining({
         title: "Dune",

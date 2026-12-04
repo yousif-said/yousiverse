@@ -124,23 +124,26 @@ describe("recommendations.forYou", () => {
     await rate(caller, await addTitle(HADES), 9);
     await rate(caller, await addTitle(PIRANESI), 8);
 
-    const { rows } = await caller.recommendations.forYou();
+    const { picks, rows } = await caller.recommendations.forYou();
 
-    expect(rows.map((row) => row.seed.title)).toEqual(["Severance", "Hades", "Piranesi"]);
+    // The top picks take turns between the media, the strongest first.
+    expect(picks.map((pick) => pick.type)).toEqual(["tv", "game", "book", "tv", "game", "book"]);
     // A show is drawn as a screen, so its suggestions carry a wide image. Games and books have none.
-    expect(rows[0]?.titles[0]).toMatchObject({
-      type: "tv",
+    expect(picks[0]).toMatchObject({
       title: "Emergence",
+      because: ["Severance"],
       backdropUrl: expect.stringContaining("/w1280/"),
     });
+    expect(rows.map((row) => row.seed.title)).toEqual(["Severance", "Hades", "Piranesi"]);
     expect(rows[1]?.titles.every((game) => game.backdropUrl === null)).toBe(true);
     // Only a book's row is headed with its author.
     expect(rows.map((row) => row.seed.author)).toEqual([null, null, "Susanna Clarke"]);
-    expect(rows[1]?.titles).toContainEqual(
+    expect([...picks, ...(rows[1]?.titles ?? [])]).toContainEqual(
       expect.objectContaining({ type: "game", title: "Hades II" }),
     );
-    // Piranesi is by the same author, but it is the book the row is about.
-    expect(rows[2]?.titles.map((book) => book.title)).toEqual([
+    // Piranesi is by the same author, but it is the book the suggestions are about.
+    const books = [...picks, ...(rows[2]?.titles ?? [])].filter((title) => title.type === "book");
+    expect(books.map((book) => book.title)).toEqual([
       "Jonathan Strange and Mr. Norrell",
       "The Ladies of Grace Adieu and Other Stories",
       "Wood at Midwinter",
@@ -225,39 +228,13 @@ describe("recommendations.forYou", () => {
 
     const { picks, rows } = await caller.recommendations.forYou();
 
-    expect(picks).toEqual([
-      expect.objectContaining({
-        providerId: "604",
-        because: ["The Matrix", "Severance"],
-        average: null,
-      }),
-    ]);
+    expect(picks[0]).toMatchObject({
+      providerId: "604",
+      because: ["The Matrix", "Severance"],
+      average: null,
+    });
     expect(rows.map((row) => row.seed.title)).toEqual(["The Matrix"]);
     expect(rows[0]?.titles.map((title) => title.providerId)).not.toContain("604");
-  });
-
-  it("orders a row by how strongly its liked titles vouch for each title", async () => {
-    const { caller } = await signedInAs("Ada");
-    const matrixId = await addTitle(MATRIX);
-    const severanceId = await addTitle(SEVERANCE);
-    await rate(caller, matrixId, 10);
-    await rate(caller, severanceId, 7);
-    await caller.recommendations.forYou();
-    const [, second] = (await caller.recommendations.forYou()).rows[0]?.titles ?? [];
-    if (!second) throw new Error("The movie's row is too short.");
-    // The show also leads, weakly, to the movie's second suggestion, which lifts it.
-    await db.delete(similarTitles).where(eq(similarTitles.mediaId, severanceId));
-    await db.insert(similarTitles).values({
-      mediaId: severanceId,
-      position: 15,
-      type: "movie",
-      providerId: second.providerId,
-      title: second.title,
-    });
-
-    const { picks } = await caller.recommendations.forYou();
-
-    expect(picks.map((pick) => pick.providerId)).toEqual([second.providerId]);
   });
 
   it("keeps a title's similar titles for a month instead of asking again", async () => {
@@ -345,13 +322,13 @@ describe("recommendations.friends and forUs", () => {
     await ada.caller.follows.follow({ username: "linus" });
 
     expect(await ada.caller.recommendations.friends()).toEqual([
-      { username: "grace", name: "Grace" },
-      { username: "mara", name: "Mara" },
+      { username: "grace", name: "Grace", picture: null },
+      { username: "mara", name: "Mara", picture: null },
     ]);
 
     await mara.caller.safety.block({ username: "ada" });
     expect(await ada.caller.recommendations.friends()).toEqual([
-      { username: "grace", name: "Grace" },
+      { username: "grace", name: "Grace", picture: null },
     ]);
   });
 
@@ -386,9 +363,37 @@ describe("recommendations.friends and forUs", () => {
     await rate(grace.caller, seen, 9);
     await grace.caller.library.save({ mediaId: quit, status: "dropped" });
 
-    const { wanted } = await ada.caller.recommendations.forUs({ usernames: ["grace"] });
+    const { wanted, behind } = await ada.caller.recommendations.forUs({ usernames: ["grace"] });
 
     expect(wanted.map((pick) => pick.title)).toEqual(["Open"]);
+    expect(behind).toEqual([]);
+  });
+
+  it("says where a title several of them want went, when another has finished it", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    const linus = await signedInAs("Linus");
+    await befriend(ada, grace);
+    await befriend(ada, linus);
+    const [popular, mine] = [await film("Popular"), await film("Mine")];
+    await want(ada, popular);
+    await want(grace, popular);
+    await want(ada, mine);
+    await rate(linus.caller, popular, 9);
+
+    const two = await ada.caller.recommendations.forUs({ usernames: ["grace"] });
+    const three = await ada.caller.recommendations.forUs({ usernames: ["grace", "linus"] });
+
+    expect(two.wanted.map((pick) => pick.title)).toEqual(["Popular", "Mine"]);
+    expect(three.wanted.map((pick) => pick.title)).toEqual(["Mine"]);
+    expect(three.behind).toEqual([
+      expect.objectContaining({
+        title: "Popular",
+        wantedBy: ["ada", "grace"],
+        finishedBy: ["linus"],
+        droppedBy: [],
+      }),
+    ]);
   });
 
   it("uses only what each friend lets the viewer see", async () => {

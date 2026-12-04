@@ -45,6 +45,12 @@ export function EpisodeRating({ episodeId, name, place, href, children }: Props)
     if (!next) void queryClient.invalidateQueries(trpc.ratings.pathFilter());
   }
 
+  const reviewsLink = (
+    <Link className="btn btn--ghost mr-auto" href={href} prefetch={false}>
+      Reviews and more
+    </Link>
+  );
+
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>{children}</DialogTrigger>
@@ -63,25 +69,28 @@ export function EpisodeRating({ episodeId, name, place, href, children }: Props)
             average={summary.data.average}
             count={summary.data.count}
             alsoDone="Episode marked watched"
-            clearable
+            keptBy={null}
+            inDialog={{ aside: reviewsLink, onSaved: () => changeOpen(false) }}
           />
-        ) : summary.isError || bars.isError ? (
-          <p role="alert" className="error">
-            The rating could not be loaded. Check your connection and try again.
-          </p>
         ) : (
-          <div className="dial dial--waiting" aria-busy="true" />
+          <>
+            {summary.isError || bars.isError ? (
+              <p role="alert" className="error">
+                The rating could not be loaded. Check your connection and try again.
+              </p>
+            ) : (
+              <div className="dial dial--waiting" aria-busy="true" />
+            )}
+            <DialogFooter>
+              {reviewsLink}
+              <DialogClose asChild>
+                <button type="button" className="btn btn--ghost">
+                  Cancel
+                </button>
+              </DialogClose>
+            </DialogFooter>
+          </>
         )}
-        <DialogFooter>
-          <Link className="btn btn--ghost" href={href} prefetch={false}>
-            Reviews and more
-          </Link>
-          <DialogClose asChild>
-            <button type="button" className="btn btn--primary">
-              Done
-            </button>
-          </DialogClose>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

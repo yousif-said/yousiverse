@@ -1,6 +1,5 @@
 import type { RouterOutputs } from "@yousiverse/api";
 import type { LibraryStatus } from "./library";
-import type { MediaType } from "./media";
 
 export type LinkSuggestion = RouterOutputs["links"]["suggestions"]["pending"][number];
 export type LinkKind = LinkSuggestion["kind"];
@@ -44,7 +43,7 @@ export function universePath(id: string): string {
 
 /** A universe named in a heading or a sentence: "The Dune universe", "The Matrix universe". */
 export function universeTitle(name: string): string {
-  return /^the\s/i.test(name) ? `${name} universe` : `The ${name} universe`;
+  return /^the\s/i.test(name) ? `${name} Youniverse` : `The ${name} Youniverse`;
 }
 
 /** How one title of a universe stands to another, in the order a title's relations are listed. */
@@ -53,7 +52,7 @@ export const RELATIONS = [
   "Adapted as",
   "Before this",
   "After this",
-  "Same universe",
+  "Same Youniverse",
 ] as const;
 export type Relation = (typeof RELATIONS)[number];
 
@@ -75,7 +74,7 @@ export function relationTo(links: Link[], here: string, other: string): Relation
       return kind === "adaptation_of" ? "Adapted as" : "After this";
     }
   }
-  return "Same universe";
+  return "Same Youniverse";
 }
 
 /**
@@ -112,23 +111,6 @@ export function universeProgress(
     started: count("in_progress"),
     wanted: count("want"),
   };
-}
-
-// Top to bottom, a story usually starts as a book and ends as a game.
-const LANES: MediaType[] = ["book", "movie", "tv", "game"];
-
-/**
- * The shape of a universe's map: a column for each release year in order, with one last column
- * (null) for titles that have no year yet, and a lane for each medium that occurs.
- */
-export function mapLayout(titles: { type: MediaType; releaseYear: number | null }[]): {
-  years: (number | null)[];
-  lanes: MediaType[];
-} {
-  const years = [...new Set(titles.map((title) => title.releaseYear))].sort(
-    (a, b) => (a ?? Infinity) - (b ?? Infinity),
-  );
-  return { years, lanes: LANES.filter((lane) => titles.some((title) => title.type === lane)) };
 }
 
 type Colored = { artSaturation: number | null; backdropUrl: string | null };

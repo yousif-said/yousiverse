@@ -1,7 +1,10 @@
+import { ArtColors } from "@/components/media/art-colors";
 import { Welcome } from "@/components/people/welcome";
+import { Tour } from "@/components/tour/tour";
 import { Confirmer } from "@/components/ui/confirm";
 import { FirstSave } from "@/components/ui/first-save";
 import { Toaster } from "@/components/ui/toast";
+import { getSession } from "@/lib/session";
 import { CommandPalette } from "./command-palette";
 import { PhoneBar } from "./phone-bar";
 import { Sidebar } from "./sidebar";
@@ -40,6 +43,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  const session = await getSession();
   return (
     <FirstSave usual={viewer.defaultVisibility}>
       <div className="ambient ambient--sky" aria-hidden="true" />
@@ -51,6 +55,8 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       </main>
       <CommandPalette />
       <Confirmer />
+      {session && <Tour userId={session.user.id} />}
+      <ArtColors />
       <Toaster />
     </FirstSave>
   );

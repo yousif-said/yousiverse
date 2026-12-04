@@ -4,6 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { confirmAction } from "@/components/ui/confirm";
+import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
 
@@ -45,12 +46,12 @@ export function RemoveLinkButton({ linkId, summary }: Props) {
       )}
       <button
         type="button"
-        className="btn btn--sm btn--ghost"
+        className="iconbtn iconbtn--sm"
         onClick={remove}
         disabled={removeLink.isPending}
         aria-label={`Remove link: ${summary}`}
       >
-        Remove
+        <Icon name="x" size="sm" />
       </button>
     </span>
   );

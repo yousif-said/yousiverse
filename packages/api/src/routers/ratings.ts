@@ -6,12 +6,13 @@ import {
   MAX_RATING,
   profiles,
   ratings,
+  reviews,
   seasons,
 } from "@yousiverse/db/schema";
 import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
-import { shownName } from "../people";
-import { ratingValue, usualVisibility, watchEpisode } from "../saving";
+import { shownName, shownPicture } from "../people";
+import { finish, ratingValue, saveRating } from "../saving";
 import { resolveTarget, type Target, target } from "../targets";
 import { protectedProcedure, router } from "../trpc";
 import { visibleToOthers } from "../visibility";
@@ -48,44 +49,33 @@ export const ratingsRouter = router({
       const userId = ctx.session.user.id;
       const ids = await resolveTarget(ctx.db, input.target);
       return ctx.db.transaction(async (tx) => {
-        await tx
-          .insert(ratings)
-          .values({ userId, ...ids, value: input.value })
-          .onConflictDoUpdate({
-            target: [ratings.userId, ratings.mediaId, ratings.episodeId],
-            set: { value: input.value, updatedAt: new Date() },
-          });
-        if (ids.episodeId) {
-          const watched = await watchEpisode(tx, userId, {
-            id: ids.episodeId,
-            mediaId: ids.mediaId,
-          });
-          return { finished: false, watched };
-        }
-        const moved = await tx
-          .insert(libraryEntries)
-          .values({
-            userId,
-            mediaId: ids.mediaId,
-            status: "finished",
-            visibility: await usualVisibility(tx, userId),
-          })
-          .onConflictDoUpdate({
-            target: [libraryEntries.userId, libraryEntries.mediaId],
-            set: { status: "finished", updatedAt: new Date() },
-            setWhere: inArray(libraryEntries.status, ["want", "in_progress"]),
-          })
-          .returning({ id: libraryEntries.id });
-        return { finished: moved.length > 0, watched: false };
+        await saveRating(tx, userId, ids, input.value);
+        return finish(tx, userId, ids);
       });
     }),
 
   /**
-   * Clears a rating. A finished title keeps its rating, so this answers PRECONDITION_FAILED
-   * for one: the person moves it out of finished first.
+   * Clears a rating. A finished title keeps its rating, and so does anything the person has
+   * reviewed, so this answers PRECONDITION_FAILED for those: they change that first.
    */
   remove: protectedProcedure.input(z.object({ target })).mutation(async ({ ctx, input }) => {
     const userId = ctx.session.user.id;
+    const { target } = input;
+    const reviewed = await ctx.db.$count(
+      reviews,
+      and(
+        eq(reviews.userId, userId),
+        "episodeId" in target
+          ? eq(reviews.episodeId, target.episodeId)
+          : and(eq(reviews.mediaId, target.mediaId), isNull(reviews.episodeId)),
+      ),
+    );
+    if (reviewed > 0) {
+      throw new TRPCError({
+        code: "PRECONDITION_FAILED",
+        message: "A review keeps its rating. Delete the review first, then clear it.",
+      });
+    }
     if ("mediaId" in input.target) {
       const finished = await ctx.db.$count(
         libraryEntries,
@@ -142,7 +132,12 @@ export const ratingsRouter = router({
       .from(follows)
       .where(eq(follows.followerId, viewerId));
     return ctx.db
-      .select({ username: profiles.username, name: shownName, value: ratings.value })
+      .select({
+        username: profiles.username,
+        name: shownName,
+        picture: shownPicture,
+        value: ratings.value,
+      })
       .from(ratings)
       .innerJoin(profiles, eq(profiles.userId, ratings.userId))
       .innerJoin(

@@ -34,6 +34,11 @@ describe("profiles", () => {
       firstName: "",
       lastName: null,
       defaultVisibility: null,
+      picture: null,
+      pictureKind: "initials",
+      pictureDrawing: null,
+      pictureMediaId: null,
+      canUploadPicture: true,
     });
     expect(await caller.home.shell()).toMatchObject({ needsSetup: true });
   });
@@ -53,6 +58,11 @@ describe("profiles", () => {
       firstName: "Ada",
       lastName: "Lovelace",
       defaultVisibility: null,
+      picture: null,
+      pictureKind: "initials",
+      pictureDrawing: null,
+      pictureMediaId: null,
+      canUploadPicture: true,
     });
     expect(await caller.home.shell()).toMatchObject({ needsSetup: false });
   });

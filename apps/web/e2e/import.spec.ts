@@ -14,7 +14,7 @@ test("imports a Letterboxd export into the library", async ({ page }) => {
   await expect(page).toHaveURL("/import");
 
   await page
-    .getByLabel(/Drop the files here/)
+    .getByLabel(/Drop or select files/)
     .setInputFiles([
       csv(
         "ratings.csv",
@@ -154,7 +154,7 @@ test("explains what is wrong with a file from a different service", async ({ pag
     .getByRole("button", { name: /^IMDb/ })
     .click();
   await page
-    .getByLabel(/Drop the files here/)
+    .getByLabel(/Drop or select files/)
     .setInputFiles(csv("watched.csv", "Date,Name,Year,Letterboxd URI\n2024-01-05,Heat,1995,x\n"));
   await page.getByRole("button", { name: "Start import" }).click();
 

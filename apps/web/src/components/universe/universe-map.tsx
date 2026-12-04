@@ -1,102 +1,165 @@
+"use client";
+
+import { cn } from "cn";
 import Link from "next/link";
-import { type CSSProperties, Fragment } from "react";
+import { type CSSProperties, Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Artwork } from "@/components/media/artwork";
 import { Icon } from "@/components/ui/icon";
-import { type LibraryStatus, statusLabel } from "@/lib/library";
-import { mapLayout, type Universe, type UniverseTitle } from "@/lib/links";
+import { statusLabel } from "@/lib/library";
+import type { Universe, UniverseTitle } from "@/lib/links";
 import { MEDIA, mediaPath } from "@/lib/media";
-import { MapEdges } from "./map-edges";
+import {
+  LANES,
+  mapColumns,
+  neighborsOf,
+  placesOf,
+  type Statuses,
+  wayIn,
+  yearSpan,
+} from "@/lib/universe-layout";
+import { MapLines } from "./map-lines";
 
-type Props = {
-  universe: Universe;
-  /** The signed-in person's library status for each title, by media id. */
-  status: Map<string, LibraryStatus>;
-};
-
-const columnKey = (year: number | null) => year ?? "undated";
-
-function MapNode({ title, status }: { title: UniverseTitle; status?: LibraryStatus }) {
-  // The lane and the column say these in the grid; a screen reader gets them with the name.
-  const name = [
-    title.title,
-    MEDIA[title.type].one,
-    title.releaseYear ?? "no date yet",
-    status && statusLabel(status, title.type),
-  ]
-    .filter(Boolean)
-    .join(", ");
-  return (
-    <Link
-      className="map__node"
-      href={mediaPath(title.type, title.providerId)}
-      data-node={title.mediaId}
-      aria-label={name}
-    >
-      <Artwork title={title} size="small" link={false} status={status} />
-      <span>{title.title}</span>
-    </Link>
-  );
-}
+type Props = { universe: Universe; status: Statuses };
 
 /**
- * One universe laid out as a map: a lane for each medium, a column for each year, and a line
- * for each verified link. Without the lines it is still a grid of links to every title.
+ * One universe as a map: a lane for each medium, a column for each year or few years, and a line
+ * for each verified link. Lines stay quiet until a title is pointed at or focused; then its own
+ * light up and everything else fades. Without the lines it is still a grid of links.
  */
 export function UniverseMap({ universe, status }: Props) {
-  const { titles, links } = universe;
-  const { years, lanes } = mapLayout(titles);
-  const kinds = new Set(links.map((link) => link.kind));
+  const scroller = useRef<HTMLDivElement>(null);
+  const [active, setActive] = useState<string | null>(null);
+  const [fade, setFade] = useState({ left: false, right: false });
+
+  const columns = useMemo(() => mapColumns(universe.titles), [universe.titles]);
+  const places = useMemo(() => placesOf(universe), [universe]);
+  const lanes = LANES.filter((lane) => universe.titles.some((title) => title.type === lane));
+  const way = wayIn(universe.titles, status);
+  const wayId = way?.id;
+  const linked = neighborsOf(universe, active);
+  const kinds = new Set(universe.links.map((link) => link.kind));
+
+  // A universe wider than the page opens with the way in on screen, and fades at a cut-off edge.
+  useEffect(() => {
+    const box = scroller.current;
+    if (!box) return;
+    const flag = wayId && box.querySelector(`[data-node="${wayId}"]`);
+    if (flag) {
+      const offset = flag.getBoundingClientRect().left - box.getBoundingClientRect().left;
+      if (offset > box.clientWidth * 0.6) box.scrollLeft = offset - 180;
+    }
+    const report = () => {
+      const left = box.scrollLeft > 8;
+      const right = box.scrollLeft + box.clientWidth < box.scrollWidth - 8;
+      setFade((now) => (now.left === left && now.right === right ? now : { left, right }));
+    };
+    report();
+    box.addEventListener("scroll", report, { passive: true });
+    window.addEventListener("resize", report);
+    return () => {
+      box.removeEventListener("scroll", report);
+      window.removeEventListener("resize", report);
+    };
+  }, [wayId]);
+
+  const leave = (id: string) => setActive((current) => (current === id ? null : current));
+
+  const node = (title: UniverseTitle) => {
+    const mark = status[title.mediaId];
+    const place = places.get(title.mediaId);
+    const numbered = place && place.series.titles.length > 1;
+    const name = [title.title, MEDIA[title.type].one, title.releaseYear ?? "no date yet"];
+    if (mark) name.push(statusLabel(mark, title.type));
+    return (
+      <Link
+        key={title.mediaId}
+        className={cn(
+          "map__node",
+          active === title.mediaId && "is-active",
+          linked.has(title.mediaId) && "is-linked",
+        )}
+        href={mediaPath(title.type, title.providerId)}
+        data-node={title.mediaId}
+        aria-label={name.join(", ")}
+        onMouseEnter={() => setActive(title.mediaId)}
+        onMouseLeave={() => leave(title.mediaId)}
+        onFocus={() => setActive(title.mediaId)}
+        onBlur={() => leave(title.mediaId)}
+      >
+        {way?.id === title.mediaId && <span className="map__flag">{way.label}</span>}
+        <span className="map__pic">
+          <Artwork title={title} size="small" link={false} />
+          {/* Its place in its series, filled as far as the person has got with it. */}
+          <span className={cn("map__n", mark && `is-${mark}`)} aria-hidden="true">
+            {numbered ? place.index + 1 : ""}
+          </span>
+        </span>
+        <span className="map__name">{place?.short ?? title.title}</span>
+      </Link>
+    );
+  };
 
   return (
     <>
-      <div className="map">
-        <div className="map__grid" style={{ "--cols": years.length } as CSSProperties}>
-          <span className="map__year" />
-          {years.map((year) => (
-            <span key={columnKey(year)} className="map__year">
-              {year ?? "TBA"}
+      <div
+        ref={scroller}
+        className={cn(
+          "map",
+          active && "is-focusing",
+          fade.left && "fade-l",
+          fade.right && "fade-r",
+        )}
+      >
+        <div className="map__grid" style={{ "--cols": columns.length } as CSSProperties}>
+          <span className="map__corner" />
+          {columns.map((column) => (
+            <span key={`${column.from}`} className="map__year">
+              {yearSpan(column.from, column.to)}
             </span>
           ))}
           {lanes.map((lane) => (
             <Fragment key={lane}>
               <span className={`map__lane c-${lane}`}>
                 <Icon name={MEDIA[lane].icon} size="sm" />
-                <span style={{ color: "var(--fg-2)" }}>{MEDIA[lane].label}</span>
+                <span>{MEDIA[lane].label}</span>
               </span>
-              {years.map((year) => (
-                <div key={columnKey(year)} className="map__cell">
-                  {titles
-                    .filter((title) => title.type === lane && title.releaseYear === year)
-                    .map((title) => (
-                      <MapNode
-                        key={title.mediaId}
-                        title={title}
-                        status={status.get(title.mediaId)}
-                      />
-                    ))}
+              {columns.map((column) => (
+                <div key={`${column.from}`} className="map__cell">
+                  {column.cells[lane]?.map(node)}
                 </div>
               ))}
             </Fragment>
           ))}
-          <MapEdges links={links} />
+          <MapLines links={universe.links} active={active} />
         </div>
       </div>
       <div className="legend">
         <span>
           <i aria-hidden="true" />
-          Follows
+          Followed by
         </span>
         <span>
           <i className="adapt" aria-hidden="true" />
-          Adapted as
+          Based on
         </span>
         {kinds.has("same_franchise") && (
           <span>
             <i className="same" aria-hidden="true" />
-            Same universe
+            Same Youniverse
           </span>
         )}
-        <span>Every link here was checked by a reviewer before it appeared.</span>
+        <span>
+          <i className="dot is-finished" aria-hidden="true" />
+          Finished
+        </span>
+        <span>
+          <i className="dot is-in_progress" aria-hidden="true" />
+          In progress
+        </span>
+        <span>
+          <i className="dot is-want" aria-hidden="true" />
+          Want
+        </span>
       </div>
     </>
   );

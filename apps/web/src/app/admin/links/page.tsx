@@ -5,11 +5,19 @@ import { LinkForm } from "@/components/review/link-form";
 import { PairTitle } from "@/components/review/pair-title";
 import { RemoveLinkButton } from "@/components/review/remove-link-button";
 import { ReviewKeys } from "@/components/review/review-keys";
-import { QUEUE_RELATIONS, queueOrder, type Side, sideLabel } from "@/components/review/sides";
+import {
+  approvingDoes,
+  QUEUE_RELATIONS,
+  queueOrder,
+  type Side,
+  sideLabel,
+  youniverseOf,
+} from "@/components/review/sides";
 import { SuggestionCard } from "@/components/review/suggestion-card";
 import { SuggestionFinder } from "@/components/review/suggestion-finder";
 import { Icon } from "@/components/ui/icon";
-import { Crumb } from "@/components/ui/page-header";
+import { Crumb, PageHeader } from "@/components/ui/page-header";
+import { SectionHead } from "@/components/ui/section-head";
 import { pluralize } from "@/lib/format";
 import { LINK_PHRASES } from "@/lib/links";
 import { mediaPath } from "@/lib/media";
@@ -20,7 +28,7 @@ export const metadata: Metadata = { title: "Franchise links" };
 
 function TitleLink({ side }: { side: Side }) {
   return (
-    <Link className="link" href={mediaPath(side.type, side.providerId)}>
+    <Link className="who" href={mediaPath(side.type, side.providerId)}>
       {sideLabel(side)}
     </Link>
   );
@@ -39,35 +47,33 @@ export default async function FranchiseLinksPage() {
 
   return (
     <div className="page page--narrow">
-      <Crumb href="/admin">Review</Crumb>
-      <header className="ph" style={{ marginTop: 14 }}>
-        <div className="ph__text">
+      <Crumb href="/admin">Moderation</Crumb>
+      <PageHeader
+        title="Franchise links"
+        eyebrow={
           <span className="label">
             <Icon name="shield" size="sm" /> Reviewers only
           </span>
-          <h1 className="d2">Franchise links</h1>
-          <p className="lede">
-            Suggestions come from Wikidata and stay hidden until one of you approves them. A
-            rejected suggestion is not raised again.
-          </p>
-        </div>
-        <div className="ph__actions">
+        }
+        lede="Suggestions come from Wikidata and stay hidden until one of you approves them. A rejected suggestion is not raised again."
+        actions={
           <a className="btn btn--soft" href="#by-hand">
             <Icon name="link" />
             Link two titles
           </a>
-        </div>
-      </header>
+        }
+      />
 
       <section aria-labelledby="queue-h">
-        <div className="sh">
-          <h2 className="d3" id="queue-h">
-            {pluralize(pendingCount, "suggestion")} waiting
-          </h2>
-          <span className="hint">
-            <span className="kbd">A</span> approve &nbsp; <span className="kbd">R</span> reject
-          </span>
-        </div>
+        <SectionHead
+          id="queue-h"
+          title={`${pluralize(pendingCount, "suggestion")} waiting`}
+          action={
+            <span className="hint">
+              <span className="kbd">A</span> approve &nbsp; <span className="kbd">R</span> reject
+            </span>
+          }
+        />
         {pending.length > 0 ? (
           <ReviewKeys>
             {pending.map((suggestion) => {
@@ -79,6 +85,11 @@ export default async function FranchiseLinksPage() {
                   suggestionId={suggestion.id}
                   summary={`${sideLabel(first)} ${relation} ${sideLabel(second)}`}
                 >
+                  <p className="pair__of">
+                    <Icon name="orbit" size="sm" />
+                    <b>{youniverseOf(suggestion)}</b>
+                    <span>{approvingDoes(suggestion)}</span>
+                  </p>
                   <PairTitle side={first} />
                   <div className="pair__rel">
                     <Icon name="arrow-r" />
@@ -91,7 +102,7 @@ export default async function FranchiseLinksPage() {
           </ReviewKeys>
         ) : (
           <div className="empty">
-            Nothing waiting. New suggestions arrive as titles are looked up.
+            <p>Nothing waiting. New suggestions arrive as titles are looked up.</p>
           </div>
         )}
         {pendingCount > pending.length && (
@@ -102,43 +113,29 @@ export default async function FranchiseLinksPage() {
       </section>
 
       <section className="section" aria-labelledby="find-h">
-        <div className="sh">
-          <div>
-            <h2 className="d3" id="find-h">
-              Find suggestions
-            </h2>
-            <p className="sh__sub">
-              Wikidata is edited by volunteers and is sometimes wrong. Open a title to check it
-              before approving.
-            </p>
-          </div>
-        </div>
+        <SectionHead
+          id="find-h"
+          title="Find suggestions"
+          sub="Wikidata is edited by volunteers and is sometimes wrong. Open a title to check it before approving."
+        />
         <SuggestionFinder uncheckedTitles={uncheckedTitles} />
       </section>
 
       <section className="section" id="by-hand" aria-labelledby="by-hand-h">
-        <div className="sh">
-          <div>
-            <h2 className="d3" id="by-hand-h">
-              Link two titles yourself
-            </h2>
-            <p className="sh__sub">
-              Open each title&apos;s page and copy its address from the browser.
-            </p>
-          </div>
-        </div>
+        <SectionHead
+          id="by-hand-h"
+          title="Link two titles yourself"
+          sub="Open each title's page and copy its address from the browser."
+        />
         <LinkForm />
       </section>
 
       <section className="section" aria-labelledby="verified-h">
-        <div className="sh">
-          <div>
-            <h2 className="d3" id="verified-h">
-              Recently verified
-            </h2>
-            <p className="sh__sub">Removing a link takes it off both titles&apos; pages.</p>
-          </div>
-        </div>
+        <SectionHead
+          id="verified-h"
+          title="Recently verified"
+          sub="Removing a link takes it off both titles' pages."
+        />
         {verified.length > 0 ? (
           <ul>
             {verified.map((link) => {
@@ -157,7 +154,9 @@ export default async function FranchiseLinksPage() {
             })}
           </ul>
         ) : (
-          <div className="empty">No links have been verified yet.</div>
+          <div className="empty">
+            <p>No links have been verified yet.</p>
+          </div>
         )}
       </section>
     </div>

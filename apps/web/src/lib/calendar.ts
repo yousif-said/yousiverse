@@ -4,7 +4,6 @@ import { shortDate } from "./days";
 import type { MediaType } from "./media";
 
 export type CalendarEntry = RouterOutputs["calendar"]["upcoming"]["entries"][number];
-export type CalendarScope = "library" | "catalog";
 export type CalendarDay = { date: string; entries: CalendarEntry[] };
 /** A stretch of the calendar under one heading: "This week", "Next week", or a month. */
 export type CalendarWeek = { name: string; days: CalendarDay[] };
@@ -106,13 +105,6 @@ export function monthGrids(from: string, until: string): MonthGrid[] {
   return grids;
 }
 
-export function isCalendarScope(value: unknown): value is CalendarScope {
-  return value === "library" || value === "catalog";
-}
-
-export function calendarPath(scope?: CalendarScope, type?: MediaType): string {
-  const params = new URLSearchParams();
-  if (scope) params.set("show", scope);
-  if (type) params.set("type", type);
-  return params.size > 0 ? `/calendar?${params}` : "/calendar";
+export function calendarPath(type?: MediaType): string {
+  return type ? `/calendar?type=${type}` : "/calendar";
 }

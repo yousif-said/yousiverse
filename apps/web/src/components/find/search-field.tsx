@@ -54,10 +54,10 @@ export function SearchField({ initialQuery, type, people = false }: Props) {
             name="q"
             type="search"
             defaultValue={initialQuery}
-            placeholder={people ? "A name or a username" : "Movies, shows, games, and books"}
+            placeholder={people ? "Search people" : "Search titles"}
             autoComplete="off"
-            // biome-ignore lint/a11y/noAutofocus: the page is for one thing, typing a search.
-            autoFocus
+            // biome-ignore lint/a11y/noAutofocus: the catalog's search page is for one thing, typing a search.
+            autoFocus={!people || initialQuery !== ""}
             maxLength={people ? 50 : 100}
             aria-busy={isPending}
             onChange={(event) => search(event.currentTarget.value, DEBOUNCE_MS)}

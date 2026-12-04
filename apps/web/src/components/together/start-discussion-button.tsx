@@ -81,7 +81,6 @@ export function StartDiscussionButton({ clubId, picks }: Props) {
           <div className="field">
             <label htmlFor={`${id}-body`}>Opening post</label>
             <Textarea id={`${id}-body`} name="body" required maxLength={5000} />
-            <span className="hint">Posts cannot be edited after sending.</span>
           </div>
           {failed && (
             <p className="error" role="alert">

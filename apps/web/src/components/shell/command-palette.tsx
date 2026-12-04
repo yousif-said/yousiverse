@@ -8,6 +8,7 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react"
 import type { PaletteItem, PaletteLead } from "@/components/find/palette-items";
 import { usePaletteGroups } from "@/components/find/use-palette-groups";
 import { Thumb } from "@/components/media/artwork";
+import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 
 let isOpen = false;
@@ -62,6 +63,8 @@ function Lead({ lead }: { lead: PaletteLead }) {
   switch (lead.kind) {
     case "title":
       return <Thumb title={lead.title} link={false} />;
+    case "person":
+      return <Avatar username={lead.username} name={lead.name} picture={lead.picture} size={34} />;
     case "icon":
       return (
         <span className="pal__ico">
@@ -130,7 +133,7 @@ function Results({ onClose }: ResultsProps) {
           aria-controls={`${id}-list`}
           aria-autocomplete="list"
           aria-activedescendant={items[active] ? optionId(active) : undefined}
-          placeholder="Search titles, lists, and clubs"
+          placeholder="Search titles, creators, and people"
           autoComplete="off"
           spellCheck={false}
           maxLength={100}
@@ -223,8 +226,8 @@ function Results({ onClose }: ResultsProps) {
 }
 
 /**
- * Search from anywhere: titles, youniverses, the person's lists and clubs, and every
- * place in the app. Rendered once, by the app shell.
+ * Search from anywhere: titles, the creators who made them, people, lists, clubs, and
+ * youniverses. Rendered once, by the app shell.
  */
 export function CommandPalette() {
   const open = useSyncExternalStore(

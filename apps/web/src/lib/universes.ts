@@ -1,13 +1,30 @@
 // For Server Components only: this asks the API directly. A client component that needs a
 // universe's address takes `universePath` from `@/lib/links`, which has everything else too.
+import { TRPCError } from "@trpc/server";
+import { cache } from "react";
 import { getMarks, type Marks } from "@/lib/marks";
 import { getQueryClient, trpc } from "@/trpc/server";
 
 export { universePath } from "./links";
 
+/**
+ * The whole universe a title belongs to, or null when it stands alone. A title's page asks for
+ * it twice, for its hero and for the strip along the page, and this looks it up once for both.
+ */
+export const getUniverseOfTitle = cache(async (mediaId: string) => {
+  try {
+    // Any member's media id finds its universe.
+    return await getQueryClient().fetchQuery(trpc.links.universe.queryOptions({ id: mediaId }));
+  } catch (error) {
+    if (error instanceof TRPCError && error.code === "NOT_FOUND") return null;
+    throw error;
+  }
+});
+
 /** The universe a title belongs to, for linking to it, or null when it stands alone. */
 export async function getUniverseOf(mediaId: string): Promise<{ id: string; name: string } | null> {
-  return getQueryClient().fetchQuery(trpc.links.universeOf.queryOptions({ mediaId }));
+  const universe = await getUniverseOfTitle(mediaId);
+  return universe && { id: universe.id, name: universe.name };
 }
 
 // The API answers about this many titles in one request.

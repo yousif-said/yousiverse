@@ -5,11 +5,12 @@ import { TitleCard, Wall } from "@/components/media/title-card";
 import { ClubTile } from "@/components/together/club-tile";
 import { ListTile } from "@/components/together/list-tile";
 import { LinkSegmented } from "@/components/ui/link-tabs";
+import { ShowMore } from "@/components/ui/show-more";
 import { agoLabel, dayOf } from "@/lib/days";
 import { formatRating } from "@/lib/format";
 import { LIBRARY_STATUSES, type LibraryStatus, STATUS_LABELS, statusLabel } from "@/lib/library";
-import { MEDIA, MEDIA_TYPES, type MediaType, mediaPath } from "@/lib/media";
-import { PROFILE_STEP, profilePath, profileTabPath } from "@/lib/profile";
+import { MEDIA, type MediaType, mediaPath } from "@/lib/media";
+import { PROFILE_STEP, type ProfileTab, profilePath, profileTabPath } from "@/lib/profile";
 import { getQueryClient, trpc } from "@/trpc/server";
 import { TheirScore } from "./their-score";
 
@@ -18,40 +19,75 @@ type Owner = { username: string; isOwner: boolean };
 
 type LibraryProps = Owner & { type?: MediaType; status?: LibraryStatus; show?: number };
 
-/** The way to the next rows of a list that has more than are showing. */
-function ShowMore({ href }: { href: string }) {
-  return (
-    <div style={{ display: "flex", justifyContent: "center", marginTop: 28 }}>
-      <Link className="btn btn--soft" href={href} scroll={false}>
-        Show more
-      </Link>
-    </div>
-  );
+type TabAsked = { username: string; type?: MediaType; status?: LibraryStatus; show?: number };
+
+// One more than is shown says whether there is more to show.
+const limitFor = (show?: number) => (show ?? PROFILE_STEP) + 1;
+
+/** What each tab asks the API for. */
+const tabQueries = {
+  library: ({ username, type, status, show }: TabAsked) =>
+    trpc.profiles.library.queryOptions({ username, type, status, limit: limitFor(show) }),
+  reviews: ({ username, show }: TabAsked) =>
+    trpc.profiles.reviews.queryOptions({ username, limit: limitFor(show) }),
+  lists: ({ username }: TabAsked) => trpc.profiles.lists.queryOptions({ username }),
+  clubs: ({ username }: TabAsked) => trpc.profiles.clubs.queryOptions({ username }),
+};
+
+/**
+ * Starts a tab's query without waiting for it. The profile page does this beside the profile's
+ * own lookup, so the tab need not wait for that first.
+ */
+export function prefetchTab(tab: ProfileTab, asked: TabAsked): void {
+  const queryClient = getQueryClient();
+  switch (tab) {
+    case "library":
+      void queryClient.prefetchQuery(tabQueries.library(asked));
+      return;
+    case "reviews":
+      void queryClient.prefetchQuery(tabQueries.reviews(asked));
+      return;
+    case "lists":
+      void queryClient.prefetchQuery(tabQueries.lists(asked));
+      return;
+    case "clubs":
+      void queryClient.prefetchQuery(tabQueries.clubs(asked));
+      return;
+  }
 }
 
 /** The part of a person's library the viewer may see, with its filters as links. */
 export async function ProfileLibrary({ username, isOwner, type, status, show }: LibraryProps) {
   const shown = show ?? PROFILE_STEP;
-  // One more than is shown says whether there is more to show.
-  const found = await getQueryClient().fetchQuery(
-    trpc.profiles.library.queryOptions({ username, type, status, limit: shown + 1 }),
-  );
+  const queryClient = getQueryClient();
+  // The profile has already asked for its stats, which count the titles of each medium shown.
+  const [found, stats] = await Promise.all([
+    queryClient.fetchQuery(tabQueries.library({ username, type, status, show })),
+    queryClient.fetchQuery(trpc.profiles.stats.queryOptions({ username })),
+  ]);
   const entries = found.slice(0, shown);
   const filtered = Boolean(type || status);
 
   return (
     <>
-      <div className="toolbar" style={{ marginTop: 0 }}>
+      {/* The profile's own tabs are the one split of the page; these only narrow what is under it. */}
+      <div className="toolbar toolbar--first">
         <LinkSegmented
+          small
           label="Filter library by type"
           choices={[
-            { href: profilePath(username, undefined, status), label: "All", current: !type },
-            ...MEDIA_TYPES.map((option) => ({
-              href: profilePath(username, option, status),
-              label: MEDIA[option].label,
-              current: option === type,
-              icon: MEDIA[option].icon,
-              iconClassName: `c-${option}`,
+            {
+              href: profilePath(username, undefined, status),
+              label: "Everything",
+              current: !type,
+            },
+            ...stats.media.map((medium) => ({
+              href: profilePath(username, medium.type, status),
+              label: MEDIA[medium.type].label,
+              count: medium.titles,
+              current: medium.type === type,
+              icon: MEDIA[medium.type].icon,
+              iconClassName: medium.type === type ? undefined : `c-${medium.type}`,
             })),
           ]}
         />
@@ -76,16 +112,12 @@ export async function ProfileLibrary({ username, isOwner, type, status, show }: 
               : "Nothing in this library yet."}
           </p>
           {filtered ? (
-            <Link
-              className="btn btn--soft btn--sm mt-4"
-              href={profilePath(username)}
-              scroll={false}
-            >
+            <Link className="btn btn--soft btn--sm" href={profilePath(username)} scroll={false}>
               Show the whole library
             </Link>
           ) : (
             isOwner && (
-              <Link className="btn btn--soft btn--sm mt-4" href="/search">
+              <Link className="btn btn--soft btn--sm" href="/search">
                 Find something to add
               </Link>
             )
@@ -117,17 +149,12 @@ export async function ProfileLibrary({ username, isOwner, type, status, show }: 
 /** A person's reviews that the viewer may see, each beside what it is about. */
 export async function ProfileReviews({ username, isOwner, show }: Owner & { show?: number }) {
   const shown = show ?? PROFILE_STEP;
-  const found = await getQueryClient().fetchQuery(
-    trpc.profiles.reviews.queryOptions({ username, limit: shown + 1 }),
-  );
+  const found = await getQueryClient().fetchQuery(tabQueries.reviews({ username, show }));
   const reviews = found.slice(0, shown);
   if (reviews.length === 0) {
     return (
       <div className="empty">
-        <p>No reviews yet.</p>
-        {isOwner && (
-          <p className="hint mt-2">Write one from the page of anything you have finished.</p>
-        )}
+        <p>No reviews yet.{isOwner && " Write one from the page of anything you have finished."}</p>
       </div>
     );
   }
@@ -150,7 +177,8 @@ export async function ProfileReviews({ username, isOwner, show }: Owner & { show
                         : titlePath
                     }
                   >
-                    {episode ? `${review.title}: ${episode.name}` : review.title}
+                    {review.title}
+                    {episode && ` “${episode.name}”`}
                   </Link>
                 </div>
                 <div className="review__when">
@@ -180,13 +208,13 @@ export async function ProfileReviews({ username, isOwner, show }: Owner & { show
 
 /** A person's lists that the viewer may see, as tiles. */
 export async function ProfileLists({ username, isOwner }: Owner) {
-  const lists = await getQueryClient().fetchQuery(trpc.profiles.lists.queryOptions({ username }));
+  const lists = await getQueryClient().fetchQuery(tabQueries.lists({ username }));
   if (lists.length === 0) {
     return (
       <div className="empty">
         <p>No lists yet.</p>
         {isOwner && (
-          <Link className="btn btn--soft btn--sm mt-4" href="/lists">
+          <Link className="btn btn--soft btn--sm" href="/lists">
             Make a list
           </Link>
         )}
@@ -205,13 +233,13 @@ export async function ProfileLists({ username, isOwner }: Owner) {
 
 /** The clubs a person is in that the viewer may see, as tiles. */
 export async function ProfileClubs({ username, isOwner }: Owner) {
-  const clubs = await getQueryClient().fetchQuery(trpc.profiles.clubs.queryOptions({ username }));
+  const clubs = await getQueryClient().fetchQuery(tabQueries.clubs({ username }));
   if (clubs.length === 0) {
     return (
       <div className="empty">
         <p>No clubs yet.</p>
         {isOwner && (
-          <Link className="btn btn--soft btn--sm mt-4" href="/clubs">
+          <Link className="btn btn--soft btn--sm" href="/clubs">
             Find a club
           </Link>
         )}

@@ -54,8 +54,8 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
 
   return (
     <div className="page">
-      <header className="ph" style={{ marginBottom: 20 }}>
-        <div className="ph__text" style={{ width: "100%" }}>
+      <header className="ph ph--search">
+        <div className="ph__text">
           <h1 className="sr-only">Search</h1>
           <SearchField initialQuery={query} type={selected} />
         </div>
@@ -64,7 +64,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       {query ? (
         <>
           <TypeTabs query={query} selected={selected} />
-          <p className="hint" style={{ marginTop: 14 }}>
+          <p className="hint mt-3.5">
             Looking for someone on Yousiverse?{" "}
             <Link className="link" href={`/people?q=${encodeURIComponent(query.slice(0, 50))}`}>
               Find users named “{query}”
@@ -92,12 +92,8 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
           )}
         </>
       ) : (
-        <div className="empty" style={{ marginTop: 20 }}>
-          Start typing to search every movie, show, game, and book.
-          <br />
-          <span className="hint">
-            Press <span className="kbd">⌘K</span> from anywhere for the quick version.
-          </span>
+        <div className="empty">
+          <p>Search movies, shows, games, books, and creators</p>
         </div>
       )}
     </div>

@@ -10,24 +10,28 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
+import { openTour } from "@/components/tour/tour";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
-import { authClient } from "@/lib/auth-client";
 import { profilePath } from "@/lib/profile";
 
 type Props = {
   name: string;
   /** Null until the person has chosen one. */
   username: string | null;
+  /** Their picture, for `Avatar`. Null for initials. */
+  picture: string | null;
 };
 
 /** The signed-in person at the foot of the sidebar: their profile, settings, help, look, and way out. */
-export function MeMenu({ name, username }: Props) {
+export function MeMenu({ name, username, picture }: Props) {
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
   const isNight = resolvedTheme !== "light";
 
   async function signOut() {
+    // The auth client is loaded only when it is needed, not with every page.
+    const { authClient } = await import("@/lib/auth-client");
     await authClient.signOut();
     router.push("/");
     router.refresh();
@@ -41,7 +45,7 @@ export function MeMenu({ name, username }: Props) {
           name ? `${name}: your profile, settings, and more` : "Your profile, settings, and more"
         }
       >
-        <Avatar username={username} name={name} size={34} />
+        <Avatar username={username} name={name} picture={picture} size={34} />
         <span className="me__text">
           <span className="me__name block">{name || "Your account"}</span>
           <span className="me__user block">{username ? `@${username}` : "No username yet"}</span>
@@ -63,11 +67,10 @@ export function MeMenu({ name, username }: Props) {
             Settings
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href="/help">
-            <Icon name="help" />
-            Help
-          </Link>
+        {/* Help is the tour. It opens after the menu has closed and given focus back to its button. */}
+        <DropdownMenuItem onSelect={() => requestAnimationFrame(() => openTour())}>
+          <Icon name="help" />
+          Help
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => setTheme(isNight ? "light" : "dark")}>

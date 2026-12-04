@@ -26,7 +26,7 @@ export function TypeFilter({ offered, chosen, hrefFor, label }: Props) {
         aria-current={chosen.length === 0 ? "true" : undefined}
         scroll={false}
       >
-        All
+        Everything
       </Link>
       {offered.map((type) => (
         <Link

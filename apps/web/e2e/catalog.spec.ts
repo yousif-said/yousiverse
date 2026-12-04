@@ -8,7 +8,7 @@ async function searchFromPalette(page: Page, query: string) {
     .getByRole("dialog", { name: "Search" })
     .getByRole("combobox", { name: "Search" })
     .fill(query);
-  await page.getByRole("option", { name: `Search everything for “${query}”` }).click();
+  await page.getByRole("option", { name: `All titles for “${query}”` }).click();
   await expect(page).toHaveURL(`/search?q=${query}`);
 }
 

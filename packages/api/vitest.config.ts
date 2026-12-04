@@ -22,6 +22,8 @@ export default defineConfig({
       RESEND_API_KEY: "test-key",
       EMAIL_FROM: "Yousiverse <test@yousiverse.test>",
       ADMIN_EMAILS: "reviewer@example.com, Second.Reviewer@example.com",
+      // Uploads are on in tests, but go nowhere: test/pictures.test.ts stands in for Vercel Blob.
+      BLOB_READ_WRITE_TOKEN: "vercel_blob_rw_test",
     },
     globalSetup: "./test/global-setup.ts",
     fileParallelism: false,

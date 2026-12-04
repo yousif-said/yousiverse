@@ -29,6 +29,12 @@ export function FollowButton({
   const trpc = useTRPC();
   const router = useRouter();
   const [following, setFollowing] = useState(initiallyFollowing);
+  // A fresh page (after following from elsewhere on it) brings the stored answer; follow that.
+  const [lastKnown, setLastKnown] = useState(initiallyFollowing);
+  if (initiallyFollowing !== lastKnown) {
+    setLastKnown(initiallyFollowing);
+    setFollowing(initiallyFollowing);
+  }
   const [failed, setFailed] = useState(false);
   const follow = useMutation(trpc.follows.follow.mutationOptions());
   const unfollow = useMutation(trpc.follows.unfollow.mutationOptions());

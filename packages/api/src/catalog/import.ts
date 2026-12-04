@@ -23,6 +23,7 @@ import * as igdb from "@yousiverse/integrations/igdb";
 import * as openLibrary from "@yousiverse/integrations/open-library";
 import * as tmdb from "@yousiverse/integrations/tmdb";
 import { and, eq, sql } from "drizzle-orm";
+import { type Later, laterOnce } from "../later";
 import { measurePoster } from "./artwork";
 
 const REFRESH_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
@@ -199,14 +200,29 @@ async function fetchAndSave(
   }
 }
 
+/** Fetches a title again and stores it, measuring its poster when it is new or never was. */
+async function refresh(
+  db: Database,
+  ref: CatalogRef,
+  stored: { posterUrl: string | null; artHue: number | null } | undefined,
+): Promise<string> {
+  const { mediaId, posterUrl } = await fetchAndSave(db, ref);
+  if (posterUrl && (posterUrl !== stored?.posterUrl || stored.artHue === null)) {
+    await measurePoster(db, mediaId, PROVIDER_FOR[ref.type], posterUrl);
+  }
+  return mediaId;
+}
+
 /**
  * Returns the media id for a provider item, importing it on first use and refreshing it once
- * the stored copy is older than a week, or than `maxAgeMs`.
+ * the stored copy is older than a week, or than `maxAgeMs`. Given `later`, an out-of-date copy
+ * is returned at once and refreshed after the response, so its page does not wait on the
+ * provider; without it (jobs, imports) the refresh happens before returning.
  */
 export async function ensureImported(
   db: Database,
   ref: CatalogRef,
-  { maxAgeMs = REFRESH_AFTER_MS } = {},
+  { maxAgeMs = REFRESH_AFTER_MS, later }: { maxAgeMs?: number; later?: Later } = {},
 ): Promise<string> {
   const provider = PROVIDER_FOR[ref.type];
   const [stored] = await db
@@ -224,20 +240,33 @@ export async function ensureImported(
         eq(media.providerId, ref.providerId),
       ),
     );
+  const backgroundKey = `${ref.type}:${ref.providerId}`;
+
   if (stored?.syncedAt && Date.now() - stored.syncedAt.getTime() < maxAgeMs) {
     // Titles saved before posters were measured are measured the next time they are opened.
-    if (stored.posterUrl && stored.artHue === null) {
-      await measurePoster(db, stored.id, provider, stored.posterUrl);
+    const { id, posterUrl } = stored;
+    if (posterUrl && stored.artHue === null) {
+      const measure = () => measurePoster(db, id, provider, posterUrl);
+      if (later) laterOnce(later, backgroundKey, measure);
+      else await measure();
     }
+    return id;
+  }
+
+  if (stored?.syncedAt && later) {
+    laterOnce(later, backgroundKey, async () => {
+      try {
+        await refresh(db, ref, stored);
+      } catch (error) {
+        if (!(error instanceof ProviderError)) throw error;
+        console.warn(`Kept stored ${ref.type} ${ref.providerId}; refresh failed.`, error);
+      }
+    });
     return stored.id;
   }
 
   try {
-    const { mediaId, posterUrl } = await fetchAndSave(db, ref);
-    if (posterUrl && (posterUrl !== stored?.posterUrl || stored.artHue === null)) {
-      await measurePoster(db, mediaId, provider, posterUrl);
-    }
-    return mediaId;
+    return await refresh(db, ref, stored);
   } catch (error) {
     // A stored copy that is out of date is better than an error page while a provider is down.
     if (stored?.syncedAt && error instanceof ProviderError && error.kind !== "not_found") {

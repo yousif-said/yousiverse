@@ -7,6 +7,7 @@ import { useState } from "react";
 import { beforeFirstSave } from "@/components/ui/first-save";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
+import { removing } from "@/lib/removing";
 import { useTRPC } from "@/trpc/client";
 
 type Props = { episodeId: string; episodeNumber: number; watched: boolean };
@@ -16,6 +17,7 @@ function useWatched({ episodeId, episodeNumber, watched: initiallyWatched }: Pro
   const trpc = useTRPC();
   const router = useRouter();
   const setWatched = useMutation(trpc.library.setWatched.mutationOptions());
+  const rate = useMutation(trpc.ratings.save.mutationOptions());
   const [watched, setShown] = useState(initiallyWatched);
   // Rating the episode elsewhere on the page marks it watched on the server; follow that.
   const [lastKnown, setLastKnown] = useState(initiallyWatched);
@@ -29,14 +31,41 @@ function useWatched({ episodeId, episodeNumber, watched: initiallyWatched }: Pro
     const next = !watched;
     if (next && !(await beforeFirstSave())) return;
     setShown(next);
+    let removedRating: number | null;
     try {
-      await setWatched.mutateAsync({ episodeId, watched: next });
+      const changed = await removing((deleteReview) =>
+        setWatched.mutateAsync({ episodeId, watched: next, deleteReview }),
+      );
+      if (changed === undefined) {
+        setShown(!next);
+        return;
+      }
+      removedRating = changed.rating;
     } catch {
       setShown(!next);
-      toast("That did not go through. Check your connection and try again.");
+      toast("That did not go through. Check your connection and try again.", { failed: true });
       return;
     }
-    toast(next ? `Episode ${episodeNumber} marked watched` : `Episode ${episodeNumber} unmarked`);
+    if (next) toast(`Episode ${episodeNumber} marked watched`);
+    else if (removedRating === null) toast(`Episode ${episodeNumber} unmarked`);
+    else {
+      const rating = removedRating;
+      // Rating it is what marked it watched, so the rating went too; saving it again undoes both.
+      toast(`Episode ${episodeNumber} unmarked, and its rating removed`, {
+        action: { label: "Undo", run: () => restore(rating) },
+      });
+    }
+    router.refresh();
+  }
+
+  async function restore(rating: number) {
+    try {
+      await rate.mutateAsync({ target: { episodeId }, value: rating });
+    } catch {
+      toast("That did not go through. Check your connection and try again.", { failed: true });
+      return;
+    }
+    setShown(true);
     router.refresh();
   }
 

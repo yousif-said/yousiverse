@@ -13,13 +13,23 @@ type Service = NonNullable<RouterOutputs["subscriptions"]["services"]>[number];
 /** How many services are shown before the rest are tucked behind "More services". */
 const SHOWN_FIRST = 12;
 
-type Props = { initialServices: Service[] };
+type Props = {
+  initialServices: Service[];
+  /** True while an account is being set up: a fresh page would already be the app itself. */
+  settingUp?: boolean;
+};
 
 /** The streaming subscriptions the signed-in person has, as tiles to press. Each change saves by itself. */
-export function SubscriptionTiles({ initialServices }: Props) {
+export function SubscriptionTiles({ initialServices, settingUp = false }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const [services, setServices] = useState(initialServices);
+  // A fresh page brings what is stored; start again from that.
+  const [lastKnown, setLastKnown] = useState(initialServices);
+  if (initialServices !== lastKnown) {
+    setLastKnown(initialServices);
+    setServices(initialServices);
+  }
   const [failed, setFailed] = useState(false);
   const set = useMutation(trpc.subscriptions.set.mutationOptions());
 
@@ -34,7 +44,7 @@ export function SubscriptionTiles({ initialServices }: Props) {
     setFailed(false);
     try {
       await set.mutateAsync({ serviceId, subscribed });
-      router.refresh();
+      if (!settingUp) router.refresh();
     } catch {
       mark(!subscribed);
       setFailed(true);

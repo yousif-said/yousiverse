@@ -28,3 +28,23 @@ export async function remembered<T>(
   }
   return found;
 }
+
+/**
+ * Counts one more use under `key` in the current stretch of `seconds`, and says how many that
+ * makes. Null without Redis, or when Redis cannot be reached: then nothing is being counted.
+ */
+export async function counted(key: string, seconds: number): Promise<number | null> {
+  if (!redis) return null;
+  const stretch = `${key}:${Math.floor(Date.now() / (seconds * 1000))}`;
+  try {
+    const [count] = await redis
+      .pipeline()
+      .incr(stretch)
+      .expire(stretch, seconds)
+      .exec<[number, number]>();
+    return count;
+  } catch (error) {
+    console.error("The shared cache could not count", error);
+    return null;
+  }
+}

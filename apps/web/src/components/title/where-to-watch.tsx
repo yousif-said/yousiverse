@@ -100,7 +100,7 @@ async function Offers({ title }: Props) {
     alertToggle("on_my_subscriptions")
   ) : canBeStreamed ? (
     <Link className="btn btn--sm btn--soft" href="/settings/subscriptions">
-      Tick your subscriptions
+      Select your subscriptions
     </Link>
   ) : (
     alertToggle("streamable")
@@ -108,7 +108,7 @@ async function Offers({ title }: Props) {
   // The lead holds one action. When that is the alert about the viewer's own services and
   // nothing streams the title at all, the wider alert goes in the footer.
   const alsoStreamable = hasSubscriptions && !lead && !canBeStreamed;
-  // "Tick your subscriptions" in the lead already goes to Settings.
+  // "Select your subscriptions" in the lead already goes to Settings.
   const accountLinked = hasSubscriptions || !canBeStreamed;
   const accountLink = (
     <Link className="link" href="/settings/subscriptions">
@@ -123,9 +123,7 @@ async function Offers({ title }: Props) {
         <div className="offers__now">
           <div>
             <span className="label">Included with your subscriptions</span>
-            <div className="d3" style={{ marginTop: 6 }}>
-              {namesOf([lead, ...alsoMine])}
-            </div>
+            <div className="d3">{namesOf([lead, ...alsoMine])}</div>
           </div>
           <a className="btn btn--tone btn--lg" href={lead.url} {...OUTBOUND}>
             <Icon name="play" />
@@ -134,12 +132,12 @@ async function Offers({ title }: Props) {
           </a>
         </div>
       ) : (
-        <div className="offers__now" style={{ background: "none" }}>
+        <div className="offers__now offers__now--plain">
           <div>
             <span className="label">
               {hasSubscriptions ? "Not on your subscriptions" : "Streaming"}
             </span>
-            <p style={{ fontSize: 15, color: "var(--fg)", marginTop: 6 }}>
+            <p className="offers__says">
               {offers.length === 0
                 ? "Not available to stream, rent, or buy in the US right now."
                 : elsewhere.length > 0

@@ -20,6 +20,9 @@
     padding: 12px 0;
     border-top: 1px solid var(--line);
   }
+  .invite:first-child {
+    border-top: 0;
+  }
   @media (max-width: 760px) {
     /* The answers drop under the club's name, where there is room for both. */
     .invite {

@@ -5,7 +5,7 @@ import { Dialog, DialogContent, DialogTrigger } from "@yousiverse/ui/components/
 import { Input } from "@yousiverse/ui/components/input";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { Avatar } from "@/components/ui/avatar";
+import { PersonRow } from "@/components/people/person-row";
 import { confirmAction } from "@/components/ui/confirm";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
@@ -118,9 +118,8 @@ export function ClubSettings({ club, inviteLink }: Props) {
             />
             <span className="hint">
               {club.access === "invite_only"
-                ? "Anyone with the link can see the club and join it."
-                : "The club is public, so anyone can join with or without the link."}{" "}
-              A new link stops the old one working.
+                ? "Anyone with the link can see and join the club."
+                : "The club is public and can be viewed without the link."}
             </span>
             <button
               type="button"
@@ -135,19 +134,16 @@ export function ClubSettings({ club, inviteLink }: Props) {
               <span>Members</span>
               <ul>
                 {others.map((member) => (
-                  <li key={member.username} className="person">
-                    <Avatar username={member.username} name={member.name} size={32} />
-                    <div>
-                      <b>{member.name}</b> <span>@{member.username}</span>
-                    </div>
+                  <PersonRow key={member.username} person={member}>
                     <button
                       type="button"
-                      className="btn btn--soft btn--sm"
+                      className="iconbtn iconbtn--sm"
                       onClick={() => takeOut(member.username)}
+                      aria-label={`Remove ${member.username}`}
                     >
-                      Remove<span className="sr-only"> {member.username}</span>
+                      <Icon name="x" size="sm" />
                     </button>
-                  </li>
+                  </PersonRow>
                 ))}
               </ul>
             </div>

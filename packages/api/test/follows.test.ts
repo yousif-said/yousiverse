@@ -64,7 +64,7 @@ describe("follows", () => {
     await ada.caller.follows.unfollow({ username: "linus" });
 
     expect(await signedIn.follows.followers({ username: "linus" })).toEqual({
-      people: [{ username: "grace", name: "Grace" }],
+      people: [{ username: "grace", name: "Grace", picture: null }],
       unnamed: 0,
     });
   });
@@ -93,11 +93,11 @@ describe("follows", () => {
     await ada.caller.follows.follow({ username: "linus" });
 
     expect(await signedIn.follows.followers({ username: "ada" })).toEqual({
-      people: [{ username: "grace", name: "Grace" }],
+      people: [{ username: "grace", name: "Grace", picture: null }],
       unnamed: 1,
     });
     expect(await signedIn.follows.following({ username: "ada" })).toEqual({
-      people: [{ username: "linus", name: "Linus" }],
+      people: [{ username: "linus", name: "Linus", picture: null }],
       unnamed: 0,
     });
     expect(JSON.stringify(await signedIn.follows.followers({ username: "ada" }))).not.toContain(
@@ -118,12 +118,12 @@ describe("follows", () => {
       .where(and(eq(follows.followerId, ada.user.id), eq(follows.followedId, grace.user.id)));
 
     expect(await ada.caller.follows.mine()).toEqual([
-      { username: "linus", name: "Linus", followsYou: false },
-      { username: "grace", name: "Grace", followsYou: true },
+      { username: "linus", name: "Linus", picture: null, followsYou: false },
+      { username: "grace", name: "Grace", picture: null, followsYou: true },
     ]);
     expect(await ada.caller.follows.mine({ limit: 1 })).toMatchObject([{ username: "linus" }]);
     expect(await grace.caller.follows.mine()).toEqual([
-      { username: "ada", name: "Ada", followsYou: true },
+      { username: "ada", name: "Ada", picture: null, followsYou: true },
     ]);
     await expect(anonymous.follows.mine()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
@@ -145,9 +145,9 @@ describe("follows", () => {
     await marie.caller.follows.follow({ username: "ada" });
 
     expect(await ada.caller.follows.suggestions()).toEqual([
-      { username: "marie", name: "Marie", followsYou: true },
-      { username: "alan", name: "Alan", followsYou: false },
-      { username: "barbara", name: "Barbara", followsYou: false },
+      { username: "marie", name: "Marie", picture: null, followsYou: true },
+      { username: "alan", name: "Alan", picture: null, followsYou: false },
+      { username: "barbara", name: "Barbara", picture: null, followsYou: false },
     ]);
   });
 
@@ -163,7 +163,7 @@ describe("follows", () => {
     await linus.caller.follows.follow({ username: "ada" });
 
     expect(await ada.caller.follows.suggestions()).toEqual([
-      { username: "linus", name: "Linus", followsYou: true },
+      { username: "linus", name: "Linus", picture: null, followsYou: true },
     ]);
 
     await ada.caller.follows.follow({ username: "linus" });
@@ -206,11 +206,11 @@ describe("profiles.search", () => {
     await signedInAs("Hidden", { username: false });
 
     expect(await signedIn.profiles.search({ query: "AD" })).toEqual([
-      { username: "ada", name: "Ada" },
-      { username: "adam", name: "Adam" },
+      { username: "ada", name: "Ada", picture: null },
+      { username: "adam", name: "Adam", picture: null },
     ]);
     expect(await signedIn.profiles.search({ query: "race" })).toEqual([
-      { username: "grace", name: "Grace" },
+      { username: "grace", name: "Grace", picture: null },
     ]);
     // A person without a username has no profile to find.
     expect(await signedIn.profiles.search({ query: "hidden" })).toEqual([]);

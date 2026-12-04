@@ -7,17 +7,18 @@ import {
   follows,
   libraryEntries,
   libraryStatuses,
-  listItems,
   lists,
   MAX_RATING,
   media,
   mediaTypes,
+  type PictureKind,
   profiles,
   ratings,
   reviews,
   seasons,
   sentEmails,
   users,
+  type Visibility,
   visibilities,
 } from "@yousiverse/db/schema";
 import {
@@ -28,6 +29,7 @@ import {
   eq,
   ilike,
   inArray,
+  isNotNull,
   isNull,
   ne,
   or,
@@ -36,20 +38,44 @@ import {
 } from "drizzle-orm";
 import { type AnyPgColumn, alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
+import { containing } from "../containing";
+import { DRAWINGS } from "../drawings";
 import { exportOf } from "../export";
-import { titleSummary, withPages } from "../titles";
+import { shownPicture } from "../people";
+import {
+  canUploadPictures,
+  forgetUpload,
+  MAX_PICTURE_BYTES,
+  setPicture,
+  uploadPicture,
+} from "../pictures";
+import { hasPage, titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
-import { isBlockedBetween, notBlocked, visibleFrom } from "../visibility";
+import { notBlocked, visibleFrom } from "../visibility";
 import { summaryFields as clubSummary, withTileDetails } from "./clubs";
-import { withArtwork } from "./lists";
+import { itemCount, withArtwork } from "./lists";
 
 const MAX_REVIEWS_SHOWN = 50;
 const MAX_ENTRIES_SHOWN = 3000;
 const MAX_PEOPLE_FOUND = 12;
 const MAX_PEOPLE_ASKED = 200;
+const MAX_POSTERS_OFFERED = 48;
 const HIGHEST_RATED_SHOWN = 10;
 /** Ratings are grouped by half point for charts: 0, 0.5, 1 ... 10. */
 const HALF_POINTS = MAX_RATING / 2 + 1;
+
+/**
+ * Which of a person's reviews their profile shows the viewer: those the viewer may see, of titles
+ * with a page to link to. Needs `media` joined on the review. The count and the list both use it,
+ * so they agree.
+ */
+async function reviewsShown(db: Database, viewerId: string, userId: string) {
+  return and(
+    eq(reviews.userId, userId),
+    await visibleFrom(db, viewerId, userId, reviews.visibility),
+    isNotNull(media.providerId),
+  );
+}
 
 /** Two people's taste is compared only once they have both rated this many of the same titles. */
 export const MIN_SHARED_RATINGS = 3;
@@ -88,14 +114,12 @@ export async function requireProfileOwner(
   /** Who is asking. Someone who blocked this person, or was blocked by them, finds nobody. */
   viewerId: string | undefined,
 ): Promise<string> {
+  // A block is checked in the same query: across one, nobody is found.
   const [profile] = await db
     .select({ userId: profiles.userId })
     .from(profiles)
-    .where(eq(profiles.username, name.toLowerCase()));
+    .where(and(eq(profiles.username, name.toLowerCase()), notBlocked(viewerId, profiles.userId)));
   if (!profile) throw new TRPCError({ code: "NOT_FOUND" });
-  if (viewerId && (await isBlockedBetween(db, viewerId, profile.userId))) {
-    throw new TRPCError({ code: "NOT_FOUND" });
-  }
   return profile.userId;
 }
 
@@ -121,12 +145,27 @@ export const profilesRouter = router({
   /** A person's public profile. */
   get: protectedProcedure.input(profileOf).query(async ({ ctx, input }) => {
     const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
-    const [profile] = await ctx.db
-      .select({ username: profiles.username, name: users.name, joinedAt: users.createdAt })
+    const [found] = await ctx.db
+      .select({
+        username: profiles.username,
+        name: users.name,
+        joinedAt: users.createdAt,
+        picture: shownPicture,
+        /** Who they usually share with, so their profile can say when that is not everyone. */
+        keepsTo: sql<Visibility>`coalesce(${profiles.defaultVisibility}, 'public')`,
+        posterType: media.type,
+        posterProviderId: media.providerId,
+        posterTitle: media.title,
+      })
       .from(profiles)
       .innerJoin(users, eq(users.id, profiles.userId))
+      .leftJoin(
+        media,
+        and(eq(profiles.pictureKind, "poster"), eq(media.id, profiles.pictureMediaId)),
+      )
       .where(eq(profiles.userId, userId));
-    if (!profile) throw new TRPCError({ code: "NOT_FOUND" });
+    if (!found) throw new TRPCError({ code: "NOT_FOUND" });
+    const { posterType, posterProviderId, posterTitle, ...profile } = found;
 
     const viewerId = ctx.session.user.id;
     const isOwner = userId === viewerId;
@@ -143,6 +182,11 @@ export const profilesRouter = router({
     ]);
     return {
       ...profile,
+      /** The title whose poster is their picture, for saying so beside it. */
+      pictureFrom:
+        posterType && posterProviderId && posterTitle
+          ? { type: posterType, providerId: posterProviderId, title: posterTitle }
+          : null,
       isOwner,
       followerCount: followers?.count ?? 0,
       followingCount: following?.count ?? 0,
@@ -156,10 +200,9 @@ export const profilesRouter = router({
   search: protectedProcedure
     .input(z.object({ query: z.string().trim().min(1).max(50) }))
     .query(({ ctx, input }) => {
-      // The text is matched literally: % and _ would otherwise match anything.
-      const pattern = `%${input.query.replace(/[\\%_]/g, "\\$&")}%`;
+      const pattern = containing(input.query);
       return ctx.db
-        .select({ username: profiles.username, name: users.name })
+        .select({ username: profiles.username, name: users.name, picture: shownPicture })
         .from(profiles)
         .innerJoin(users, eq(users.id, profiles.userId))
         .where(
@@ -197,6 +240,7 @@ export const profilesRouter = router({
           and(
             eq(libraryEntries.userId, userId),
             await visibleFrom(ctx.db, ctx.session.user.id, userId, libraryEntries.visibility),
+            hasPage,
             input.type && eq(media.type, input.type),
             input.status && eq(libraryEntries.status, input.status),
           ),
@@ -216,12 +260,12 @@ export const profilesRouter = router({
   stats: protectedProcedure.input(profileOf).query(async ({ ctx, input }) => {
     const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
     const viewerId = ctx.session.user.id;
-    const [visibleEntry, visibleReview, visibleList] = await Promise.all([
+    const [visibleEntry, shownReviews, visibleList] = await Promise.all([
       visibleFrom(ctx.db, viewerId, userId, libraryEntries.visibility),
-      visibleFrom(ctx.db, viewerId, userId, reviews.visibility),
+      reviewsShown(ctx.db, viewerId, userId),
       visibleFrom(ctx.db, viewerId, userId, lists.visibility),
     ]);
-    const theirEntries = and(eq(libraryEntries.userId, userId), visibleEntry);
+    const theirEntries = and(eq(libraryEntries.userId, userId), visibleEntry, hasPage);
     const halfPoint = sql<number>`floor(${ratings.value} / 2.0)::int`;
 
     const [byType, spread, highestRated, reviewCount, listCount, clubCount] = await Promise.all([
@@ -240,6 +284,7 @@ export const profilesRouter = router({
       ctx.db
         .select({ halfPoint, count: count() })
         .from(libraryEntries)
+        .innerJoin(media, eq(media.id, libraryEntries.mediaId))
         .innerJoin(ratings, ratingOfEntry(ratings))
         .where(theirEntries)
         .groupBy(halfPoint),
@@ -251,7 +296,11 @@ export const profilesRouter = router({
         .where(theirEntries)
         .orderBy(desc(ratings.value), desc(ratings.updatedAt), media.title)
         .limit(HIGHEST_RATED_SHOWN),
-      ctx.db.$count(reviews, and(eq(reviews.userId, userId), visibleReview)),
+      ctx.db
+        .select({ count: count() })
+        .from(reviews)
+        .innerJoin(media, eq(media.id, reviews.mediaId))
+        .where(shownReviews),
       ctx.db.$count(lists, and(eq(lists.userId, userId), visibleList)),
       ctx.db
         .select({ count: count() })
@@ -279,7 +328,7 @@ export const profilesRouter = router({
       highestRated: withPages(highestRated),
       counts: {
         titles: byType.reduce((sum, row) => sum + row.titles, 0),
-        reviews: reviewCount,
+        reviews: reviewCount[0]?.count ?? 0,
         lists: listCount,
         clubs: clubCount[0]?.count ?? 0,
       },
@@ -378,17 +427,15 @@ export const profilesRouter = router({
         description: lists.description,
         visibility: lists.visibility,
         mediaTypes: lists.mediaTypes,
-        itemCount: count(listItems.id),
+        itemCount,
       })
       .from(lists)
-      .leftJoin(listItems, eq(listItems.listId, lists.id))
       .where(
         and(
           eq(lists.userId, userId),
           await visibleFrom(ctx.db, ctx.session.user.id, userId, lists.visibility),
         ),
       )
-      .groupBy(lists.id)
       .orderBy(desc(lists.updatedAt), lists.name);
     return withArtwork(ctx.db, found);
   }),
@@ -446,16 +493,12 @@ export const profilesRouter = router({
             sql`${ratings.episodeId} is not distinct from ${reviews.episodeId}`,
           ),
         )
-        .where(
-          and(
-            eq(reviews.userId, userId),
-            await visibleFrom(ctx.db, ctx.session.user.id, userId, reviews.visibility),
-          ),
-        )
+        .where(await reviewsShown(ctx.db, ctx.session.user.id, userId))
         .orderBy(desc(reviews.createdAt))
         .limit(input.limit ?? MAX_REVIEWS_SHOWN);
       return found.flatMap(
         ({ providerId, episodeName, episodeNumber, seasonNumber, ...review }) => {
+          // `reviewsShown` leaves out titles without one; this tells TypeScript so.
           if (!providerId) return [];
           // Set only for a review of one episode.
           const episode =
@@ -480,13 +523,101 @@ export const profilesRouter = router({
         lastName: profiles.lastName,
         /** Who sees what they add unless they say otherwise. Null until they have chosen. */
         defaultVisibility: profiles.defaultVisibility,
+        /** Their picture as `Avatar` draws it, and what they chose to get it. */
+        picture: shownPicture,
+        pictureKind: sql<PictureKind>`coalesce(${profiles.pictureKind}, 'initials')`,
+        pictureDrawing: profiles.pictureDrawing,
+        pictureMediaId: profiles.pictureMediaId,
       })
       .from(users)
       .leftJoin(profiles, eq(profiles.userId, users.id))
       .where(eq(users.id, ctx.session.user.id));
     if (!me) throw new TRPCError({ code: "NOT_FOUND" });
-    return me;
+    /** Whether uploading a picture is offered: only where somewhere is set up to keep it. */
+    return { ...me, canUploadPicture: canUploadPictures };
   }),
+
+  /**
+   * Titles in the signed-in person's library whose poster could be their picture, the ones they
+   * touched most recently first, optionally only those whose name contains `query`.
+   */
+  posterChoices: protectedProcedure
+    .input(z.object({ query: z.string().trim().max(100).optional() }))
+    .query(async ({ ctx, input }) => {
+      const pattern = input.query ? `%${input.query.replace(/[\\%_]/g, "\\$&")}%` : null;
+      return ctx.db
+        .select({
+          mediaId: media.id,
+          type: media.type,
+          title: media.title,
+          releaseYear: media.releaseYear,
+          posterUrl: sql<string>`${media.posterUrl}`,
+        })
+        .from(libraryEntries)
+        .innerJoin(media, eq(media.id, libraryEntries.mediaId))
+        .where(
+          and(
+            eq(libraryEntries.userId, ctx.session.user.id),
+            isNotNull(media.posterUrl),
+            pattern ? ilike(media.title, pattern) : undefined,
+          ),
+        )
+        .orderBy(desc(libraryEntries.updatedAt), media.title)
+        .limit(MAX_POSTERS_OFFERED);
+    }),
+
+  /**
+   * Chooses the signed-in person's picture: their initials, one of the app's drawings, or the
+   * poster of a title in their library. A picture they uploaded before is deleted.
+   */
+  setPicture: protectedProcedure
+    .input(
+      z.discriminatedUnion("kind", [
+        z.object({ kind: z.literal("initials") }),
+        z.object({ kind: z.literal("drawn"), drawing: z.enum(DRAWINGS) }),
+        z.object({ kind: z.literal("poster"), mediaId: z.uuid() }),
+      ]),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const userId = ctx.session.user.id;
+      if (input.kind === "poster") {
+        const [inLibrary] = await ctx.db
+          .select({ id: libraryEntries.id })
+          .from(libraryEntries)
+          .innerJoin(media, eq(media.id, libraryEntries.mediaId))
+          .where(
+            and(
+              eq(libraryEntries.userId, userId),
+              eq(libraryEntries.mediaId, input.mediaId),
+              isNotNull(media.posterUrl),
+            ),
+          );
+        if (!inLibrary) {
+          throw new TRPCError({
+            code: "NOT_FOUND",
+            message: "Only the poster of a title in your library can be your picture.",
+          });
+        }
+      }
+      await setPicture(ctx.db, userId, input);
+    }),
+
+  /**
+   * Makes a picture the signed-in person sends their picture: a JPEG, PNG, or WebP of at most
+   * 2 MB, as base64. The type is read from the picture itself. It is shown at once, and anyone
+   * can report it. Answers PRECONDITION_FAILED where uploading is not set up.
+   */
+  uploadPicture: protectedProcedure
+    .input(z.object({ data: z.base64().max(Math.ceil(MAX_PICTURE_BYTES / 3) * 4) }))
+    .mutation(async ({ ctx, input }) => {
+      if (!canUploadPictures) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "Uploading a picture is not available here.",
+        });
+      }
+      await uploadPicture(ctx.db, ctx.session.user.id, Buffer.from(input.data, "base64"));
+    }),
 
   /**
    * Chooses who sees what the person adds from now on, unless they say otherwise for one
@@ -550,6 +681,10 @@ export const profilesRouter = router({
    */
   deleteAccount: protectedProcedure.mutation(async ({ ctx }) => {
     const { id: userId, email } = ctx.session.user;
+    const [profile] = await ctx.db
+      .select({ pictureUrl: profiles.pictureUrl })
+      .from(profiles)
+      .where(eq(profiles.userId, userId));
     await ctx.db.transaction(async (tx) => {
       const owned = await tx.select({ id: clubs.id }).from(clubs).where(eq(clubs.ownerId, userId));
       for (const club of owned) {
@@ -565,5 +700,6 @@ export const profilesRouter = router({
       // Every table of a person's own things goes with this row.
       await tx.delete(users).where(eq(users.id, userId));
     });
+    await forgetUpload(profile?.pictureUrl);
   }),
 });

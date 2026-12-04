@@ -252,10 +252,18 @@ describe("public profiles", () => {
   it("shows public reviews with what they are about and leaves private ones out", async () => {
     const ada = await signedInAs("Ada");
     await ada.caller.ratings.save({ target: { mediaId: ids.matrix }, value: 38 });
-    await ada.caller.reviews.save({ target: { mediaId: ids.matrix }, body: "Still holds up." });
-    await ada.caller.reviews.save({ target: { episodeId: ids.episode }, body: "Defiant jazz." });
+    await ada.caller.reviews.save({
+      target: { mediaId: ids.matrix },
+      body: "Still holds up.",
+    });
+    await ada.caller.reviews.save({
+      target: { episodeId: ids.episode },
+      rating: 32,
+      body: "Defiant jazz.",
+    });
     await ada.caller.reviews.save({
       target: { mediaId: ids.hades },
+      rating: 32,
       body: "Private notes.",
       visibility: "private",
     });
@@ -279,12 +287,37 @@ describe("public profiles", () => {
         }),
         expect.objectContaining({
           body: "Defiant jazz.",
-          rating: null,
+          rating: 32,
           title: "Severance",
           episode: { name: "Half Loop", episodeNumber: 2, seasonNumber: 1 },
         }),
       ]),
     );
+  });
+
+  it("counts exactly the reviews it lists, leaving out titles with no page", async () => {
+    const ada = await signedInAs("Ada");
+    const [unlisted] = await db
+      .insert(media)
+      .values({ type: "movie", title: "Home movie" })
+      .returning({ id: media.id });
+    if (!unlisted) throw new Error("Title was not created.");
+    await ada.caller.reviews.save({
+      target: { mediaId: ids.matrix },
+      rating: 32,
+      body: "Still holds up.",
+    });
+    await ada.caller.reviews.save({
+      target: { mediaId: unlisted.id },
+      rating: 32,
+      body: "Nobody can open.",
+    });
+
+    const listed = await signedIn.profiles.reviews({ username: "ada" });
+    const { counts } = await signedIn.profiles.stats({ username: "ada" });
+
+    expect(listed.map((review) => review.body)).toEqual(["Still holds up."]);
+    expect(counts.reviews).toBe(listed.length);
   });
 
   describe("a person's taste in numbers", () => {

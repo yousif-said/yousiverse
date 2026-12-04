@@ -6,9 +6,9 @@ async function addToList(page: Page, path: string, listName: string) {
   await page.goto(path);
   await page.getByRole("button", { name: "Add to a list" }).click();
   await page.getByRole("checkbox", { name: new RegExp(`^${listName}`) }).click();
-  // Ticking changes nothing; Done is what saves.
+  // Ticking changes nothing; Save is what stores it.
   const stored = page.waitForResponse(/lists\.addItem/);
-  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   await stored;
 }
 
@@ -19,7 +19,7 @@ test("makes a list, fills it from title pages, shares it, then hides and deletes
   const listMaker = `lists_${Date.now().toString(36)}`;
   await signIn(page, undefined, { username: listMaker });
   await page.goto("/lists");
-  await expect(page.getByText("You have no lists yet.")).toBeVisible();
+  await expect(page.getByText("No lists yet")).toBeVisible();
 
   await page.getByRole("button", { name: "New list" }).first().click();
   await page.getByRole("dialog", { name: "New list" }).getByLabel("Name").fill("Weekend picks");
@@ -80,7 +80,7 @@ test("makes a list, fills it from title pages, shares it, then hides and deletes
   await page.getByRole("button", { name: "Delete list" }).click();
   await confirm(page, "Delete list");
   await expect(page).toHaveURL("/lists");
-  await expect(page.getByText("You have no lists yet.")).toBeVisible();
+  await expect(page.getByText("No lists yet")).toBeVisible();
 });
 
 test("makes a list for books only, fills it by searching, and keeps other kinds out", async ({

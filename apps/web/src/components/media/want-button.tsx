@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { beforeFirstSave } from "@/components/ui/first-save";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
-import { statusLabel } from "@/lib/library";
+import { STATUS_ICONS, statusLabel } from "@/lib/library";
 import type { MediaType } from "@/lib/media";
 import { useTRPC } from "@/trpc/client";
 
@@ -19,15 +19,29 @@ export function WantButton({ mediaId, type, title }: Props) {
   const save = useMutation(
     trpc.library.save.mutationOptions({
       onSuccess: () => {
-        toast(`${title}: ${statusLabel("want", type).toLowerCase()}`);
+        toast(
+          <>
+            <cite>{title}</cite>: {statusLabel("want", type).toLowerCase()}
+          </>,
+        );
         queryClient.invalidateQueries(trpc.library.pathFilter());
         router.refresh();
       },
     }),
   );
 
+  // Once saved it looks like any title already wanted, until the refreshed page says so itself.
+  if (save.isSuccess) {
+    return (
+      <span className="chip" title="In your library">
+        <Icon name={STATUS_ICONS.want} size="sm" />
+        {statusLabel("want", type)}
+      </span>
+    );
+  }
+
   // Shows the title as wanted the moment it is pressed; it goes back if saving fails.
-  const wanted = save.isPending || save.isSuccess;
+  const wanted = save.isPending;
   return (
     <>
       <button

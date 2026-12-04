@@ -48,7 +48,7 @@ export function DeletePostButton(props: Props) {
     <>
       <button
         type="button"
-        className="hint link ml-auto"
+        className="btn btn--sm btn--soft btn--danger"
         onClick={remove}
         disabled={removeDiscussion.isPending || removeReply.isPending}
         aria-label={

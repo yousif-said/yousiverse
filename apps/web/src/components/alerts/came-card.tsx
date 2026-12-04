@@ -45,7 +45,12 @@ export function CameCard({ alert, removable = false }: Props) {
         </div>
         <div className="came__s">
           {alert.outcome ? sentenceCase(alert.outcome) : "Came through"}
-          {when && ` · ${when}`}
+          {when && (
+            <>
+              {" · "}
+              <span className="mono">{when}</span>
+            </>
+          )}
         </div>
         {removable ? (
           <div className="came__acts">

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   directRelations,
   isLinkKind,
-  mapLayout,
   pageLead,
   relationTo,
   suggestionSides,
@@ -45,10 +44,10 @@ describe("universePath", () => {
 
 describe("universeTitle", () => {
   it("adds an article only to a name that has none", () => {
-    expect(universeTitle("Dune")).toBe("The Dune universe");
-    expect(universeTitle("The Matrix")).toBe("The Matrix universe");
-    expect(universeTitle("the witcher")).toBe("the witcher universe");
-    expect(universeTitle("Theros")).toBe("The Theros universe");
+    expect(universeTitle("Dune")).toBe("The Dune Youniverse");
+    expect(universeTitle("The Matrix")).toBe("The Matrix Youniverse");
+    expect(universeTitle("the witcher")).toBe("the witcher Youniverse");
+    expect(universeTitle("Theros")).toBe("The Theros Youniverse");
   });
 });
 
@@ -70,10 +69,10 @@ describe("relationTo", () => {
     expect(relationTo([...LINKS], "film", "part-two")).toBe("After this");
   });
 
-  it("calls everything else the same universe", () => {
-    expect(relationTo([...LINKS], "novel", "game")).toBe("Same universe");
-    expect(relationTo([...LINKS], "game", "novel")).toBe("Same universe");
-    expect(relationTo([...LINKS], "messiah", "part-two")).toBe("Same universe");
+  it("calls everything else the same Youniverse", () => {
+    expect(relationTo([...LINKS], "novel", "game")).toBe("Same Youniverse");
+    expect(relationTo([...LINKS], "game", "novel")).toBe("Same Youniverse");
+    expect(relationTo([...LINKS], "messiah", "part-two")).toBe("Same Youniverse");
   });
 });
 
@@ -82,7 +81,7 @@ describe("directRelations", () => {
     expect(directRelations([...LINKS], TITLES, "novel")).toEqual([
       { relation: "Adapted as", titles: [{ mediaId: "film" }, { mediaId: "part-two" }] },
       { relation: "After this", titles: [{ mediaId: "messiah" }] },
-      { relation: "Same universe", titles: [{ mediaId: "game" }] },
+      { relation: "Same Youniverse", titles: [{ mediaId: "game" }] },
     ]);
     expect(directRelations([...LINKS], TITLES, "part-two")).toEqual([
       { relation: "Based on", titles: [{ mediaId: "novel" }] },
@@ -122,29 +121,6 @@ describe("universeProgress", () => {
       started: 0,
       wanted: 0,
     });
-  });
-});
-
-describe("mapLayout", () => {
-  it("has a column per year in order and a lane per medium that occurs", () => {
-    const layout = mapLayout([
-      { type: "movie", releaseYear: 2021 },
-      { type: "book", releaseYear: 1965 },
-      { type: "game", releaseYear: 2021 },
-      { type: "book", releaseYear: 1969 },
-    ]);
-
-    expect(layout).toEqual({ years: [1965, 1969, 2021], lanes: ["book", "movie", "game"] });
-  });
-
-  it("gives titles with no year one last column", () => {
-    const layout = mapLayout([
-      { type: "tv", releaseYear: null },
-      { type: "movie", releaseYear: 2026 },
-      { type: "movie", releaseYear: null },
-    ]);
-
-    expect(layout).toEqual({ years: [2026, null], lanes: ["movie", "tv"] });
   });
 });
 

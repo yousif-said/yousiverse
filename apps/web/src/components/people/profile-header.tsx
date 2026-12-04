@@ -4,7 +4,9 @@ import { FollowButton } from "@/components/follow-button";
 import { PersonMenu } from "@/components/safety/person-menu";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
+import { mediaPath } from "@/lib/media";
 import type { ProfilePeopleSide } from "@/lib/profile";
+import { RelationChip, relationOf } from "./person-row";
 import { ProfilePeopleCount } from "./profile-people";
 
 type Props = {
@@ -23,16 +25,30 @@ const joinedFormat = new Intl.DateTimeFormat("en-US", {
 
 /** The top of a profile: who this is, who follows whom, and the way to follow them. */
 export function ProfileHeader({ profile, viewer, open }: Props) {
-  const { username } = profile;
+  const { username, pictureFrom } = profile;
+  const relation = relationOf(profile.isFollowing, profile.followsYou);
 
   return (
     <header className="prof">
-      <Avatar username={username} name={profile.name} />
+      <Avatar
+        username={username}
+        name={profile.name}
+        picture={profile.picture}
+        title={pictureFrom ? `The poster of ${pictureFrom.title}` : undefined}
+      />
       <div className="min-w-0">
         <h1 className="d2 wrap-anywhere">{profile.name}</h1>
         <p className="dim" style={{ marginTop: 6 }}>
           @{username} · joined {joinedFormat.format(new Date(profile.joinedAt))}
         </p>
+        {pictureFrom && (
+          <p className="hint" style={{ marginTop: 4 }}>
+            Picture: the poster of{" "}
+            <Link className="link" href={mediaPath(pictureFrom.type, pictureFrom.providerId)}>
+              <cite>{pictureFrom.title}</cite>
+            </Link>
+          </p>
+        )}
         <div className="prof__counts">
           <ProfilePeopleCount
             username={username}
@@ -48,14 +64,7 @@ export function ProfileHeader({ profile, viewer, open }: Props) {
             viewer={viewer}
             initiallyOpen={open === "following"}
           />
-          {profile.isFollowing && profile.followsYou ? (
-            <span className="chip chip--good">
-              <Icon name="check" size="sm" />
-              Friends
-            </span>
-          ) : (
-            profile.followsYou && <span className="chip">Follows you</span>
-          )}
+          {relation && <RelationChip relation={relation} />}
         </div>
       </div>
       <div className="ph__actions">
@@ -74,7 +83,11 @@ export function ProfileHeader({ profile, viewer, open }: Props) {
               followsYou={profile.followsYou}
               size="default"
             />
-            <PersonMenu username={username} name={profile.name} />
+            <PersonMenu
+              username={username}
+              name={profile.name}
+              hasPicture={profile.picture !== null}
+            />
           </>
         )}
       </div>

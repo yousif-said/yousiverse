@@ -6,6 +6,7 @@
 @import "./parts/universe.css";
 @import "./parts/together.css";
 @import "./parts/people.css";
+@import "./parts/avatars.css";
 @import "./parts/rest.css";
 @import "./parts/cosmos.css";
 @import "./parts/banners.css";
@@ -16,6 +17,19 @@
 /* Day. Night is the default look (see the theme provider); day is designed, not inverted. */
 :root {
   --radius: 0.6875rem;
+  /* Corners, the same in both looks. Smaller ones belong to a drawing (a bar, a needle, a
+     medium's shape), not to the interface; pills stay round. */
+  --r-xs: 7px; /* chips, keys, marks */
+  --r-sm: 9px; /* small buttons and controls, menu items */
+  --r: 11px; /* buttons, fields, controls */
+  --r-md: 14px; /* control groups, rows, menus, toasts */
+  --r-lg: 18px; /* panels and cards */
+  --r-xl: 22px; /* dialogs, tiles, large surfaces */
+  /* Over artwork or a fixed color, so the same in both looks: type set on artwork, the dark
+     artwork fades into, and the veil behind a dialog or the drawer. */
+  --ink-light: #ffffff;
+  --ink-dark: #0b0b0d;
+  --scrim: rgba(5, 5, 7, 0.62);
 
   --bg: #f3f2ee;
   --bg-raised: #ffffff;

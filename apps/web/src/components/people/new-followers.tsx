@@ -21,9 +21,8 @@ export function NewFollowers({ followers }: { followers: Follower[] }) {
         <PersonRow
           key={follower.username}
           person={follower}
-          note={`@${follower.username} · followed you ${agoLabel(dayOf(new Date(follower.at))).toLowerCase()}${
-            follower.isFollowing ? " · Friends" : ""
-          }`}
+          note={`@${follower.username} · followed you ${agoLabel(dayOf(new Date(follower.at))).toLowerCase()}`}
+          relation={follower.isFollowing ? "friends" : undefined}
         >
           <FollowButton
             username={follower.username}

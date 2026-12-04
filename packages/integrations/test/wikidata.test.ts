@@ -15,6 +15,7 @@ describe("wikidata.getRelatedTitles", () => {
         type: "movie",
         providerId: "604",
         igdbSlug: null,
+        franchise: "The Matrix",
       },
     ]);
     expect(related).toContainEqual(
@@ -26,6 +27,7 @@ describe("wikidata.getRelatedTitles", () => {
       type: "game",
       providerId: null,
       igdbSlug: "enter-the-matrix",
+      franchise: "The Matrix",
     });
   });
 
@@ -56,6 +58,7 @@ describe("wikidata.getRelatedTitles", () => {
         type: "game",
         providerId: null,
         igdbSlug: "hades-ii",
+        franchise: "Hades",
       },
     ]);
   });
