@@ -105,10 +105,7 @@ export default async function ReportsPage() {
   return (
     <div className="page page--narrow">
       <Crumb href="/admin">Moderation</Crumb>
-      <PageHeader
-        title="Reports"
-        lede="Nobody who was reported is told who reported them. Closing a report tells nobody either."
-      />
+      <PageHeader title="Reports" lede="Nobody is notified after being reported." />
       {reports.length === 0 && (
         <div className="empty">
           <p>Nobody has reported anything.</p>

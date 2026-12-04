@@ -208,7 +208,7 @@ export const recommendationsRouter = router({
         if (!(await areFriends(ctx.db, viewerId, otherId))) {
           throw new TRPCError({
             code: "FORBIDDEN",
-            message: "For us is for you and your friends: people who follow you back.",
+            message: "For us is for friends only.",
           });
         }
         otherIds.push(otherId);

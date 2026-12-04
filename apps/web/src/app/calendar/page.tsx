@@ -66,7 +66,7 @@ async function Calendar({ type }: { type: Exclude<MediaType, "book"> | undefined
         <div>
           {entries.length === 0 && (
             <div className="empty">
-              <p>Nothing in your library has a date in the next 90 days</p>
+              <p>Nothing in your library has a release date in the next 90 days.</p>
             </div>
           )}
           {weeks.map(({ name, days }) => (

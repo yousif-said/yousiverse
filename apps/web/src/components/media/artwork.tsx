@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/icon";
 import { type LibraryStatus, STATUS_ICONS, statusLabel } from "@/lib/library";
 import { mediaPath } from "@/lib/media";
 import { glowStyle, morphName, ratioOf, type TitleArt } from "@/lib/titles";
+import { ArtImage } from "./art-image";
 import { ArtLink } from "./art-link";
 
 type Props = {
@@ -63,13 +64,10 @@ export function Artwork({
   const content = (
     <>
       {source && (
-        // biome-ignore lint/performance/noImgElement: provider CDNs already serve sized images, so Next's optimizer would only add cost.
-        <img
+        <ArtImage
           src={imageAt(source, size)}
-          alt=""
-          loading={priority ? "eager" : "lazy"}
-          fetchPriority={priority ? "high" : undefined}
-          decoding="async"
+          priority={priority}
+          title={title.type === "tv" ? null : title.title}
         />
       )}
       {(title.type === "tv" || !source) && <span className="art__title">{title.title}</span>}

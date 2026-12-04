@@ -34,7 +34,7 @@ test("opens the tour from Help in the profile menu", async ({ page }) => {
 
   const tour = page.getByRole("dialog", { name: "Tour of Yousiverse" });
   await expect(tour.getByRole("heading", { name: "Find anything" })).toBeVisible();
-  await tour.getByRole("button", { name: "Skip" }).click();
+  await tour.getByRole("button", { name: "Close the tour" }).click();
   await expect(tour).toBeHidden();
 });
 

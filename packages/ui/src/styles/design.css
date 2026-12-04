@@ -2856,7 +2856,10 @@
   /* The People page's second column holds rows of people with a button each. */
   .feed--people {
     grid-template-columns: minmax(0, 680px) 360px;
-    gap: 56px;
+    gap: 0 56px;
+  }
+  .feed--people > .sh {
+    grid-column: 1 / -1;
   }
   .feed__day {
     margin: 34px 0 6px;
@@ -3995,11 +3998,11 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-    animation: drift 255s linear infinite;
+    animation: drift 319s linear infinite;
   }
   .door__col:nth-child(even) {
     animation-direction: reverse;
-    animation-duration: 325s;
+    animation-duration: 406s;
   }
   .door__col .art {
     width: 100%;
@@ -4082,8 +4085,10 @@
     font-weight: 500;
     color: var(--warn);
   }
-  /* Artwork that is missing: the title set in type on a panel tinted with the title's color. */
-  .art--blank {
+  /* Artwork that is missing, or whose picture would not load: the title set in type on a panel
+     tinted with the title's color. */
+  .art--blank,
+  .art:has(> .art__lost) {
     container-type: inline-size;
     background: linear-gradient(
       160deg,
@@ -4091,7 +4096,8 @@
       hsl(var(--h) calc(var(--s) * 0.6%) 14%)
     );
   }
-  .art--blank .art__title {
+  .art--blank .art__title,
+  .art:has(> .art__lost) .art__title {
     background: none;
   }
   /* No picture and so no color of its own: the same night sky for every such title, lit from
@@ -4168,6 +4174,7 @@
     }
     .feed--people {
       grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 0 40px;
     }
     .split {
       grid-template-columns: minmax(0, 1fr) 280px;
@@ -4281,6 +4288,7 @@
     .feed--people > aside {
       display: flex;
       order: -1;
+      margin-bottom: 40px;
     }
     .resume {
       grid-template-columns: minmax(0, 1fr);

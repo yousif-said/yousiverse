@@ -123,8 +123,9 @@ async function Circle({ side, all, me, before }: CircleProps) {
 
   return (
     <div className="feed feed--people section--tight">
+      {/* The heading has a row to itself, so the side panel starts level with the activity. */}
+      <SectionHead id="people-activity" title="Activity" />
       <section aria-labelledby="people-activity">
-        <SectionHead id="people-activity" title="Activity" />
         <Activity before={before} />
       </section>
       <aside className="flex flex-col gap-4.5">

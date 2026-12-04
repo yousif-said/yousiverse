@@ -12,7 +12,6 @@ import {
   libraryEntries,
   lists,
   media,
-  mediaTypes,
   profiles,
   ratings,
   reports,
@@ -42,6 +41,7 @@ import { progressFor } from "../progress";
 import { hasPage, titleSummary, withPages } from "../titles";
 import { canReview, isOwner, protectedProcedure, publicProcedure, router } from "../trpc";
 import { visibleToOthers } from "../visibility";
+import { WALL_TITLES } from "../wall";
 import { SAME_ACT_MS } from "./feed";
 import { findLatestFollowers } from "./follows";
 
@@ -58,10 +58,6 @@ const ACTIVITY_READ = ACTIVITY_SHOWN * 2;
 const CAME_THROUGH_SHOWN = 3;
 const DISCUSSIONS_SHOWN = 3;
 const NEW_FOLLOWERS_SHOWN = 3;
-/** The front door's wall has four columns of nine. */
-const WALL_TITLES_PER_TYPE = 9;
-/** Artwork with less color than this, as a percentage, goes to the back of the wall. */
-const COLORFUL_FROM = 25;
 
 /**
  * The color a club is marked with where it is only named: that of its newest pick's artwork,
@@ -523,27 +519,26 @@ export const homeRouter = router({
   }),
 
   /**
-   * Artwork for the front door's wall: the latest titles of each type that have a poster, the
-   * colorful ones first, dealt out so that every type appears throughout.
+   * Artwork for the front door's wall: the same well-known titles for everybody (`WALL_TITLES`),
+   * leaving out any that are not stored or have no poster.
    */
   wall: publicProcedure.query(async ({ ctx }) => {
-    const byType = await Promise.all(
-      mediaTypes.map((type) =>
-        ctx.db
-          .select(titleSummary)
-          .from(media)
-          .where(and(eq(media.type, type), isNotNull(media.providerId), isNotNull(media.posterUrl)))
-          .orderBy(
-            sql`coalesce(${media.artSaturation}, 0) > ${COLORFUL_FROM} desc`,
-            desc(media.createdAt),
-            asc(media.id),
-          )
-          .limit(WALL_TITLES_PER_TYPE),
-      ),
+    const stored = await ctx.db
+      .select(titleSummary)
+      .from(media)
+      .where(
+        and(
+          inArray(
+            media.providerId,
+            WALL_TITLES.map((title) => title.providerId),
+          ),
+          isNotNull(media.posterUrl),
+        ),
+      );
+    // A movie and a game can share an id, so a title is found by its type as well.
+    const found = new Map(stored.map((title) => [`${title.type}:${title.providerId}`, title]));
+    return withPages(
+      WALL_TITLES.flatMap((title) => found.get(`${title.type}:${title.providerId}`) ?? []),
     );
-    const dealt = Array.from({ length: WALL_TITLES_PER_TYPE }, (_, round) =>
-      byType.flatMap((titles) => titles[round] ?? []),
-    ).flat();
-    return withPages(dealt);
   }),
 });

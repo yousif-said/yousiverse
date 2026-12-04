@@ -174,8 +174,8 @@ function Posters({
         <div className="empty">
           <p>
             {asked
-              ? "No title in your library has that name."
-              : "Nothing in your library has a poster yet. Add a title, then come back."}
+              ? "No matches could be found in your library."
+              : "No posters in your library yet."}
           </p>
         </div>
       ) : (

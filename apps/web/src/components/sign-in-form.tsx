@@ -118,7 +118,7 @@ export function SignInForm({ methods, redirectTo }: Props) {
             <b className="break-words" style={{ color: "var(--fg)" }}>
               {sentTo}
             </b>
-            . Each works once, for the next {methods.linkMinutes} minutes.
+            .
           </p>
           {methods.linkIsPrinted && (
             <p className="hint">
@@ -203,7 +203,7 @@ export function SignInForm({ methods, redirectTo }: Props) {
       <p className="hint">
         {methods.linkIsPrinted
           ? "Development only: the link prints in the terminal instead of being emailed."
-          : "No password. The first link creates your account."}
+          : "No password required."}
       </p>
       {error}
     </div>

@@ -55,7 +55,7 @@ export default async function FranchiseLinksPage() {
             <Icon name="shield" size="sm" /> Reviewers only
           </span>
         }
-        lede="Suggestions come from Wikidata and stay hidden until one of you approves them. A rejected suggestion is not raised again."
+        lede="Suggestions come from Wikidata and stay hidden until a reviewer approves them. A rejected suggestion is not raised again."
         actions={
           <a className="btn btn--soft" href="#by-hand">
             <Icon name="link" />

@@ -46,7 +46,6 @@ export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) 
       {friends.length === 0 ? (
         <div className="empty">
           <h2 className="d3">No friends here yet.</h2>
-          <p>For us is for you and your friends: people you follow who follow you back.</p>
           <Link className="btn btn--primary" href="/people">
             <Icon name="search" />
             Find people

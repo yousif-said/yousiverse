@@ -60,7 +60,7 @@ export async function BecauseRows() {
           ) : (
             <>
               <h2 className="d3">No suggestions yet.</h2>
-              <p>Rate a title 7 or higher and suggestions will appear here.</p>
+              <p>Rate a title 7 or higher to get suggestions.</p>
               <Link className="btn btn--primary" href="/search">
                 <Icon name="search" />
                 Search for something you love

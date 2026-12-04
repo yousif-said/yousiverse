@@ -10,7 +10,7 @@ test("shows a signed-in person their library's calendar, with type filters", asy
 
   // A new account's library is empty, so nothing of theirs is coming up.
   await expect(
-    page.getByText("Nothing in your library has a date in the next 90 days"),
+    page.getByText("Nothing in your library has a release date in the next 90 days"),
   ).toBeVisible();
 
   const types = page.getByRole("navigation", { name: "Filter by type" });

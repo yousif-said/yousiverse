@@ -17,9 +17,7 @@ test("suggests titles like one rated highly, and none before anything is rated",
   await page.getByRole("navigation").getByRole("link", { name: "For you" }).click();
   await expect(page).toHaveURL("/recommendations");
   await expect(page.getByRole("heading", { level: 1, name: "For you" })).toBeVisible();
-  await expect(
-    page.getByText("Rate a title 7 or higher and suggestions will appear"),
-  ).toBeVisible();
+  await expect(page.getByText("Rate a title 7 or higher to get suggestions")).toBeVisible();
 
   await page.goto("/books/OL20893680W");
   await rate(page, 6);
@@ -55,7 +53,7 @@ test("finds something for a group of friends: what they all want, then what they
   await page.goto("/library");
   await page.getByRole("navigation").getByRole("link", { name: "For us", exact: true }).click();
   await expect(page).toHaveURL("/for-us");
-  await expect(page.getByText("For us is for you and your friends")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No friends here yet." })).toBeVisible();
 
   await page.goto(`/u/${friend}`);
   await andStore(
