@@ -102,8 +102,8 @@ export function FirstSave({ usual: stored, children }: Props) {
         <DialogContent>
           <DialogTitle>Who should see what you add?</DialogTitle>
           <DialogDescription>
-            This is your usual setting for your library, reviews, and lists. You can choose
-            differently for any one thing, and change this in Settings, under Privacy.
+            This is your default setting for your library, reviews, and lists. Change anytime in
+            Settings, under Privacy.
           </DialogDescription>
           <span id={choiceId} className="sr-only">
             Who should see what you add

@@ -133,7 +133,7 @@ export async function ProfileView({
           />
           <span className="hint">
             {asOthers
-              ? "Only what you share with everyone."
+              ? "How your profile appears to everybody."
               : "Includes your private and friends-only items."}
           </span>
         </div>

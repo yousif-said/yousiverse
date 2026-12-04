@@ -180,23 +180,24 @@ Use `bun` for everything (`bun install`, `bun run <script>`, `bunx`); never npm,
 
 Run everything from the repo root. All scripts read the root `.env` (copy `.env.example`).
 
-| Command                                      | What it does                                                                             |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `bun install`                                | Install all workspace dependencies                                                       |
-| `bun dev`                                    | Start the web app at http://localhost:3000                                               |
-| `bun run build`                              | Production build                                                                         |
-| `bun run lint`                               | Biome lint + format check                                                                |
-| `bun run format`                             | Biome auto-fix and format                                                                |
-| `bun run typecheck`                          | TypeScript in every package                                                              |
-| `bun run test`                               | Vitest. API tests run against a throwaway `<database>_test` database, recreated each run |
-| `bun run e2e`                                | Playwright. Starts its own dev server on port 3000, so stop `bun dev` first              |
-| `bun run db:up` / `bun run db:down`          | Start / stop local Postgres (Docker)                                                     |
-| `bun run db:generate`                        | Generate a migration from schema changes in `packages/db/src/schema`                     |
-| `bun run db:migrate`                         | Apply migrations                                                                         |
-| `bun run db:seed`                            | Add starter titles; safe to run again. Details load from the provider when a page opens  |
-| `bun run db:seed:demo`                       | Add six made-up people with libraries, reviews, lists and clubs, for looking at the app  |
-| `bun run db:studio`                          | Open Drizzle Studio                                                                      |
-| `bun run --cwd packages/integrations record` | Re-record the provider responses used by tests (needs real API keys in `.env`)           |
+| Command                                      | What it does                                                                                                                                                   |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bun install`                                | Install all workspace dependencies                                                                                                                             |
+| `bun dev`                                    | Start the web app at http://localhost:3000                                                                                                                     |
+| `bun run build`                              | Production build                                                                                                                                               |
+| `bun run lint`                               | Biome lint + format check                                                                                                                                      |
+| `bun run format`                             | Biome auto-fix and format                                                                                                                                      |
+| `bun run typecheck`                          | TypeScript in every package                                                                                                                                    |
+| `bun run test`                               | Vitest. API tests run against a throwaway `<database>_test` database, recreated each run                                                                       |
+| `bun run e2e`                                | Playwright. Starts its own dev server on port 3000, so stop `bun dev` first                                                                                    |
+| `bun run db:up` / `bun run db:down`          | Start / stop local Postgres (Docker)                                                                                                                           |
+| `bun run db:generate`                        | Generate a migration from schema changes in `packages/db/src/schema`                                                                                           |
+| `bun run db:migrate`                         | Apply migrations                                                                                                                                               |
+| `bun run db:seed`                            | Add starter titles; safe to run again. Details load from the provider when a page opens                                                                        |
+| `bun run db:seed:demo`                       | Add six made-up people with libraries, reviews, lists and clubs, for looking at the app                                                                        |
+| `bun run db:studio`                          | Open Drizzle Studio                                                                                                                                            |
+| `bun run --cwd packages/api starter`         | Dry run of the starter catalog (`scripts/starter.ts`): well-known titles, plus link suggestions for the review page. Add `--write` to store them; it only adds |
+| `bun run --cwd packages/integrations record` | Re-record the provider responses used by tests (needs real API keys in `.env`)                                                                                 |
 
 - Run one package's script with `bun run --cwd packages/api test`.
 - Add shadcn/ui components from `packages/ui`: `bunx shadcn@latest add <component>`.

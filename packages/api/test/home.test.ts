@@ -604,33 +604,33 @@ describe("home.wall", () => {
     ]);
   });
 
-  it("deals the types out in turn, nine of each at most, the colorful ones first", async () => {
+  it("shows the same chosen titles in the same order, whatever else is stored", async () => {
     const start = Date.parse("2026-03-01T12:00:00Z");
     await db.insert(media).values([
-      ...Array.from({ length: 11 }, (_, index) => ({
-        type: "movie" as const,
-        title: `Movie ${index}`,
-        provider: "tmdb" as const,
-        providerId: String(100 + index),
-        posterUrl: poster(`movie-${index}`),
-        // Movie 0 is the oldest and the only colorful one.
-        artSaturation: index === 0 ? 60 : 10,
-        createdAt: new Date(start + index * 60_000),
-      })),
-      { ...HADES, posterUrl: poster("hades"), createdAt: new Date(start) },
-      { ...PIRANESI, posterUrl: poster("piranesi"), createdAt: new Date(start) },
+      { ...PIRANESI, posterUrl: poster("piranesi"), createdAt: new Date(start + 120_000) },
+      { ...HADES, posterUrl: poster("hades"), createdAt: new Date(start + 60_000) },
+      { ...MATRIX, posterUrl: poster("matrix"), createdAt: new Date(start) },
+      {
+        type: "movie",
+        title: "Opened by somebody",
+        provider: "tmdb",
+        providerId: "999001",
+        posterUrl: poster("opened"),
+        artSaturation: 90,
+      },
+      // Hades's id, on a movie: not the title the wall names.
+      {
+        type: "movie",
+        title: "Same id, another medium",
+        provider: "tmdb",
+        providerId: HADES.providerId,
+        posterUrl: poster("other"),
+      },
     ]);
 
     const wall = await signedIn.home.wall();
 
-    expect(wall.slice(0, 4).map((title) => title.title)).toEqual([
-      "Movie 0",
-      "Hades",
-      "Piranesi",
-      "Movie 10",
-    ]);
-    expect(wall.filter((title) => title.type === "movie")).toHaveLength(9);
-    expect(wall).toHaveLength(11);
+    expect(wall.map((title) => title.title)).toEqual(["The Matrix", "Hades", "Piranesi"]);
   });
 });
 

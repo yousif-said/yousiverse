@@ -38,13 +38,7 @@ export function WelcomeSteps({ profile, services }: Props) {
   }
   return (
     <>
-      <div>
-        <h1 className="d2">Who are you here?</h1>
-        <p className="lede" style={{ marginTop: 10 }}>
-          Your name and username go beside your reviews, lists, and clubs. You can change them
-          later. Your email is never shown.
-        </p>
-      </div>
+      <h1 className="d2">Who are you here?</h1>
       <ProfileForm
         initialProfile={profile}
         host={null}

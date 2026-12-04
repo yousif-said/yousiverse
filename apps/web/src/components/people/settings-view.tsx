@@ -124,7 +124,7 @@ function SignIn({ user }: { user: { email: string; createdAt: Date } }) {
         <div className="kv">
           <dt className="dim">Signs in with</dt>
           <dd className="text-right">
-            <b>Google, or a link sent by email</b>
+            <b>Google, or a magic link sent by email</b>
           </dd>
         </div>
       </dl>

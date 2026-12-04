@@ -125,15 +125,13 @@ type StepProps = {
   onGo: (step: number) => void;
   /** Called on "Try it"; without it the step has no way out to its page. */
   onTry?: (step: number) => void;
-  /** What sits where Back would on the first step (Skip in the dialog). */
-  start?: React.ReactNode;
   /** What replaces Next on the last step. */
   finish: React.ReactNode;
   nextRef?: React.Ref<HTMLButtonElement>;
 };
 
 /** One step with its controls: the same in the dialog and on the Help page. */
-function TourStep({ index, onGo, onTry, start, finish, nextRef }: StepProps) {
+function TourStep({ index, onGo, onTry, finish, nextRef }: StepProps) {
   const step = TOUR_STEPS[index];
   if (!step) return null;
   const isFirst = index === 0;
@@ -180,9 +178,7 @@ function TourStep({ index, onGo, onTry, start, finish, nextRef }: StepProps) {
           ))}
         </div>
         <div className="tour__nav">
-          {isFirst ? (
-            start
-          ) : (
+          {!isFirst && (
             <button type="button" className="btn btn--ghost" onClick={() => onGo(index - 1)}>
               Back
             </button>
@@ -258,11 +254,6 @@ function TourDialog({ index, onGo, onClose, onTry }: DialogProps) {
         onGo={onGo}
         onTry={onTry}
         nextRef={nextRef}
-        start={
-          <button type="button" className="btn btn--ghost" onClick={onClose}>
-            Skip
-          </button>
-        }
         finish={
           <button type="button" className="btn btn--primary" onClick={onClose}>
             Done

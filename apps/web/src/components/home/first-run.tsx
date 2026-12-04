@@ -18,8 +18,7 @@ export function FirstRun({ name, summary }: { name: string; summary: HomeSummary
         <span className="label">{longDay(summary.today)}</span>
         <h1 className="d1">{greeting(name)}</h1>
         <p className="lede">
-          Your library is empty, so this is where it starts. Add what you are watching, playing, and
-          reading, and Home becomes the place to pick it all back up.
+          Your library is empty. Add what you are watching, playing, and reading.
         </p>
         <div className="hello__actions">
           <Link className="btn btn--primary" href="/search">

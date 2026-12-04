@@ -134,7 +134,7 @@ function ListForm({ list, onSaved }: FormProps) {
           What it is for <span className="hint">(optional)</span>
         </span>
         <MediaPicks labelledBy={`${id}-for`} value={mediaTypes} onChange={setMediaTypes} />
-        <span className="hint">Leave empty to allow all media types.</span>
+        <span className="hint">Leave unselected to allow all media types.</span>
       </div>
       {list && (
         <div className="field">

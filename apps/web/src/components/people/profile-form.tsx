@@ -110,18 +110,16 @@ export function ProfileForm({ initialProfile, host, onWelcomed }: Props) {
           />
           <span id="username-help" className="hint">
             3 to 20 letters, numbers, or underscores.{" "}
-            {username
-              ? host && (
-                  <>
-                    Your profile is at{" "}
-                    <span className="mono wrap-anywhere">
-                      {host}
-                      {profilePath(username)}
-                    </span>
-                    .
-                  </>
-                )
-              : "It is how people find you, and it is in the address of your profile."}
+            {username && host && (
+              <>
+                Your profile is at{" "}
+                <span className="mono wrap-anywhere">
+                  {host}
+                  {profilePath(username)}
+                </span>
+                .
+              </>
+            )}
           </span>
         </div>
       </div>

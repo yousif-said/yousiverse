@@ -39,7 +39,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: "library",
     title: "Your library",
-    text: "Mark every title Want, In progress, Finished, or Didn't finish. This is your personal collection",
+    text: "Mark every title Want, In progress, Finished, or Didn't finish. This is your personal collection.",
     figure: <LibraryFigure />,
     tryIt: { href: "/library", label: "Open your library" },
   },
