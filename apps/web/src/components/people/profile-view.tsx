@@ -126,12 +126,16 @@ export async function ProfileView({
               { href: profilePath(username), label: "Your view", current: !asOthers },
               {
                 href: profilePath(username, undefined, undefined, undefined, true),
-                label: "Others' view",
+                label: "Public view",
                 current: Boolean(asOthers),
               },
             ]}
           />
-          {asOthers && <span className="hint">This is how your profile displays to others</span>}
+          <span className="hint">
+            {asOthers
+              ? "Only what you share with everyone."
+              : "Includes your private and friends-only items."}
+          </span>
         </div>
       )}
       {!isOwner && keeps && (
