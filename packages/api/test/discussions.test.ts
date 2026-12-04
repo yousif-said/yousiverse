@@ -35,6 +35,7 @@ describe("discussions", () => {
         title: "Chapter one",
         author: "ada",
         authorName: "Ada",
+        authorPicture: null,
         activeAt: expect.any(Date),
         replyCount: 0,
         about: null,
@@ -223,6 +224,47 @@ describe("discussions", () => {
     expect((await ada.caller.discussions.get({ id: threadId })).replies).toEqual([]);
     await expect(ada.caller.discussions.removeReply({ id: second.id })).rejects.toMatchObject({
       code: "NOT_FOUND",
+    });
+  });
+
+  it("lets only its author change a post, and marks it edited", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    const club = await startClub(ada);
+    await grace.caller.clubs.join({ id: club.id });
+    const { id } = await grace.caller.discussions.start({ clubId: club.id, ...OPENING });
+    const reply = await grace.caller.discussions.reply({ threadId: id, body: "Frist." });
+
+    expect(await grace.caller.discussions.get({ id })).toMatchObject({
+      canEdit: true,
+      editedAt: null,
+      replies: [{ canEdit: true, editedAt: null }],
+    });
+    // The club's admin may delete a post, never rewrite it.
+    expect(await ada.caller.discussions.get({ id })).toMatchObject({
+      canEdit: false,
+      canRemove: true,
+      replies: [{ canEdit: false, canRemove: true }],
+    });
+    const changed = { id, title: "Chapter two", body: "And the garden?" };
+    await expect(ada.caller.discussions.edit(changed)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      ada.caller.discussions.editReply({ id: reply.id, body: "Mine now." }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+    await grace.caller.discussions.edit(changed);
+    await grace.caller.discussions.editReply({ id: reply.id, body: "First." });
+    expect(await grace.caller.discussions.get({ id })).toMatchObject({
+      title: "Chapter two",
+      body: "And the garden?",
+      editedAt: expect.any(Date),
+      replies: [{ body: "First.", editedAt: expect.any(Date) }],
+    });
+
+    // Someone who has left can no longer change what they wrote.
+    await grace.caller.clubs.leave({ id: club.id });
+    await expect(grace.caller.discussions.edit(changed)).rejects.toMatchObject({
+      code: "FORBIDDEN",
     });
   });
 

@@ -1,4 +1,5 @@
 import { media } from "@yousiverse/db/schema";
+import { isNotNull } from "drizzle-orm";
 
 /**
  * What the app needs to draw a title on a card, a row, or a tile: its link, its artwork in its
@@ -16,6 +17,9 @@ export const titleSummary = {
   artSaturation: media.artSaturation,
   posterAspect: media.posterAspect,
 };
+
+/** Counts and lists of titles both keep to this, so a number always matches what is shown. */
+export const hasPage = isNotNull(media.providerId);
 
 /** Every title with a page has a provider id; this drops any that does not and narrows the type. */
 export function withPages<Row extends { providerId: string | null }>(

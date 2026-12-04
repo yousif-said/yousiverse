@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { QUEUE_RELATIONS, queueOrder, type Side, sideLabel } from "./sides";
+import {
+  approvingDoes,
+  QUEUE_RELATIONS,
+  queueOrder,
+  type Side,
+  sideLabel,
+  youniverseOf,
+} from "./sides";
 
 const book: Side = {
   type: "book",
@@ -58,5 +65,26 @@ describe("sideLabel", () => {
     expect(sideLabel({ type: "tv", providerId: "90228", title: "Dune: Prophecy" })).toBe(
       "Dune: Prophecy (TV show)",
     );
+  });
+});
+
+describe("which Youniverse a suggestion is about", () => {
+  const dune = { name: "Dune" };
+
+  it("names the one a title is in, or the franchise Wikidata gives", () => {
+    expect(youniverseOf({ franchise: "The Matrix", joins: [], adds: null })).toBe("The Matrix");
+    expect(youniverseOf({ franchise: "Dune series", joins: [dune], adds: "Dune II" })).toBe("Dune");
+    expect(youniverseOf({ franchise: null, joins: [], adds: null })).toBe("A new Youniverse");
+  });
+
+  it("says what approving it does", () => {
+    expect(approvingDoes({ franchise: null, joins: [dune], adds: "Dune II" })).toBe(
+      "Approving adds “Dune II” to it.",
+    );
+    expect(approvingDoes({ franchise: null, joins: [dune], adds: null })).toContain("already");
+    expect(approvingDoes({ franchise: null, joins: [], adds: null })).toContain("starts");
+    expect(
+      approvingDoes({ franchise: null, joins: [dune, { name: "Foundation" }], adds: null }),
+    ).toContain("into one");
   });
 });

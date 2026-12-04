@@ -13,18 +13,15 @@ test("shows the front door to a visitor, with the sign-in form and no shell", as
   await expect(page.getByRole("navigation")).toHaveCount(0);
 });
 
-test("greets a new account and offers three ways to start, then switches theme", async ({
-  page,
-}) => {
+test("greets a new account with ways to start, then switches theme", async ({ page }) => {
   await signIn(page);
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
     /^Good (morning|afternoon|evening)[,.]/,
   );
-  await expect(page.getByRole("heading", { name: "Three ways to start" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Search the catalog" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Import your history" })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Find people to follow" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Take the tour" })).toBeVisible();
 
   await expect(page.locator("html")).toHaveClass(/dark/);
   await page.getByRole("button", { name: "Your profile, settings, and more" }).click();
@@ -41,7 +38,7 @@ test("searches from the sidebar's palette", async ({ page }) => {
   await page.getByRole("button", { name: "Search" }).click();
   const palette = page.getByRole("dialog", { name: "Search" });
   await palette.getByRole("combobox", { name: "Search" }).fill("severance");
-  await palette.getByRole("option", { name: "Search everything for “severance”" }).click();
+  await palette.getByRole("option", { name: "All titles for “severance”" }).click();
 
   await expect(page).toHaveURL("/search?q=severance");
   await expect(

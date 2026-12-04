@@ -1,13 +1,18 @@
 import type { IconName } from "@/components/ui/icon";
+import { authorPath, personPath, tradeOf } from "@/lib/creators";
 import { pluralize } from "@/lib/format";
 import { type LibraryEntry, type LibraryStatus, statusLabel } from "@/lib/library";
 import { progressLine } from "@/lib/library-view";
 import { universePath } from "@/lib/links";
 import { MEDIA, type MediaType, mediaPath, searchPath } from "@/lib/media";
+import { profilePath } from "@/lib/profile";
 import type { TitleArt } from "@/lib/titles";
 
-/** What leads a row: a title's artwork, or an icon. */
-export type PaletteLead = { kind: "title"; title: TitleArt } | { kind: "icon"; icon: IconName };
+/** What leads a row: a title's artwork, a person's picture or initials, or an icon. */
+export type PaletteLead =
+  | { kind: "title"; title: TitleArt }
+  | { kind: "person"; username: string; name: string; picture?: string | null }
+  | { kind: "icon"; icon: IconName };
 
 export type PaletteItem = {
   /** Unique among everything the palette lists at once. */
@@ -31,42 +36,37 @@ export type PaletteGroup = {
 
 /** What the palette has to draw on. A part that has not loaded, or was not asked for, is left out. */
 export type PaletteSources = {
-  /** Titles the catalog found for the text, and the media types whose source did not answer. */
+  /**
+   * Titles the catalog found for the text, the media types whose source did not answer, and the
+   * creators the text may have named.
+   */
   titles?: {
     results: (TitleArt & { authors?: string[]; status: LibraryStatus | null })[];
     unavailable: MediaType[];
+    creators?: {
+      people: { id: string; name: string; knownFor: string | null; titles: string[] }[];
+      authors: string[];
+    };
   };
   /** The title search itself failed. */
   titlesFailed?: boolean;
+  /** Members whose name or username contains the text. */
+  people?: { username: string; name: string; picture?: string | null }[];
   universes?: { id: string; name: string; titles: unknown[] }[];
+  /** The person's own lists and clubs, shown before anything is typed. */
   lists?: { id: string; name: string; itemCount: number }[];
   clubs?: { id: string; name: string; memberCount: number }[];
+  /** Lists and clubs, anyone's the person may see, whose name contains the text. */
+  foundLists?: { id: string; name: string; owner: string; mine: boolean }[];
+  foundClubs?: { id: string; name: string; memberCount: number }[];
   /** What the person is partway through, most recently touched first. */
   underWay?: (TitleArt & { progress: LibraryEntry["progress"] })[];
 };
 
 const TITLES_SHOWN = 7;
 const RESUME_SHOWN = 4;
-
-type Page = { href: string; label: string; icon: IconName };
-
-/** In the sidebar's order. */
-const PAGES: Page[] = [
-  { href: "/", label: "Home", icon: "home" },
-  { href: "/library", label: "Library", icon: "library" },
-  { href: "/lists", label: "Lists", icon: "list" },
-  { href: "/youniverses", label: "Youniverses", icon: "orbit" },
-  { href: "/recommendations", label: "For you", icon: "spark" },
-  { href: "/calendar", label: "Calendar", icon: "calendar" },
-  { href: "/feed", label: "Feed", icon: "feed" },
-  { href: "/people", label: "People", icon: "user" },
-  { href: "/for-us", label: "For us", icon: "together" },
-  { href: "/clubs", label: "Clubs", icon: "clubs" },
-  { href: "/alerts", label: "Alerts", icon: "bell" },
-  { href: "/import", label: "Import", icon: "import" },
-  { href: "/settings", label: "Settings", icon: "sliders" },
-  { href: "/help", label: "Help", icon: "help" },
-];
+const CREATORS_SHOWN = 4;
+const PEOPLE_SHOWN = 5;
 
 const titleKey = (title: TitleArt) => `title:${title.type}:${title.providerId}`;
 
@@ -79,25 +79,15 @@ function namesOf(types: MediaType[]): string {
 
 /**
  * What the palette lists for the text typed so far. With nothing typed: what the person has
- * under way, the places in the app, and their lists and clubs. With text: matching titles,
- * youniverses, lists, clubs, and places, and last the rows that take the text to the search
- * page for titles or to the search for people. People are never mixed in with titles. A group
- * with nothing in it is left out.
+ * under way, and their lists and clubs. With text: matching titles, creators, people, lists,
+ * clubs, and youniverses, and last the rows that take the text to the full search for titles or
+ * for people. A group with nothing in it is left out.
  */
 export function paletteGroups(
   query: string,
   sources: PaletteSources,
   today: string,
 ): PaletteGroup[] {
-  const pages = PAGES.map(
-    ({ href, label, icon }): PaletteItem => ({
-      key: `page:${href}`,
-      href,
-      lead: { kind: "icon", icon },
-      name: label,
-      sub: "Go to",
-    }),
-  );
   const listsAndClubs: PaletteItem[] = [
     ...(sources.lists ?? []).map(
       (list): PaletteItem => ({
@@ -132,12 +122,34 @@ export function paletteGroups(
     );
     return [
       { label: "Pick up where you left off", items: resume },
-      { label: "Go to", items: pages },
-      { label: "Lists and clubs", items: listsAndClubs },
+      { label: "Your lists and clubs", items: listsAndClubs },
     ].filter(shown);
   }
 
   const matches = (text: string) => text.toLowerCase().includes(query.toLowerCase());
+  const { people: screenPeople = [], authors = [] } = sources.titles?.creators ?? {};
+  const creators: PaletteItem[] = [
+    ...screenPeople.map(
+      (person): PaletteItem => ({
+        key: `creator:${person.id}`,
+        href: personPath(person.id),
+        lead: { kind: "person", username: person.name, name: person.name },
+        name: person.name,
+        sub: [tradeOf(person.knownFor), person.titles.slice(0, 2).join(", ")]
+          .filter(Boolean)
+          .join(" · "),
+      }),
+    ),
+    ...authors.map(
+      (author): PaletteItem => ({
+        key: `author:${author}`,
+        href: authorPath(author),
+        lead: { kind: "person", username: author, name: author },
+        name: author,
+        sub: "Author",
+      }),
+    ),
+  ];
   const unavailable = sources.titles?.unavailable ?? [];
   const titlesNote = sources.titlesFailed
     ? "Titles could not be searched right now. Try again in a minute."
@@ -166,6 +178,43 @@ export function paletteGroups(
         }),
       ),
     },
+    { label: "Creators", items: creators.slice(0, CREATORS_SHOWN) },
+    {
+      label: "People",
+      items: (sources.people ?? []).slice(0, PEOPLE_SHOWN).map(
+        (person): PaletteItem => ({
+          key: `person:${person.username}`,
+          href: profilePath(person.username),
+          lead: { kind: "person", ...person },
+          name: person.name,
+          sub: `@${person.username}`,
+        }),
+      ),
+    },
+    {
+      label: "Lists",
+      items: (sources.foundLists ?? []).map(
+        (list): PaletteItem => ({
+          key: `list:${list.id}`,
+          href: `/lists/${list.id}`,
+          lead: { kind: "icon", icon: "list" },
+          name: list.name,
+          sub: list.mine ? "Your list" : `List by @${list.owner}`,
+        }),
+      ),
+    },
+    {
+      label: "Clubs",
+      items: (sources.foundClubs ?? []).map(
+        (club): PaletteItem => ({
+          key: `club:${club.id}`,
+          href: `/clubs/${club.id}`,
+          lead: { kind: "icon", icon: "clubs" },
+          name: club.name,
+          sub: `Club · ${pluralize(club.memberCount, "member")}`,
+        }),
+      ),
+    },
     {
       label: "Youniverses",
       items: (sources.universes ?? [])
@@ -176,12 +225,10 @@ export function paletteGroups(
             href: universePath(universe.id),
             lead: { kind: "icon", icon: "orbit" },
             name: universe.name,
-            sub: `Universe · ${pluralize(universe.titles.length, "title")}`,
+            sub: `Youniverse · ${pluralize(universe.titles.length, "title")}`,
           }),
         ),
     },
-    { label: "Lists and clubs", items: listsAndClubs.filter((item) => matches(item.name)) },
-    { label: "Go to", items: pages.filter((page) => matches(page.name)) },
     {
       label: null,
       items: [
@@ -189,14 +236,14 @@ export function paletteGroups(
           key: "search",
           href: searchPath(query),
           lead: { kind: "icon" as const, icon: "search" as const },
-          name: `Search everything for “${query}”`,
+          name: `All titles for “${query}”`,
           sub: "Movies, shows, games, and books",
         },
         {
           key: "people",
           href: `/people?q=${encodeURIComponent(query.slice(0, 50))}`,
           lead: { kind: "icon" as const, icon: "user" as const },
-          name: `Find users named “${query}”`,
+          name: `All people for “${query}”`,
           sub: "By name or username",
         },
       ],

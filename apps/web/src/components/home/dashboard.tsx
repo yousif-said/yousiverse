@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { BecauseRowsPlaceholder } from "@/components/find/because-rows";
 import { Ambient } from "@/components/ui/ambient";
 import { ambientOf } from "@/lib/titles";
 import { getQueryClient, trpc } from "@/trpc/server";
@@ -15,7 +16,10 @@ import { Together } from "./together";
  * appears only when it has something in it.
  */
 export async function Dashboard({ name }: { name: string }) {
-  const summary = await getQueryClient().fetchQuery(trpc.home.summary.queryOptions());
+  const queryClient = getQueryClient();
+  // The recommendations at the foot of the page do not depend on the summary, so they start now.
+  void queryClient.prefetchQuery(trpc.recommendations.forYou.queryOptions());
+  const summary = await queryClient.fetchQuery(trpc.home.summary.queryOptions());
   if (summary.librarySize === 0) return <FirstRun name={name} summary={summary} />;
 
   const { today, inProgress, comingUp, ready } = summary;
@@ -28,7 +32,7 @@ export async function Dashboard({ name }: { name: string }) {
         {comingUp.length > 0 && <ComingUp entries={comingUp} today={today} />}
         {ready.length > 0 && <Ready titles={ready} />}
         <Together summary={summary} />
-        <Suspense fallback={null}>
+        <Suspense fallback={<BecauseRowsPlaceholder />}>
           <BecauseYouRated />
         </Suspense>
       </div>

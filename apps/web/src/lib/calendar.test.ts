@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  byWeek,
-  type CalendarEntry,
-  calendarPath,
-  entryDetail,
-  monthGrids,
-  spanLabel,
-} from "./calendar";
+import { byWeek, type CalendarEntry, calendarPath, entryDetail, monthGrids } from "./calendar";
 
 const summary = { releaseYear: null, posterUrl: null, backdropUrl: null } as const;
 const noColor = { artHue: null, artSaturation: null, posterAspect: null } as const;
@@ -140,18 +133,6 @@ describe("byWeek", () => {
   });
 });
 
-describe("spanLabel", () => {
-  it("gives one day, or the first and last of several", () => {
-    const [week] = byWeek(
-      [release("2026-11-26", "First"), release("2026-11-29", "Last")],
-      "2026-11-26",
-    );
-
-    expect(spanLabel(week?.days ?? [])).toBe("Nov 26 to Nov 29");
-    expect(spanLabel(week?.days.slice(0, 1) ?? [])).toBe("Nov 26");
-  });
-});
-
 describe("monthGrids", () => {
   it("covers every month the window touches, each starting under its weekday", () => {
     const grids = monthGrids("2026-11-26", "2027-02-24");
@@ -177,8 +158,6 @@ describe("monthGrids", () => {
 describe("calendarPath", () => {
   it("builds the address of a filtered calendar", () => {
     expect(calendarPath()).toBe("/calendar");
-    expect(calendarPath("catalog")).toBe("/calendar?show=catalog");
-    expect(calendarPath("library", "tv")).toBe("/calendar?show=library&type=tv");
-    expect(calendarPath(undefined, "game")).toBe("/calendar?type=game");
+    expect(calendarPath("game")).toBe("/calendar?type=game");
   });
 });

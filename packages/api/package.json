@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./dates": "./src/calendar/dates.ts",
+    "./drawings": "./src/drawings.ts",
     "./jobs": "./src/jobs.ts"
   },
   "scripts": {
@@ -13,20 +14,21 @@
     "test": "bun --env-file=../../.env run vitest run"
   },
   "dependencies": {
-    "@trpc/server": "^11.26.0",
+    "@trpc/server": "^11.36.2",
     "@upstash/redis": "^1.41.1",
+    "@vercel/blob": "^2.9.0",
     "@yousiverse/auth": "workspace:*",
     "@yousiverse/db": "workspace:*",
     "@yousiverse/email": "workspace:*",
     "@yousiverse/integrations": "workspace:*",
     "drizzle-orm": "^0.45.4",
-    "inngest": "^4.26.2",
+    "inngest": "^4.27.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@yousiverse/config": "workspace:*",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.0"
+    "vitest": "^5.1.2"
   }
 }

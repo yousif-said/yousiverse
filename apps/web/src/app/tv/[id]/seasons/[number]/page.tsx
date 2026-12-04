@@ -35,7 +35,7 @@ export default async function SeasonPage({ params }: Props) {
       <Ambient src={ambientOf(show)} />
       <div className={cn("page page--narrow", tonedClass(show))} style={toneStyle(show)}>
         <Crumb href={mediaPath("tv", show.providerId)}>{show.title}</Crumb>
-        <PageHeader title={season.name} lede={season.overview} className="mt-[18px]" />
+        <PageHeader size="item" title={season.name} lede={season.overview} />
         <Episodes show={show} season={season.seasonNumber} linkTo="season" />
       </div>
     </>

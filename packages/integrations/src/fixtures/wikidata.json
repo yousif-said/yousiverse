@@ -1,5 +1,5 @@
 {
-  "GET query.wikidata.org/sparql?format=json&query=SELECT+%3Frelation+%3Fother+%3FotherLabel+%3FtmdbMovie+%3FtmdbTv+%3Figdb+%3FigdbSlug+%3FopenLibrary+WHERE+%7B%0A%7B+SELECT+DISTINCT+%3Frelation+%3Fother+WHERE+%7B%0A%3Fitem+wdt%3AP4947+%22603%22+.%0A%7B+%3Fitem+wdt%3AP144+%3Fother+.+BIND%28%22based_on%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP144+%3Fitem+.+BIND%28%22basis_for%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP155+%3Fother+.+BIND%28%22follows%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP156+%3Fitem+.+BIND%28%22follows%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP156+%3Fother+.+BIND%28%22followed_by%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP155+%3Fitem+.+BIND%28%22followed_by%22+AS+%3Frelation%29+%7D%0AFILTER%28%3Fother+%21%3D+%3Fitem%29%0AFILTER+EXISTS+%7B+%3Fother+wdt%3AP4947%7Cwdt%3AP4983%7Cwdt%3AP9043%7Cwdt%3AP5794%7Cwdt%3AP648+%5B%5D+%7D%0A%7D+LIMIT+100+%7D+UNION+%7B+SELECT+DISTINCT+%3Frelation+%3Fother+WHERE+%7B%0A%3Fitem+wdt%3AP4947+%22603%22+.%0A%7B+%3Fitem+wdt%3AP179+%3Fgroup+.+%3Fother+wdt%3AP179+%3Fgroup+.+BIND%28%22same_franchise%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP8345+%3Fgroup+.+%3Fother+wdt%3AP8345+%3Fgroup+.+BIND%28%22same_franchise%22+AS+%3Frelation%29+%7D%0AFILTER%28%3Fother+%21%3D+%3Fitem%29%0AFILTER+EXISTS+%7B+%3Fother+wdt%3AP4947%7Cwdt%3AP4983%7Cwdt%3AP9043%7Cwdt%3AP5794%7Cwdt%3AP648+%5B%5D+%7D%0A%7D+LIMIT+300+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP4947+%3FtmdbMovie+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP4983+%3FtmdbTv+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP9043+%3Figdb+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP5794+%3FigdbSlug+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP648+%3FopenLibrary+%7D%0ASERVICE+wikibase%3Alabel+%7B+bd%3AserviceParam+wikibase%3Alanguage+%22en%2Cmul%22.+%7D%0A%7D": {
+  "GET query.wikidata.org/sparql?format=json&query=SELECT+%3Frelation+%3Fother+%3FotherLabel+%3FgroupLabel+%3FtmdbMovie+%3FtmdbTv+%3Figdb+%3FigdbSlug+%3FopenLibrary+WHERE+%7B%0A%7B+SELECT+DISTINCT+%3Frelation+%3Fother+%3Fgroup+WHERE+%7B%0A%3Fitem+wdt%3AP4947+%22603%22+.%0A%7B+%3Fitem+wdt%3AP144+%3Fother+.+BIND%28%22based_on%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP144+%3Fitem+.+BIND%28%22basis_for%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP155+%3Fother+.+BIND%28%22follows%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP156+%3Fitem+.+BIND%28%22follows%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP156+%3Fother+.+BIND%28%22followed_by%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP155+%3Fitem+.+BIND%28%22followed_by%22+AS+%3Frelation%29+%7D%0AFILTER%28%3Fother+%21%3D+%3Fitem%29%0AFILTER+EXISTS+%7B+%3Fother+wdt%3AP4947%7Cwdt%3AP4983%7Cwdt%3AP9043%7Cwdt%3AP5794%7Cwdt%3AP648+%5B%5D+%7D%0A%7D+LIMIT+100+%7D+UNION+%7B+SELECT+DISTINCT+%3Frelation+%3Fother+%3Fgroup+WHERE+%7B%0A%3Fitem+wdt%3AP4947+%22603%22+.%0A%7B+%3Fitem+wdt%3AP179+%3Fgroup+.+%3Fother+wdt%3AP179+%3Fgroup+.+BIND%28%22same_franchise%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP8345+%3Fgroup+.+%3Fother+wdt%3AP8345+%3Fgroup+.+BIND%28%22same_franchise%22+AS+%3Frelation%29+%7D%0AFILTER%28%3Fother+%21%3D+%3Fitem%29%0AFILTER+EXISTS+%7B+%3Fother+wdt%3AP4947%7Cwdt%3AP4983%7Cwdt%3AP9043%7Cwdt%3AP5794%7Cwdt%3AP648+%5B%5D+%7D%0A%7D+LIMIT+300+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP4947+%3FtmdbMovie+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP4983+%3FtmdbTv+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP9043+%3Figdb+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP5794+%3FigdbSlug+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP648+%3FopenLibrary+%7D%0ASERVICE+wikibase%3Alabel+%7B+bd%3AserviceParam+wikibase%3Alanguage+%22en%2Cmul%22.+%7D%0A%7D": {
     "status": 200,
     "body": {
       "head": {
@@ -90,6 +90,11 @@
               "xml:lang": "mul",
               "type": "literal",
               "value": "The Matrix Reloaded"
+            },
+            "groupLabel": {
+              "xml:lang": "en",
+              "type": "literal",
+              "value": "The Matrix"
             }
           },
           {
@@ -109,6 +114,11 @@
               "xml:lang": "mul",
               "type": "literal",
               "value": "The Matrix Revolutions"
+            },
+            "groupLabel": {
+              "xml:lang": "en",
+              "type": "literal",
+              "value": "The Matrix"
             }
           },
           {
@@ -128,6 +138,11 @@
               "xml:lang": "en",
               "type": "literal",
               "value": "The Animatrix"
+            },
+            "groupLabel": {
+              "xml:lang": "en",
+              "type": "literal",
+              "value": "The Matrix"
             }
           },
           {
@@ -147,6 +162,11 @@
             "igdbSlug": {
               "type": "literal",
               "value": "enter-the-matrix"
+            },
+            "groupLabel": {
+              "xml:lang": "en",
+              "type": "literal",
+              "value": "The Matrix"
             }
           },
           {
@@ -166,6 +186,11 @@
             "igdbSlug": {
               "type": "literal",
               "value": "the-matrix-online"
+            },
+            "groupLabel": {
+              "xml:lang": "en",
+              "type": "literal",
+              "value": "The Matrix"
             }
           },
           {
@@ -185,6 +210,11 @@
             "igdbSlug": {
               "type": "literal",
               "value": "the-matrix-path-of-neo"
+            },
+            "groupLabel": {
+              "xml:lang": "en",
+              "type": "literal",
+              "value": "The Matrix"
             }
           },
           {
@@ -204,6 +234,11 @@
               "xml:lang": "en",
               "type": "literal",
               "value": "Kid's Story"
+            },
+            "groupLabel": {
+              "xml:lang": "en",
+              "type": "literal",
+              "value": "The Matrix"
             }
           },
           {
@@ -223,6 +258,11 @@
               "xml:lang": "en",
               "type": "literal",
               "value": "Program"
+            },
+            "groupLabel": {
+              "xml:lang": "en",
+              "type": "literal",
+              "value": "The Matrix"
             }
           },
           {
@@ -242,6 +282,11 @@
               "xml:lang": "en",
               "type": "literal",
               "value": "A Detective Story"
+            },
+            "groupLabel": {
+              "xml:lang": "en",
+              "type": "literal",
+              "value": "The Matrix"
             }
           },
           {
@@ -261,6 +306,11 @@
               "xml:lang": "en",
               "type": "literal",
               "value": "Beyond"
+            },
+            "groupLabel": {
+              "xml:lang": "en",
+              "type": "literal",
+              "value": "The Matrix"
             }
           },
           {
@@ -280,6 +330,11 @@
             "openLibrary": {
               "type": "literal",
               "value": "OL8810670M"
+            },
+            "groupLabel": {
+              "xml:lang": "en",
+              "type": "literal",
+              "value": "The Matrix"
             }
           },
           {
@@ -299,6 +354,11 @@
               "xml:lang": "en",
               "type": "literal",
               "value": "World Record"
+            },
+            "groupLabel": {
+              "xml:lang": "en",
+              "type": "literal",
+              "value": "The Matrix"
             }
           },
           {
@@ -318,6 +378,11 @@
               "xml:lang": "en",
               "type": "literal",
               "value": "Matriculated"
+            },
+            "groupLabel": {
+              "xml:lang": "en",
+              "type": "literal",
+              "value": "The Matrix"
             }
           },
           {
@@ -337,6 +402,11 @@
               "xml:lang": "mul",
               "type": "literal",
               "value": "The Matrix Resurrections"
+            },
+            "groupLabel": {
+              "xml:lang": "en",
+              "type": "literal",
+              "value": "The Matrix"
             }
           },
           {
@@ -356,6 +426,11 @@
               "xml:lang": "en",
               "type": "literal",
               "value": "The Second Renaissance Part I"
+            },
+            "groupLabel": {
+              "xml:lang": "en",
+              "type": "literal",
+              "value": "The Matrix"
             }
           },
           {
@@ -375,6 +450,11 @@
               "xml:lang": "en",
               "type": "literal",
               "value": "The Second Renaissance Part II"
+            },
+            "groupLabel": {
+              "xml:lang": "en",
+              "type": "literal",
+              "value": "The Matrix"
             }
           },
           {
@@ -394,13 +474,18 @@
             "igdbSlug": {
               "type": "literal",
               "value": "the-matrix-awakens-an-unreal-engine-5-experience"
+            },
+            "groupLabel": {
+              "xml:lang": "en",
+              "type": "literal",
+              "value": "The Matrix"
             }
           }
         ]
       }
     }
   },
-  "GET query.wikidata.org/sparql?format=json&query=SELECT+%3Frelation+%3Fother+%3FotherLabel+%3FtmdbMovie+%3FtmdbTv+%3Figdb+%3FigdbSlug+%3FopenLibrary+WHERE+%7B%0A%7B+SELECT+DISTINCT+%3Frelation+%3Fother+WHERE+%7B%0A%3Fitem+wdt%3AP4983+%2295396%22+.%0A%7B+%3Fitem+wdt%3AP144+%3Fother+.+BIND%28%22based_on%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP144+%3Fitem+.+BIND%28%22basis_for%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP155+%3Fother+.+BIND%28%22follows%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP156+%3Fitem+.+BIND%28%22follows%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP156+%3Fother+.+BIND%28%22followed_by%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP155+%3Fitem+.+BIND%28%22followed_by%22+AS+%3Frelation%29+%7D%0AFILTER%28%3Fother+%21%3D+%3Fitem%29%0AFILTER+EXISTS+%7B+%3Fother+wdt%3AP4947%7Cwdt%3AP4983%7Cwdt%3AP9043%7Cwdt%3AP5794%7Cwdt%3AP648+%5B%5D+%7D%0A%7D+LIMIT+100+%7D+UNION+%7B+SELECT+DISTINCT+%3Frelation+%3Fother+WHERE+%7B%0A%3Fitem+wdt%3AP4983+%2295396%22+.%0A%7B+%3Fitem+wdt%3AP179+%3Fgroup+.+%3Fother+wdt%3AP179+%3Fgroup+.+BIND%28%22same_franchise%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP8345+%3Fgroup+.+%3Fother+wdt%3AP8345+%3Fgroup+.+BIND%28%22same_franchise%22+AS+%3Frelation%29+%7D%0AFILTER%28%3Fother+%21%3D+%3Fitem%29%0AFILTER+EXISTS+%7B+%3Fother+wdt%3AP4947%7Cwdt%3AP4983%7Cwdt%3AP9043%7Cwdt%3AP5794%7Cwdt%3AP648+%5B%5D+%7D%0A%7D+LIMIT+300+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP4947+%3FtmdbMovie+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP4983+%3FtmdbTv+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP9043+%3Figdb+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP5794+%3FigdbSlug+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP648+%3FopenLibrary+%7D%0ASERVICE+wikibase%3Alabel+%7B+bd%3AserviceParam+wikibase%3Alanguage+%22en%2Cmul%22.+%7D%0A%7D": {
+  "GET query.wikidata.org/sparql?format=json&query=SELECT+%3Frelation+%3Fother+%3FotherLabel+%3FgroupLabel+%3FtmdbMovie+%3FtmdbTv+%3Figdb+%3FigdbSlug+%3FopenLibrary+WHERE+%7B%0A%7B+SELECT+DISTINCT+%3Frelation+%3Fother+%3Fgroup+WHERE+%7B%0A%3Fitem+wdt%3AP4983+%2295396%22+.%0A%7B+%3Fitem+wdt%3AP144+%3Fother+.+BIND%28%22based_on%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP144+%3Fitem+.+BIND%28%22basis_for%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP155+%3Fother+.+BIND%28%22follows%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP156+%3Fitem+.+BIND%28%22follows%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP156+%3Fother+.+BIND%28%22followed_by%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP155+%3Fitem+.+BIND%28%22followed_by%22+AS+%3Frelation%29+%7D%0AFILTER%28%3Fother+%21%3D+%3Fitem%29%0AFILTER+EXISTS+%7B+%3Fother+wdt%3AP4947%7Cwdt%3AP4983%7Cwdt%3AP9043%7Cwdt%3AP5794%7Cwdt%3AP648+%5B%5D+%7D%0A%7D+LIMIT+100+%7D+UNION+%7B+SELECT+DISTINCT+%3Frelation+%3Fother+%3Fgroup+WHERE+%7B%0A%3Fitem+wdt%3AP4983+%2295396%22+.%0A%7B+%3Fitem+wdt%3AP179+%3Fgroup+.+%3Fother+wdt%3AP179+%3Fgroup+.+BIND%28%22same_franchise%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP8345+%3Fgroup+.+%3Fother+wdt%3AP8345+%3Fgroup+.+BIND%28%22same_franchise%22+AS+%3Frelation%29+%7D%0AFILTER%28%3Fother+%21%3D+%3Fitem%29%0AFILTER+EXISTS+%7B+%3Fother+wdt%3AP4947%7Cwdt%3AP4983%7Cwdt%3AP9043%7Cwdt%3AP5794%7Cwdt%3AP648+%5B%5D+%7D%0A%7D+LIMIT+300+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP4947+%3FtmdbMovie+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP4983+%3FtmdbTv+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP9043+%3Figdb+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP5794+%3FigdbSlug+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP648+%3FopenLibrary+%7D%0ASERVICE+wikibase%3Alabel+%7B+bd%3AserviceParam+wikibase%3Alanguage+%22en%2Cmul%22.+%7D%0A%7D": {
     "status": 200,
     "body": {
       "head": {
@@ -420,7 +505,7 @@
       }
     }
   },
-  "GET query.wikidata.org/sparql?format=json&query=SELECT+%3Frelation+%3Fother+%3FotherLabel+%3FtmdbMovie+%3FtmdbTv+%3Figdb+%3FigdbSlug+%3FopenLibrary+WHERE+%7B%0A%7B+SELECT+DISTINCT+%3Frelation+%3Fother+WHERE+%7B%0A%3Fitem+wdt%3AP648+%22OL20893680W%22+.%0A%7B+%3Fitem+wdt%3AP144+%3Fother+.+BIND%28%22based_on%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP144+%3Fitem+.+BIND%28%22basis_for%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP155+%3Fother+.+BIND%28%22follows%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP156+%3Fitem+.+BIND%28%22follows%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP156+%3Fother+.+BIND%28%22followed_by%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP155+%3Fitem+.+BIND%28%22followed_by%22+AS+%3Frelation%29+%7D%0AFILTER%28%3Fother+%21%3D+%3Fitem%29%0AFILTER+EXISTS+%7B+%3Fother+wdt%3AP4947%7Cwdt%3AP4983%7Cwdt%3AP9043%7Cwdt%3AP5794%7Cwdt%3AP648+%5B%5D+%7D%0A%7D+LIMIT+100+%7D+UNION+%7B+SELECT+DISTINCT+%3Frelation+%3Fother+WHERE+%7B%0A%3Fitem+wdt%3AP648+%22OL20893680W%22+.%0A%7B+%3Fitem+wdt%3AP179+%3Fgroup+.+%3Fother+wdt%3AP179+%3Fgroup+.+BIND%28%22same_franchise%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP8345+%3Fgroup+.+%3Fother+wdt%3AP8345+%3Fgroup+.+BIND%28%22same_franchise%22+AS+%3Frelation%29+%7D%0AFILTER%28%3Fother+%21%3D+%3Fitem%29%0AFILTER+EXISTS+%7B+%3Fother+wdt%3AP4947%7Cwdt%3AP4983%7Cwdt%3AP9043%7Cwdt%3AP5794%7Cwdt%3AP648+%5B%5D+%7D%0A%7D+LIMIT+300+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP4947+%3FtmdbMovie+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP4983+%3FtmdbTv+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP9043+%3Figdb+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP5794+%3FigdbSlug+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP648+%3FopenLibrary+%7D%0ASERVICE+wikibase%3Alabel+%7B+bd%3AserviceParam+wikibase%3Alanguage+%22en%2Cmul%22.+%7D%0A%7D": {
+  "GET query.wikidata.org/sparql?format=json&query=SELECT+%3Frelation+%3Fother+%3FotherLabel+%3FgroupLabel+%3FtmdbMovie+%3FtmdbTv+%3Figdb+%3FigdbSlug+%3FopenLibrary+WHERE+%7B%0A%7B+SELECT+DISTINCT+%3Frelation+%3Fother+%3Fgroup+WHERE+%7B%0A%3Fitem+wdt%3AP648+%22OL20893680W%22+.%0A%7B+%3Fitem+wdt%3AP144+%3Fother+.+BIND%28%22based_on%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP144+%3Fitem+.+BIND%28%22basis_for%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP155+%3Fother+.+BIND%28%22follows%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP156+%3Fitem+.+BIND%28%22follows%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP156+%3Fother+.+BIND%28%22followed_by%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP155+%3Fitem+.+BIND%28%22followed_by%22+AS+%3Frelation%29+%7D%0AFILTER%28%3Fother+%21%3D+%3Fitem%29%0AFILTER+EXISTS+%7B+%3Fother+wdt%3AP4947%7Cwdt%3AP4983%7Cwdt%3AP9043%7Cwdt%3AP5794%7Cwdt%3AP648+%5B%5D+%7D%0A%7D+LIMIT+100+%7D+UNION+%7B+SELECT+DISTINCT+%3Frelation+%3Fother+%3Fgroup+WHERE+%7B%0A%3Fitem+wdt%3AP648+%22OL20893680W%22+.%0A%7B+%3Fitem+wdt%3AP179+%3Fgroup+.+%3Fother+wdt%3AP179+%3Fgroup+.+BIND%28%22same_franchise%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP8345+%3Fgroup+.+%3Fother+wdt%3AP8345+%3Fgroup+.+BIND%28%22same_franchise%22+AS+%3Frelation%29+%7D%0AFILTER%28%3Fother+%21%3D+%3Fitem%29%0AFILTER+EXISTS+%7B+%3Fother+wdt%3AP4947%7Cwdt%3AP4983%7Cwdt%3AP9043%7Cwdt%3AP5794%7Cwdt%3AP648+%5B%5D+%7D%0A%7D+LIMIT+300+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP4947+%3FtmdbMovie+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP4983+%3FtmdbTv+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP9043+%3Figdb+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP5794+%3FigdbSlug+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP648+%3FopenLibrary+%7D%0ASERVICE+wikibase%3Alabel+%7B+bd%3AserviceParam+wikibase%3Alanguage+%22en%2Cmul%22.+%7D%0A%7D": {
     "status": 200,
     "body": {
       "head": {
@@ -440,7 +525,7 @@
       }
     }
   },
-  "GET query.wikidata.org/sparql?format=json&query=SELECT+%3Frelation+%3Fother+%3FotherLabel+%3FtmdbMovie+%3FtmdbTv+%3Figdb+%3FigdbSlug+%3FopenLibrary+WHERE+%7B%0A%7B+SELECT+DISTINCT+%3Frelation+%3Fother+WHERE+%7B%0A%7B+%3Fitem+wdt%3AP9043+%22113112%22+%7D+UNION+%7B+%3Fitem+wdt%3AP5794+%22hades--1%22+%7D%0A%7B+%3Fitem+wdt%3AP144+%3Fother+.+BIND%28%22based_on%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP144+%3Fitem+.+BIND%28%22basis_for%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP155+%3Fother+.+BIND%28%22follows%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP156+%3Fitem+.+BIND%28%22follows%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP156+%3Fother+.+BIND%28%22followed_by%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP155+%3Fitem+.+BIND%28%22followed_by%22+AS+%3Frelation%29+%7D%0AFILTER%28%3Fother+%21%3D+%3Fitem%29%0AFILTER+EXISTS+%7B+%3Fother+wdt%3AP4947%7Cwdt%3AP4983%7Cwdt%3AP9043%7Cwdt%3AP5794%7Cwdt%3AP648+%5B%5D+%7D%0A%7D+LIMIT+100+%7D+UNION+%7B+SELECT+DISTINCT+%3Frelation+%3Fother+WHERE+%7B%0A%7B+%3Fitem+wdt%3AP9043+%22113112%22+%7D+UNION+%7B+%3Fitem+wdt%3AP5794+%22hades--1%22+%7D%0A%7B+%3Fitem+wdt%3AP179+%3Fgroup+.+%3Fother+wdt%3AP179+%3Fgroup+.+BIND%28%22same_franchise%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP8345+%3Fgroup+.+%3Fother+wdt%3AP8345+%3Fgroup+.+BIND%28%22same_franchise%22+AS+%3Frelation%29+%7D%0AFILTER%28%3Fother+%21%3D+%3Fitem%29%0AFILTER+EXISTS+%7B+%3Fother+wdt%3AP4947%7Cwdt%3AP4983%7Cwdt%3AP9043%7Cwdt%3AP5794%7Cwdt%3AP648+%5B%5D+%7D%0A%7D+LIMIT+300+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP4947+%3FtmdbMovie+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP4983+%3FtmdbTv+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP9043+%3Figdb+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP5794+%3FigdbSlug+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP648+%3FopenLibrary+%7D%0ASERVICE+wikibase%3Alabel+%7B+bd%3AserviceParam+wikibase%3Alanguage+%22en%2Cmul%22.+%7D%0A%7D": {
+  "GET query.wikidata.org/sparql?format=json&query=SELECT+%3Frelation+%3Fother+%3FotherLabel+%3FgroupLabel+%3FtmdbMovie+%3FtmdbTv+%3Figdb+%3FigdbSlug+%3FopenLibrary+WHERE+%7B%0A%7B+SELECT+DISTINCT+%3Frelation+%3Fother+%3Fgroup+WHERE+%7B%0A%7B+%3Fitem+wdt%3AP9043+%22113112%22+%7D+UNION+%7B+%3Fitem+wdt%3AP5794+%22hades--1%22+%7D%0A%7B+%3Fitem+wdt%3AP144+%3Fother+.+BIND%28%22based_on%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP144+%3Fitem+.+BIND%28%22basis_for%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP155+%3Fother+.+BIND%28%22follows%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP156+%3Fitem+.+BIND%28%22follows%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP156+%3Fother+.+BIND%28%22followed_by%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP155+%3Fitem+.+BIND%28%22followed_by%22+AS+%3Frelation%29+%7D%0AFILTER%28%3Fother+%21%3D+%3Fitem%29%0AFILTER+EXISTS+%7B+%3Fother+wdt%3AP4947%7Cwdt%3AP4983%7Cwdt%3AP9043%7Cwdt%3AP5794%7Cwdt%3AP648+%5B%5D+%7D%0A%7D+LIMIT+100+%7D+UNION+%7B+SELECT+DISTINCT+%3Frelation+%3Fother+%3Fgroup+WHERE+%7B%0A%7B+%3Fitem+wdt%3AP9043+%22113112%22+%7D+UNION+%7B+%3Fitem+wdt%3AP5794+%22hades--1%22+%7D%0A%7B+%3Fitem+wdt%3AP179+%3Fgroup+.+%3Fother+wdt%3AP179+%3Fgroup+.+BIND%28%22same_franchise%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP8345+%3Fgroup+.+%3Fother+wdt%3AP8345+%3Fgroup+.+BIND%28%22same_franchise%22+AS+%3Frelation%29+%7D%0AFILTER%28%3Fother+%21%3D+%3Fitem%29%0AFILTER+EXISTS+%7B+%3Fother+wdt%3AP4947%7Cwdt%3AP4983%7Cwdt%3AP9043%7Cwdt%3AP5794%7Cwdt%3AP648+%5B%5D+%7D%0A%7D+LIMIT+300+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP4947+%3FtmdbMovie+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP4983+%3FtmdbTv+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP9043+%3Figdb+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP5794+%3FigdbSlug+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP648+%3FopenLibrary+%7D%0ASERVICE+wikibase%3Alabel+%7B+bd%3AserviceParam+wikibase%3Alanguage+%22en%2Cmul%22.+%7D%0A%7D": {
     "status": 200,
     "body": {
       "head": {
@@ -474,13 +559,18 @@
               "xml:lang": "en",
               "type": "literal",
               "value": "Hades II"
+            },
+            "groupLabel": {
+              "xml:lang": "mul",
+              "type": "literal",
+              "value": "Hades"
             }
           }
         ]
       }
     }
   },
-  "GET query.wikidata.org/sparql?format=json&query=SELECT+%3Frelation+%3Fother+%3FotherLabel+%3FtmdbMovie+%3FtmdbTv+%3Figdb+%3FigdbSlug+%3FopenLibrary+WHERE+%7B%0A%7B+SELECT+DISTINCT+%3Frelation+%3Fother+WHERE+%7B%0A%3Fitem+wdt%3AP4947+%22999999999%22+.%0A%7B+%3Fitem+wdt%3AP144+%3Fother+.+BIND%28%22based_on%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP144+%3Fitem+.+BIND%28%22basis_for%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP155+%3Fother+.+BIND%28%22follows%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP156+%3Fitem+.+BIND%28%22follows%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP156+%3Fother+.+BIND%28%22followed_by%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP155+%3Fitem+.+BIND%28%22followed_by%22+AS+%3Frelation%29+%7D%0AFILTER%28%3Fother+%21%3D+%3Fitem%29%0AFILTER+EXISTS+%7B+%3Fother+wdt%3AP4947%7Cwdt%3AP4983%7Cwdt%3AP9043%7Cwdt%3AP5794%7Cwdt%3AP648+%5B%5D+%7D%0A%7D+LIMIT+100+%7D+UNION+%7B+SELECT+DISTINCT+%3Frelation+%3Fother+WHERE+%7B%0A%3Fitem+wdt%3AP4947+%22999999999%22+.%0A%7B+%3Fitem+wdt%3AP179+%3Fgroup+.+%3Fother+wdt%3AP179+%3Fgroup+.+BIND%28%22same_franchise%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP8345+%3Fgroup+.+%3Fother+wdt%3AP8345+%3Fgroup+.+BIND%28%22same_franchise%22+AS+%3Frelation%29+%7D%0AFILTER%28%3Fother+%21%3D+%3Fitem%29%0AFILTER+EXISTS+%7B+%3Fother+wdt%3AP4947%7Cwdt%3AP4983%7Cwdt%3AP9043%7Cwdt%3AP5794%7Cwdt%3AP648+%5B%5D+%7D%0A%7D+LIMIT+300+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP4947+%3FtmdbMovie+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP4983+%3FtmdbTv+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP9043+%3Figdb+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP5794+%3FigdbSlug+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP648+%3FopenLibrary+%7D%0ASERVICE+wikibase%3Alabel+%7B+bd%3AserviceParam+wikibase%3Alanguage+%22en%2Cmul%22.+%7D%0A%7D": {
+  "GET query.wikidata.org/sparql?format=json&query=SELECT+%3Frelation+%3Fother+%3FotherLabel+%3FgroupLabel+%3FtmdbMovie+%3FtmdbTv+%3Figdb+%3FigdbSlug+%3FopenLibrary+WHERE+%7B%0A%7B+SELECT+DISTINCT+%3Frelation+%3Fother+%3Fgroup+WHERE+%7B%0A%3Fitem+wdt%3AP4947+%22999999999%22+.%0A%7B+%3Fitem+wdt%3AP144+%3Fother+.+BIND%28%22based_on%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP144+%3Fitem+.+BIND%28%22basis_for%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP155+%3Fother+.+BIND%28%22follows%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP156+%3Fitem+.+BIND%28%22follows%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP156+%3Fother+.+BIND%28%22followed_by%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fother+wdt%3AP155+%3Fitem+.+BIND%28%22followed_by%22+AS+%3Frelation%29+%7D%0AFILTER%28%3Fother+%21%3D+%3Fitem%29%0AFILTER+EXISTS+%7B+%3Fother+wdt%3AP4947%7Cwdt%3AP4983%7Cwdt%3AP9043%7Cwdt%3AP5794%7Cwdt%3AP648+%5B%5D+%7D%0A%7D+LIMIT+100+%7D+UNION+%7B+SELECT+DISTINCT+%3Frelation+%3Fother+%3Fgroup+WHERE+%7B%0A%3Fitem+wdt%3AP4947+%22999999999%22+.%0A%7B+%3Fitem+wdt%3AP179+%3Fgroup+.+%3Fother+wdt%3AP179+%3Fgroup+.+BIND%28%22same_franchise%22+AS+%3Frelation%29+%7D+UNION+%7B+%3Fitem+wdt%3AP8345+%3Fgroup+.+%3Fother+wdt%3AP8345+%3Fgroup+.+BIND%28%22same_franchise%22+AS+%3Frelation%29+%7D%0AFILTER%28%3Fother+%21%3D+%3Fitem%29%0AFILTER+EXISTS+%7B+%3Fother+wdt%3AP4947%7Cwdt%3AP4983%7Cwdt%3AP9043%7Cwdt%3AP5794%7Cwdt%3AP648+%5B%5D+%7D%0A%7D+LIMIT+300+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP4947+%3FtmdbMovie+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP4983+%3FtmdbTv+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP9043+%3Figdb+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP5794+%3FigdbSlug+%7D%0AOPTIONAL+%7B+%3Fother+wdt%3AP648+%3FopenLibrary+%7D%0ASERVICE+wikibase%3Alabel+%7B+bd%3AserviceParam+wikibase%3Alanguage+%22en%2Cmul%22.+%7D%0A%7D": {
     "status": 200,
     "body": {
       "head": {

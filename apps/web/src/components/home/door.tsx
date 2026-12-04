@@ -38,38 +38,37 @@ export function Door({ redirectTo }: { redirectTo: string }) {
   return (
     <div className="door">
       <div className="door__copy">
-        <Link className="brand" href="/" style={{ padding: 0 }}>
-          <Logo />
+        <Link className="brand brand--bare" href="/">
+          <Logo large />
           <span>Yousiverse</span>
         </Link>
         <h1 className="d1 mt-5">
           Everything you watch, play, and read. <em>One universe.</em>
         </h1>
         <p className="lede">
-          Keep your movies, shows, games, and books in one library. Rate them to the quarter point,
-          see where to watch them, and follow a story across every medium it touches.
+          Yousiverse is your home for TV shows, movies, video games, and books. Track, rate, and
+          discover more titles with friends.
         </p>
         <SignInForm methods={signInMethods} redirectTo={redirectTo} />
         <ul className="door__points">
           <li>
             <Icon name="orbit" />
             <span>
-              <b style={{ color: "var(--fg)" }}>Follow the story, not the format.</b> The book, its
-              film, the series, and the game sit on one map.
+              <b>Youniverses.</b> Explore your favorite collections.
             </span>
           </li>
           <li>
             <Icon name="play" />
             <span>
-              <b style={{ color: "var(--fg)" }}>Know where it is tonight.</b> Your own subscriptions
-              first, with alerts when something arrives or a price drops.
+              <b>Know where to watch.</b> Select your subscriptions, and get alerts when something
+              arrives or a price drops.
             </span>
           </li>
           <li>
             <Icon name="import" />
             <span>
-              <b style={{ color: "var(--fg)" }}>Bring your history.</b> Letterboxd, IMDb, Goodreads,
-              StoryGraph, Steam, and Trakt.
+              <b>Transfer your history.</b> Import from Letterboxd, IMDb, Goodreads, StoryGraph,
+              Steam, and Trakt.
             </span>
           </li>
         </ul>

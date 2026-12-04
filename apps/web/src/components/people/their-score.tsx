@@ -6,16 +6,16 @@ type Props = {
   value: number | null;
   /** Whose rating it is. */
   username: string;
-  /** True on the signed-in person's own profile, where the rating is theirs. */
-  mine: boolean;
+  /** True where the rating is the signed-in person's own, as on their own profile. */
+  mine?: boolean;
 };
 
 /**
- * The rating a profile's owner gave a title. It is drawn at full strength like the viewer's
- * own score, because on a profile it is the rating that matters, but it is never called yours
- * unless it is.
+ * The rating someone gave a title: a profile's owner, a person the viewer follows. It is drawn at
+ * full strength like the viewer's own score, because there it is the rating that matters, but it
+ * is never called yours unless it is.
  */
-export function TheirScore({ value, username, mine }: Props) {
+export function TheirScore({ value, username, mine = false }: Props) {
   if (mine) return <Score value={value} />;
   if (value === null) return null;
   return (

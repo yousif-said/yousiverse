@@ -9,25 +9,6 @@ export type ClubAccess = (typeof clubAccessLevels)[number];
 
 export const clubAccess = pgEnum("club_access", clubAccessLevels);
 
-/**
- * The pictures a club once chose to fly over its page. No longer read or written: a club's
- * banner is now drawn from its media types. Kept so the previous deploy still works; drop the
- * column and this enum in a later migration.
- */
-export const clubBanners = [
-  "nebula",
-  "aurora",
-  "eclipse",
-  "comet",
-  "tide",
-  "ember",
-  "dusk",
-  "orbit",
-] as const;
-export type ClubBanner = (typeof clubBanners)[number];
-
-export const clubBanner = pgEnum("club_banner", clubBanners);
-
 /** A group of people around some kinds of media: a book club, a film and TV club. */
 export const clubs = pgTable(
   "clubs",
@@ -41,7 +22,6 @@ export const clubs = pgTable(
     name: text().notNull(),
     description: text(),
     access: clubAccess().notNull(),
-    banner: clubBanner().notNull().default("nebula"),
     // The media types the club covers. Everything the club shows is limited to these.
     mediaTypes: mediaType().array().notNull(),
     // The secret in the club's invite link. Changing it stops the old link working.
@@ -124,6 +104,8 @@ export const clubThreads = pgTable(
     // The pick the discussion is about, if it is about one. The discussion outlives the pick.
     mediaId: uuid().references(() => media.id, { onDelete: "set null" }),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    // When its author last changed its words, if they have.
+    editedAt: timestamp({ withTimezone: true }),
     // When it was started or last replied to. A club lists its discussions by this.
     activeAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
@@ -141,6 +123,7 @@ export const clubReplies = pgTable(
     authorId: text().references(() => users.id, { onDelete: "set null" }),
     body: text().notNull(),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    editedAt: timestamp({ withTimezone: true }),
   },
   (table) => [index().on(table.threadId, table.createdAt)],
 );

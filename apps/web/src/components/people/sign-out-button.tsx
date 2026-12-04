@@ -2,13 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { Icon } from "@/components/ui/icon";
-import { authClient } from "@/lib/auth-client";
 
 /** Signs the person out and takes them to the front door. */
 export function SignOutButton() {
   const router = useRouter();
 
   async function signOut() {
+    // The auth client is loaded only when it is needed, not with every page.
+    const { authClient } = await import("@/lib/auth-client");
     await authClient.signOut();
     router.push("/");
     router.refresh();

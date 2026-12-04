@@ -1,6 +1,7 @@
 import type { RouterOutputs } from "@yousiverse/api";
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
+import { SectionHead } from "@/components/ui/section-head";
 import { pluralize } from "@/lib/format";
 import { unmatchedCount } from "@/lib/imports";
 import { searchPath } from "@/lib/media";
@@ -25,17 +26,8 @@ export function ImportResults({ job }: Props) {
         </div>
       )}
       {unmatched > 0 && (
-        <section aria-labelledby="unmatched-h" style={{ marginTop: 30 }}>
-          <div className="sh">
-            <div>
-              <h2 className="d3" id="unmatched-h">
-                Could not be matched
-              </h2>
-              <p className="sh__sub">
-                A match has to be confident, so anything doubtful is left for you.
-              </p>
-            </div>
-          </div>
+        <section className="section--tight" aria-labelledby="unmatched-h">
+          <SectionHead id="unmatched-h" title="Could not be matched" />
           <ul>
             {job.unmatched.map((item) => (
               <li key={item.id} className="kv">

@@ -1,10 +1,11 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
+import { DialogClose, DialogFooter } from "@yousiverse/ui/components/dialog";
 import { cn } from "cn";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { beforeFirstSave } from "@/components/ui/first-save";
 import { Icon } from "@/components/ui/icon";
@@ -14,6 +15,7 @@ import { profilePath } from "@/lib/profile";
 import type { Target } from "@/lib/targets";
 import { useTRPC } from "@/trpc/client";
 import { MAX_RATING } from "./rating-dial-scale";
+import { useRatingDraft } from "./rating-draft";
 import { percentAlong, RatingScale } from "./rating-scale";
 
 type Props = {
@@ -23,14 +25,19 @@ type Props = {
   /** How many people gave each half point, 0 to 10: 21 counts. */
   bars: number[];
   /** What the people the viewer follows rated this, in quarter points. */
-  following: { username: string; name: string | null; value: number }[];
+  following: { username: string; name: string | null; picture: string | null; value: number }[];
   /** Everyone's average in quarter points, and how many ratings it is made of. */
   average: number | null;
   count: number;
   /** What a first rating also does, told once it has: "Marked as watched". */
   alsoDone: string;
-  /** False for a finished title, whose rating can be changed but not cleared. */
-  clearable: boolean;
+  /** What a rating is kept by, so that it can be changed but not cleared. Null when nothing is. */
+  keptBy: "status" | "review" | null;
+  /**
+   * Inside a dialog, Save and Cancel are the dialog's own buttons, with `aside` before them,
+   * and saving closes it through `onSaved`.
+   */
+  inDialog?: { aside: ReactNode; onSaved: () => void };
 };
 
 const SAVED_SHOWN_MS = 1800;
@@ -66,7 +73,8 @@ export function RatingDialControl({
   average,
   count,
   alsoDone,
-  clearable,
+  keptBy,
+  inDialog,
 }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
@@ -80,10 +88,13 @@ export function RatingDialControl({
   const remove = useMutation(trpc.ratings.remove.mutationOptions());
   const busy = save.isPending || remove.isPending;
   const unsaved = value !== stored;
+  const clearable = keptBy === null;
+  const { setDraft } = useRatingDraft();
 
   function settle(next: number | null, word: string) {
     setStored(next);
     setValue(next);
+    setDraft(null);
     setConfirmation({ word, shown: true });
     clearTimeout(hideConfirmation.current);
     hideConfirmation.current = setTimeout(
@@ -100,27 +111,38 @@ export function RatingDialControl({
     try {
       const done = await save.mutateAsync({ target, value });
       if (done.finished || done.watched) toast(alsoDone);
+      else if (inDialog) toast("Rating saved");
     } catch {
       setFailed(true);
       return;
     }
     settle(value, "Saved");
+    inDialog?.onSaved();
   }
 
   async function clear() {
     setFailed(false);
     try {
       await remove.mutateAsync({ target });
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      const { data } = error as { data?: { code?: string } };
+      if (data?.code === "PRECONDITION_FAILED") {
+        toast("Delete your review first, then clear the rating.", { failed: true });
+      } else setFailed(true);
       return;
     }
     settle(null, "Cleared");
     scale.current?.focus({ preventScroll: true });
   }
 
+  function putBack() {
+    setValue(stored);
+    setDraft(null);
+  }
+
   function move(next: number) {
     setValue(next);
+    setDraft(next);
     setFailed(false);
     setConfirmation((current) => ({ ...current, shown: false }));
   }
@@ -129,14 +151,18 @@ export function RatingDialControl({
   const followingAverage =
     following.reduce((sum, rating) => sum + rating.value, 0) / (following.length || 1);
 
-  return (
+  const dial = (
     <section className="dial" aria-label="Your rating">
       <div className="dial__read">
         <span className="label">Your rating</span>
         <div className={cn("dial__num", !rated && "is-empty")}>
           {rated ? formatRating(value) : "–"}
         </div>
-        {unsaved ? (
+        {unsaved && inDialog ? (
+          <div className="dial__sub">
+            <span className="dial__state">Not saved yet</span>
+          </div>
+        ) : unsaved ? (
           <div className="dial__sub">
             <button
               type="button"
@@ -150,7 +176,7 @@ export function RatingDialControl({
               type="button"
               className="btn btn--ghost btn--sm"
               disabled={busy}
-              onClick={() => setValue(stored)}
+              onClick={putBack}
             >
               Cancel
             </button>
@@ -165,7 +191,7 @@ export function RatingDialControl({
             {rated && clearable && (
               <button
                 type="button"
-                className="dial__clear"
+                className="link dial__clear"
                 aria-label="Clear rating"
                 disabled={busy}
                 onClick={clear}
@@ -185,14 +211,14 @@ export function RatingDialControl({
         value={value}
         onChange={move}
         onEnter={saveRating}
-        onEscape={() => setValue(stored)}
+        onEscape={putBack}
       >
         {/*
           A slider's contents are hidden from assistive technology, so these marks are for
           the pointer only. The footer says the same in words.
         */}
         <div className="dial__friends">
-          {following.map(({ username, name, value: theirs }) => (
+          {following.map(({ username, name, picture, value: theirs }) => (
             <Link
               key={username}
               href={profilePath(username)}
@@ -204,6 +230,7 @@ export function RatingDialControl({
               <Avatar
                 username={username}
                 name={name}
+                picture={picture}
                 title={`${name ?? `@${username}`} rated it ${formatRating(theirs)}`}
               />
             </Link>
@@ -233,10 +260,35 @@ export function RatingDialControl({
         )}
         <span className="dimmer" style={{ marginLeft: "auto" }}>
           {rated && !clearable && !unsaved
-            ? "To clear your rating, change the status first"
+            ? keptBy === "review"
+              ? "To clear your rating, delete your review first"
+              : "To clear your rating, change the status first"
             : "Drag, click, or use the arrow keys, then save"}
         </span>
       </div>
     </section>
+  );
+  if (!inDialog) return dial;
+
+  return (
+    <>
+      {dial}
+      <DialogFooter>
+        {inDialog.aside}
+        <DialogClose asChild>
+          <button type="button" className="btn btn--ghost">
+            Cancel
+          </button>
+        </DialogClose>
+        <button
+          type="button"
+          className="btn btn--primary"
+          disabled={!unsaved || value === null || busy}
+          onClick={saveRating}
+        >
+          Save rating
+        </button>
+      </DialogFooter>
+    </>
   );
 }

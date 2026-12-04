@@ -66,23 +66,24 @@ async function saveSimilar(db: Database, title: SimilarSource, found: CatalogSea
   });
 }
 
-/**
- * Makes sure a title's similar titles are stored and at most a month old. Returns false when
- * nothing is stored and the provider cannot be reached; an old list is served otherwise.
- */
-export async function ensureSimilar(db: Database, title: SimilarSource): Promise<boolean> {
-  const [stored] = await db
-    .select({ checkedAt: similarChecks.checkedAt })
-    .from(similarChecks)
-    .where(eq(similarChecks.mediaId, title.id));
-  if (
-    stored &&
-    stored.checkedAt >= MADE_THIS_WAY_SINCE &&
-    Date.now() - stored.checkedAt.getTime() < REFRESH_AFTER_MS
-  ) {
-    return true;
-  }
+/** Whether a list fetched then is recent enough, and made the way lists are made now. */
+function isFresh(checkedAt: Date | undefined): boolean {
+  return (
+    checkedAt !== undefined &&
+    checkedAt >= MADE_THIS_WAY_SINCE &&
+    Date.now() - checkedAt.getTime() < REFRESH_AFTER_MS
+  );
+}
 
+/**
+ * Fetches and stores a title's similar titles. Returns false when nothing is stored and the
+ * provider cannot be reached; `stored` says whether an old list is there to serve instead.
+ */
+async function refreshSimilar(
+  db: Database,
+  title: SimilarSource,
+  stored: boolean,
+): Promise<boolean> {
   try {
     await saveSimilar(db, title, await fetchSimilar(db, title));
     return true;
@@ -94,7 +95,7 @@ export async function ensureSimilar(db: Database, title: SimilarSource): Promise
       return true;
     }
     console.warn(`Could not load titles similar to ${title.type} ${title.providerId}.`, error);
-    return Boolean(stored);
+    return stored;
   }
 }
 
@@ -102,13 +103,27 @@ const providerOf = (type: MediaType) =>
   type === "movie" || type === "tv" ? "tmdb" : type === "game" ? "igdb" : "open_library";
 
 /**
- * `ensureSimilar` for several titles. Each provider is asked about one title at a time, to
- * keep within its rate limit, but the providers are asked side by side. Returns false when
- * any title's list could not be had.
+ * Makes sure each title's similar titles are stored and at most a month old. Each provider is
+ * asked about one title at a time, to keep within its rate limit, but the providers are asked
+ * side by side. Returns false when any title's list could not be had.
  */
 export async function ensureSimilarAll(db: Database, titles: SimilarSource[]): Promise<boolean> {
+  if (titles.length === 0) return true;
+  // When each was last fetched, read in one query: usually every list is fresh and no
+  // provider is asked anything.
+  const checks = await db
+    .select({ mediaId: similarChecks.mediaId, checkedAt: similarChecks.checkedAt })
+    .from(similarChecks)
+    .where(
+      inArray(
+        similarChecks.mediaId,
+        titles.map((title) => title.id),
+      ),
+    );
+  const checkedAt = new Map(checks.map((check) => [check.mediaId, check.checkedAt]));
+
   const byProvider = new Map<string, SimilarSource[]>();
-  for (const title of titles) {
+  for (const title of titles.filter((title) => !isFresh(checkedAt.get(title.id)))) {
     const provider = providerOf(title.type);
     byProvider.set(provider, [...(byProvider.get(provider) ?? []), title]);
   }
@@ -116,7 +131,7 @@ export async function ensureSimilarAll(db: Database, titles: SimilarSource[]): P
     [...byProvider.values()].map(async (queue) => {
       let complete = true;
       for (const title of queue) {
-        if (!(await ensureSimilar(db, title))) complete = false;
+        if (!(await refreshSimilar(db, title, checkedAt.has(title.id)))) complete = false;
       }
       return complete;
     }),

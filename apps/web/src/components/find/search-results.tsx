@@ -1,6 +1,6 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import { TitleCard, Wall, YearMeta } from "@/components/media/title-card";
+import { WallBones } from "@/components/states/skeleton";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { SectionHead } from "@/components/ui/section-head";
@@ -8,7 +8,6 @@ import { UniverseTile } from "@/components/universe/universe-tile";
 import { authorPath, personPath, tradeOf } from "@/lib/creators";
 import { universeProgress } from "@/lib/links";
 import { MEDIA, MEDIA_TYPES, type MediaType, searchPath } from "@/lib/media";
-import { ratioOf } from "@/lib/titles";
 import { getMarksOfAll } from "@/lib/universes";
 import { getQueryClient, trpc } from "@/trpc/server";
 
@@ -38,7 +37,6 @@ async function searchUniverses(query: string) {
   return universes.filter(({ name }) => name.toLowerCase().includes(query.toLowerCase()));
 }
 
-const sectionStyle = { marginTop: 36 } satisfies CSSProperties;
 const headingId = (type: MediaType) => `${type}-results`;
 
 type ResultsProps = {
@@ -58,7 +56,7 @@ export async function TitleResults({ query, type, preview }: ResultsProps) {
 
   if (unavailable.length > 0) {
     return (
-      <section style={sectionStyle} aria-labelledby={headingId(type)}>
+      <section className="section--tight" aria-labelledby={headingId(type)}>
         <SectionHead id={headingId(type)} title={label} />
         <p role="alert" className="note">
           <Icon name="info" size="sm" />
@@ -70,8 +68,13 @@ export async function TitleResults({ query, type, preview }: ResultsProps) {
   if (results.length === 0) {
     if (preview) return null;
     return (
-      <div className="empty" style={sectionStyle}>
-        No {plural} match “{query}”. Check the spelling, or try fewer words.
+      <div className="empty section--tight">
+        <p>
+          No {plural} match “{query}”. Check the spelling, or try fewer words.
+        </p>
+        <Link className="btn btn--soft btn--sm" href={searchPath(query)}>
+          Search everything
+        </Link>
       </div>
     );
   }
@@ -82,7 +85,7 @@ export async function TitleResults({ query, type, preview }: ResultsProps) {
       ? { href: searchPath(query, type), label: `See all ${results.length} ${plural}` }
       : undefined;
   return (
-    <section style={sectionStyle} aria-labelledby={headingId(type)}>
+    <section className="section--tight" aria-labelledby={headingId(type)}>
       <SectionHead id={headingId(type)} title={label} sub={SOURCES[type]} more={more} />
       <Wall>
         {shown.map((result) => (
@@ -106,19 +109,10 @@ export async function TitleResults({ query, type, preview }: ResultsProps) {
 /** Stands in for one medium's results while its source answers, in that medium's shape. */
 export function ResultsPlaceholder({ type }: { type: MediaType }) {
   return (
-    <section style={sectionStyle} aria-labelledby={headingId(type)}>
+    <section className="section--tight" aria-labelledby={headingId(type)}>
       <SectionHead id={headingId(type)} title={MEDIA[type].label} sub={SOURCES[type]} />
-      <div className="wall" role="status" aria-label={`Searching ${MEDIA[type].plural}`}>
-        {Array.from({ length: PLACEHOLDER_COUNT }, (_, index) => (
-          <div
-            // biome-ignore lint/suspicious/noArrayIndexKey: identical static placeholders
-            key={index}
-            className="card"
-            style={{ "--ratio": ratioOf({ type }) } as CSSProperties}
-          >
-            <div className={`art art--${type} skel`} />
-          </div>
-        ))}
+      <div role="status" aria-label={`Searching ${MEDIA[type].plural}`}>
+        <WallBones count={PLACEHOLDER_COUNT} type={type} />
       </div>
     </section>
   );
@@ -151,10 +145,12 @@ export async function NothingFound({ query }: { query: string }) {
     return null;
   }
   return (
-    <div className="empty" style={sectionStyle}>
-      {universes.length > 0
-        ? `No titles match “${query}”.`
-        : `Nothing matches “${query}”. Check the spelling, or try fewer words.`}
+    <div className="empty section--tight">
+      <p>
+        {universes.length > 0
+          ? `No titles match “${query}”.`
+          : `Nothing matches “${query}”. Check the spelling, or try fewer words.`}
+      </p>
     </div>
   );
 }
@@ -168,7 +164,7 @@ export async function UniverseResults({ query }: { query: string }) {
     universes.flatMap(({ titles }) => titles.map((title) => title.mediaId)),
   );
   return (
-    <section style={sectionStyle} aria-labelledby="universe-results">
+    <section className="section--tight" aria-labelledby="universe-results">
       <SectionHead id="universe-results" title="Youniverses" />
       <div className="tiles">
         {universes.map((universe) => (
@@ -183,25 +179,52 @@ export async function UniverseResults({ query }: { query: string }) {
   );
 }
 
-type CreatorsProps = { query: string; types: MediaType[] };
+/** The people a search may have been about. They come back with the titles, so this asks nothing new. */
+async function searchCreators(query: string) {
+  const [screen, page] = await Promise.all([
+    searchTitles(query, "movie"),
+    searchTitles(query, "book"),
+  ]);
+  return { people: screen.creators.people, authors: page.creators.authors };
+}
+
+/** How many creators match, for their tab. */
+export async function CreatorCount({ query }: { query: string }) {
+  const { people, authors } = await searchCreators(query);
+  return (
+    <>
+      <span className="sr-only">, </span>
+      <span className="n">{people.length + authors.length}</span>
+    </>
+  );
+}
+
+type CreatorsProps = {
+  query: string;
+  /** Say so when nobody matches: for the view that holds only creators. */
+  alone?: boolean;
+};
 
 /**
- * The people a search may have been about: directors, actors, and writers when films or shows
- * are being searched, authors when books are. Each leads to a page of what they made. It asks
- * nothing new: the people come back with the titles.
+ * Directors, actors, writers, and authors whose name matches. Each leads to a page of what
+ * they made.
  */
-export async function CreatorResults({ query, types }: CreatorsProps) {
-  const onScreen = types.includes("movie") || types.includes("tv");
-  const [screen, page] = await Promise.all([
-    onScreen ? searchTitles(query, types.includes("movie") ? "movie" : "tv") : null,
-    types.includes("book") ? searchTitles(query, "book") : null,
-  ]);
-  const people = screen?.creators.people ?? [];
-  const authors = page?.creators.authors ?? [];
-  if (people.length === 0 && authors.length === 0) return null;
+export async function CreatorResults({ query, alone = false }: CreatorsProps) {
+  const { people, authors } = await searchCreators(query);
+  if (people.length === 0 && authors.length === 0) {
+    if (!alone) return null;
+    return (
+      <div className="empty section--tight">
+        <p>No creators match “{query}”</p>
+        <Link className="btn btn--soft btn--sm" href={searchPath(query)}>
+          Search everything
+        </Link>
+      </div>
+    );
+  }
 
   return (
-    <section style={sectionStyle} aria-labelledby="creators-results">
+    <section className="section--tight" aria-labelledby="creators-results">
       <SectionHead id="creators-results" title="Creators" />
       <ul className="creators">
         {people.map((person) => (

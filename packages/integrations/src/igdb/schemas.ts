@@ -2,6 +2,12 @@ import { z } from "zod";
 
 const image = z.object({ image_id: z.string() });
 const named = z.object({ name: z.string() });
+/** One release of a game: a platform in a region ("north_america", "worldwide"), maybe early access. */
+const releaseDate = z.object({
+  date: z.number().optional(),
+  release_region: z.object({ region: z.string() }).optional(),
+  status: named.optional(),
+});
 
 export const tokenResponse = z.object({
   access_token: z.string().min(1),
@@ -36,8 +42,10 @@ export const gamesResponse = z.array(
     external_games: z
       .array(z.object({ uid: z.string().optional(), external_game_source: z.number().optional() }))
       .default([]),
+    release_dates: z.array(releaseDate).default([]),
   }),
 );
+export type GameReleaseDate = z.infer<typeof releaseDate>;
 
 export const steamGamesResponse = z.array(
   z.object({

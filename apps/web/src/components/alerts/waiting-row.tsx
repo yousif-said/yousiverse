@@ -1,18 +1,11 @@
 import Link from "next/link";
 import { Thumb } from "@/components/media/artwork";
-import { Icon } from "@/components/ui/icon";
-import { type MyAlert, removeAlertLabel, waitingFor } from "@/lib/alerts";
+import { type MyAlert, removeAlertLabel } from "@/lib/alerts";
 import { agoLabel, dayOf, midSentence, shortDate, usToday } from "@/lib/days";
 import { formatDate, formatPrice } from "@/lib/format";
 import { type MediaType, mediaPath } from "@/lib/media";
 import { PriceBar } from "./price-bar";
 import { RemoveAlertButton } from "./remove-alert-button";
-
-type Props = {
-  alert: MyAlert;
-  /** The services the person subscribes to, which an alert on them names. */
-  subscriptions: string[];
-};
 
 const RELEASE_WORDS: Record<MediaType, string> = {
   movie: "Opens",
@@ -33,26 +26,16 @@ function standing(alert: MyAlert): string {
   return `Checked ${midSentence(agoLabel(dayOf(new Date(alert.checkedAt)), today))}`;
 }
 
-/** An alert still waiting: its title, what it waits for, and how far off that is. */
-export function WaitingRow({ alert, subscriptions }: Props) {
+/** An alert still waiting: its title and how far off it is. */
+export function WaitingRow({ alert }: { alert: MyAlert }) {
   const { title, kind, targetCents, price } = alert;
 
   return (
     <li className="wait">
       <Thumb title={title} decorative />
-      <div className="min-w-0">
-        <Link
-          className="row__title block"
-          href={mediaPath(title.type, title.providerId)}
-          style={{ fontSize: 15.5 }}
-        >
-          {title.title}
-        </Link>
-        <div className="row__sub">
-          <Icon name={kind === "price_at_most" ? "tag" : "play"} size="sm" />
-          <span>{waitingFor(kind, targetCents, subscriptions)}</span>
-        </div>
-      </div>
+      <Link className="row__title min-w-0" href={mediaPath(title.type, title.providerId)}>
+        {title.title}
+      </Link>
       {price && targetCents !== null ? (
         <div>
           <div className="hint">
@@ -73,6 +56,7 @@ export function WaitingRow({ alert, subscriptions }: Props) {
       <RemoveAlertButton
         alertId={alert.id}
         label={removeAlertLabel(title.title, kind, targetCents)}
+        restore={{ mediaId: title.mediaId, kind, targetCents }}
       />
     </li>
   );

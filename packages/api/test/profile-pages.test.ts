@@ -102,17 +102,20 @@ describe("public profiles", () => {
     expect(JSON.stringify(profile)).not.toContain("@example.com");
   });
 
-  it("shows only the public part of a library, even to its owner", async () => {
+  it("shows only the public part of a library, and all of it to its owner", async () => {
     const ada = await signedInAs("Ada");
     await ada.caller.library.save({ mediaId: ids.matrix, status: "finished", rating: 30 });
     await ada.caller.library.save({ mediaId: ids.hades, status: "want", visibility: "private" });
 
+    // Asking to see it as others do narrows the owner's view and nobody else's.
     for (const reader of [signedIn, ada.caller]) {
-      const entries = await reader.profiles.library({ username: "ada" });
+      const entries = await reader.profiles.library({ username: "ada", asOthers: true });
       expect(entries.map(({ title, status }) => ({ title, status }))).toEqual([
         { title: "The Matrix", status: "finished" },
       ]);
     }
+    const own = await ada.caller.profiles.library({ username: "ada" });
+    expect(own.map((entry) => entry.title).sort()).toEqual(["Hades", "The Matrix"]);
   });
 
   it("filters a public library by type and status", async () => {
@@ -252,10 +255,18 @@ describe("public profiles", () => {
   it("shows public reviews with what they are about and leaves private ones out", async () => {
     const ada = await signedInAs("Ada");
     await ada.caller.ratings.save({ target: { mediaId: ids.matrix }, value: 38 });
-    await ada.caller.reviews.save({ target: { mediaId: ids.matrix }, body: "Still holds up." });
-    await ada.caller.reviews.save({ target: { episodeId: ids.episode }, body: "Defiant jazz." });
+    await ada.caller.reviews.save({
+      target: { mediaId: ids.matrix },
+      body: "Still holds up.",
+    });
+    await ada.caller.reviews.save({
+      target: { episodeId: ids.episode },
+      rating: 32,
+      body: "Defiant jazz.",
+    });
     await ada.caller.reviews.save({
       target: { mediaId: ids.hades },
+      rating: 32,
       body: "Private notes.",
       visibility: "private",
     });
@@ -279,12 +290,37 @@ describe("public profiles", () => {
         }),
         expect.objectContaining({
           body: "Defiant jazz.",
-          rating: null,
+          rating: 32,
           title: "Severance",
           episode: { name: "Half Loop", episodeNumber: 2, seasonNumber: 1 },
         }),
       ]),
     );
+  });
+
+  it("counts exactly the reviews it lists, leaving out titles with no page", async () => {
+    const ada = await signedInAs("Ada");
+    const [unlisted] = await db
+      .insert(media)
+      .values({ type: "movie", title: "Home movie" })
+      .returning({ id: media.id });
+    if (!unlisted) throw new Error("Title was not created.");
+    await ada.caller.reviews.save({
+      target: { mediaId: ids.matrix },
+      rating: 32,
+      body: "Still holds up.",
+    });
+    await ada.caller.reviews.save({
+      target: { mediaId: unlisted.id },
+      rating: 32,
+      body: "Nobody can open.",
+    });
+
+    const listed = await signedIn.profiles.reviews({ username: "ada" });
+    const { counts } = await signedIn.profiles.stats({ username: "ada" });
+
+    expect(listed.map((review) => review.body)).toEqual(["Still holds up."]);
+    expect(counts.reviews).toBe(listed.length);
   });
 
   describe("a person's taste in numbers", () => {
@@ -363,7 +399,7 @@ describe("public profiles", () => {
       expect(stats.counts.titles).toBe(1);
     });
 
-    it("never lets a private entry into the numbers, even for its owner", async () => {
+    it("lets a private entry into the numbers for its owner alone", async () => {
       const ada = await signedInAs("Ada");
       const grace = await signedInAs("Grace");
       await befriend(ada, grace);
@@ -376,8 +412,12 @@ describe("public profiles", () => {
       });
       await ada.caller.lists.create({ name: "Secret", visibility: "private" });
 
+      const own = await ada.caller.profiles.stats({ username: "ada" });
+      expect(own.ratings).toMatchObject({ count: 2 });
+      expect(own.counts).toEqual({ titles: 2, reviews: 1, lists: 1, clubs: 0 });
+
       for (const reader of [signedIn, grace.caller, ada.caller]) {
-        const stats = await reader.profiles.stats({ username: "ada" });
+        const stats = await reader.profiles.stats({ username: "ada", asOthers: true });
         expect(stats.media.find((medium) => medium.type === "game")).toEqual({
           type: "game",
           titles: 0,
@@ -411,7 +451,7 @@ describe("public profiles", () => {
       expect(friend.counts).toEqual({ titles: 2, reviews: 1, lists: 1, clubs: 0 });
 
       for (const reader of [signedIn, linus.caller, ada.caller]) {
-        const stats = await reader.profiles.stats({ username: "ada" });
+        const stats = await reader.profiles.stats({ username: "ada", asOthers: true });
         expect(stats.ratings).toMatchObject({ count: 1, average: 36 });
         expect(stats.counts).toEqual({ titles: 1, reviews: 0, lists: 0, clubs: 0 });
       }

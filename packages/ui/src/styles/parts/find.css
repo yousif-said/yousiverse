@@ -1,11 +1,18 @@
 /* Styles that only search, the command palette, For you, and the calendar need, beyond design.css. Keep to the tokens in globals.css. */
 
 @layer components {
+  /* The search page's head is its search bar, the width of the page. */
+  .ph--search {
+    margin-bottom: 20px;
+  }
+  .ph--search .ph__text {
+    width: 100%;
+  }
   /* The search page's field: the palette's input row standing on its own, with a visible focus. */
   .searchbar {
     height: 64px;
     border: 1px solid var(--line-strong);
-    border-radius: 16px;
+    border-radius: var(--r-lg);
     background: var(--surface);
     transition:
       border-color 0.15s,
@@ -16,6 +23,7 @@
   }
   .searchbar:focus-within {
     border-color: var(--fg);
+    box-shadow: 0 0 0 1px var(--fg);
     background: var(--surface-2);
   }
   .searchbar input {
@@ -33,12 +41,17 @@
     max-height: 72vh;
     padding: 0;
     gap: 0;
-    border-radius: 20px;
+    border-radius: var(--r-xl);
     overflow: hidden;
   }
   /* The field keeps its height however long the list under it grows. */
   .pal > .pal__in {
     flex: none;
+  }
+  /* The palette's field is its top row, so the rule under it is the border that turns to ink. */
+  .pal > .pal__in:focus-within {
+    border-bottom-color: var(--fg);
+    box-shadow: 0 1px 0 var(--fg);
   }
   /* The ways to take the text elsewhere stand apart under a rule, each led by a round ink mark
      like a primary button's, so they never read as one more result. */
@@ -118,6 +131,7 @@
   }
   a.choose__one:hover {
     border-color: var(--line-strong);
+    background: var(--surface-2);
     color: var(--fg);
   }
   .choose__one[aria-current] {

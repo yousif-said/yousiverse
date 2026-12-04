@@ -28,9 +28,7 @@ export function LibrarySkeleton() {
       </div>
       {times(2).map((group) => (
         <section key={group} className="lgroup">
-          <div className="lgroup__head">
-            <Bone as="d3" />
-          </div>
+          <HeadBones sub />
           <WallBones />
         </section>
       ))}
@@ -43,7 +41,7 @@ export function CalendarSkeleton() {
     <LoadingPage>
       <HeaderBones actions={<Bone as="seg" width={230} />} />
       <TabsBones count={4} />
-      <div className="cal" style={{ marginTop: 34 }}>
+      <div className="cal section--tight">
         <div>
           <div className="cal__weekhead">
             <Bone as="d3" />
@@ -70,28 +68,26 @@ export function CalendarSkeleton() {
   );
 }
 
-export function FeedSkeleton() {
+/** Stands in for a person's circle, under the search that is already on the page. */
+export function PeopleBones() {
   return (
-    <LoadingPage>
-      <HeaderBones />
-      <div className="feed">
-        <div>
-          <Bone as="text" width={72} />
-          {times(4).map((post) => (
-            <div key={post} className="post">
-              <Bone width={44} height={44} style={{ borderRadius: "50%" }} />
-              <div>
-                <Bone as="text" width="64%" />
-                <Bone height={96} className="mt-3.5" style={{ borderRadius: 16 }} />
-              </div>
+    <div className="feed section--tight" role="status" aria-label="Loading">
+      <div>
+        <Bone as="text" width={72} />
+        {times(4).map((post) => (
+          <div key={post} className="post">
+            <Bone as="round" width={44} height={44} />
+            <div>
+              <Bone as="text" width="64%" />
+              <Bone as="panel" height={96} className="mt-3.5" />
             </div>
-          ))}
-        </div>
-        <aside>
-          <PanelBones height={300} />
-        </aside>
+          </div>
+        ))}
       </div>
-    </LoadingPage>
+      <aside>
+        <PanelBones height={300} />
+      </aside>
+    </div>
   );
 }
 
@@ -135,10 +131,10 @@ export function HomeSkeleton() {
         <Bone as="lede" />
       </div>
       <div className="resume">
-        <Bone height={400} style={{ borderRadius: 24 }} />
+        <Bone as="surface" height={400} />
         <div className="resume__side">
           {times(3).map((item) => (
-            <Bone key={item} style={{ flex: 1, minHeight: 114, borderRadius: 18 }} />
+            <Bone key={item} as="panel" style={{ flex: 1, minHeight: 114 }} />
           ))}
         </div>
       </div>

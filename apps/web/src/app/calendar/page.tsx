@@ -1,19 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { CalendarDay } from "@/components/find/calendar-day";
 import { MonthGrid } from "@/components/find/month-grid";
 import { CalendarSkeleton } from "@/components/states/page-skeletons";
-import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
+import { LinkTabs } from "@/components/ui/link-tabs";
 import { PageHeader } from "@/components/ui/page-header";
-import {
-  byWeek,
-  type CalendarScope,
-  calendarPath,
-  isCalendarScope,
-  monthGrids,
-  spanLabel,
-} from "@/lib/calendar";
+import { byWeek, calendarPath, monthGrids } from "@/lib/calendar";
 import { getMarks } from "@/lib/marks";
 import { isMediaType, MEDIA, type MediaType } from "@/lib/media";
 import { requireSession } from "@/lib/session";
@@ -31,25 +23,17 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
   await requireSession("/calendar");
   const params = await searchParams;
   const type = isMediaType(params.type) && params.type !== "book" ? params.type : undefined;
-  const wanted = isCalendarScope(params.show) ? params.show : undefined;
   return (
     <Suspense fallback={<CalendarSkeleton />}>
-      <Calendar type={type} wanted={wanted} />
+      <Calendar type={type} />
     </Suspense>
   );
 }
 
-type CalendarProps = {
-  type: Exclude<MediaType, "book"> | undefined;
-  /** The scope the address asks for; the person's library when it asks for none. */
-  wanted: CalendarScope | undefined;
-};
-
-async function Calendar({ type, wanted }: CalendarProps) {
-  const scope = wanted ?? "library";
-
+/** What is coming up among the titles in the person's library. */
+async function Calendar({ type }: { type: Exclude<MediaType, "book"> | undefined }) {
   const { today, until, entries, counts } = await getQueryClient().fetchQuery(
-    trpc.calendar.upcoming.queryOptions({ scope, type }),
+    trpc.calendar.upcoming.queryOptions({ scope: "library", type }),
   );
   const marks = await getMarks(entries.map((entry) => entry.title.mediaId));
   const weeks = byWeek(entries, today);
@@ -57,42 +41,18 @@ async function Calendar({ type, wanted }: CalendarProps) {
 
   return (
     <div className="page">
-      <PageHeader
-        title="Calendar"
-        lede={`${
-          scope === "library"
-            ? "The next 90 days from your library."
-            : "Everything in the catalog coming out in the next 90 days."
-        } US dates.`}
-        actions={
-          <LinkSegmented
-            label="Which titles"
-            choices={[
-              {
-                href: calendarPath(undefined, type),
-                label: "Your library",
-                current: scope === "library",
-              },
-              {
-                href: calendarPath("catalog", type),
-                label: "Everything",
-                current: scope === "catalog",
-              },
-            ]}
-          />
-        }
-      />
+      <PageHeader title="Calendar" lede="The next 90 days from your library. US dates." />
       <LinkTabs
         label="Filter by type"
         choices={[
           {
-            href: calendarPath(wanted),
-            label: "All",
+            href: calendarPath(),
+            label: "Everything",
             current: !type,
             count: counts.movie + counts.tv + counts.game,
           },
           ...CALENDAR_TYPES.map((option) => ({
-            href: calendarPath(wanted, option),
+            href: calendarPath(option),
             label: MEDIA[option].label,
             current: option === type,
             count: counts[option],
@@ -102,20 +62,11 @@ async function Calendar({ type, wanted }: CalendarProps) {
         ]}
       />
 
-      <div className="cal" style={{ marginTop: 34 }}>
+      <div className="cal section--tight">
         <div>
           {entries.length === 0 && (
             <div className="empty">
-              Nothing {scope === "library" ? "in your library" : "in the catalog"} has a date in the
-              next 90 days.
-              {scope === "library" && (
-                <>
-                  {" "}
-                  <Link className="link" href={calendarPath("catalog", type)}>
-                    See everything
-                  </Link>
-                </>
-              )}
+              <p>Nothing in your library has a date in the next 90 days</p>
             </div>
           )}
           {weeks.map(({ name, days }) => (
@@ -124,16 +75,12 @@ async function Calendar({ type, wanted }: CalendarProps) {
                 <h2 className="d3" id={`week-${days[0]?.date}`}>
                   {name}
                 </h2>
-                <span className="hint mono">{spanLabel(days)}</span>
               </div>
               {days.map((day) => (
                 <CalendarDay key={day.date} day={day} today={today} statuses={marks.status} />
               ))}
             </section>
           ))}
-          <p className="hint" style={{ marginTop: 22 }}>
-            Books are not on the calendar: their source gives no release dates.
-          </p>
         </div>
         <aside className="cal__aside" aria-label="Months">
           {monthGrids(today, until).map((month) => (

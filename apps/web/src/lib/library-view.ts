@@ -35,7 +35,7 @@ export type LibraryChoices = {
 };
 
 /** How many titles each shelf shows before "See all", and each "Show more" adds. */
-export const SHELF_LENGTH = 60;
+export const SHELF_LENGTH = 20;
 export const SHOW_STEP = 120;
 /** How many titles a column of the board shows. */
 export const COLUMN_LENGTH = 100;

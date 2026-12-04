@@ -9,9 +9,9 @@ import {
   DialogTitle,
 } from "@yousiverse/ui/components/dialog";
 import { createContext, useContext, useEffect, useId, useState, useSyncExternalStore } from "react";
-import { Segmented } from "@/components/together/segmented";
 import { VISIBILITY_CHOICES, type Visibility } from "@/lib/visibility";
 import { useTRPC } from "@/trpc/client";
+import { Segmented } from "./segmented";
 
 /** True once the person has said who sees what they add. Kept in step by `FirstSave`. */
 let chosen = true;

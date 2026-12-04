@@ -1,10 +1,10 @@
+import { Segmented } from "@/components/ui/segmented";
 import { PROFILE_FIELDS, type ProfileSource } from "@/lib/imports";
-import { Segmented } from "./segmented";
 
 const PLAYED_CHOICES = [
   { value: "in_progress", label: "Playing" },
   { value: "finished", label: "Finished" },
-  { value: "dropped", label: "Dropped" },
+  { value: "dropped", label: "Didn't finish" },
 ] as const;
 export type PlayedStatus = (typeof PLAYED_CHOICES)[number]["value"];
 
@@ -52,14 +52,10 @@ export function ProfileStep({ source, playedStatus, onPlayedStatus }: Props) {
           <p className="flabel mb-2">Games you have played go in as</p>
           <Segmented
             label="Games you have played go in as"
-            choices={PLAYED_CHOICES}
+            options={PLAYED_CHOICES}
             value={playedStatus}
             onChange={onPlayedStatus}
           />
-          <p className="hint mt-2">
-            Steam knows how long you played a game but not whether you finished it, so every played
-            game gets the same status. You can correct the exceptions afterwards.
-          </p>
         </div>
       )}
     </div>

@@ -6,24 +6,41 @@ import { useState } from "react";
 import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
 
-type Props = { reportId: string; hasReview: boolean };
+type Props = {
+  reportId: string;
+  /** What closing it can also take away: the review reported, or the picture reported. */
+  removes: "review" | "picture" | null;
+};
 
-/** Closes a report as it stands, or by deleting the review it is about. */
-export function ResolveReport({ reportId, hasReview }: Props) {
+/**
+ * Closes a report as it stands, or by deleting the review it is about, or by putting the person
+ * reported back to their initials.
+ */
+export function ResolveReport({ reportId, removes }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const [failed, setFailed] = useState(false);
   const resolve = useMutation(trpc.safety.resolve.mutationOptions());
 
-  async function close(removeReview: boolean) {
+  async function close(remove: boolean) {
     setFailed(false);
     try {
-      await resolve.mutateAsync({ id: reportId, removeReview });
+      await resolve.mutateAsync({
+        id: reportId,
+        removeReview: remove && removes === "review",
+        removePicture: remove && removes === "picture",
+      });
     } catch {
       setFailed(true);
       return;
     }
-    toast(removeReview ? "Review deleted and report closed" : "Report closed");
+    toast(
+      !remove
+        ? "Report closed"
+        : removes === "picture"
+          ? "Picture removed and report closed"
+          : "Review deleted and report closed",
+    );
     router.refresh();
   }
 
@@ -37,14 +54,14 @@ export function ResolveReport({ reportId, hasReview }: Props) {
       >
         Close, nothing to do
       </button>
-      {hasReview && (
+      {removes && (
         <button
           type="button"
           className="btn btn--soft btn--sm"
           disabled={resolve.isPending}
           onClick={() => close(true)}
         >
-          Delete the review and close
+          {removes === "picture" ? "Remove the picture and close" : "Delete the review and close"}
         </button>
       )}
       {failed && (

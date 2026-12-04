@@ -9,10 +9,10 @@ import {
   reviews,
   seasons,
 } from "@yousiverse/db/schema";
-import { and, desc, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, notExists, type SQL, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { z } from "zod";
-import { shownName } from "../people";
+import { shownName, shownPicture } from "../people";
 import { titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
 import { visibleToOthers } from "../visibility";
@@ -60,6 +60,9 @@ function after(marker: PageMarker | undefined, kind: Kind, at: AnyPgColumn, id: 
 /** Newest first; at the same instant by kind, then by id, so the order is the same every time. */
 const newestFirst = (at: AnyPgColumn, id: AnyPgColumn): SQL[] => [desc(at), desc(id)];
 
+/** A title finished this soon after its review was finished by it, so the review says it all. */
+export const SAME_ACT_MS = 60_000;
+
 export const feedRouter = router({
   /**
    * What the people the signed-in person follows have lately added to their libraries,
@@ -86,6 +89,7 @@ export const feedRouter = router({
             instant: instantOf(libraryEntries.updatedAt),
             username: profiles.username,
             personName: shownName,
+            personPicture: shownPicture,
             status: libraryEntries.status,
             // The person's rating of the title, in quarter points.
             rating: ratings.value,
@@ -107,6 +111,20 @@ export const feedRouter = router({
               inArray(libraryEntries.userId, followed),
               visibleToOthers(viewerId, libraryEntries.userId, libraryEntries.visibility),
               after(before, "library", libraryEntries.updatedAt, libraryEntries.id),
+              notExists(
+                ctx.db
+                  .select({ id: reviews.id })
+                  .from(reviews)
+                  .where(
+                    and(
+                      eq(reviews.userId, libraryEntries.userId),
+                      eq(reviews.mediaId, libraryEntries.mediaId),
+                      isNull(reviews.episodeId),
+                      sql`${reviews.createdAt} > ${libraryEntries.updatedAt} - ${SAME_ACT_MS} * interval '1 millisecond'`,
+                      visibleToOthers(viewerId, reviews.userId, reviews.visibility),
+                    ),
+                  ),
+              ),
             ),
           )
           .orderBy(...newestFirst(libraryEntries.updatedAt, libraryEntries.id))
@@ -118,6 +136,7 @@ export const feedRouter = router({
             instant: instantOf(reviews.createdAt),
             username: profiles.username,
             personName: shownName,
+            personPicture: shownPicture,
             body: reviews.body,
             rating: ratings.value,
             episodeName: episodes.name,
@@ -154,6 +173,7 @@ export const feedRouter = router({
             instant: instantOf(lists.createdAt),
             username: profiles.username,
             personName: shownName,
+            personPicture: shownPicture,
             name: lists.name,
             itemCount,
           })

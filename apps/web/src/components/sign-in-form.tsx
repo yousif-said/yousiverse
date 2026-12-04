@@ -37,12 +37,14 @@ function GoogleMark() {
 }
 
 /**
- * The front door's sign-in panel: Google where it is set up, and a sign-in link by email. Once a
- * link is sent the panel becomes "Check your email", so it cannot be asked for twice by accident.
+ * The front door's sign-in panel: Google where it is set up, and a sign-in email. Once it is sent
+ * the panel becomes "Check your email", so it cannot be asked for twice by accident, with a field
+ * for the email's code, which signs in here even if the email was opened on another device.
  */
 export function SignInForm({ methods, redirectTo }: Props) {
   const [sentTo, setSentTo] = useState<string>();
   const [isSending, setIsSending] = useState(false);
+  const [isCheckingCode, setIsCheckingCode] = useState(false);
   const [secondsUntilSendAgain, setSecondsUntilSendAgain] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string>();
 
@@ -74,6 +76,22 @@ export function SignInForm({ methods, redirectTo }: Props) {
     setSecondsUntilSendAgain(SEND_AGAIN_WAIT_SECONDS);
   }
 
+  async function signInWithCode(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!sentTo) return;
+    const code = String(new FormData(event.currentTarget).get("code")).replace(/\D/g, "");
+    setErrorMessage(undefined);
+    setIsCheckingCode(true);
+    const { error } = await authClient.signIn.emailOtp({ email: sentTo, otp: code });
+    if (error) {
+      setIsCheckingCode(false);
+      setErrorMessage("That code did not work. Check it, or send a new email.");
+      return;
+    }
+    // A full load, so every part of the page sees the new session.
+    window.location.assign(redirectTo);
+  }
+
   function submitEmail(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     void sendSignInLink(String(new FormData(event.currentTarget).get("email")));
@@ -96,19 +114,37 @@ export function SignInForm({ methods, redirectTo }: Props) {
         <div className="sent__what" role="status">
           <h2 className="d3">Check your email</h2>
           <p className="dim">
-            We sent a sign-in link to{" "}
+            We sent a sign-in link and a code to{" "}
             <b className="break-words" style={{ color: "var(--fg)" }}>
               {sentTo}
             </b>
-            . It works once, for the next {methods.linkMinutes} minutes.
+            . Each works once, for the next {methods.linkMinutes} minutes.
           </p>
           {methods.linkIsPrinted && (
             <p className="hint">
-              Development only: nothing was emailed. Open the link from the terminal running the dev
-              server.
+              Development only: nothing was emailed. The link and the code are in the terminal
+              running the dev server.
             </p>
           )}
         </div>
+        <form key="code" className="door__form" onSubmit={signInWithCode}>
+          <label className="sr-only" htmlFor="sign-in-code">
+            Code from the email
+          </label>
+          <input
+            className="input"
+            id="sign-in-code"
+            name="code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            placeholder="6-digit code"
+            maxLength={12}
+            required
+          />
+          <button className="btn btn--primary" type="submit" disabled={isCheckingCode}>
+            {isCheckingCode ? "Signing in…" : "Sign in with code"}
+          </button>
+        </form>
         <div className="flex flex-wrap gap-2.5">
           <button
             type="button"
@@ -142,7 +178,7 @@ export function SignInForm({ methods, redirectTo }: Props) {
           <div className="door__or">or</div>
         </>
       )}
-      <form className="door__form" onSubmit={submitEmail}>
+      <form key="email" className="door__form" onSubmit={submitEmail}>
         <label className="sr-only" htmlFor="email">
           Email
         </label>

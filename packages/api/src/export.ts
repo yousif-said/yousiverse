@@ -15,6 +15,7 @@ import {
   users,
 } from "@yousiverse/db/schema";
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
+import { shownPicture } from "./people";
 
 /** How a title is named in an export: enough to find it again here or anywhere else. */
 const titleFields = {
@@ -52,6 +53,7 @@ export async function exportOf(db: Database, userId: string) {
         username: profiles.username,
         firstName: profiles.firstName,
         lastName: profiles.lastName,
+        picture: shownPicture,
         email: users.email,
         joinedAt: users.createdAt,
       })
@@ -64,9 +66,8 @@ export async function exportOf(db: Database, userId: string) {
         status: libraryEntries.status,
         visibility: libraryEntries.visibility,
         rating: ratings.value,
-        pagesRead: libraryEntries.pagesRead,
-        minutesPlayed: libraryEntries.minutesPlayed,
         addedAt: libraryEntries.createdAt,
+        finishedAt: libraryEntries.finishedAt,
         updatedAt: libraryEntries.updatedAt,
       })
       .from(libraryEntries)
@@ -123,7 +124,6 @@ export async function exportOf(db: Database, userId: string) {
         description: lists.description,
         visibility: lists.visibility,
         madeAt: lists.createdAt,
-        note: listItems.note,
         ...titleFields,
       })
       .from(lists)
@@ -161,9 +161,9 @@ export async function exportOf(db: Database, userId: string) {
     string,
     { name: string; description: string | null; visibility: string; madeAt: Date; titles: object[] }
   >();
-  for (const { listId, name, description, visibility, madeAt, note, title, ...rest } of ownLists) {
+  for (const { listId, name, description, visibility, madeAt, title, ...rest } of ownLists) {
     const list = listsById.get(listId) ?? { name, description, visibility, madeAt, titles: [] };
-    if (title !== null) list.titles.push({ title, ...rest, note });
+    if (title !== null) list.titles.push({ title, ...rest });
     listsById.set(listId, list);
   }
 

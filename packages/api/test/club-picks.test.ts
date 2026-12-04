@@ -61,6 +61,7 @@ describe("club picks", () => {
         providerId: "OL893414W",
         addedBy: "grace",
         addedByName: "Grace",
+        addedByPicture: null,
         clubRating: null,
         canRemove: false,
       },

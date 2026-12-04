@@ -5,6 +5,7 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogTitle,
   DialogTrigger,
@@ -37,7 +38,7 @@ type Props = {
   inAClub: boolean;
 };
 
-/** What the toast says once Done has saved the ticks. */
+/** What the toast says once Save has stored the ticks. */
 function saved(added: OwnClub[], removed: OwnClub[]): string {
   const [only, ...rest] = [...added, ...removed];
   if (!only || rest.length > 0) return "Clubs updated";
@@ -46,7 +47,7 @@ function saved(added: OwnClub[], removed: OwnClub[]): string {
 
 /**
  * Picks a title for the signed-in person's clubs, or takes a pick back. The ticks are only a
- * choice until Done is pressed; closing any other way forgets them.
+ * choice until Save is pressed; closing any other way forgets them.
  */
 export function PickForClub({ mediaId, type, clubs, inAClub }: Props) {
   const trpc = useTRPC();
@@ -58,7 +59,7 @@ export function PickForClub({ mediaId, type, clubs, inAClub }: Props) {
   const ticks = useTicks(clubs.filter((club) => club.picked).map((club) => club.id));
   const among = (ids: string[]) => clubs.filter((club) => ids.includes(club.id));
 
-  async function done() {
+  async function save() {
     const added = among(ticks.added);
     const removed = among(ticks.removed);
     if (added.length + removed.length === 0) {
@@ -118,7 +119,7 @@ export function PickForClub({ mediaId, type, clubs, inAClub }: Props) {
             <DialogFooter>
               <DialogClose asChild>
                 <button type="button" className="btn btn--primary">
-                  Close
+                  Done
                 </button>
               </DialogClose>
             </DialogFooter>
@@ -127,7 +128,9 @@ export function PickForClub({ mediaId, type, clubs, inAClub }: Props) {
           <>
             <div>
               <DialogTitle>Pick for a club</DialogTitle>
-              <p className="sh__sub">Only clubs that cover {MEDIA[type].plural} are offered.</p>
+              <DialogDescription>
+                Only clubs that cover {MEDIA[type].plural} are offered.
+              </DialogDescription>
             </div>
             <ul className="rows">
               {clubs.map((club) => (
@@ -155,9 +158,9 @@ export function PickForClub({ mediaId, type, clubs, inAClub }: Props) {
                 type="button"
                 className="btn btn--primary"
                 disabled={addPick.isPending || removePick.isPending}
-                onClick={done}
+                onClick={save}
               >
-                Done
+                Save
               </button>
             </DialogFooter>
           </>

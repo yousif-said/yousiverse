@@ -67,6 +67,7 @@ describe("lists", () => {
       mediaTypes: [],
       owner: "ada",
       ownerName: "Ada",
+      ownerPicture: null,
       isOwner: false,
       items: [],
     });
@@ -183,6 +184,32 @@ describe("lists", () => {
     ]);
     expect(await grace.caller.lists.fromFollowing()).toEqual([]);
     await expect(anonymous.lists.fromFollowing()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+
+  it("finds lists by name: the viewer's own first, and only others' they may see", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    await ada.caller.lists.create({ name: "Rainy day films", visibility: "private" });
+    await grace.caller.lists.create({ name: "Films for a rainy day" });
+    await grace.caller.lists.create({ name: "Rainy and hidden", visibility: "private" });
+    await grace.caller.lists.create({ name: "100% favourites" });
+
+    expect(await ada.caller.lists.search({ query: "RAINY" })).toEqual([
+      { id: expect.any(String), name: "Rainy day films", owner: "ada", mine: true },
+      { id: expect.any(String), name: "Films for a rainy day", owner: "grace", mine: false },
+    ]);
+    // The text is matched literally.
+    expect(await ada.caller.lists.search({ query: "%" })).toMatchObject([
+      { name: "100% favourites" },
+    ]);
+
+    await grace.caller.safety.block({ username: "ada" });
+    expect(await ada.caller.lists.search({ query: "rainy" })).toMatchObject([
+      { name: "Rainy day films" },
+    ]);
+    await expect(anonymous.lists.search({ query: "rainy" })).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
   });
 
   it("keeps friends-only and private lists, and their titles, out of a follower's view", async () => {

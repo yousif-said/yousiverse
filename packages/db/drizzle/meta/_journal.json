@@ -218,6 +218,41 @@
       "when": 1796016790561,
       "tag": "0030_smooth_carmella_unuscione",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796191066732,
+      "tag": "0031_melted_masked_marvel",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1796361297270,
+      "tag": "0032_far_warpath",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796369067122,
+      "tag": "0033_cooing_dakota_north",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796369121904,
+      "tag": "0034_loud_wendell_rand",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796371515485,
+      "tag": "0035_useful_whirlwind",
+      "breakpoints": true
     }
   ]
 }

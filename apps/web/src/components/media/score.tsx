@@ -32,12 +32,22 @@ export function Score({ value, large }: ScoreProps) {
 }
 
 /** Everyone's average, dimmed so it never reads as yours. `value` is in quarter points. */
-export function Average({ value, large }: ScoreProps) {
+export function Average({
+  value,
+  large,
+  of,
+}: ScoreProps & {
+  /** Whose average it is, when it is not everyone's: "Club average". */
+  of?: string;
+}) {
   if (value == null) return null;
   return (
-    <span className={cn("score score--all", large && "score--lg")} title="Everyone's average">
+    <span
+      className={cn("score score--all", large && "score--lg")}
+      title={of ?? "Everyone's average"}
+    >
       <Meter value={(value / 40) * 100} />
-      <span className="sr-only">Average rating: </span>
+      <span className="sr-only">{of ?? "Average rating"}: </span>
       {(value / 4).toFixed(1)}
     </span>
   );

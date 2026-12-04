@@ -17,6 +17,8 @@ export type ImportRow = {
   /** Quarter points, 0 to 40. */
   rating: number | null;
   review: string | null;
+  /** The day it was finished, as YYYY-MM-DD, where the source says. */
+  finishedOn?: string | null;
 };
 
 export type ParsedImport = {
@@ -45,6 +47,14 @@ export function toQuarterPoints(value: string | null, scaleMax: 5 | 10): number 
 export function toYear(value: string | null): number | null {
   const year = Number(value);
   return value && Number.isInteger(year) && year > 1000 && year < 3000 ? year : null;
+}
+
+/** A day as another service writes it, "2024-03-09" or "2024/03/09", as YYYY-MM-DD. */
+export function toDay(value: string | null): string | null {
+  const match = /^(\d{4})[-/](\d{2})[-/](\d{2})/.exec(value?.trim() ?? "");
+  if (!match) return null;
+  const day = `${match[1]}-${match[2]}-${match[3]}`;
+  return Number.isNaN(Date.parse(day)) ? null : day;
 }
 
 export function toReview(value: string | null): string | null {
@@ -79,6 +89,7 @@ export function mergeRows(earlier: ImportRow, later: ImportRow): ImportRow {
     status,
     rating: later.rating ?? earlier.rating,
     review: later.review ?? earlier.review,
+    finishedOn: later.finishedOn ?? earlier.finishedOn,
   };
 }
 

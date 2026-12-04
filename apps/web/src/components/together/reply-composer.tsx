@@ -11,10 +11,11 @@ type Props = {
   /** The member who is replying, for their mark beside the box. */
   username: string | null;
   name: string | null;
+  picture?: string | null;
 };
 
 /** Where a member adds to a discussion. */
-export function ReplyComposer({ threadId, username, name }: Props) {
+export function ReplyComposer({ threadId, username, name, picture }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const id = useId();
@@ -36,7 +37,7 @@ export function ReplyComposer({ threadId, username, name }: Props) {
 
   return (
     <form className="composer" style={{ marginTop: 14 }} onSubmit={submit}>
-      <Avatar username={username} name={name} size={40} />
+      <Avatar username={username} name={name} picture={picture} size={40} />
       <div className="min-w-0 flex-1">
         <label className="sr-only" htmlFor={id}>
           Your reply
@@ -55,8 +56,11 @@ export function ReplyComposer({ threadId, username, name }: Props) {
           </p>
         )}
         <div className="composer__bar">
-          <span className="hint">Posts cannot be edited after sending.</span>
-          <button className="btn btn--primary btn--sm" type="submit" disabled={reply.isPending}>
+          <button
+            className="btn btn--primary btn--sm ml-auto"
+            type="submit"
+            disabled={reply.isPending}
+          >
             Reply
           </button>
         </div>

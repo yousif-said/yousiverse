@@ -28,7 +28,7 @@ export function ServiceMark({ name, logoUrl }: Props) {
   if (glyph) {
     return (
       <span className="svc__mark" aria-hidden="true" style={{ background: glyph.color }}>
-        <svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill={glyph.ink ?? "#fff"} aria-hidden="true">
           <path d={glyph.path} />
         </svg>
       </span>

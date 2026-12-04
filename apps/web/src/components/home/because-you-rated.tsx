@@ -1,12 +1,12 @@
 import { Shelf, TitleCard } from "@/components/media/title-card";
+import { TitleNames } from "@/components/media/title-names";
 import { SectionHead } from "@/components/ui/section-head";
-import { namesOf } from "@/lib/for-us";
 import { formatRating } from "@/lib/format";
 import { getQueryClient, trpc } from "@/trpc/server";
 
 /**
- * One row of recommendations: what several of the person's favourites agree on, or else titles
- * like the one they rated highest. Rendered inside a `Suspense` boundary: the first time,
+ * One row of recommendations: the best suggestions of every medium, or else titles
+ * like the one favorite they have. Rendered inside a `Suspense` boundary: the first time,
  * similar titles are fetched from a provider, and the rest of Home should not wait for that.
  */
 export async function BecauseYouRated() {
@@ -18,7 +18,7 @@ export async function BecauseYouRated() {
       <section className="section" aria-labelledby="rec-h">
         <SectionHead
           id="rec-h"
-          title="Where your favourites agree"
+          title="Top picks for you"
           more={{ href: "/recommendations", label: "For you" }}
         />
         <Shelf>
@@ -26,7 +26,11 @@ export async function BecauseYouRated() {
             <TitleCard
               key={`${title.type}:${title.providerId}`}
               title={title}
-              why={`Like ${namesOf(title.because.slice(0, 2))}`}
+              why={
+                <>
+                  Like <TitleNames names={title.because.slice(0, 2)} />
+                </>
+              }
             />
           ))}
         </Shelf>
@@ -40,7 +44,11 @@ export async function BecauseYouRated() {
     <section className="section" aria-labelledby="rec-h">
       <SectionHead
         id="rec-h"
-        title={`Because you rated ${row.seed.title} ${formatRating(row.seed.rating)}`}
+        title={
+          <>
+            Because you rated <cite>{row.seed.title}</cite> {formatRating(row.seed.rating)}
+          </>
+        }
         more={{ href: "/recommendations", label: "For you" }}
       />
       <Shelf>

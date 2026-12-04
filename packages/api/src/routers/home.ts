@@ -23,13 +23,26 @@ import {
   userSubscriptions,
   users,
 } from "@yousiverse/db/schema";
-import { and, asc, between, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  between,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  sql,
+} from "drizzle-orm";
 import { addDays, usToday } from "../calendar/dates";
-import { shownName } from "../people";
+import { shownName, shownPicture } from "../people";
 import { progressFor } from "../progress";
-import { titleSummary, withPages } from "../titles";
+import { hasPage, titleSummary, withPages } from "../titles";
 import { canReview, isOwner, protectedProcedure, publicProcedure, router } from "../trpc";
 import { visibleToOthers } from "../visibility";
+import { SAME_ACT_MS } from "./feed";
 import { findLatestFollowers } from "./follows";
 
 /** How far ahead "coming up" looks: the calendar's own window, which is where it leads. */
@@ -79,16 +92,21 @@ function withTitlePages<Row extends { title: { providerId: string | null } }>(ro
  */
 async function findInProgress(db: Database, userId: string, today: string) {
   const underWay = and(eq(libraryEntries.userId, userId), eq(libraryEntries.status, "in_progress"));
-  const [total, recent] = await Promise.all([
-    db.$count(libraryEntries, underWay),
+  const [[inAll], recent] = await Promise.all([
+    db
+      .select({ count: count() })
+      .from(libraryEntries)
+      .innerJoin(media, eq(media.id, libraryEntries.mediaId))
+      .where(and(underWay, hasPage)),
     db
       .select({ ...titleSummary, updatedAt: libraryEntries.updatedAt })
       .from(libraryEntries)
       .innerJoin(media, eq(media.id, libraryEntries.mediaId))
-      .where(underWay)
+      .where(and(underWay, hasPage))
       .orderBy(desc(libraryEntries.updatedAt), asc(media.title))
       .limit(IN_PROGRESS_CONSIDERED),
   ]);
+  const total = inAll?.count ?? 0;
   const titles = withPages(recent);
   const progress = await progressFor(
     db,
@@ -254,6 +272,7 @@ async function findFollowedActivity(db: Database, viewerId: string) {
         at: libraryEntries.updatedAt,
         username: profiles.username,
         personName: shownName,
+        personPicture: shownPicture,
         status: libraryEntries.status,
         // The person's rating of the title, in quarter points.
         rating: ratings.value,
@@ -285,6 +304,7 @@ async function findFollowedActivity(db: Database, viewerId: string) {
         at: reviews.createdAt,
         username: profiles.username,
         personName: shownName,
+        personPicture: shownPicture,
         body: reviews.body,
         rating: ratings.value,
         seasonNumber: seasons.seasonNumber,
@@ -332,7 +352,7 @@ async function findFollowedActivity(db: Database, viewerId: string) {
   const changed = withTitlePages(libraryChanges)
     .filter((change) => {
       const laterReview = reviewedAt.get(personAndTitle(change));
-      return !laterReview || laterReview < change.at;
+      return !laterReview || change.at.getTime() - laterReview.getTime() > SAME_ACT_MS;
     })
     .map((change) => ({ kind: "library" as const, ...change }));
 
@@ -404,6 +424,7 @@ export const homeRouter = router({
             username: profiles.username,
             firstName: profiles.firstName,
             defaultVisibility: profiles.defaultVisibility,
+            picture: shownPicture,
           })
           .from(users)
           .leftJoin(profiles, eq(profiles.userId, users.id))
@@ -437,6 +458,8 @@ export const homeRouter = router({
       name: me?.name ?? "",
       /** Null until the person chooses one. */
       username: me?.username ?? null,
+      /** Their picture, for `Avatar`. Null for initials. */
+      picture: me?.picture ?? null,
       /** True until the person has given a first name and chosen a username. */
       needsSetup: !me?.username || !me.firstName,
       /** Who sees what they add unless they say otherwise. Null until their first save asks. */

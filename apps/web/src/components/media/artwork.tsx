@@ -44,8 +44,22 @@ export function Artwork({
   style,
 }: Props) {
   const source = title.type === "tv" ? (title.backdropUrl ?? title.posterUrl) : title.posterUrl;
-  const classes = cn("art", `art--${title.type}`, !source && "art--blank", className);
-  const styles = { "--ratio": ratioOf(title), ...glowStyle(title), ...style } as CSSProperties;
+  const classes = cn(
+    "art",
+    `art--${title.type}`,
+    !source && "art--blank",
+    !source && title.artHue == null && "art--generic",
+    className,
+  );
+  // Without a stored color the glow comes from `ArtColors`, which measures a small copy of the
+  // image in the browser and colors every artwork showing it.
+  const unmeasured = source && title.artHue == null;
+  const measuring = unmeasured ? { "data-measure": imageAt(source, "small") } : {};
+  const styles = {
+    "--ratio": ratioOf(title),
+    ...(unmeasured ? {} : glowStyle(title)),
+    ...style,
+  } as CSSProperties;
   const content = (
     <>
       {source && (
@@ -54,6 +68,7 @@ export function Artwork({
           src={imageAt(source, size)}
           alt=""
           loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : undefined}
           decoding="async"
         />
       )}
@@ -69,7 +84,7 @@ export function Artwork({
 
   if (!link) {
     const picture = (
-      <div className={classes} style={styles}>
+      <div className={classes} style={styles} {...measuring}>
         {content}
       </div>
     );
@@ -86,6 +101,7 @@ export function Artwork({
       morph={morphName(title)}
       className={classes}
       style={styles}
+      {...measuring}
       {...(decorative ? { "aria-hidden": true, tabIndex: -1 } : { "aria-label": title.title })}
     >
       {content}

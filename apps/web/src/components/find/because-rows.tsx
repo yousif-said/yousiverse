@@ -1,14 +1,13 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import { Thumb } from "@/components/media/artwork";
 import { Average } from "@/components/media/score";
 import { Shelf, TitleCard, YearMeta } from "@/components/media/title-card";
+import { TitleNames } from "@/components/media/title-names";
+import { HeadBones, ShelfBones } from "@/components/states/skeleton";
 import { Icon } from "@/components/ui/icon";
 import { SectionHead } from "@/components/ui/section-head";
-import { namesOf } from "@/lib/for-us";
 import { formatRating } from "@/lib/format";
 import { mediaPath } from "@/lib/media";
-import { ratioOf } from "@/lib/titles";
 import { getQueryClient, trpc } from "@/trpc/server";
 
 /**
@@ -31,11 +30,7 @@ export async function BecauseRows() {
 
       {picks.length > 0 && (
         <section className="section" aria-labelledby="picks-h">
-          <SectionHead
-            id="picks-h"
-            title="Where your favourites agree"
-            sub="Each is like two or more of the titles you rated highest"
-          />
+          <SectionHead id="picks-h" title="Top picks for you" />
           <Shelf>
             {picks.map((title) => (
               <TitleCard
@@ -47,7 +42,11 @@ export async function BecauseRows() {
                     <Average value={title.average} />
                   </>
                 }
-                why={`Like ${namesOf(title.because.slice(0, 2))}`}
+                why={
+                  <>
+                    Like <TitleNames names={title.because.slice(0, 2)} />
+                  </>
+                }
               />
             ))}
           </Shelf>
@@ -57,14 +56,15 @@ export async function BecauseRows() {
       {rows.length === 0 && picks.length === 0 && !incomplete && (
         <div className="empty section">
           {hasLikedTitles ? (
-            "Nothing new to suggest yet. Rate a few more titles and check back."
+            <p>Nothing new to suggest yet. Rate a few more titles and check back.</p>
           ) : (
             <>
-              Rate a title 7 or higher and suggestions will appear here.{" "}
-              <Link className="link" href="/search">
+              <h2 className="d3">No suggestions yet.</h2>
+              <p>Rate a title 7 or higher and suggestions will appear here.</p>
+              <Link className="btn btn--primary" href="/search">
+                <Icon name="search" />
                 Search for something you love
-              </Link>{" "}
-              to start.
+              </Link>
             </>
           )}
         </div>
@@ -75,20 +75,21 @@ export async function BecauseRows() {
         const labelId = `${headingId}-label`;
         return (
           <section key={headingId} className="section" aria-labelledby={`${labelId} ${headingId}`}>
-            <div className="sh">
-              <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                <Thumb title={seed} decorative />
-                <div>
-                  <span className="label" id={labelId}>
-                    {seed.author ? `More by ${seed.author}` : "Because you rated"}
-                  </span>
-                  <h2 className="d3" id={headingId} style={{ marginTop: 4 }}>
-                    <Link href={mediaPath(seed.type, seed.providerId)}>{seed.title}</Link>{" "}
-                    <span className="dimmer">{formatRating(seed.rating)}</span>
-                  </h2>
-                </div>
-              </div>
-            </div>
+            <SectionHead
+              id={headingId}
+              art={<Thumb title={seed} decorative />}
+              eyebrow={
+                <span className="label" id={labelId}>
+                  {seed.author ? `More by ${seed.author}` : "Because you rated"}
+                </span>
+              }
+              title={
+                <>
+                  <Link href={mediaPath(seed.type, seed.providerId)}>{seed.title}</Link>{" "}
+                  <span className="dimmer">{formatRating(seed.rating)}</span>
+                </>
+              }
+            />
             <Shelf>
               {titles.map((title) => (
                 <TitleCard
@@ -114,21 +115,8 @@ export async function BecauseRows() {
 export function BecauseRowsPlaceholder() {
   return (
     <section className="section" role="status" aria-label="Finding suggestions">
-      <div className="sh">
-        <div className="skel" style={{ width: 280, height: 54 }} />
-      </div>
-      <div className="shelf">
-        {Array.from({ length: 6 }, (_, index) => (
-          <div
-            // biome-ignore lint/suspicious/noArrayIndexKey: identical static placeholders
-            key={index}
-            className="card"
-            style={{ "--ratio": ratioOf({ type: "movie" }) } as CSSProperties}
-          >
-            <div className="art art--movie skel" />
-          </div>
-        ))}
-      </div>
+      <HeadBones sub />
+      <ShelfBones count={6} />
     </section>
   );
 }

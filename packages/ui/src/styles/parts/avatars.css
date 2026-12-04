@@ -1,0 +1,115 @@
+/* A person's chosen picture, and the picker in Settings that chooses it. Keep to the tokens in globals.css. */
+
+@layer components {
+  /* A drawing or an image in place of initials, cut by the avatar's circle. */
+  .av--art {
+    overflow: hidden;
+  }
+  .av--art > :is(svg, img) {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .av--art > img {
+    object-fit: cover;
+    object-position: center 30%;
+    background: var(--surface-2);
+  }
+
+  /* ---------- Settings: the picture and the way to change it ---------- */
+  .picnow {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .picnow__text {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    max-width: 44ch;
+  }
+
+  .picker__preview {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .picker__panel {
+    min-height: 240px;
+  }
+
+  /* A grid of choices, each a radio button drawn as its picture with its name under it. */
+  .pick-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 6px;
+    max-height: 320px;
+    overflow-y: auto;
+    padding: 4px;
+    margin: 0;
+    border: 0;
+  }
+  .pick {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 4px 8px;
+    border-radius: var(--r-md);
+    border: 1px solid transparent;
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--fg-2);
+    text-align: center;
+    transition: background 0.15s;
+  }
+  .pick:hover {
+    background: var(--surface);
+  }
+  .pick > span:last-child {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pick:has(input:checked) {
+    background: var(--surface-2);
+    border-color: var(--line-strong);
+    color: var(--fg);
+    font-weight: 600;
+  }
+  .pick:has(input:focus-visible) {
+    outline: 2px solid var(--fg);
+    outline-offset: 1px;
+  }
+  /* The word "Chosen" beside a check, so the choice is not shown only by shading. */
+  .pick__chosen {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    display: none;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: var(--r-xs);
+    background: var(--fg);
+    color: var(--on-fg);
+  }
+  .pick:has(input:checked) .pick__chosen {
+    display: grid;
+  }
+
+  .picker__drop {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 18px;
+    border-radius: var(--r-lg);
+    border: 1px dashed var(--line-strong);
+    background: var(--surface);
+  }
+}

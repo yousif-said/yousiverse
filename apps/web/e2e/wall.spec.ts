@@ -6,7 +6,6 @@ const SOME_ID = "0b0e7a52-2d0a-4d3e-9a43-0d6f3f1f6a11";
 /** Every kind of page inside the app. A new page belongs here too. */
 const INSIDE = [
   "/library",
-  "/feed",
   "/calendar",
   "/search?q=matrix",
   "/people",

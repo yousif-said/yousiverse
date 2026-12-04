@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ResolveReport } from "@/components/safety/resolve-report";
 import { getViewer } from "@/components/shell/viewer";
+import { Avatar } from "@/components/ui/avatar";
 import { Crumb, PageHeader } from "@/components/ui/page-header";
 import { SectionHead } from "@/components/ui/section-head";
 import { agoLabel, dayOf } from "@/lib/days";
@@ -22,7 +23,7 @@ function getReports() {
 
 const Person = ({ username }: { username: string | null }) =>
   username ? (
-    <Link className="link" href={profilePath(username)}>
+    <Link className="who" href={profilePath(username)}>
       @{username}
     </Link>
   ) : (
@@ -35,31 +36,39 @@ function ReportCard({ report }: { report: Report }) {
       ? mediaPath(report.titleType, report.titleProviderId)
       : null;
   return (
-    <li className="panel" style={{ marginTop: 14 }}>
+    <li className="panel report">
       <p className="hint">
         <Person username={report.reporter} /> reported{" "}
         {report.subject === "review" ? "a review by " : ""}
+        {report.subject === "picture" ? "the picture of " : ""}
         <Person username={report.about} /> ·{" "}
         {agoLabel(dayOf(new Date(report.createdAt))).toLowerCase()}
       </p>
-      <p style={{ marginTop: 10, whiteSpace: "pre-line" }}>{report.reason}</p>
-      {report.quoted && (
-        <blockquote
-          className="dim"
-          style={{
-            marginTop: 12,
-            paddingLeft: 14,
-            borderLeft: "2px solid var(--line)",
-            whiteSpace: "pre-line",
-          }}
-        >
+      <p className="report__reason">{report.reason}</p>
+      {report.subject === "picture" && report.quoted && (
+        <figure className="report__picture">
+          <Avatar
+            username={report.about}
+            name={report.aboutName}
+            picture={report.quoted}
+            size={96}
+          />
+          <figcaption className="hint">
+            {report.pictureStillShown
+              ? "The picture as it was reported. They still show it."
+              : "The picture as it was reported. They no longer show it."}
+          </figcaption>
+        </figure>
+      )}
+      {report.subject === "review" && report.quoted && (
+        <blockquote className="dim report__quote">
           {report.quoted}
-          <footer className="hint" style={{ marginTop: 6 }}>
+          <footer className="hint">
             {reviewAt ? (
               <>
                 The review, on{" "}
-                <Link className="link" href={reviewAt}>
-                  {report.title}
+                <Link className="who" href={reviewAt}>
+                  <cite>{report.title}</cite>
                 </Link>
                 , as it was when reported.
               </>
@@ -69,13 +78,16 @@ function ReportCard({ report }: { report: Report }) {
           </footer>
         </blockquote>
       )}
-      <div style={{ marginTop: 16 }}>
+      <div className="report__end">
         {report.resolvedAt ? (
           <span className="chip">
             Closed {agoLabel(dayOf(new Date(report.resolvedAt))).toLowerCase()}
           </span>
         ) : (
-          <ResolveReport reportId={report.id} hasReview={reviewAt !== null} />
+          <ResolveReport
+            reportId={report.id}
+            removes={reviewAt !== null ? "review" : report.pictureStillShown ? "picture" : null}
+          />
         )}
       </div>
     </li>
@@ -92,12 +104,16 @@ export default async function ReportsPage() {
 
   return (
     <div className="page page--narrow">
-      <Crumb href="/admin">Review</Crumb>
+      <Crumb href="/admin">Moderation</Crumb>
       <PageHeader
         title="Reports"
         lede="Nobody who was reported is told who reported them. Closing a report tells nobody either."
       />
-      {reports.length === 0 && <div className="empty">Nobody has reported anything.</div>}
+      {reports.length === 0 && (
+        <div className="empty">
+          <p>Nobody has reported anything.</p>
+        </div>
+      )}
       {open.length > 0 && (
         <section aria-labelledby="open-reports">
           <SectionHead id="open-reports" title="Open" sub={pluralize(open.length, "report")} />

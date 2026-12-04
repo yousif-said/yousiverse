@@ -27,7 +27,7 @@
     "vercel-build": "bun run db:migrate && turbo run build"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.6",
+    "@biomejs/biome": "^2.6.10",
     "turbo": "^2.11.13"
   }
 }

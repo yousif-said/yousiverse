@@ -5,7 +5,6 @@ import {
   priceBarPositions,
   removeAlertLabel,
   sentenceCase,
-  waitingFor,
 } from "./alerts";
 
 describe("alertCondition", () => {
@@ -14,26 +13,6 @@ describe("alertCondition", () => {
     expect(alertCondition("streamable", null)).toBe("it can be streamed");
     expect(alertCondition("price_at_most", 999)).toBe("it costs $9.99 or less");
     expect(alertCondition("price_at_most", null)).toBe("its price drops");
-  });
-});
-
-describe("waitingFor", () => {
-  it("says what a waiting alert waits for, as a line under its title", () => {
-    expect(waitingFor("price_at_most", 3999, [])).toBe("$39.99 or less at a PC store");
-    expect(waitingFor("price_at_most", null, [])).toBe("A lower price at a PC store");
-    expect(waitingFor("streamable", null, ["Netflix"])).toBe(
-      "Streaming anywhere, on a subscription or free",
-    );
-  });
-
-  it("names the person's subscriptions, the first few when there are many", () => {
-    expect(waitingFor("on_my_subscriptions", null, ["Netflix", "HBO Max"])).toBe(
-      "On Netflix, HBO Max",
-    );
-    expect(
-      waitingFor("on_my_subscriptions", null, ["Netflix", "HBO Max", "Hulu", "Peacock", "Mubi"]),
-    ).toBe("On Netflix, HBO Max, Hulu, and 2 more");
-    expect(waitingFor("on_my_subscriptions", null, [])).toBe("On one of your subscriptions");
   });
 });
 

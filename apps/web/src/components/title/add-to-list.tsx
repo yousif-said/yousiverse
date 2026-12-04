@@ -5,6 +5,7 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogTitle,
   DialogTrigger,
@@ -39,7 +40,7 @@ type Props = {
   lists: OwnList[];
 };
 
-/** What the toast says once Done has saved the ticks. */
+/** What the toast says once Save has stored the ticks. */
 function saved(added: OwnList[], removed: OwnList[]): string {
   const [only, ...rest] = [...added, ...removed];
   if (!only || rest.length > 0) return "Lists updated";
@@ -48,7 +49,7 @@ function saved(added: OwnList[], removed: OwnList[]): string {
 
 /**
  * Puts a title on the signed-in person's lists or takes it off, and makes a new list for it.
- * The ticks are only a choice until Done is pressed; closing any other way forgets them.
+ * The ticks are only a choice until Save is pressed; closing any other way forgets them.
  */
 export function AddToList({ mediaId, title, type, lists: stored }: Props) {
   const trpc = useTRPC();
@@ -75,7 +76,7 @@ export function AddToList({ mediaId, title, type, lists: stored }: Props) {
     router.refresh();
   }
 
-  async function done() {
+  async function save() {
     const added = among(ticks.added);
     const removed = among(ticks.removed);
     if (added.length + removed.length === 0) {
@@ -119,7 +120,7 @@ export function AddToList({ mediaId, title, type, lists: stored }: Props) {
           <>
             <div>
               <DialogTitle>Add to a list</DialogTitle>
-              <p className="sh__sub">{title}</p>
+              <DialogDescription>{title}</DialogDescription>
             </div>
             {lists.length === 0 ? (
               <p className="dim">You have no lists yet. Make the first one for this.</p>
@@ -168,9 +169,9 @@ export function AddToList({ mediaId, title, type, lists: stored }: Props) {
                 type="button"
                 className="btn btn--primary"
                 disabled={addItem.isPending || removeItem.isPending}
-                onClick={done}
+                onClick={save}
               >
-                Done
+                Save
               </button>
             </DialogFooter>
           </>
@@ -182,7 +183,7 @@ export function AddToList({ mediaId, title, type, lists: stored }: Props) {
 
 type NewListProps = { onCreated: (list: OwnList) => void; onCancel: () => void };
 
-/** The form for a new list, shown in place of the lists. It comes back ticked, for Done to fill. */
+/** The form for a new list, shown in place of the lists. It comes back ticked, for Save. */
 function NewList({ onCreated, onCancel }: NewListProps) {
   const trpc = useTRPC();
   const nameId = useId();

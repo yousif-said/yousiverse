@@ -15,16 +15,31 @@ import {
   ratings,
   users,
 } from "@yousiverse/db/schema";
-import { and, asc, count, desc, eq, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { ensureImported } from "../catalog/import";
-import { shownName } from "../people";
+import { containing } from "../containing";
+import { shownName, shownPicture } from "../people";
 import { titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
 import { areFriends, isBlockedBetween, notBlocked } from "../visibility";
 
 const MAX_CLUBS_LISTED = 50;
+const MAX_CLUBS_FOUND = 8;
 /** How many picks, and how many members, a club's tile shows. */
 const TILE_PICKS = 4;
 const TILE_MEMBERS = 4;
@@ -75,8 +90,7 @@ export async function isMember(db: Database, id: string, userId: string | undefi
  * invite-only one. Everyone else is told there is no such club.
  */
 export async function requireVisibleClub(db: Database, id: string, userId: string | undefined) {
-  const club = await findClub(db, id);
-  const member = await isMember(db, id, userId);
+  const [club, member] = await Promise.all([findClub(db, id), isMember(db, id, userId)]);
   if (club.access === "invite_only" && !member) throw new TRPCError({ code: "NOT_FOUND" });
   return { club, member };
 }
@@ -141,6 +155,7 @@ export const summaryFields = {
   // The person who runs the club.
   owner: profiles.username,
   ownerName: shownName,
+  ownerPicture: shownPicture,
 };
 
 /** The follow in the other direction, for asking both ways about two people in one query. */
@@ -178,6 +193,7 @@ export async function withTileDetails<Summary extends { id: string }>(
       clubId: clubMembers.clubId,
       username: profiles.username,
       name: shownName.as("shown_name"),
+      picture: shownPicture.as("shown_picture"),
       position:
         sql<number>`row_number() over (partition by ${clubMembers.clubId} order by ${clubMembers.createdAt})`.as(
           "position",
@@ -223,7 +239,7 @@ export async function withTileDetails<Summary extends { id: string }>(
       /** The first members, the owner first. */
       members: members
         .filter((member) => member.clubId === club.id)
-        .map(({ username, name }) => ({ username, name })),
+        .map(({ username, name, picture }) => ({ username, name, picture })),
       latestDiscussion: latest ? { id: latest.id, title: latest.title } : null,
     };
   });
@@ -282,6 +298,25 @@ export const clubsRouter = router({
   ),
 
   /**
+   * Clubs whose name contains the text, for the search: public ones, and the viewer's own.
+   * An invite-only club is found only by its members.
+   */
+  search: protectedProcedure
+    .input(z.object({ query: z.string().trim().min(1).max(100) }))
+    .query(({ ctx, input }) => {
+      // Written out with table names, like `memberCount`.
+      const isMember = sql`exists (select 1 from "club_members" where "club_members"."club_id" = "clubs"."id" and "club_members"."user_id" = ${ctx.session.user.id})`;
+      return ctx.db
+        .select({ id: clubs.id, name: clubs.name, memberCount })
+        .from(clubs)
+        .where(
+          and(ilike(clubs.name, containing(input.query)), or(eq(clubs.access, "public"), isMember)),
+        )
+        .orderBy(desc(memberCount), asc(clubs.name))
+        .limit(MAX_CLUBS_FOUND);
+    }),
+
+  /**
    * A club and its members. An invite-only club exists only for its members, except that
    * someone holding its invite code is shown enough to decide whether to join.
    */
@@ -289,15 +324,17 @@ export const clubsRouter = router({
     .input(z.object({ id: clubId, invite: z.string().max(100).optional() }))
     .query(async ({ ctx, input }) => {
       const userId = ctx.session.user.id;
-      const club = await findClub(ctx.db, input.id);
-      const member = await isMember(ctx.db, club.id, userId);
-      const [invitation] = member
-        ? []
-        : await ctx.db
-            .select({ by: profiles.username, byName: shownName })
-            .from(clubInvites)
-            .leftJoin(profiles, eq(profiles.userId, clubInvites.invitedBy))
-            .where(and(eq(clubInvites.clubId, club.id), eq(clubInvites.userId, userId)));
+      // Asked side by side; a member's invitation, if one is left, is not used.
+      const [club, member, invitations] = await Promise.all([
+        findClub(ctx.db, input.id),
+        isMember(ctx.db, input.id, userId),
+        ctx.db
+          .select({ by: profiles.username, byName: shownName, byPicture: shownPicture })
+          .from(clubInvites)
+          .leftJoin(profiles, eq(profiles.userId, clubInvites.invitedBy))
+          .where(and(eq(clubInvites.clubId, input.id), eq(clubInvites.userId, userId))),
+      ]);
+      const [invitation] = member ? [] : invitations;
       const invited =
         invitation !== undefined ||
         (input.invite !== undefined && input.invite === club.inviteCode);
@@ -308,7 +345,7 @@ export const clubsRouter = router({
       const inside = member || club.access === "public";
       const [[owner], [members], people] = await Promise.all([
         ctx.db
-          .select({ username: profiles.username, name: shownName })
+          .select({ username: profiles.username, name: shownName, picture: shownPicture })
           .from(profiles)
           .where(eq(profiles.userId, club.ownerId)),
         ctx.db.select({ count: count() }).from(clubMembers).where(eq(clubMembers.clubId, club.id)),
@@ -319,6 +356,7 @@ export const clubsRouter = router({
                 userId: clubMembers.userId,
                 username: profiles.username,
                 name: users.name,
+                picture: shownPicture,
                 /** Whether the viewer follows this member, and the other way round. */
                 isFollowing: sql<boolean>`${follows.id} is not null`,
                 followsYou: sql<boolean>`${followsBack.id} is not null`,
@@ -407,6 +445,7 @@ export const clubsRouter = router({
         .select({
           username: profiles.username,
           name: shownName,
+          picture: shownPicture,
           isMember: sql<boolean>`${clubMembers.id} is not null`,
           invited: sql<boolean>`${clubInvites.id} is not null`,
         })
@@ -473,6 +512,7 @@ export const clubsRouter = router({
         // Null when the member who invited them has since deleted their account.
         by: profiles.username,
         byName: shownName,
+        byPicture: shownPicture,
       })
       .from(clubInvites)
       .innerJoin(clubs, eq(clubs.id, clubInvites.clubId))
@@ -526,7 +566,10 @@ export const clubsRouter = router({
       return { inviteCode };
     }),
 
-  /** Takes a member out of a club. Only its owner can, and not themselves. */
+  /**
+   * Takes a member out of a club. Only its owner can, and not themselves. The ways back in go
+   * with them: any invitation they hold, and the invite link they knew, which is replaced.
+   */
   removeMember: protectedProcedure
     .input(z.object({ id: clubId, username: z.string().max(100) }))
     .mutation(async ({ ctx, input }) => {
@@ -536,9 +579,15 @@ export const clubsRouter = router({
         .from(profiles)
         .where(eq(profiles.username, input.username.toLowerCase()));
       if (!member || member.userId === club.ownerId) throw new TRPCError({ code: "NOT_FOUND" });
-      await ctx.db
-        .delete(clubMembers)
-        .where(and(eq(clubMembers.clubId, club.id), eq(clubMembers.userId, member.userId)));
+      await ctx.db.transaction(async (tx) => {
+        await tx
+          .delete(clubMembers)
+          .where(and(eq(clubMembers.clubId, club.id), eq(clubMembers.userId, member.userId)));
+        await tx
+          .delete(clubInvites)
+          .where(and(eq(clubInvites.clubId, club.id), eq(clubInvites.userId, member.userId)));
+        await tx.update(clubs).set({ inviteCode: newInviteCode() }).where(eq(clubs.id, club.id));
+      });
     }),
 
   remove: protectedProcedure.input(z.object({ id: clubId })).mutation(async ({ ctx, input }) => {
@@ -563,6 +612,7 @@ export const clubsRouter = router({
           // Null when the member who picked it has since deleted their account.
           addedBy: profiles.username,
           addedByName: shownName,
+          addedByPicture: shownPicture,
         })
         .from(clubPicks)
         .innerJoin(media, eq(media.id, clubPicks.mediaId))

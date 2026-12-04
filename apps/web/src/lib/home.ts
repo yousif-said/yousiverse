@@ -1,4 +1,5 @@
 import type { RouterOutputs } from "@yousiverse/api";
+import { daysBetween } from "./days";
 
 export type HomeSummary = RouterOutputs["home"]["summary"];
 export type ComingUpEntry = HomeSummary["comingUp"][number];
@@ -15,9 +16,16 @@ export function longDay(isoDate: string): string {
   return format(isoDate, { weekday: "long", month: "long", day: "numeric" });
 }
 
-/** "Sat, Nov 28": the day under a countdown. */
+/** "Sat, Nov 28". */
 export function weekdayDate(isoDate: string): string {
   return format(isoDate, { weekday: "short", month: "short", day: "numeric" });
+}
+
+/** "Sat, Nov 28 · in 4 days": a coming day and how far off it is. */
+export function dayAndCountdown(today: string, isoDate: string): string {
+  const days = daysBetween(today, isoDate);
+  const when = days === 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
+  return `${weekdayDate(isoDate)} · ${when}`;
 }
 
 const usHour = new Intl.DateTimeFormat("en-US", {

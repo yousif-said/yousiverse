@@ -3,13 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useTransition } from "react";
 import { Icon } from "@/components/ui/icon";
-import { type MediaType, searchPath } from "@/lib/media";
+import { type SearchView, searchPath } from "@/lib/media";
 
 const DEBOUNCE_MS = 300;
 
 type Props = {
   initialQuery: string;
-  type?: MediaType;
+  type?: SearchView;
   /** Search for people, at `/people`, instead of titles. The two are never mixed. */
   people?: boolean;
 };
@@ -54,10 +54,10 @@ export function SearchField({ initialQuery, type, people = false }: Props) {
             name="q"
             type="search"
             defaultValue={initialQuery}
-            placeholder={people ? "A name or a username" : "Movies, shows, games, and books"}
+            placeholder={people ? "Search people" : "Search titles"}
             autoComplete="off"
-            // biome-ignore lint/a11y/noAutofocus: the page is for one thing, typing a search.
-            autoFocus
+            // biome-ignore lint/a11y/noAutofocus: the catalog's search page is for one thing, typing a search.
+            autoFocus={!people || initialQuery !== ""}
             maxLength={people ? 50 : 100}
             aria-busy={isPending}
             onChange={(event) => search(event.currentTarget.value, DEBOUNCE_MS)}

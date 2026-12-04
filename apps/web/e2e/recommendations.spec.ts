@@ -93,7 +93,7 @@ test("finds something for a group of friends: what they all want, then what they
 
   // Nothing is shown until someone is chosen.
   await page.goto("/for-us");
-  await expect(page.getByText("Nobody is chosen yet.")).toBeVisible();
+  await expect(page.getByText("Select friends above")).toBeVisible();
   await expect(page.getByRole("article")).toHaveCount(0);
   await page
     .getByRole("navigation", { name: "Who you are with" })
@@ -105,7 +105,8 @@ test("finds something for a group of friends: what they all want, then what they
   await expect(wanted.getByRole("article")).toHaveCount(1);
   await expect(wanted.getByRole("article")).toContainText("Hades");
   await expect(wanted.getByRole("article")).toContainText("You both want it");
-  await expect(page.getByRole("main").getByText("The Matrix", { exact: true })).toHaveCount(0);
+  // It may be named as a reason, but is not among the titles to pick from.
+  await expect(page.getByRole("link", { name: "The Matrix", exact: true })).toHaveCount(0);
   const suggested = page.getByRole("region", { name: "You might all like" });
   await expect(suggested.getByText("Like Piranesi, which you rated 8.5").first()).toBeVisible();
 
@@ -115,5 +116,5 @@ test("finds something for a group of friends: what they all want, then what they
     .getByRole("link", { name: /Second Friend/ })
     .click();
   await expect(page).toHaveURL("/for-us");
-  await expect(page.getByText("Nobody is chosen yet.")).toBeVisible();
+  await expect(page.getByText("Select friends above")).toBeVisible();
 });

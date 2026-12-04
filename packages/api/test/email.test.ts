@@ -168,7 +168,7 @@ describe("sign-in email", () => {
 
   it("carries the link as a button and as plain text, and says when it expires", () => {
     const url = "https://yousiverse.com/api/auth/magic-link/verify?token=abc&callbackURL=%2F";
-    const { subject, html, text } = signInEmail(url);
+    const { subject, html, text } = signInEmail(url, "482913");
 
     expect(subject).toBe("Your Yousiverse sign-in link");
     expect(html).toContain(
@@ -179,7 +179,7 @@ describe("sign-in email", () => {
   });
 
   it("sends the link and records it", async () => {
-    await sendSignInEmail("ada@example.com", "https://yousiverse.com/api/auth/x");
+    await sendSignInEmail("ada@example.com", "https://yousiverse.com/api/auth/x", "482913");
 
     expect(await db.select().from(sentEmails)).toMatchObject([
       { recipient: "ada@example.com", kind: "sign_in" },
@@ -190,7 +190,7 @@ describe("sign-in email", () => {
     await alreadySent(3, "sign_in", 1, "ada@example.com");
 
     await expect(
-      sendSignInEmail("ada@example.com", "https://yousiverse.com/api/auth/x"),
+      sendSignInEmail("ada@example.com", "https://yousiverse.com/api/auth/x", "482913"),
     ).rejects.toMatchObject({
       status: "TOO_MANY_REQUESTS",
       body: { message: expect.stringContaining("wait 15 minutes") },
@@ -206,7 +206,7 @@ describe("sign-in email", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
 
     await expect(
-      sendSignInEmail("ada@example.com", "https://yousiverse.com/api/auth/x"),
+      sendSignInEmail("ada@example.com", "https://yousiverse.com/api/auth/x", "482913"),
     ).rejects.toMatchObject({
       status: "SERVICE_UNAVAILABLE",
       body: { message: "The sign-in email could not be sent. Try again in a little while." },

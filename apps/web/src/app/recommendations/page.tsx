@@ -11,7 +11,7 @@ export default async function RecommendationsPage() {
 
   return (
     <div className="page">
-      <PageHeader title="For you" lede="Picked from what you rated 7 or higher." />
+      <PageHeader title="For you" lede="Recommended titles based on your ratings." />
       <Suspense fallback={<BecauseRowsPlaceholder />}>
         <BecauseRows />
       </Suspense>

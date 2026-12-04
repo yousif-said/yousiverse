@@ -5,11 +5,32 @@ import { profiles } from "@yousiverse/db/schema";
 import { ProviderError, type ProviderErrorKind } from "@yousiverse/integrations/errors";
 import { eq } from "drizzle-orm";
 import { adminEmails } from "./env";
+import type { Later } from "./later";
+import { counted } from "./shared-cache";
 
-export type Context = { db: Database; session: Session | null };
+/** `later` runs work after the response; without it (tests, jobs) that work is done first. */
+export type Context = { db: Database; session: Session | null; later?: Later };
 
-export async function createTRPCContext({ headers }: { headers: Headers }): Promise<Context> {
-  return { db, session: await auth.api.getSession({ headers }) };
+/**
+ * `resHeaders`, when the caller can send cookies back, receives the session cookies Better Auth
+ * renews as it reads them, so the short-lived copy of the session kept in a cookie stays fresh
+ * and most requests need no session lookup in the database. A page render cannot set cookies.
+ */
+export async function createTRPCContext({
+  headers,
+  resHeaders,
+  later,
+}: {
+  headers: Headers;
+  resHeaders?: Headers;
+  later: Later;
+}): Promise<Context> {
+  const { headers: authHeaders, response: session } = await auth.api.getSession({
+    headers,
+    returnHeaders: true,
+  });
+  for (const cookie of authHeaders.getSetCookie()) resHeaders?.append("set-cookie", cookie);
+  return { db, session, later };
 }
 
 const t = initTRPC.context<Context>().create();
@@ -34,8 +55,25 @@ const providerErrors = t.middleware(async ({ next }) => {
 export const router = t.router;
 export const publicProcedure = t.procedure.use(providerErrors);
 
-export const protectedProcedure = publicProcedure.use(({ ctx, next }) => {
+/** How many changes one person may make in a minute. Far more than anyone makes by hand. */
+const WRITES_PER_MINUTE = 120;
+
+/**
+ * Everything but the three open procedures needs an account. One account's changes are counted
+ * a minute at a time, in the shared cache, so a script cannot flood the app with them; reading
+ * is not counted, so pages wait on nothing extra. Without the shared cache nothing is counted.
+ */
+export const protectedProcedure = publicProcedure.use(async ({ ctx, type, next }) => {
   if (!ctx.session) throw new TRPCError({ code: "UNAUTHORIZED" });
+  if (type === "mutation") {
+    const writes = await counted(`writes:${ctx.session.user.id}`, 60);
+    if (writes !== null && writes > WRITES_PER_MINUTE) {
+      throw new TRPCError({
+        code: "TOO_MANY_REQUESTS",
+        message: "You are doing that too fast. Wait a minute and try again.",
+      });
+    }
+  }
   return next({ ctx: { ...ctx, session: ctx.session } });
 });
 

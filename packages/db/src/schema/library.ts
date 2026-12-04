@@ -1,15 +1,4 @@
-import { sql } from "drizzle-orm";
-import {
-  check,
-  index,
-  integer,
-  pgEnum,
-  pgTable,
-  text,
-  timestamp,
-  unique,
-  uuid,
-} from "drizzle-orm/pg-core";
+import { index, pgEnum, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { users } from "./auth";
 import { episodes, media } from "./media";
 
@@ -39,11 +28,9 @@ export const libraryEntries = pgTable(
       .references(() => media.id, { onDelete: "cascade" }),
     status: libraryStatus().notNull(),
     visibility: visibility().notNull().default("public"),
-    // No longer written or read: the app stopped recording pages read and hours played. Kept so
-    // the code deployed before that still works; drop both in a later migration. A show's
-    // progress is its watched episodes, in `episode_watches`.
-    pagesRead: integer(),
-    minutesPlayed: integer(),
+    // When the title was finished: set as it becomes finished, cleared if it stops being so, and
+    // brought over by an import where the source says. Kept for later; nothing shows it yet.
+    finishedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp({ withTimezone: true })
       .defaultNow()
@@ -54,8 +41,6 @@ export const libraryEntries = pgTable(
     unique().on(table.userId, table.mediaId),
     // Who has a title: its page, the feed, and the daily jobs ask by title.
     index().on(table.mediaId),
-    check("library_entries_pages_read_positive", sql`${table.pagesRead} >= 0`),
-    check("library_entries_minutes_played_positive", sql`${table.minutesPlayed} >= 0`),
   ],
 );
 

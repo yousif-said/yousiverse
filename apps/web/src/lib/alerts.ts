@@ -23,33 +23,6 @@ export function alertCondition(kind: AlertKind, targetCents: number | null): str
   }
 }
 
-const MAX_SERVICES_NAMED = 3;
-
-/**
- * What a waiting alert waits for, as the line under its title: "$9.99 or less at a PC store".
- * `subscriptions` names the services the person has, which an alert on them watches.
- */
-export function waitingFor(
-  kind: AlertKind,
-  targetCents: number | null,
-  subscriptions: string[],
-): string {
-  switch (kind) {
-    case "price_at_most":
-      return targetCents === null
-        ? "A lower price at a PC store"
-        : `${formatPrice(targetCents)} or less at a PC store`;
-    case "streamable":
-      return "Streaming anywhere, on a subscription or free";
-    case "on_my_subscriptions": {
-      if (subscriptions.length === 0) return "On one of your subscriptions";
-      const named = subscriptions.slice(0, MAX_SERVICES_NAMED).join(", ");
-      const more = subscriptions.length - MAX_SERVICES_NAMED;
-      return more > 0 ? `On ${named}, and ${more} more` : `On ${named}`;
-    }
-  }
-}
-
 /** The name of the button that removes an alert, which says which alert when a title has two. */
 export function removeAlertLabel(
   title: string,

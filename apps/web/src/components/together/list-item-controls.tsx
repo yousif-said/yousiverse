@@ -21,15 +21,20 @@ export function RemoveListItemButton({ listId, mediaId, title }: Item) {
     setFailed(false);
     try {
       await removeItem.mutateAsync({ listId, mediaId });
-      toast(`${title}: removed from the list`, {
-        action: {
-          label: "Undo",
-          run: async () => {
-            await addItem.mutateAsync({ listId, mediaId });
-            router.refresh();
+      toast(
+        <>
+          <cite>{title}</cite>: removed from the list
+        </>,
+        {
+          action: {
+            label: "Undo",
+            run: async () => {
+              await addItem.mutateAsync({ listId, mediaId });
+              router.refresh();
+            },
           },
         },
-      });
+      );
       router.refresh();
     } catch {
       setFailed(true);

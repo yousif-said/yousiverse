@@ -12,17 +12,35 @@ export function shownFrom(value: unknown): number | undefined {
   return Math.min(asked, MAX_SHOWN);
 }
 
-/** A person's public profile, optionally with its library filtered and longer than at first. */
+/**
+ * A person's profile, optionally with its library filtered and longer than at first.
+ * `asOthers` is for its owner: the profile as everyone else sees it.
+ */
 export function profilePath(
   username: string,
   type?: MediaType,
   status?: LibraryStatus,
   show?: number,
+  asOthers?: boolean,
 ): string {
+  return profileAddress(username, { type, status, show, asOthers });
+}
+
+type ProfileParams = {
+  tab?: ProfileTab;
+  type?: MediaType;
+  status?: LibraryStatus;
+  show?: number;
+  asOthers?: boolean;
+};
+
+function profileAddress(username: string, asked: ProfileParams): string {
   const params = new URLSearchParams();
-  if (type) params.set("type", type);
-  if (status) params.set("status", status);
-  if (show) params.set("show", String(show));
+  if (asked.tab && asked.tab !== "library") params.set("tab", asked.tab);
+  if (asked.type) params.set("type", asked.type);
+  if (asked.status) params.set("status", asked.status);
+  if (asked.show) params.set("show", String(asked.show));
+  if (asked.asOthers) params.set("view", "others");
   const path = `/u/${encodeURIComponent(username)}`;
   return params.size > 0 ? `${path}?${params}` : path;
 }
@@ -49,9 +67,13 @@ export function isProfileTab(value: unknown): value is ProfileTab {
 }
 
 /** One section of a person's profile. The library is the profile's own address. */
-export function profileTabPath(username: string, tab: ProfileTab, show?: number): string {
-  if (tab === "library") return profilePath(username, undefined, undefined, show);
-  return `${profilePath(username)}?tab=${tab}${show ? `&show=${show}` : ""}`;
+export function profileTabPath(
+  username: string,
+  tab: ProfileTab,
+  show?: number,
+  asOthers?: boolean,
+): string {
+  return profileAddress(username, { tab, show, asOthers });
 }
 
 /** An average rating, kept in quarter points, to one decimal out of ten: "8.3". */

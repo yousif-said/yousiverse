@@ -1,10 +1,8 @@
 import type { RouterOutputs } from "@yousiverse/api";
 import { addDays } from "@yousiverse/api/dates";
-import { shortDate } from "./days";
 import type { MediaType } from "./media";
 
 export type CalendarEntry = RouterOutputs["calendar"]["upcoming"]["entries"][number];
-export type CalendarScope = "library" | "catalog";
 export type CalendarDay = { date: string; entries: CalendarEntry[] };
 /** A stretch of the calendar under one heading: "This week", "Next week", or a month. */
 export type CalendarWeek = { name: string; days: CalendarDay[] };
@@ -77,15 +75,6 @@ export function byWeek(entries: CalendarEntry[], today: string): CalendarWeek[] 
   return weeks;
 }
 
-/** The days a group covers: "Nov 26", or "Nov 26 to Nov 29". */
-export function spanLabel(days: CalendarDay[]): string {
-  const [first, last] = [days.at(0), days.at(-1)];
-  if (!first || !last) return "";
-  return first === last
-    ? shortDate(first.date)
-    : `${shortDate(first.date)} to ${shortDate(last.date)}`;
-}
-
 /** Every month from the one `from` falls in to the one `until` falls in, as a grid of days. */
 export function monthGrids(from: string, until: string): MonthGrid[] {
   const grids: MonthGrid[] = [];
@@ -106,13 +95,6 @@ export function monthGrids(from: string, until: string): MonthGrid[] {
   return grids;
 }
 
-export function isCalendarScope(value: unknown): value is CalendarScope {
-  return value === "library" || value === "catalog";
-}
-
-export function calendarPath(scope?: CalendarScope, type?: MediaType): string {
-  const params = new URLSearchParams();
-  if (scope) params.set("show", scope);
-  if (type) params.set("type", type);
-  return params.size > 0 ? `/calendar?${params}` : "/calendar";
+export function calendarPath(type?: MediaType): string {
+  return type ? `/calendar?type=${type}` : "/calendar";
 }

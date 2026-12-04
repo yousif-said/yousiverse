@@ -43,7 +43,7 @@ function SearchToAdd({ heading, small, types, added, onAdd }: SearchProps) {
         <AddBySearch
           types={types}
           label="Search for a title"
-          placeholder="A name, or part of one"
+          placeholder="Search titles"
           added={added}
           onAdd={onAdd}
         />
@@ -69,7 +69,11 @@ export function AddListTitles({ listId, types, added }: ListProps) {
 
   async function add({ type, providerId, title }: FoundTitle) {
     await addFound.mutateAsync({ listId, type, providerId });
-    toast(`${title}: added to the list`);
+    toast(
+      <>
+        <cite>{title}</cite>: added to the list
+      </>,
+    );
     router.refresh();
   }
 
@@ -86,7 +90,11 @@ export function AddClubPick({ clubId, types, added }: ClubProps) {
 
   async function add({ type, providerId, title }: FoundTitle) {
     await addFoundPick.mutateAsync({ id: clubId, type, providerId });
-    toast(`${title}: picked for the club`);
+    toast(
+      <>
+        <cite>{title}</cite>: picked for the club
+      </>,
+    );
     router.refresh();
   }
 

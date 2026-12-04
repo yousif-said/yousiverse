@@ -17,8 +17,8 @@ describe("statusLabel", () => {
   });
 
   it("uses the same word for every type once a title is dropped", () => {
-    expect(statusLabel("dropped", "game")).toBe("Dropped");
-    expect(statusLabel("dropped", "book")).toBe("Dropped");
+    expect(statusLabel("dropped", "game")).toBe("Didn't finish");
+    expect(statusLabel("dropped", "book")).toBe("Didn't finish");
   });
 });
 
@@ -37,6 +37,6 @@ describe("activityPhrase", () => {
     expect(activityPhrase("in_progress", "game")).toBe("is playing");
     expect(activityPhrase("finished", "movie")).toBe("watched");
     expect(activityPhrase("finished", "book")).toBe("finished");
-    expect(activityPhrase("dropped", "tv")).toBe("dropped");
+    expect(activityPhrase("dropped", "tv")).toBe("stopped watching");
   });
 });

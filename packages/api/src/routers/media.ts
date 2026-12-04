@@ -21,7 +21,7 @@ const positionNumber = z.number().int().min(0).max(10_000);
 
 /** The stored title a page asks for, fetched from its provider when it is new or out of date. */
 function titleId(ctx: Context, type: MediaType, providerId: string) {
-  return ensureImported(ctx.db, { type, providerId });
+  return ensureImported(ctx.db, { type, providerId }, { later: ctx.later });
 }
 
 const mediaFields = {

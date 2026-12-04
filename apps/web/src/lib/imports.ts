@@ -5,43 +5,44 @@ export type ImportProgress = RouterOutputs["imports"]["get"]["progress"];
 
 type SourceInfo = {
   name: string;
-  /** What comes across, on the source's card. */
-  brings: string;
-  /** Step one: how to get the data out of the service, and what it will do with it. */
-  how: string;
+  /** Step one, as short steps: getting the export, or opening the profile up to be read. */
+  steps: string[];
 };
 
 /** Every service an import can come from, in the order they are offered. */
 export const SOURCES: Record<ImportSource, SourceInfo> = {
   letterboxd: {
     name: "Letterboxd",
-    brings: "Films you watched, ratings, reviews, and your watchlist",
-    how: "In Letterboxd, open Settings, then Data, and choose Export your data. Unzip the download and pick watched.csv, ratings.csv, reviews.csv, and watchlist.csv. Keep the file names as they are: the watchlist is recognized by its name.",
+    steps: ["Open Settings", "Select Data", "Select Export your data"],
   },
   imdb: {
     name: "IMDb",
-    brings: "Rated films and shows, and your watchlist",
-    how: "In IMDb, open Your ratings or Your watchlist, and choose Export from the menu. Pick the CSV files it downloads. Ratings of single episodes and of games are left out.",
+    steps: [
+      "Open Your ratings or Your watchlist",
+      "Select Export",
+      "Download the file from your Exports page",
+    ],
   },
   goodreads: {
     name: "Goodreads",
-    brings: "Shelves, ratings, and reviews",
-    how: "In Goodreads, open My Books, then Import and export, and choose Export library. Pick the goodreads_library_export.csv file it makes.",
+    steps: ["Open My Books", "Select Import and export", "Select Export library"],
   },
   storygraph: {
     name: "StoryGraph",
-    brings: "Books read, ratings, and reviews",
-    how: "In StoryGraph, open Manage account, then Manage your data, and choose Export StoryGraph library. Pick the file from the download link it gives you.",
+    steps: [
+      "Open Manage account",
+      "Select Manage your data",
+      "Select Export StoryGraph library",
+      "Download the file from the link",
+    ],
   },
   steam: {
     name: "Steam",
-    brings: "Every game on your account",
-    how: "Your profile's game details must be public. Games you never played go in as wanted; you choose a status for the rest.",
+    steps: ["Open Edit profile", "Select Privacy settings", "Set Game details to Public"],
   },
   trakt: {
     name: "Trakt",
-    brings: "Watched history, ratings, and watchlist",
-    how: "Your Trakt profile must be public. A show counts as finished once every aired episode has been played; until then it goes in as Watching.",
+    steps: ["Open Settings", "Turn off Private"],
   },
 };
 

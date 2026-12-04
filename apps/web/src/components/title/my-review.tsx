@@ -19,6 +19,7 @@ type Props = {
   /** The signed-in person's username. Null until they choose one. */
   username: string | null;
   name: string | null;
+  picture?: string | null;
   review: { body: string; visibility: Visibility; rating: number | null };
   /** The day it was posted, as the list shows it: "Yesterday", "Nov 3". */
   when: string;
@@ -26,8 +27,8 @@ type Props = {
   placeholder: string;
 };
 
-/** The signed-in person's own review, first in the list, with the ways to rewrite or delete it. */
-export function MyReview({ target, username, name, review, when, placeholder }: Props) {
+/** The signed-in person's own review, in a frame of its own apart from everyone else's, with the ways to rewrite or delete it. */
+export function MyReview({ target, username, name, picture, review, when, placeholder }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const [editing, setEditing] = useState(false);
@@ -67,25 +68,27 @@ export function MyReview({ target, username, name, review, when, placeholder }: 
 
   if (editing) {
     return (
-      <li className="review">
+      <div className="review--mine">
         <ReviewForm
           target={target}
           username={username}
           name={name}
+          picture={picture}
           placeholder={placeholder}
+          rated={review.rating !== null}
           review={review}
           onClose={() => setEditing(false)}
         />
-      </li>
+      </div>
     );
   }
 
   return (
-    <li className="review review--friend">
-      <h3 className="sr-only">
+    <article className="review review--mine">
+      <h3 className="label review__mine">
         Your review{visibilityNote(review.visibility, "visible only to you")}
       </h3>
-      <Avatar username={username} name={name} size={40} />
+      <Avatar username={username} name={name} picture={picture} size={40} />
       <div>
         <div className="review__who">
           <MemberName username={username} />{" "}
@@ -119,7 +122,7 @@ export function MyReview({ target, username, name, review, when, placeholder }: 
         </button>
         <button
           type="button"
-          className="btn btn--sm btn--ghost"
+          className="btn btn--sm btn--soft btn--danger"
           aria-label="Delete review"
           disabled={deleting}
           onClick={deleteReview}
@@ -132,6 +135,6 @@ export function MyReview({ target, username, name, review, when, placeholder }: 
           Your review could not be deleted. Check your connection and try again.
         </p>
       )}
-    </li>
+    </article>
   );
 }

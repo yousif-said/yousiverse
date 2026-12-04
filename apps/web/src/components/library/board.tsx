@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
+import type { RouterOutputs } from "@yousiverse/api";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,6 +39,7 @@ import {
   withMove,
   withoutMove,
 } from "@/lib/library-view";
+import { removing } from "@/lib/removing";
 import { useTRPC } from "@/trpc/client";
 
 type Props = {
@@ -107,12 +109,13 @@ export function LibraryBoard({ entries, sort, totals, more, seeAll }: Props) {
   const router = useRouter();
   const save = useMutation(trpc.library.save.mutationOptions());
   const remove = useMutation(trpc.library.remove.mutationOptions());
+  const restore = useMutation(trpc.library.restore.mutationOptions());
 
   const [moves, setMoves] = useState<BoardMoves>(new Map());
   const [listed, setListed] = useState(entries);
   const [dragged, setDragged] = useState<string | null>(null);
   const [over, setOver] = useState<LibraryStatus | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<React.ReactNode>(null);
   const [finishing, setFinishing] = useState<LibraryListEntry | null>(null);
   // Where the keyboard's focus goes after a move from a menu, which unmounts the row it was on.
   const focusAfterMove = useRef<string | null>(null);
@@ -141,39 +144,58 @@ export function LibraryBoard({ entries, sort, totals, more, seeAll }: Props) {
     const { mediaId, title, type } = entry;
     setFailure(null);
     setMoves((current) => withMove(current, mediaId, status));
-    let removedRating: number | undefined;
+    let removed: RouterOutputs["library"]["remove"] = null;
     try {
       if (status) await save.mutateAsync({ mediaId, status });
-      else removedRating = (await remove.mutateAsync({ mediaId })).rating ?? undefined;
+      else {
+        const gone = await removing((deleteReview) =>
+          remove.mutateAsync({ mediaId, deleteReview }),
+        );
+        if (gone === undefined) {
+          setMoves((current) => withoutMove(current, mediaId));
+          return;
+        }
+        removed = gone;
+      }
     } catch {
       // Unless the title has been moved again since, in which case that move stands.
       setMoves((current) =>
         current.get(mediaId) === status ? withoutMove(current, mediaId) : current,
       );
       setFailure(
-        status
-          ? `${title} could not be moved. Check your connection and try again.`
-          : `${title} could not be removed. Check your connection and try again.`,
+        status ? (
+          <>
+            <cite>{title}</cite> could not be moved. Check your connection and try again.
+          </>
+        ) : (
+          <>
+            <cite>{title}</cite> could not be removed. Check your connection and try again.
+          </>
+        ),
       );
       return;
     }
-    if (status) toast(`${title}: ${statusLabel(status, type).toLowerCase()}`);
+    if (status)
+      toast(
+        <>
+          <cite>{title}</cite>: {statusLabel(status, type).toLowerCase()}
+        </>,
+      );
     else {
-      toast(`${title}: removed from your library`, {
-        action: {
-          label: "Undo",
-          run: async () => {
-            const rated = entry.status === "finished" || entry.status === "dropped";
-            await save.mutateAsync({
-              mediaId,
-              status: entry.status,
-              visibility: entry.visibility,
-              rating: rated ? removedRating : undefined,
-            });
-            router.refresh();
+      toast(
+        <>
+          <cite>{title}</cite>: removed from your library
+        </>,
+        removed && {
+          action: {
+            label: "Undo",
+            run: async () => {
+              await restore.mutateAsync({ mediaId, ...removed });
+              router.refresh();
+            },
           },
         },
-      });
+      );
     }
     router.refresh();
   }

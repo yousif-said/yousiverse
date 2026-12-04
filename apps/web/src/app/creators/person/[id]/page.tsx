@@ -29,11 +29,14 @@ export default async function PersonPage({ params }: Props) {
     <div className="page">
       <Crumb href="/search">Search</Crumb>
       <PageHeader
+        size="item"
         title={person.name}
         lede={`${trade ? `${trade}. ` : ""}${pluralize(person.credits.length, "title")}, from TMDB.`}
       />
       {person.credits.length === 0 ? (
-        <div className="empty">No movies or shows are listed for {person.name}.</div>
+        <div className="empty">
+          <p>No movies or shows are listed for {person.name}.</p>
+        </div>
       ) : (
         <Wall>
           {person.credits.map((credit) => (

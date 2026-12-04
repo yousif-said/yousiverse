@@ -26,7 +26,7 @@ test("starts an invite-only club that only people with its link can see and join
   await page.goto("/library");
   await page.getByRole("navigation").getByRole("link", { name: "Clubs", exact: true }).click();
   await expect(page).toHaveURL("/clubs");
-  await expect(page.getByText("You are not in any clubs yet.")).toBeVisible();
+  await expect(page.getByText("No clubs yet")).toBeVisible();
 
   const form = await startClub(page, clubName, ["Movies", "TV"], true);
   await form.getByLabel("What is it about?").fill("One film a week.");
@@ -137,16 +137,16 @@ test("picks titles for a club from their pages, limited to what the club covers"
   await form.getByRole("button", { name: "Start club" }).click();
   await expect(page.getByRole("heading", { level: 1, name: clubName })).toBeVisible();
   const clubUrl = page.url();
-  await expect(page.getByText(/No picks yet\. Choose “Add a pick”/)).toBeVisible();
+  await expect(page.getByText("No picks yet")).toBeVisible();
 
   // A game's page still offers the button, and says why no club is listed.
   await page.goto("/games/113112");
   await page.getByRole("button", { name: "Pick for a club" }).click();
   const none = page.getByRole("dialog", { name: "Pick for a club" });
   await expect(none.getByText("None of your clubs cover games.")).toBeVisible();
-  await none.getByRole("button", { name: "Close" }).first().click();
+  await none.getByRole("button", { name: "Done" }).click();
 
-  // Ticking a club is not picking: nothing is saved until Done.
+  // Ticking a club is not picking: nothing is saved until Save.
   await page.goto("/movies/603");
   await rate(page, 6);
   await expect(page.locator(".dial__num")).toHaveText("8.5");
@@ -161,7 +161,7 @@ test("picks titles for a club from their pages, limited to what the club covers"
   await page.getByRole("button", { name: "Pick for a club" }).click();
   await page.getByRole("checkbox", { name: new RegExp(`^${clubName}`) }).click();
   let stored = page.waitForResponse(/clubs\.addPick/);
-  await page.getByRole("button", { name: "Done" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   await stored;
   await expect(
     page.getByRole("main").getByRole("link", { name: new RegExp(clubName) }),
@@ -205,7 +205,7 @@ test("members discuss in a club: start a discussion, reply, and delete", async (
   );
 
   const discussions = page.getByRole("region", { name: "Discussions" });
-  await expect(discussions.getByText("No discussions yet. Start the first one.")).toBeVisible();
+  await expect(discussions.getByText("No discussions yet")).toBeVisible();
   await discussions.getByRole("button", { name: "Start a discussion" }).click();
   const discussionForm = page.getByRole("dialog", { name: "Start a discussion" });
   await discussionForm.getByLabel("Title").fill("Chapter one");
@@ -246,6 +246,16 @@ test("members discuss in a club: start a discussion, reply, and delete", async (
   await guest.getByRole("button", { name: "Reply", exact: true }).click();
   await expect(guest.getByText("1 reply")).toBeVisible();
   await expect(guest.getByText("Unsettling, in a good way.")).toBeVisible();
+  // A member can change their own reply, which then says it was edited.
+  await guest.getByRole("button", { name: "Edit your reply" }).click();
+  const editing = guest.getByRole("dialog", { name: "Edit reply" });
+  await editing.getByLabel("Your reply").fill("Unsettling, in the best way.");
+  const edited = guest.waitForResponse(/discussions\.editReply/);
+  await editing.getByRole("button", { name: "Save" }).click();
+  await edited;
+  await expect(guest.getByText("Unsettling, in the best way.")).toBeVisible();
+  await expect(guest.getByText("· edited")).toBeVisible();
+  await expect(guest.getByRole("button", { name: "Edit this discussion" })).toHaveCount(0);
   // A member can delete their own reply but not someone else's discussion.
   await expect(guest.getByRole("button", { name: "Delete this discussion" })).toHaveCount(0);
   await expect(
@@ -263,7 +273,7 @@ test("members discuss in a club: start a discussion, reply, and delete", async (
   await page.getByRole("button", { name: "Delete this discussion" }).click();
   await confirm(page, "Delete");
   await expect(page).toHaveURL(clubUrl);
-  await expect(discussions.getByText("No discussions yet.")).toBeVisible();
+  await expect(discussions.getByText("No discussions yet")).toBeVisible();
 
   await page.getByRole("button", { name: "Edit club" }).click();
   await page.getByRole("button", { name: "Delete club" }).click();

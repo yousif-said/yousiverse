@@ -10,7 +10,7 @@ test("ticks a subscription, which a show's page then points out", async ({ page 
   await expect(
     whereToWatch.getByRole("link", { name: "Your subscriptions", exact: true }),
   ).toHaveCount(0);
-  await whereToWatch.getByRole("link", { name: "Tick your subscriptions" }).click();
+  await whereToWatch.getByRole("link", { name: "Select your subscriptions" }).click();
   await expect(page).toHaveURL("/settings/subscriptions");
 
   const saved = page.waitForResponse(/subscriptions\.set/);
@@ -32,5 +32,5 @@ test("ticks a subscription, which a show's page then points out", async ({ page 
     whereToWatch.getByRole("link", { name: "Your subscriptions", exact: true }),
   ).toBeVisible();
   await expect(whereToWatch.getByRole("link", { name: "Watch on AppleTV+" })).toBeVisible();
-  await expect(whereToWatch.getByText("Tick your subscriptions")).toHaveCount(0);
+  await expect(whereToWatch.getByText("Select your subscriptions")).toHaveCount(0);
 });

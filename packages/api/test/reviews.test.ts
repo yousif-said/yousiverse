@@ -44,6 +44,35 @@ describe("reviews", () => {
     ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 
+  it("needs a rating, and finishes what it is about as a rating does", async () => {
+    const { caller } = await signedInAs("Ada");
+    const { movie, show, episode } = targets;
+    await caller.library.save({ mediaId: movie.mediaId, status: "in_progress" });
+
+    await expect(caller.reviews.save({ target: movie, body: "Whoa." })).rejects.toMatchObject({
+      code: "PRECONDITION_FAILED",
+    });
+    expect((await caller.reviews.list({ target: movie })).mine).toBeNull();
+
+    const done = await caller.reviews.save({ target: movie, body: "Whoa.", rating: 36 });
+    expect(done).toEqual({ finished: true, watched: false });
+    expect(await caller.library.entry(movie)).toMatchObject({ status: "finished" });
+    // Rated already, so a rewrite needs no rating; and the rating stays while the review does.
+    await caller.reviews.save({ target: movie, body: "Whoa, again." });
+    await caller.library.save({ mediaId: movie.mediaId, status: "in_progress" });
+    await expect(caller.ratings.remove({ target: movie })).rejects.toMatchObject({
+      code: "PRECONDITION_FAILED",
+    });
+
+    await caller.reviews.save({ target: episode, body: "Great pilot.", rating: 36 });
+    expect(await caller.library.watchedEpisodes(show)).toEqual([episode.episodeId]);
+    await expect(caller.library.setWatched({ ...episode, watched: false })).rejects.toMatchObject({
+      code: "CONFLICT",
+    });
+    await caller.library.setWatched({ ...episode, watched: false, deleteReview: true });
+    expect((await caller.reviews.list({ target: episode })).mine).toBeNull();
+  });
+
   it("has no reviews for a title nobody has reviewed", async () => {
     expect(await signedIn.reviews.list({ target: targets.movie })).toEqual({
       mine: null,
@@ -76,6 +105,7 @@ describe("reviews", () => {
           id: expect.any(String),
           author: "ada",
           authorName: "Ada",
+          authorPicture: null,
           body: "Still holds up.",
           rating: 38,
           createdAt: expect.any(Date),
@@ -86,9 +116,10 @@ describe("reviews", () => {
     }
   });
 
-  it("shows a review without a rating when its author has not rated the title", async () => {
+  it("shows a review without a rating when it was imported without one", async () => {
     const ada = await signedInAs("Ada");
-    await ada.caller.reviews.save({ target: targets.movie, body: "No score from me." });
+    const { mediaId } = targets.movie;
+    await db.insert(reviews).values({ userId: ada.user.id, mediaId, body: "From elsewhere." });
 
     const { others } = await signedIn.reviews.list({ target: targets.movie });
 
@@ -97,7 +128,11 @@ describe("reviews", () => {
 
   it("credits nobody by name when the author has not chosen a username", async () => {
     const ada = await signedInAs("Ada", { username: false });
-    await ada.caller.reviews.save({ target: targets.movie, body: "Anonymous for now." });
+    await ada.caller.reviews.save({
+      target: targets.movie,
+      rating: 32,
+      body: "Anonymous for now.",
+    });
 
     const { others } = await signedIn.reviews.list({ target: targets.movie });
 
@@ -109,12 +144,13 @@ describe("reviews", () => {
     const grace = await signedInAs("Grace");
     await ada.caller.reviews.save({
       target: targets.movie,
+      rating: 32,
       body: "Just for me.",
       visibility: "private",
     });
 
     expect(await ada.caller.reviews.list({ target: targets.movie })).toMatchObject({
-      mine: { body: "Just for me.", visibility: "private", rating: null },
+      mine: { body: "Just for me.", visibility: "private", rating: 32 },
       count: 1,
     });
     for (const reader of [grace.caller, signedIn]) {
@@ -128,10 +164,11 @@ describe("reviews", () => {
 
   it("hides a public review once its author makes it private", async () => {
     const ada = await signedInAs("Ada");
-    await ada.caller.reviews.save({ target: targets.movie, body: "Second thoughts." });
+    await ada.caller.reviews.save({ target: targets.movie, rating: 32, body: "Second thoughts." });
 
     await ada.caller.reviews.save({
       target: targets.movie,
+      rating: 32,
       body: "Second thoughts.",
       visibility: "private",
     });
@@ -141,9 +178,14 @@ describe("reviews", () => {
 
   it("rewrites a review in place and keeps who can see it", async () => {
     const ada = await signedInAs("Ada");
-    await ada.caller.reviews.save({ target: targets.movie, body: "Draft.", visibility: "private" });
+    await ada.caller.reviews.save({
+      target: targets.movie,
+      rating: 32,
+      body: "Draft.",
+      visibility: "private",
+    });
 
-    await ada.caller.reviews.save({ target: targets.movie, body: "Final." });
+    await ada.caller.reviews.save({ target: targets.movie, rating: 32, body: "Final." });
 
     expect((await ada.caller.reviews.list({ target: targets.movie })).mine).toMatchObject({
       body: "Final.",
@@ -153,10 +195,10 @@ describe("reviews", () => {
 
   it("keeps the day a review was first posted when it is rewritten", async () => {
     const ada = await signedInAs("Ada");
-    await ada.caller.reviews.save({ target: targets.movie, body: "Draft." });
+    await ada.caller.reviews.save({ target: targets.movie, rating: 32, body: "Draft." });
     const posted = (await ada.caller.reviews.list({ target: targets.movie })).mine?.createdAt;
 
-    await ada.caller.reviews.save({ target: targets.movie, body: "Final." });
+    await ada.caller.reviews.save({ target: targets.movie, rating: 32, body: "Final." });
 
     expect(posted).toBeInstanceOf(Date);
     expect((await ada.caller.reviews.list({ target: targets.movie })).mine?.createdAt).toEqual(
@@ -171,7 +213,11 @@ describe("reviews", () => {
     );
     if (!grace || !linus || !marie || !joan) throw new Error("Reviewers were not created.");
     for (const writer of [grace, linus, marie, joan, ada]) {
-      await writer.caller.reviews.save({ target: targets.movie, body: `By ${writer.user.name}.` });
+      await writer.caller.reviews.save({
+        target: targets.movie,
+        rating: 32,
+        body: `By ${writer.user.name}.`,
+      });
     }
     await ada.caller.follows.follow({ username: "grace" });
     await ada.caller.follows.follow({ username: "marie" });
@@ -204,6 +250,7 @@ describe("reviews", () => {
     const grace = await signedInAs("Grace");
     await grace.caller.reviews.save({
       target: targets.movie,
+      rating: 32,
       body: "Between friends.",
       visibility: "friends",
     });
@@ -226,10 +273,24 @@ describe("reviews", () => {
     const ada = await signedInAs("Ada");
     const grace = await signedInAs("Grace");
     const linus = await signedInAs("Linus");
-    await ada.caller.reviews.save({ target: targets.movie, body: "Mine.", visibility: "private" });
-    await grace.caller.reviews.save({ target: targets.movie, body: "Hers." });
-    await linus.caller.reviews.save({ target: targets.movie, body: "His.", visibility: "private" });
-    await linus.caller.reviews.save({ target: targets.episode, body: "Another target." });
+    await ada.caller.reviews.save({
+      target: targets.movie,
+      rating: 32,
+      body: "Mine.",
+      visibility: "private",
+    });
+    await grace.caller.reviews.save({ target: targets.movie, rating: 32, body: "Hers." });
+    await linus.caller.reviews.save({
+      target: targets.movie,
+      rating: 32,
+      body: "His.",
+      visibility: "private",
+    });
+    await linus.caller.reviews.save({
+      target: targets.episode,
+      rating: 32,
+      body: "Another target.",
+    });
 
     expect((await ada.caller.reviews.list({ target: targets.movie })).count).toBe(2);
     expect((await grace.caller.reviews.list({ target: targets.movie })).count).toBe(1);
@@ -239,7 +300,7 @@ describe("reviews", () => {
   it("keeps a followed person's review when there are more reviews than it shows", async () => {
     const ada = await signedInAs("Ada");
     const grace = await signedInAs("Grace");
-    await grace.caller.reviews.save({ target: targets.movie, body: "The oldest one." });
+    await grace.caller.reviews.save({ target: targets.movie, rating: 32, body: "The oldest one." });
     await ada.caller.follows.follow({ username: "grace" });
     const crowd = Array.from({ length: 55 }, (_, n) => ({ id: `user-crowd-${n}`, n }));
     await db
@@ -275,8 +336,8 @@ describe("reviews", () => {
   it("removes only the asking person's review", async () => {
     const ada = await signedInAs("Ada");
     const grace = await signedInAs("Grace");
-    await ada.caller.reviews.save({ target: targets.movie, body: "Mine." });
-    await grace.caller.reviews.save({ target: targets.movie, body: "Hers." });
+    await ada.caller.reviews.save({ target: targets.movie, rating: 32, body: "Mine." });
+    await grace.caller.reviews.save({ target: targets.movie, rating: 32, body: "Hers." });
 
     await grace.caller.reviews.remove({ target: targets.movie });
 

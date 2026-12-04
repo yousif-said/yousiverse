@@ -8,6 +8,7 @@ import {
   getTvShow,
   search,
   searchAll,
+  usReleaseDate,
 } from "../src/tmdb";
 
 describe("tmdb.search", () => {
@@ -85,6 +86,43 @@ describe("tmdb.getMovie", () => {
 
     expect(error).toBeInstanceOf(ProviderError);
     expect(error).toMatchObject({ provider: "tmdb", kind: "not_found" });
+  });
+});
+
+describe("tmdb.usReleaseDate", () => {
+  const release = (date: string, type: number) => ({
+    release_date: `${date}T00:00:00.000Z`,
+    type,
+  });
+  const releases = (country: string, ...dates: ReturnType<typeof release>[]) => ({
+    results: [{ iso_3166_1: country, release_dates: dates }],
+  });
+
+  it("takes the earliest US theatrical release over a premiere and the date anywhere", () => {
+    // Dune: Part Three: out first elsewhere on the 15th, premiered in Hollywood on the 2nd.
+    const dune = releases("US", release("2026-12-02", 1), release("2026-12-18", 3));
+    expect(usReleaseDate("2026-12-15", dune)).toBe("2026-12-18");
+  });
+
+  it("ignores a later re-release", () => {
+    const matrix = releases("US", release("2024-03-20", 3), release("1999-03-31", 3));
+    expect(usReleaseDate("1999-03-31", matrix)).toBe("1999-03-31");
+  });
+
+  it("falls back to a limited release, then any US release, then the date anywhere", () => {
+    expect(
+      usReleaseDate(
+        "2025-01-01",
+        releases("US", release("2025-03-01", 4), release("2025-02-01", 2)),
+      ),
+    ).toBe("2025-02-01");
+    expect(usReleaseDate("2025-01-01", releases("US", release("2025-03-01", 4)))).toBe(
+      "2025-03-01",
+    );
+    expect(usReleaseDate("2025-01-01", releases("GB", release("2025-02-01", 3)))).toBe(
+      "2025-01-01",
+    );
+    expect(usReleaseDate(null, { results: [] })).toBeNull();
   });
 });
 

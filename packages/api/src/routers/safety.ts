@@ -14,8 +14,10 @@ import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { adminEmails } from "../env";
+import { shownPicture } from "../people";
+import { setPicture } from "../pictures";
 import { adminProcedure, ownerProcedure, protectedProcedure, router } from "../trpc";
-import { profileOf } from "./profiles";
+import { profileOf, requireProfileOwner } from "./profiles";
 
 const MAX_REPORTS_SHOWN = 200;
 const MAX_OPEN_REPORTS_PER_PERSON = 20;
@@ -78,7 +80,7 @@ export const safetyRouter = router({
   /** The people the signed-in person has blocked, most recent first. */
   blocked: protectedProcedure.query(({ ctx }) =>
     ctx.db
-      .select({ username: profiles.username, name: users.name })
+      .select({ username: profiles.username, name: users.name, picture: shownPicture })
       .from(blocks)
       .innerJoin(users, eq(users.id, blocks.blockedId))
       .innerJoin(profiles, eq(profiles.userId, blocks.blockedId))
@@ -87,14 +89,16 @@ export const safetyRouter = router({
   ),
 
   /**
-   * Asks the reviewers to look at a person or at one review. A review's words are kept with the
-   * report as they were. Answers TOO_MANY_REQUESTS once a person has many reports still open.
+   * Asks the reviewers to look at a person, one review, or a person's picture. A review's words,
+   * or the picture, are kept with the report as they were. Answers TOO_MANY_REQUESTS once a
+   * person has many reports still open.
    */
   report: protectedProcedure
     .input(
       z.discriminatedUnion("subject", [
         z.object({ subject: z.literal("person"), username: z.string().max(100), reason }),
         z.object({ subject: z.literal("review"), reviewId: z.uuid(), reason }),
+        z.object({ subject: z.literal("picture"), username: z.string().max(100), reason }),
       ]),
     )
     .mutation(async ({ ctx, input }) => {
@@ -115,6 +119,24 @@ export const safetyRouter = router({
         await ctx.db
           .insert(reports)
           .values({ reporterId, subject: "person", aboutUserId, reason: input.reason });
+        return;
+      }
+      if (input.subject === "picture") {
+        const aboutUserId = await requireProfileOwner(ctx.db, input.username, reporterId);
+        const [about] = await ctx.db
+          .select({ picture: shownPicture })
+          .from(profiles)
+          .where(eq(profiles.userId, aboutUserId));
+        if (aboutUserId === reporterId || !about?.picture) {
+          throw new TRPCError({ code: "NOT_FOUND" });
+        }
+        await ctx.db.insert(reports).values({
+          reporterId,
+          subject: "picture",
+          aboutUserId,
+          quoted: about.picture,
+          reason: input.reason,
+        });
         return;
       }
       const [review] = await ctx.db
@@ -146,6 +168,8 @@ export const safetyRouter = router({
         // Null once that person's account is gone.
         about: profiles.username,
         aboutName: users.name,
+        /** For a report about a picture: whether it is still the one they show. */
+        pictureStillShown: sql<boolean>`${reports.subject} = 'picture' and ${reports.quoted} = ${shownPicture}`,
         reporter: reporter.username,
         /** The reported review, while it still exists, with where to read it. */
         reviewId: reviews.id,
@@ -166,18 +190,42 @@ export const safetyRouter = router({
 
   /**
    * Closes a report. `removeReview` also deletes the review it was about, which closes every
-   * other open report about that review too.
+   * other open report about that review too. `removePicture` puts the person reported back to
+   * their initials, if the picture reported is still the one they show (an upload is deleted),
+   * and closes every other open report about their picture.
    */
   resolve: adminProcedure
-    .input(z.object({ id: z.uuid(), removeReview: z.boolean().optional() }))
+    .input(
+      z.object({
+        id: z.uuid(),
+        removeReview: z.boolean().optional(),
+        removePicture: z.boolean().optional(),
+      }),
+    )
     .mutation(async ({ ctx, input }) => {
       const [report] = await ctx.db
-        .select({ id: reports.id, reviewId: reports.reviewId })
+        .select({
+          id: reports.id,
+          subject: reports.subject,
+          reviewId: reports.reviewId,
+          aboutUserId: reports.aboutUserId,
+          quoted: reports.quoted,
+        })
         .from(reports)
         .where(eq(reports.id, input.id));
       if (!report) throw new TRPCError({ code: "NOT_FOUND" });
 
       const resolved = { resolvedAt: new Date(), resolvedBy: ctx.session.user.id };
+      const aboutPicture = report.subject === "picture" && report.aboutUserId;
+      if (input.removePicture && aboutPicture) {
+        const [about] = await ctx.db
+          .select({ picture: shownPicture })
+          .from(profiles)
+          .where(eq(profiles.userId, aboutPicture));
+        if (about && about.picture === report.quoted) {
+          await setPicture(ctx.db, aboutPicture, { kind: "initials" });
+        }
+      }
       await ctx.db.transaction(async (tx) => {
         if (input.removeReview && report.reviewId) {
           await tx.delete(reviews).where(eq(reviews.id, report.reviewId));
@@ -185,6 +233,18 @@ export const safetyRouter = router({
             .update(reports)
             .set(resolved)
             .where(and(eq(reports.reviewId, report.reviewId), isNull(reports.resolvedAt)));
+        }
+        if (input.removePicture && aboutPicture) {
+          await tx
+            .update(reports)
+            .set(resolved)
+            .where(
+              and(
+                eq(reports.subject, "picture"),
+                eq(reports.aboutUserId, aboutPicture),
+                isNull(reports.resolvedAt),
+              ),
+            );
         }
         await tx.update(reports).set(resolved).where(eq(reports.id, report.id));
       });
@@ -198,7 +258,7 @@ export const safetyRouter = router({
   /** The people the owner has made reviewers. For the owner. */
   reviewers: ownerProcedure.query(({ ctx }) =>
     ctx.db
-      .select({ username: profiles.username, name: users.name })
+      .select({ username: profiles.username, name: users.name, picture: shownPicture })
       .from(profiles)
       .innerJoin(users, eq(users.id, profiles.userId))
       .where(eq(profiles.role, "reviewer"))

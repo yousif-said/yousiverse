@@ -3,6 +3,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { SectionHead } from "@/components/ui/section-head";
 import { type ImportProgress, unmatchedCount } from "@/lib/imports";
 import { useTRPC } from "@/trpc/client";
 
@@ -30,6 +31,12 @@ export function ImportRun({ importId, sourceName, initialProgress, children }: P
   const trpc = useTRPC();
   const router = useRouter();
   const [progress, setProgress] = useState(initialProgress);
+  // A fresh page brings the stored counts, which are never behind the ones shown.
+  const [lastKnown, setLastKnown] = useState(initialProgress);
+  if (initialProgress !== lastKnown) {
+    setLastKnown(initialProgress);
+    setProgress(initialProgress);
+  }
   const [stalled, setStalled] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const { mutateAsync } = useMutation(trpc.imports.process.mutationOptions());
@@ -88,14 +95,7 @@ export function ImportRun({ importId, sourceName, initialProgress, children }: P
 
   return (
     <section className="section" aria-labelledby="import-state">
-      <div className="sh">
-        <div>
-          <h2 className="d3" id="import-state">
-            {state.heading}
-          </h2>
-          <p className="sh__sub">{state.sub}</p>
-        </div>
-      </div>
+      <SectionHead id="import-state" title={state.heading} sub={state.sub} />
       <div
         className="bar"
         role="progressbar"

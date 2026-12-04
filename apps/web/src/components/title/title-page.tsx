@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import type { ComponentProps } from "react";
 import { Ambient } from "@/components/ui/ambient";
 import { Icon } from "@/components/ui/icon";
 import { SectionHead } from "@/components/ui/section-head";
@@ -14,6 +15,7 @@ import { type Fact, Facts } from "./facts";
 import { FriendsPanel } from "./friends-panel";
 import { Hero } from "./hero";
 import { RatingDial } from "./rating-dial";
+import { RatingDraft } from "./rating-draft";
 import { Reviews } from "./reviews";
 import { WhereToBuy } from "./where-to-buy";
 import { WhereToWatch } from "./where-to-watch";
@@ -43,45 +45,36 @@ type Props = {
  * there is to do and read about it beside its details. A title that is not out yet has a
  * countdown in place of its average, and cannot be rated or reviewed.
  */
-export async function TitlePage({ title, meta, by, tagline, facts, season }: Props) {
+export function TitlePage({ title, meta, by, tagline, facts, season }: Props) {
   const { mediaId, type } = title;
   const target = { mediaId };
-  const queryClient = getQueryClient();
-  const [summary, followed, universe, entry] = await Promise.all([
-    queryClient.fetchQuery(trpc.ratings.summary.queryOptions({ target })),
-    queryClient.fetchQuery(trpc.ratings.fromFollowing.queryOptions({ target })),
-    getUniverseOf(mediaId),
-    queryClient.fetchQuery(trpc.library.entry.queryOptions({ mediaId })),
-  ]);
   const comingOn = title.releaseDate && title.releaseDate > usToday() ? title.releaseDate : null;
 
+  // The hero and each part below fetch what they need side by side; the page still arrives
+  // whole, as nothing here is wrapped in Suspense.
   return (
     <>
       <Ambient src={ambientOf(title)} />
-      <Hero
+      <TitleHero
         title={title}
         meta={meta.flatMap((item) => (item ? String(item) : []))}
         by={by || null}
         tagline={tagline || null}
         comingOn={comingOn}
-        average={summary.average}
-        ratingCount={summary.count}
-        followed={followed}
-        universe={universe}
-        entry={entry}
-        rated={summary.mine !== null}
       />
       <div className={cn("tgrid", tonedClass(title))} style={toneStyle(title)}>
         <div className="tmain">
           {!comingOn && (
-            <RatingDial
-              target={target}
-              alsoDone={`Marked as ${statusLabel("finished", type).toLowerCase()}`}
-            />
+            <RatingDraft>
+              <div className="verdict">
+                <RatingDial
+                  target={target}
+                  alsoDone={`Marked as ${statusLabel("finished", type).toLowerCase()}`}
+                />
+                <Reviews target={target} />
+              </div>
+            </RatingDraft>
           )}
-          <section aria-label="About">
-            <p className="prose whitespace-pre-line">{title.overview ?? "No description yet."}</p>
-          </section>
           {(type === "movie" || type === "tv") && (
             <section aria-labelledby="watch-h">
               <SectionHead title="Where to watch" id="watch-h" />
@@ -103,11 +96,14 @@ export async function TitlePage({ title, meta, by, tagline, facts, season }: Pro
             />
           )}
           <UniverseStrip mediaId={mediaId} />
-          {!comingOn && <Reviews target={target} />}
+          <section aria-labelledby="about-h">
+            <SectionHead title="About" id="about-h" />
+            <p className="prose whitespace-pre-line">{title.overview ?? "No description yet."}</p>
+          </section>
         </div>
         <aside className="taside" aria-label="More about this title">
           <Facts type={type} facts={facts} />
-          <FriendsPanel ratings={followed} />
+          <Friends mediaId={mediaId} />
           <CollectPanel title={title} />
           {type === "book" && (
             <div className="note">
@@ -119,4 +115,39 @@ export async function TitlePage({ title, meta, by, tagline, facts, season }: Pro
       </div>
     </>
   );
+}
+
+type HeroProps = Pick<Props, "title"> &
+  Pick<ComponentProps<typeof Hero>, "meta" | "by" | "tagline" | "comingOn">;
+
+async function TitleHero({ title, ...shown }: HeroProps) {
+  const { mediaId } = title;
+  const target = { mediaId };
+  const queryClient = getQueryClient();
+  const [summary, followed, universe, entry] = await Promise.all([
+    queryClient.fetchQuery(trpc.ratings.summary.queryOptions({ target })),
+    queryClient.fetchQuery(trpc.ratings.fromFollowing.queryOptions({ target })),
+    getUniverseOf(mediaId),
+    queryClient.fetchQuery(trpc.library.entry.queryOptions({ mediaId })),
+  ]);
+  return (
+    <Hero
+      title={title}
+      {...shown}
+      average={summary.average}
+      ratingCount={summary.count}
+      followed={followed}
+      universe={universe}
+      entry={entry}
+      rated={summary.mine !== null}
+    />
+  );
+}
+
+/** The ratings of people the viewer follows: the same answer the hero asked for. */
+async function Friends({ mediaId }: { mediaId: string }) {
+  const followed = await getQueryClient().fetchQuery(
+    trpc.ratings.fromFollowing.queryOptions({ target: { mediaId } }),
+  );
+  return <FriendsPanel ratings={followed} />;
 }

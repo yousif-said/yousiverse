@@ -3,7 +3,7 @@ import { cn } from "cn";
 import { MemberName } from "@/components/member-name";
 import { ReportReview } from "@/components/safety/report-review";
 import { Avatar } from "@/components/ui/avatar";
-import { SectionHead } from "@/components/ui/section-head";
+import { Icon } from "@/components/ui/icon";
 import { agoLabel, dayOf } from "@/lib/days";
 import { formatRating, pluralize } from "@/lib/format";
 import type { Target } from "@/lib/targets";
@@ -18,57 +18,78 @@ const postedOn = (createdAt: Review["createdAt"]) => agoLabel(dayOf(new Date(cre
 
 type Props = {
   target: Target;
-  /** The section's heading. Defaults to "Reviews". */
+  /** What the section is called, for screen readers. Defaults to "Reviews". */
   heading?: string;
   /** A line under the composer, such as "Episode reviews are separate from the show's." */
   hint?: string;
 };
 
-/** Reviews of a title or an episode, people the viewer follows first, and the box to write one. */
+/**
+ * The viewer's own review of a title or an episode, or the box to write one, and everyone else's
+ * behind one line that opens them, so a long list never pushes the rest of the page away.
+ */
 export async function Reviews({ target, heading = "Reviews", hint }: Props) {
   const queryClient = getQueryClient();
-  const [{ mine, others, count }, me] = await Promise.all([
+  const [{ mine, others }, me, { mine: rating }] = await Promise.all([
     queryClient.fetchQuery(trpc.reviews.list.queryOptions({ target })),
     queryClient.fetchQuery(trpc.profiles.me.queryOptions()),
+    queryClient.fetchQuery(trpc.ratings.summary.queryOptions({ target })),
   ]);
-  const placeholder =
-    "episodeId" in target ? "What did you think of this one?" : "What did you think?";
+  const placeholder = "episodeId" in target ? "What did you think of this one?" : "Write a review";
 
   return (
     <section aria-labelledby="reviews-h">
-      <SectionHead
-        title={heading}
-        id="reviews-h"
-        sub={count > 0 && `${pluralize(count, "review")}. People you follow come first.`}
-      />
-      {!mine && (
+      <h2 className="sr-only" id="reviews-h">
+        {heading}
+      </h2>
+      {mine ? (
+        <MyReview
+          target={target}
+          username={me.username}
+          name={me.name}
+          picture={me.picture}
+          review={{ body: mine.body, visibility: mine.visibility, rating: mine.rating }}
+          when={postedOn(mine.createdAt)}
+          placeholder={placeholder}
+        />
+      ) : (
         <ReviewForm
           target={target}
           username={me.username}
           name={me.name}
+          picture={me.picture}
           placeholder={placeholder}
           hint={hint}
+          rated={rating !== null}
         />
       )}
-      <ul style={{ marginTop: mine ? 0 : 10 }}>
-        {mine && (
-          <MyReview
-            target={target}
-            username={me.username}
-            name={me.name}
-            review={{ body: mine.body, visibility: mine.visibility, rating: mine.rating }}
-            when={postedOn(mine.createdAt)}
-            placeholder={placeholder}
-          />
-        )}
-        {others.map((review) => (
-          <ReviewItem key={review.id} review={review} />
-        ))}
-      </ul>
-      {count === 0 && (
-        <p className="dim" style={{ marginTop: 18 }}>
-          Nobody has reviewed this yet.
+      {others.length === 0 ? (
+        <p className="hint others__none">
+          {mine ? "Nobody else has reviewed this yet." : "Nobody has reviewed this yet."}
         </p>
+      ) : (
+        <details className="others">
+          <summary>
+            <span className="avs">
+              {others.slice(0, 3).map((review) => (
+                <Avatar
+                  key={review.id}
+                  username={review.author}
+                  name={review.authorName}
+                  picture={review.authorPicture}
+                  size={26}
+                />
+              ))}
+            </span>
+            <b>{pluralize(others.length, "review")} from other people</b>
+            <Icon name="chev-d" size="sm" />
+          </summary>
+          <ul>
+            {others.map((review) => (
+              <ReviewItem key={review.id} review={review} />
+            ))}
+          </ul>
+        </details>
       )}
     </section>
   );
@@ -78,7 +99,12 @@ export async function Reviews({ target, heading = "Reviews", hint }: Props) {
 function ReviewItem({ review }: { review: Review }) {
   return (
     <li className={cn("review", review.following && "review--friend")}>
-      <Avatar username={review.author} name={review.authorName} size={40} />
+      <Avatar
+        username={review.author}
+        name={review.authorName}
+        picture={review.authorPicture}
+        size={40}
+      />
       <div>
         <div className="review__who">
           <MemberName username={review.author} />

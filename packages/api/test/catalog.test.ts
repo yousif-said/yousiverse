@@ -1,10 +1,12 @@
 import { db } from "@yousiverse/db";
 import { episodes, games, media, seasons, users } from "@yousiverse/db/schema";
+import * as artwork from "@yousiverse/integrations/artwork";
 import { ProviderError } from "@yousiverse/integrations/errors";
 import * as igdb from "@yousiverse/integrations/igdb";
 import * as tmdb from "@yousiverse/integrations/tmdb";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ensureImported } from "../src/catalog/import";
 import { forgetSearches } from "../src/catalog/search";
 import { anonymous, signedIn, signedInAs } from "./helpers";
 
@@ -25,6 +27,12 @@ beforeEach(async () => {
 afterEach(() => {
   vi.restoreAllMocks();
 });
+
+/** A stand-in for Next's `after`: keeps the work so a test can run it when it chooses. */
+function collectingLater() {
+  const tasks: (() => Promise<void>)[] = [];
+  return { tasks, later: (task: () => Promise<void>) => void tasks.push(task) };
+}
 
 describe("catalog.search", () => {
   it("returns matching movies and shows", async () => {
@@ -306,6 +314,75 @@ describe("media.movie", () => {
     expect(await caller.media.movie({ providerId: MATRIX })).toMatchObject({
       title: "The Matrix",
     });
+  });
+
+  it("does nothing more when the stored copy is fresh and its poster measured", async () => {
+    await caller.media.movie({ providerId: MATRIX });
+    await db.update(media).set({ artHue: 200 });
+    const getMovie = vi.spyOn(tmdb, "getMovie");
+    const { later, tasks } = collectingLater();
+
+    await ensureImported(db, { type: "movie", providerId: MATRIX }, { later });
+
+    expect(tasks).toHaveLength(0);
+    expect(getMovie).not.toHaveBeenCalled();
+  });
+
+  it("returns an out-of-date copy at once and refreshes it after, once", async () => {
+    const id = await caller.media.movie({ providerId: MATRIX }).then((movie) => movie.id);
+    await db
+      .update(media)
+      .set({ title: "Old title", syncedAt: new Date(Date.now() - EIGHT_DAYS_MS) });
+    const getMovie = vi.spyOn(tmdb, "getMovie");
+    const { later, tasks } = collectingLater();
+
+    const ref = { type: "movie", providerId: MATRIX } as const;
+    expect(await ensureImported(db, ref, { later })).toBe(id);
+    expect(await ensureImported(db, ref, { later })).toBe(id);
+
+    expect(getMovie).not.toHaveBeenCalled();
+    expect(tasks).toHaveLength(1);
+    await Promise.all(tasks.map((task) => task()));
+    expect(getMovie).toHaveBeenCalledTimes(1);
+    const [stored] = await db.select({ title: media.title }).from(media);
+    expect(stored?.title).toBe("The Matrix");
+  });
+
+  it("keeps the out-of-date copy when the refresh after fails", async () => {
+    await caller.media.movie({ providerId: MATRIX });
+    await db.update(media).set({ syncedAt: new Date(Date.now() - EIGHT_DAYS_MS) });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(tmdb, "getMovie").mockRejectedValue(new ProviderError("tmdb", "unavailable", "down"));
+    const { later, tasks } = collectingLater();
+
+    await ensureImported(db, { type: "movie", providerId: MATRIX }, { later });
+    await Promise.all(tasks.map((task) => task()));
+
+    expect(warn).toHaveBeenCalled();
+    expect(await db.$count(media)).toBe(1);
+  });
+
+  it("still waits for the provider the first time a title is opened", async () => {
+    const { later, tasks } = collectingLater();
+
+    const id = await ensureImported(db, { type: "movie", providerId: MATRIX }, { later });
+
+    const [stored] = await db.select({ id: media.id, title: media.title }).from(media);
+    expect(stored).toEqual({ id, title: "The Matrix" });
+    expect(tasks).toHaveLength(0);
+  });
+
+  it("measures a poster never measured after the response, not before", async () => {
+    await caller.media.movie({ providerId: MATRIX });
+    const measureArtwork = vi.spyOn(artwork, "measureArtwork");
+    const { later, tasks } = collectingLater();
+
+    await ensureImported(db, { type: "movie", providerId: MATRIX }, { later });
+
+    expect(measureArtwork).not.toHaveBeenCalled();
+    expect(tasks).toHaveLength(1);
+    await Promise.all(tasks.map((task) => task()));
+    expect(measureArtwork).toHaveBeenCalledTimes(1);
   });
 
   it("answers NOT_FOUND for a movie the provider does not have", async () => {

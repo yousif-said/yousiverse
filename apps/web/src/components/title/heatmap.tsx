@@ -131,7 +131,7 @@ export function Heatmap({ showPath, seasons, ratings, today }: Props) {
         <i aria-hidden="true" />
         <span>Higher</span>
         <span style={{ marginLeft: 14 }}>
-          Everyone's average for each episode. A white underline marks the ones you rated.
+          Global average per episode. White underlines indicate you've already rated the episode.
         </span>
       </div>
     </>

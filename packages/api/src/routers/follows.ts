@@ -4,6 +4,7 @@ import { follows, profiles, users } from "@yousiverse/db/schema";
 import { and, count, desc, eq, gte, inArray, isNull, ne, notInArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
+import { shownPicture } from "../people";
 import { protectedProcedure, router } from "../trpc";
 import { notBlocked } from "../visibility";
 import { howMany, profileOf, requireProfileOwner } from "./profiles";
@@ -22,6 +23,7 @@ const listOf = profileOf.extend({ limit: howMany });
  */
 async function people(
   db: Database,
+  viewerId: string,
   userId: string,
   side: "followers" | "following",
   limit = MAX_PEOPLE_SHOWN,
@@ -31,16 +33,18 @@ async function people(
       ? [follows.followedId, follows.followerId]
       : [follows.followerId, follows.followedId];
   const found = await db
-    .select({ username: profiles.username, name: users.name })
+    .select({ username: profiles.username, name: users.name, picture: shownPicture })
     .from(follows)
     .innerJoin(users, eq(users.id, other))
     .leftJoin(profiles, eq(profiles.userId, other))
-    .where(eq(theirs, userId))
+    .where(and(eq(theirs, userId), notBlocked(viewerId, other)))
     .orderBy(desc(follows.createdAt), desc(follows.id))
     .limit(limit);
 
   const named = found.flatMap((person) =>
-    person.username ? { username: person.username, name: person.name } : [],
+    person.username
+      ? { username: person.username, name: person.name, picture: person.picture }
+      : [],
   );
   return { people: named, unnamed: found.length - named.length };
 }
@@ -52,6 +56,7 @@ export function findLatestFollowers(db: Database, userId: string, limit = MAX_NE
     .select({
       username: profiles.username,
       name: users.name,
+      picture: shownPicture,
       at: follows.createdAt,
       /** True until the person has been shown this follower on their alerts page. */
       isNew: sql<boolean>`${follows.seenAt} is null`,
@@ -92,13 +97,13 @@ export const followsRouter = router({
   /** Who follows a person. */
   followers: protectedProcedure.input(listOf).query(async ({ ctx, input }) => {
     const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
-    return people(ctx.db, userId, "followers", input.limit);
+    return people(ctx.db, ctx.session.user.id, userId, "followers", input.limit);
   }),
 
   /** Who a person follows. */
   following: protectedProcedure.input(listOf).query(async ({ ctx, input }) => {
     const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
-    return people(ctx.db, userId, "following", input.limit);
+    return people(ctx.db, ctx.session.user.id, userId, "following", input.limit);
   }),
 
   /**
@@ -129,6 +134,7 @@ export const followsRouter = router({
         .select({
           username: profiles.username,
           name: users.name,
+          picture: shownPicture,
           followsYou: sql<boolean>`${back.id} is not null`,
         })
         .from(follows)
@@ -151,7 +157,7 @@ export const followsRouter = router({
       .select({ id: follows.followedId })
       .from(follows)
       .where(eq(follows.followerId, viewerId));
-    const person = { username: profiles.username, name: users.name };
+    const person = { username: profiles.username, name: users.name, picture: shownPicture };
 
     const [followers, followedByFollowed] = await Promise.all([
       ctx.db
@@ -181,7 +187,8 @@ export const followsRouter = router({
             notBlocked(viewerId, follows.followedId),
           ),
         )
-        .groupBy(profiles.username, users.name)
+        // Grouped by the two keys, so everything selected from either row may be.
+        .groupBy(profiles.userId, users.id)
         .orderBy(desc(count()), profiles.username)
         // Some of these may also follow the viewer, and are then listed once, as followers.
         .limit(MAX_SUGGESTIONS * 2),

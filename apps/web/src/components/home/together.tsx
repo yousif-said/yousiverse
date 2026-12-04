@@ -1,37 +1,29 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import { CameCard } from "@/components/alerts/came-card";
 import { Thumb } from "@/components/media/artwork";
-import { Meter } from "@/components/media/score";
 import { NewFollowers } from "@/components/people/new-followers";
+import { TheirScore } from "@/components/people/their-score";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { SectionHead } from "@/components/ui/section-head";
 import { discussionPath } from "@/lib/clubs";
 import { agoLabel, dayOf, midSentence } from "@/lib/days";
-import { formatRating } from "@/lib/format";
 import { type ActivityItem, episodeLabel, type HomeSummary } from "@/lib/home";
 import { activityPhrase } from "@/lib/library";
 import { mediaPath } from "@/lib/media";
 import { profilePath } from "@/lib/profile";
-
-/** Another person's rating, drawn like a score but never worded as the viewer's own. */
-function TheirScore({ username, value }: { username: string; value: number }) {
-  return (
-    <span className="score score--mine" title={`${username}'s rating`}>
-      <Meter value={(value / 40) * 100} />
-      <span className="sr-only">rated </span>
-      {formatRating(value)}
-    </span>
-  );
-}
 
 function Activity({ item, today }: { item: ActivityItem; today: string }) {
   const titleHref = mediaPath(item.title.type, item.title.providerId);
   const episode = item.kind === "review" ? item.episode : null;
   return (
     <li className="act">
-      <Avatar username={item.username} name={item.personName} size={38} />
+      <Avatar
+        username={item.username}
+        name={item.personName}
+        picture={item.personPicture}
+        size={40}
+      />
       <div>
         <p className="act__line">
           <Link href={profilePath(item.username)} className="who">
@@ -45,7 +37,7 @@ function Activity({ item, today }: { item: ActivityItem; today: string }) {
                 : titleHref
             }
           >
-            <b>{item.title.title}</b>
+            <cite>{item.title.title}</cite>
           </Link>
           {item.rating !== null && (
             <>
@@ -78,19 +70,20 @@ function FromFollowing({ summary }: { summary: HomeSummary }) {
               ? "The people you follow have not added or reviewed anything you can see yet."
               : "Follow people to see what they are watching, playing, and reading."}
           </p>
-          <div className="mt-4 flex justify-center">
-            <Link className="btn btn--soft btn--sm" href="/people">
-              <Icon name="feed" size="sm" />
-              {followingCount > 0 ? "Find more people" : "Find people to follow"}
-            </Link>
-          </div>
+          <Link className="btn btn--soft btn--sm" href="/people">
+            <Icon name="feed" size="sm" />
+            {followingCount > 0 ? "Find more people" : "Find people to follow"}
+          </Link>
         </div>
       </div>
     );
   }
   return (
     <div>
-      <SectionHead title="From people you follow" more={{ href: "/feed", label: "Feed" }} />
+      <SectionHead
+        title="From people you follow"
+        more={{ href: "/people", label: "All activity" }}
+      />
       <ul>
         {activity.map((item) => (
           <Activity key={`${item.kind}:${item.id}`} item={item} today={today} />
@@ -100,11 +93,6 @@ function FromFollowing({ summary }: { summary: HomeSummary }) {
   );
 }
 
-const threadLayout: CSSProperties = {
-  gridTemplateColumns: "minmax(0, 1fr) auto",
-  padding: "14px 4px",
-};
-
 function ClubDiscussions({ summary }: { summary: HomeSummary }) {
   const { discussions, today } = summary;
   return (
@@ -113,15 +101,16 @@ function ClubDiscussions({ summary }: { summary: HomeSummary }) {
       <ul>
         {discussions.map((thread) => (
           <li key={thread.id}>
-            <Link
-              className="thread"
-              href={discussionPath(thread.club.id, thread.id)}
-              style={threadLayout}
-            >
+            <Link className="thread thread--plain" href={discussionPath(thread.club.id, thread.id)}>
               <div>
                 <div className="thread__t">{thread.title}</div>
                 <div className="thread__s">
-                  {thread.club.name} · {thread.replyCount > 0 ? "last reply" : "started"}{" "}
+                  <span className="thread__club">
+                    <Icon name="clubs" size="sm" />
+                    <span className="sr-only">In the club </span>
+                    {thread.club.name}
+                  </span>
+                  {thread.replyCount > 0 ? "last reply" : "started"}{" "}
                   {midSentence(agoLabel(dayOf(new Date(thread.activeAt)), today))}
                 </div>
               </div>
@@ -161,13 +150,13 @@ export function Together({ summary }: { summary: HomeSummary }) {
       <FromFollowing summary={summary} />
       <div>
         {hasFollowers && (
-          <div style={hasAlerts || hasDiscussions ? { marginBottom: 36 } : undefined}>
+          <div>
             <SectionHead title="New followers" more={{ href: "/alerts", label: "All alerts" }} />
             <NewFollowers followers={newFollowers} />
           </div>
         )}
         {hasAlerts && (
-          <>
+          <div className={hasFollowers ? "section" : undefined}>
             <SectionHead
               title="Alerts that came through"
               more={{ href: "/alerts", label: "All alerts" }}
@@ -181,10 +170,10 @@ export function Together({ summary }: { summary: HomeSummary }) {
                 }}
               />
             ))}
-          </>
+          </div>
         )}
         {hasDiscussions && (
-          <div style={hasAlerts ? { marginTop: 36 } : undefined}>
+          <div className={hasFollowers || hasAlerts ? "section" : undefined}>
             <ClubDiscussions summary={summary} />
           </div>
         )}

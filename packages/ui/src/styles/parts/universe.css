@@ -1,37 +1,445 @@
 /* Styles that only Youniverses: the index, the map, and the strip on title pages need, beyond design.css. Keep to the tokens in globals.css. */
 
 @layer components {
-  /* Two titles of one medium and one year share a cell of the map, one above the other. */
+  /* ---------- the map ---------- */
+  .map {
+    position: relative;
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--r-xl);
+    background: var(--surface);
+  }
+  /* A map wider than the page fades where it is cut off, so there is clearly more to scroll to. */
+  .map.fade-r {
+    mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
+  }
+  .map.fade-l {
+    mask-image: linear-gradient(to right, transparent, #000 56px);
+  }
+  .map.fade-l.fade-r {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 56px,
+      #000 calc(100% - 56px),
+      transparent
+    );
+  }
+  .map__grid {
+    position: relative;
+    display: grid;
+    grid-template-columns: 104px repeat(var(--cols), minmax(124px, 1fr));
+  }
+  /* The medium's name stays in view while the years scroll under it. */
+  .map__corner,
+  .map__lane {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    /* --surface is see-through; laid over the page color it matches the map and hides what passes under it. */
+    background: linear-gradient(var(--surface), var(--surface)), var(--bg);
+  }
+  .map__corner {
+    border-bottom: 1px solid var(--line);
+  }
+  .map__year {
+    padding: 16px 0 14px;
+    text-align: center;
+    font: 500 12.5px / 1 var(--mono);
+    color: var(--fg-2);
+    border-bottom: 1px solid var(--line);
+  }
+  .map__lane {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-left: 18px;
+    font-size: 13px;
+    font-weight: 600;
+    border-top: 1px solid var(--line);
+  }
+  .map__lane > span {
+    color: var(--fg-2);
+  }
   .map__cell {
+    display: grid;
+    place-items: center;
     row-gap: 22px;
+    padding: 32px 8px 16px;
+    min-height: 160px;
+    border-top: 1px solid var(--line);
   }
 
-  /* A link that says only that two titles share a franchise: neither follows the other. */
+  /* One title. The link never moves under the pointer; only its artwork lifts inside it. */
+  .map__node {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+    transition: opacity 0.18s var(--ease);
+  }
+  .map__pic {
+    position: relative;
+    display: block;
+  }
+  .map__node .art {
+    --art-h: 92px;
+    height: var(--art-h);
+    width: calc(var(--art-h) * var(--ratio));
+    transition:
+      transform 0.2s var(--ease),
+      box-shadow 0.3s var(--ease);
+  }
+  .map__node .art--tv {
+    --art-h: 62px;
+  }
+  .map__node.is-active .art {
+    transform: translateY(-3px);
+  }
+  .map__name {
+    max-width: 116px;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.25;
+    transition: color 0.15s;
+  }
+  .map__node:hover .map__name {
+    color: var(--fg-2);
+  }
+  .is-focusing .map__node:not(.is-active, .is-linked) {
+    opacity: 0.3;
+  }
+
+  /* A title's number in its series, filled by how far the person has got: full when finished,
+     half when in progress, a heavy ring when wanted. Empty for a title in no series. */
+  .map__n,
+  .legend .dot {
+    display: grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 5px;
+    border-radius: 99px;
+    border: 1.5px solid var(--line-strong);
+    background: var(--bg-raised);
+    font: 600 10.5px / 1 var(--mono);
+    color: var(--fg-2);
+  }
+  .map__n {
+    position: absolute;
+    z-index: 1;
+    top: -9px;
+    left: -9px;
+  }
+  .map__n.is-finished,
+  .legend .dot.is-finished {
+    border-color: var(--fg);
+    background: var(--fg);
+    color: var(--on-fg);
+  }
+  .map__n.is-in_progress,
+  .legend .dot.is-in_progress {
+    border-color: var(--fg);
+    background: linear-gradient(90deg, var(--fg) 50%, var(--bg-raised) 50%);
+    color: var(--fg);
+    text-shadow:
+      0 0 3px var(--bg-raised),
+      0 0 3px var(--bg-raised);
+  }
+  .map__n.is-want,
+  .legend .dot.is-want {
+    border-width: 3px;
+    border-color: var(--fg);
+    color: var(--fg);
+  }
+
+  .map__flag,
+  .stop__flag {
+    position: absolute;
+    z-index: 4;
+    padding: 3px 8px;
+    border-radius: 99px;
+    background: var(--fg);
+    color: var(--on-fg);
+    font: 700 10.5px / 1.2 var(--sans);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .map__flag {
+    top: -26px;
+    left: 50%;
+    translate: -50% 0;
+  }
+
+  /* The lines. Quiet until a title is pointed at; then its own are drawn strong. */
+  .map__edges {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+    overflow: visible;
+  }
+  .map__edges path {
+    fill: none;
+    stroke: var(--fg-3);
+    stroke-width: 1.4;
+    opacity: 0.6;
+    transition:
+      opacity 0.18s var(--ease),
+      stroke 0.18s var(--ease),
+      stroke-width 0.18s var(--ease);
+  }
+  .map__edges path.adapt {
+    stroke-dasharray: 3 5;
+    stroke-linecap: round;
+  }
+  /* "Same universe" can join titles decades apart, so it waits until one of them is pointed at. */
   .map__edges path.same {
     stroke-dasharray: 9 6;
+    opacity: 0;
+  }
+  .is-focusing .map__edges path {
+    opacity: 0.12;
+  }
+  .is-focusing .map__edges path.same {
+    opacity: 0;
+  }
+  .is-focusing .map__edges path.lit {
+    opacity: 1;
+    stroke: var(--fg);
+    stroke-width: 2.2;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 22px;
+    margin-top: 14px;
+    font-size: 12.5px;
+    color: var(--fg-3);
+  }
+  .legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .legend i {
+    width: 26px;
+    height: 0;
+    border-top: 1.5px solid var(--fg-3);
+  }
+  .legend i.adapt {
+    border-top-style: dotted;
+    border-top-width: 2px;
   }
   .legend i.same {
     border-top-style: dashed;
   }
-
-  /* What a title is to the titles it is linked to, under its name in a universe's list. */
-  .rank__rels {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 18px;
+  .legend .dot {
+    width: 14px;
+    min-width: 14px;
+    height: 14px;
+    padding: 0;
   }
-  .rank__rel {
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 8px;
+
+  /* ---------- map or list ---------- */
+  .looks__switch {
+    margin-bottom: 16px;
+  }
+  .looks[data-view="map"] .looks__pane--list,
+  .looks[data-view="list"] .looks__pane--map,
+  .looks[data-view="auto"] .looks__pane--list {
+    display: none;
+  }
+  .looks[data-view="auto"] .looks__switch a:first-child {
+    background: var(--fg);
+    color: var(--on-fg);
+  }
+
+  /* ---------- the list: one journey, a year at a time ---------- */
+  .journey {
+    position: relative;
+    display: grid;
+    gap: 10px;
+    max-width: 1000px;
+    margin-top: 18px;
+  }
+  .journey__jump {
+    justify-self: start;
+  }
+  .journey__years {
+    position: relative;
+  }
+  .journey__years::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    bottom: 8px;
+    left: 74px;
+    width: 2px;
+    background: var(--line);
+  }
+  .jyear {
+    position: relative;
+    display: grid;
+    grid-template-columns: 88px 1fr;
+    gap: 0 28px;
+    padding: 14px 0;
+  }
+  .jyear__label {
+    position: sticky;
+    top: 80px;
+    align-self: start;
+    padding: 22px 26px 0 0;
+    text-align: right;
+    font: 600 22px / 1 var(--display);
+  }
+  .jyear__label::after {
+    content: "";
+    position: absolute;
+    top: 26px;
+    right: 7px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 2px solid var(--fg-2);
+  }
+  .jyear__stops {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+    gap: 12px;
+  }
+  .stop {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: start;
+    gap: 14px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    scroll-margin-top: 90px;
+  }
+  .stop:target {
+    border-color: var(--fg);
+  }
+  .stop .thumb {
+    --art-h: 84px;
+  }
+  .stop .thumb.art--tv {
+    --art-h: 56px;
+  }
+  .stop.is-done {
+    background: none;
+  }
+  .stop.is-next {
+    border-color: var(--fg);
+    box-shadow: 0 0 0 1px var(--fg);
+  }
+  .stop__flag {
+    top: -11px;
+    left: 18px;
+  }
+  .stop__body {
+    display: grid;
+    gap: 5px;
     min-width: 0;
   }
-  .rank__rel > span:not(.label) {
+  .stop__series {
+    font-size: 12px;
+    color: var(--fg-3);
+  }
+  .stop__name {
+    font: 600 19px / 1.15 var(--display);
+    transition: color 0.15s;
+  }
+  .stop__name:hover {
+    color: var(--fg-2);
+  }
+  .stop.is-done .stop__name {
+    color: var(--fg-2);
+  }
+  .stop__source {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    font-size: 12.5px;
+    color: var(--fg-3);
+  }
+  .stop__source a {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    min-width: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--fg);
+    transition: color 0.15s;
+  }
+  .stop__source a:hover {
+    color: var(--fg-2);
+  }
+  .stop__source .mono {
+    font-size: 11.5px;
+    font-weight: 500;
+    color: var(--fg-3);
+  }
+  .stop__end {
+    display: grid;
+    justify-items: end;
+    gap: 8px;
+  }
+
+  @media (max-width: 720px) {
+    /* A phone opens the list; the map is a tap away. */
+    .looks[data-view="auto"] .looks__pane--map {
+      display: none;
+    }
+    .looks[data-view="auto"] .looks__pane--list {
+      display: block;
+    }
+    .looks[data-view="auto"] .looks__switch a:first-child {
+      background: none;
+      color: inherit;
+    }
+    .looks[data-view="auto"] .looks__switch a:last-child {
+      background: var(--fg);
+      color: var(--on-fg);
+    }
+    .journey__years::before {
+      left: 8px;
+    }
+    .jyear {
+      grid-template-columns: 1fr;
+      padding-left: 26px;
+    }
+    .jyear__label {
+      position: static;
+      padding: 0 0 10px;
+      text-align: left;
+    }
+    .jyear__label::after {
+      top: 18px;
+      right: auto;
+      left: 1px;
+    }
+    .stop {
+      grid-template-columns: auto 1fr;
+    }
+    .stop__end {
+      grid-column: 1 / -1;
+      grid-auto-flow: column;
+      justify-content: start;
+    }
   }
 
   /* When "Want the other N" fails, the reason takes a line of its own under the progress. */

@@ -11,6 +11,7 @@ import { requestJson } from "../http";
 import {
   appendedSeasonsResponse,
   findResponse,
+  type MovieReleaseDates,
   movieResponse,
   movieSearchResponse,
   personResponse,
@@ -339,15 +340,43 @@ export async function getSimilar(
   return [...blended.values()].sort((a, b) => b.score - a.score).map(({ found }) => found);
 }
 
+const THEATRICAL = 3;
+const THEATRICAL_LIMITED = 2;
+
+/**
+ * The day a movie comes out in the US: its earliest wide theatrical release there, else its
+ * earliest limited one, else its earliest US release of any kind (premiere, digital), else the
+ * date TMDB leads with, which is its earliest release anywhere.
+ */
+export function usReleaseDate(primary: string | null, releases: MovieReleaseDates): string | null {
+  const us = releases.results.find((country) => country.iso_3166_1 === "US")?.release_dates ?? [];
+  const earliest = (wanted: (type: number) => boolean) =>
+    us
+      .filter((release) => wanted(release.type))
+      .map((release) => release.release_date.slice(0, 10))
+      .filter((date) => /^\d{4}-\d{2}-\d{2}$/.test(date))
+      .sort()[0];
+  return (
+    earliest((type) => type === THEATRICAL) ??
+    earliest((type) => type === THEATRICAL_LIMITED) ??
+    earliest(() => true) ??
+    primary
+  );
+}
+
 export async function getMovie(providerId: string): Promise<CatalogMovie> {
-  const movie = await request(`/movie/${encodeURIComponent(providerId)}`, movieResponse);
+  // The release dates come in the same answer, so the US date costs no extra request.
+  const movie = await request(`/movie/${encodeURIComponent(providerId)}`, movieResponse, {
+    append_to_response: "release_dates",
+  });
 
   return {
     providerId: String(movie.id),
     title: movie.title,
     overview: movie.overview,
     tagline: movie.tagline,
-    releaseDate: movie.release_date,
+    releaseDate: usReleaseDate(movie.release_date, movie.release_dates),
+    // The year it first came out anywhere, as search results give it.
     releaseYear: yearOf(movie.release_date),
     runtimeMinutes: movie.runtime || null,
     posterUrl: imageUrl(movie.poster_path, "w500"),

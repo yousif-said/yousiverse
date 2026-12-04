@@ -9,7 +9,7 @@ import { pluralize } from "@/lib/format";
 import { requireSession } from "@/lib/session";
 import { getQueryClient, trpc } from "@/trpc/server";
 
-export const metadata: Metadata = { title: "Review" };
+export const metadata: Metadata = { title: "Moderation" };
 
 type Job = { href: string; icon: IconName; title: string; what: string; waiting: string };
 
@@ -29,15 +29,15 @@ export default async function ReviewPage() {
     {
       href: "/admin/links",
       icon: "orbit",
-      title: "Franchise links",
-      what: "Approve or reject the links that build Youniverses, or link two titles by hand.",
+      title: "Check Youniverse links",
+      what: "Approve and reject suggested links, or link two titles yourself.",
       waiting: `${pluralize(pendingCount, "suggestion")} waiting`,
     },
     {
       href: "/admin/reports",
       icon: "shield",
-      title: "Reports",
-      what: "Read what people have reported about a person or a review, and close it.",
+      title: "Handle reports",
+      what: "Remove reported reviews and profile pictures.",
       waiting: `${pluralize(viewer.openReports, "report")} open`,
     },
     ...(reviewers
@@ -45,8 +45,8 @@ export default async function ReviewPage() {
           {
             href: "/admin/reviewers",
             icon: "user" as const,
-            title: "Reviewers",
-            what: "Choose who else may do the two jobs above. Only you can.",
+            title: "Choose reviewers",
+            what: "Only the owner can add or remove reviewers.",
             waiting: pluralize(reviewers.length, "reviewer"),
           },
         ]
@@ -55,30 +55,20 @@ export default async function ReviewPage() {
 
   return (
     <div className="page page--narrow">
-      <PageHeader
-        title="Review"
-        lede={
-          viewer.isOwner
-            ? "You own this Yousiverse. You can do everything here, and choose who helps."
-            : "You are a reviewer. Nobody else sees these pages."
-        }
-      />
-      <ul className="rows">
+      <PageHeader title="Moderation" />
+      <ul className="jobs">
         {jobs.map((job) => (
           <li key={job.href}>
-            <Link
-              className="row"
-              href={job.href}
-              style={{ gridTemplateColumns: "auto minmax(0, 1fr) auto", padding: "16px 12px" }}
-            >
-              <Icon name={job.icon} size="lg" />
-              <span>
-                <span className="row__title">{job.title}</span>
-                <span className="row__sub" style={{ whiteSpace: "normal" }}>
-                  {job.what}
-                </span>
+            <Link className="job" href={job.href}>
+              <span className="job__mark">
+                <Icon name={job.icon} />
               </span>
-              <span className="mono">{job.waiting}</span>
+              <span className="min-w-0">
+                <span className="job__title">{job.title}</span>
+                <span className="job__what">{job.what}</span>
+              </span>
+              <span className="chip chip--line mono">{job.waiting}</span>
+              <Icon name="arrow-r" size="sm" />
             </Link>
           </li>
         ))}

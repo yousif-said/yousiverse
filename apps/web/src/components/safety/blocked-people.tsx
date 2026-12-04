@@ -7,7 +7,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
 
-type Person = { username: string; name: string };
+type Person = { username: string; name: string; picture: string | null };
 
 /** The people the viewer has blocked, each with the way to let them back in. */
 export function BlockedPeople({ people }: { people: Person[] }) {
@@ -34,7 +34,12 @@ export function BlockedPeople({ people }: { people: Person[] }) {
       <ul>
         {people.map((person) => (
           <li key={person.username} className="person">
-            <Avatar username={person.username} name={person.name} size={32} />
+            <Avatar
+              username={person.username}
+              name={person.name}
+              picture={person.picture}
+              size={32}
+            />
             <div>
               <b>{person.name}</b> <span>@{person.username}</span>
             </div>

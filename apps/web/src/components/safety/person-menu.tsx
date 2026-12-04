@@ -22,13 +22,21 @@ import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
 import { ReportDialog } from "./report-dialog";
 
-type Props = { username: string; name: string };
+type Props = {
+  username: string;
+  name: string;
+  /** Whether they show a picture of their own choosing, which can then be reported by itself. */
+  hasPicture: boolean;
+};
 
-/** What else a person can do about someone else, on their profile: block them, or report them. */
-export function PersonMenu({ username, name }: Props) {
+/**
+ * What else a person can do about someone else, on their profile: block them, or report them
+ * or their picture.
+ */
+export function PersonMenu({ username, name, hasPicture }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
-  const [asking, setAsking] = useState<"block" | "report" | null>(null);
+  const [asking, setAsking] = useState<"block" | "report" | "picture" | null>(null);
   const [failed, setFailed] = useState(false);
   const block = useMutation(trpc.safety.block.mutationOptions());
 
@@ -61,6 +69,12 @@ export function PersonMenu({ username, name }: Props) {
             <Icon name="shield" />
             Report
           </DropdownMenuItem>
+          {hasPicture && (
+            <DropdownMenuItem onSelect={() => setAsking("picture")}>
+              <Icon name="shield" />
+              Report picture
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
 
@@ -70,7 +84,7 @@ export function PersonMenu({ username, name }: Props) {
           <DialogDescription>
             You will stop following each other, and neither of you will see the other’s profile,
             reviews, lists, or activity. {name} is not told. You can unblock them in Settings, under
-            Blocked people.
+            Blocked.
           </DialogDescription>
           {failed && (
             <p className="error" role="alert">
@@ -98,6 +112,11 @@ export function PersonMenu({ username, name }: Props) {
         about={{ subject: "person", username, name }}
         open={asking === "report"}
         onOpenChange={(open) => setAsking(open ? "report" : null)}
+      />
+      <ReportDialog
+        about={{ subject: "picture", username, name }}
+        open={asking === "picture"}
+        onOpenChange={(open) => setAsking(open ? "picture" : null)}
       />
     </>
   );

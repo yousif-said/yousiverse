@@ -77,16 +77,27 @@ test("rates one episode in a dialog from its season, which marks it watched", as
   await page.getByRole("button", { name: "Rate episode 2" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("Season 1, episode 2")).toBeVisible();
+  // The dialog's one Save stays off until the dial moves, and saving closes it.
+  await expect(dialog.getByRole("button", { name: "Save rating" })).toBeDisabled();
   await rate(page, 2);
-  await expect(dialog.locator(".dial__num")).toHaveText("9.5");
+  await expect(dialog).toBeHidden();
   await expect(page.getByText("Episode marked watched")).toBeVisible();
-  await dialog.getByRole("button", { name: "Done" }).click();
 
   // Rating it never left the season.
   await expect(page).toHaveURL("/tv/95396/seasons/1");
   await expect(page.getByText("Your rating: 9.5")).toBeVisible();
   await expect(page.getByRole("button", { name: "Watched: episode 2" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Rate episode 1" })).toBeVisible();
+
+  // Unmarking it takes the rating that marked it, and Undo gives both back.
+  await page.getByRole("button", { name: "Watched: episode 2" }).click();
+  const unmarked = page
+    .getByRole("status")
+    .filter({ hasText: "Episode 2 unmarked, and its rating removed" });
+  await expect(page.getByText("Your rating: 9.5")).toHaveCount(0);
+  await unmarked.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByText("Your rating: 9.5")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Watched: episode 2" })).toBeVisible();
 
   // Rating an episode does not rate the show.
   await page.goto("/tv/95396");

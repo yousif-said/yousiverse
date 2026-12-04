@@ -6,7 +6,7 @@
   .dial__scale:focus-visible:has(.dial__needle[hidden]) {
     outline: 2px solid var(--fg);
     outline-offset: 6px;
-    border-radius: 6px;
+    border-radius: var(--r-xs);
   }
   /* The ruler on its own, in the dialog that finishes a title: no ratings drawn behind it. */
   .dial__scale--bare {
@@ -31,7 +31,7 @@
   /* where to watch and buy: the panel while it loads, a refused alert, and the price field */
   .offers--loading {
     min-height: 148px;
-    border-radius: 20px;
+    border-radius: var(--r-lg);
   }
   .offers .offers__problem {
     flex-basis: 100%;
@@ -54,7 +54,7 @@
     width: 96px;
     height: 34px;
     padding: 0 10px;
-    border-radius: 9px;
+    border-radius: var(--r-sm);
     font-family: var(--mono);
   }
 

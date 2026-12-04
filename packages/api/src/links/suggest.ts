@@ -31,6 +31,7 @@ type Suggestion = {
   targetTitle: string;
   kind: LinkKind;
   reversed: boolean;
+  franchise: string | null;
 };
 
 /** Titles never looked up for suggestions, or not for a month. */
@@ -73,6 +74,7 @@ async function findSuggestions(title: Title): Promise<Suggestion[]> {
       targetProviderId: providerId,
       targetTitle: other.title,
       ...LINK_FOR[other.relation],
+      franchise: other.franchise,
     });
   }
   return [...suggestions.values()].slice(0, MAX_SUGGESTIONS_PER_TITLE);
@@ -140,9 +142,18 @@ async function saveCheck(db: Database, title: Title, suggestions: Suggestion[]):
     const added = await tx
       .insert(linkSuggestions)
       .values(suggestions.map((suggestion) => ({ mediaId: title.id, ...suggestion })))
-      .onConflictDoNothing()
-      .returning({ id: linkSuggestions.id });
-    return added.length;
+      // One already waiting from before its franchise was kept is given it now.
+      .onConflictDoUpdate({
+        target: [
+          linkSuggestions.mediaId,
+          linkSuggestions.targetType,
+          linkSuggestions.targetProviderId,
+        ],
+        set: { franchise: sql`excluded.franchise` },
+        setWhere: isNull(linkSuggestions.franchise),
+      })
+      .returning({ isNew: sql<boolean>`xmax = 0` });
+    return added.filter((suggestion) => suggestion.isNew).length;
   });
 }
 

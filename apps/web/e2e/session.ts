@@ -24,6 +24,13 @@ export async function findConfirmEmailLink(email: string): Promise<string | unde
     .at(-1);
 }
 
+/** The newest sign-in code the dev server printed for this address. */
+export async function findSignInCode(email: string): Promise<string | undefined> {
+  const log = await readFile(serverLogPath, "utf8");
+  const [, ...afterMarkers] = log.split(`Sign-in code for ${email}: `);
+  return afterMarkers.flatMap((text) => /^(\d{6})\b/.exec(text)?.[1] ?? []).at(-1);
+}
+
 export async function findSignInLink(email: string): Promise<string | undefined> {
   return (await findSignInLinks(email)).at(-1);
 }
@@ -40,7 +47,22 @@ type NewPerson = {
    * Everyone else has answered "everyone" already, so their first save goes straight through.
    */
   privacyChosen?: boolean;
+  /** True lets the tour open by itself on Home, for a test about it. Everyone else has seen it. */
+  tour?: boolean;
 };
+
+/**
+ * Makes this browser answer that the tour has been seen, whoever signs in. The app keeps that per
+ * person in the browser's storage, under a key the test cannot know before the account exists.
+ */
+async function skipTour(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    const getItem = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (key: string) {
+      return key.startsWith("yousiverse:tour-seen:") ? "seen" : getItem.call(this, key);
+    };
+  });
+}
 
 const WELCOME = "Who are you here?";
 
@@ -62,6 +84,7 @@ export async function signIn(page: Page, email?: string, person: NewPerson = {})
     email ?? `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
   // An address used before already has links in the log; only a new one will work.
   const earlierLinks = (await findSignInLinks(address)).length;
+  if (!person.tour) await skipTour(page);
   await page.goto("/sign-in");
   await page.getByLabel("Email").fill(address);
   await page.getByRole("button", { name: "Send sign-in link" }).click();
@@ -82,7 +105,8 @@ export async function signIn(page: Page, email?: string, person: NewPerson = {})
     person.username ?? `e2e_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   await fillProfile(page, username, person.name ?? "Test Person");
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(welcome).toBeHidden();
+  await page.getByRole("button", { name: "Go to Yousiverse" }).click();
+  await expect(page.getByRole("button", { name: "Go to Yousiverse" })).toBeHidden();
   if (person.privacyChosen === false) return;
   const chosen = await page.request.post("/api/trpc/profiles.setDefaultVisibility", {
     data: { visibility: "public" },
@@ -104,6 +128,19 @@ export async function rate(page: Page, quartersUnderTen: number): Promise<void> 
   const stored = page.waitForResponse(/ratings\.save/);
   await page.getByRole("button", { name: "Save rating" }).click();
   await stored;
+}
+
+/** Reviews what the open page is about: a review needs a rating, so it sets the dial first. */
+export async function writeReview(page: Page, body: string, quartersUnderTen = 8): Promise<void> {
+  await setDial(page, quartersUnderTen);
+  await page.getByLabel("Your review").fill(body);
+  await page.getByRole("button", { name: "Post review" }).click();
+  await expect(page.getByRole("heading", { name: "Your review", exact: true })).toBeVisible();
+}
+
+/** Opens everyone else's reviews, which are closed to begin with. */
+export async function openReviews(page: Page): Promise<void> {
+  await page.getByText(/^\d+ reviews? from other people$/).click();
 }
 
 /**

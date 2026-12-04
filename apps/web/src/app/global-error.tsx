@@ -1,10 +1,10 @@
 "use client";
 
 import "./globals.css";
-import * as Sentry from "@sentry/nextjs";
 import type { ErrorInfo } from "next/error";
 import { useEffect } from "react";
 import { NOT_LOADED, Notice } from "@/components/states/notice";
+import { reportError } from "@/lib/report-error";
 
 /**
  * Shown when the layout around every page fails, so it stands in for that layout: its own
@@ -14,7 +14,7 @@ import { NOT_LOADED, Notice } from "@/components/states/notice";
 export default function GlobalError({ error, retry }: ErrorInfo) {
   useEffect(() => {
     console.error(error);
-    Sentry.captureException(error);
+    void reportError(error);
   }, [error]);
 
   return (

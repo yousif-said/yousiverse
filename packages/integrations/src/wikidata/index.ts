@@ -40,6 +40,8 @@ export type RelatedTitle = {
   /** Null for a game that Wikidata knows only by its IGDB slug. */
   providerId: string | null;
   igdbSlug: string | null;
+  /** The series or franchise both belong to, such as "The Matrix", when Wikidata names one. */
+  franchise: string | null;
 };
 
 const value = z.object({ value: z.string() });
@@ -50,6 +52,7 @@ const sparqlResponse = z.object({
         relation: value,
         other: value,
         otherLabel: value.optional(),
+        groupLabel: value.optional(),
         tmdbMovie: value.optional(),
         tmdbTv: value.optional(),
         igdb: value.optional(),
@@ -90,7 +93,7 @@ const HAS_CATALOG_ID = `FILTER EXISTS { ?other wdt:${TMDB_MOVIE_ID}|wdt:${TMDB_T
 /** Picks connected works, capped before anything is read about them so no query grows large. */
 function connectedWorks(item: string, relations: string[], limit: number): string {
   return [
-    "{ SELECT DISTINCT ?relation ?other WHERE {",
+    "{ SELECT DISTINCT ?relation ?other ?group WHERE {",
     item,
     relations.join(" UNION "),
     "FILTER(?other != ?item)",
@@ -121,7 +124,7 @@ export function relatedTitlesQuery(title: WikidataTitle): string {
     relation("?item wdt:P8345 ?group . ?other wdt:P8345 ?group .", "same_franchise"),
   ];
   return [
-    "SELECT ?relation ?other ?otherLabel ?tmdbMovie ?tmdbTv ?igdb ?igdbSlug ?openLibrary WHERE {",
+    "SELECT ?relation ?other ?otherLabel ?groupLabel ?tmdbMovie ?tmdbTv ?igdb ?igdbSlug ?openLibrary WHERE {",
     // Separate caps, so a franchise of hundreds cannot crowd out a title's own source or sequel.
     `${connectedWorks(item, direct, 100)} UNION ${connectedWorks(item, shared, 300)}`,
     `OPTIONAL { ?other wdt:${TMDB_MOVIE_ID} ?tmdbMovie }`,
@@ -172,6 +175,14 @@ export async function getRelatedTitles(title: WikidataTitle): Promise<RelatedTit
     { timeoutMs: TIMEOUT_MS },
   );
 
+  const franchiseOf = new Map<string, string>();
+  for (const { other, groupLabel } of results.bindings) {
+    const known = franchiseOf.get(other.value);
+    // A work can be in a series and a franchise; the shorter name ("The Matrix") says it best.
+    const named = groupLabel && !/^Q\d+$/.test(groupLabel.value) ? groupLabel.value : null;
+    if (named && (!known || named.length < known.length)) franchiseOf.set(other.value, named);
+  }
+
   const byWork = new Map<string, RelatedTitle>();
   for (const row of results.bindings) {
     const relation = wikidataRelations.find((name) => name === row.relation.value);
@@ -185,7 +196,12 @@ export async function getRelatedTitles(title: WikidataTitle): Promise<RelatedTit
     if (known && wikidataRelations.indexOf(known.relation) <= wikidataRelations.indexOf(relation)) {
       continue;
     }
-    byWork.set(row.other.value, { relation, title: name, ...entry });
+    byWork.set(row.other.value, {
+      relation,
+      title: name,
+      ...entry,
+      franchise: franchiseOf.get(row.other.value) ?? null,
+    });
   }
   return [...byWork.values()].sort(
     (a, b) =>

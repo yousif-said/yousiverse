@@ -87,12 +87,17 @@ export async function Episodes({ show, season, linkTo = "show" }: Props) {
             seasonId={selected.id}
             name={seasonLabel(selected.seasonNumber)}
             allWatched={airedInSeason.every((episode) => watched.has(episode.id))}
+            ratedCount={
+              selected.episodes.filter((episode) => ratingOf.get(episode.id)?.mine != null).length
+            }
           />
         )}
       </div>
 
       {selected.episodes.length === 0 ? (
-        <p className="empty">No episodes have been announced yet.</p>
+        <div className="empty">
+          <p>No episodes have been announced yet.</p>
+        </div>
       ) : (
         <ol className="eps">
           {selected.episodes.map((episode) => {
@@ -131,11 +136,13 @@ export async function Episodes({ show, season, linkTo = "show" }: Props) {
                     </Link>
                   </h3>
                   <div className="ep__sub">
-                    <span>
-                      {episode.airDate ? formatDate(episode.airDate) : "Date to be announced"}
-                    </span>
+                    {episode.airDate ? (
+                      <span className="mono">{formatDate(episode.airDate)}</span>
+                    ) : (
+                      <span>Date to be announced</span>
+                    )}
                     {episode.runtimeMinutes !== null && episode.runtimeMinutes > 0 && (
-                      <span>{formatRuntime(episode.runtimeMinutes)}</span>
+                      <span className="mono">{formatRuntime(episode.runtimeMinutes)}</span>
                     )}
                     {out && <Average value={rating?.average} />}
                   </div>

@@ -4,7 +4,7 @@ import type { MediaType } from "@yousiverse/db/schema";
  * How suggestions are weighed. A liked title (a "seed") vouches for each title its provider
  * calls similar. How much it vouches grows with the rating it was given and shrinks, slowly,
  * the further down the provider's list a title sits. A title several seeds vouch for adds
- * their votes up, so agreement between favourites is what rises to the top. A title rated
+ * their votes up, so agreement between favorites is what rises to the top. A title rated
  * low counts against what is like it in the same way.
  */
 
@@ -57,6 +57,66 @@ export function scoreSimilar<Title, Seed extends { mediaId: string }>(
   }
   for (const entry of scored.values()) entry.vouches.sort((a, b) => b.weight - a.weight);
   return scored;
+}
+
+/**
+ * Takes turns between the media, each in the order given, until there are `max`. Someone who
+ * rates books highest still gets suggestions drawn from the films and games they loved.
+ */
+export function dealByMedium<Item>(
+  items: Item[],
+  typeOf: (item: Item) => MediaType,
+  max: number,
+): Item[] {
+  const piles = new Map<MediaType, Item[]>();
+  for (const item of items) piles.set(typeOf(item), [...(piles.get(typeOf(item)) ?? []), item]);
+  const dealt: Item[] = [];
+  for (let turn = 0; dealt.length < Math.min(max, items.length); turn++) {
+    for (const pile of piles.values()) {
+      const item = pile[turn];
+      if (item && dealt.length < max) dealt.push(item);
+    }
+  }
+  return dealt;
+}
+
+/**
+ * Keeps one book per author, the first given. What is "similar" to a book is its author's other
+ * books, so two by one author would only say the same thing twice and look like agreement.
+ */
+export function onePerAuthor<Seed extends { mediaId: string }>(
+  seeds: Seed[],
+  authorOf: Map<string, string | null>,
+): Seed[] {
+  const heard = new Set<string>();
+  return seeds.filter((seed) => {
+    const author = authorOf.get(seed.mediaId);
+    if (!author) return true;
+    if (heard.has(author)) return false;
+    heard.add(author);
+    return true;
+  });
+}
+
+/** How many titles of one medium can be top picks on the word of a single favorite. */
+const ONE_VOUCH_PICKS = 2;
+
+/**
+ * The best of the suggestions, whatever their medium: titles several favorites vouch for, then
+ * each medium's few strongest, dealt out so that no medium fills the row. Expects the strongest
+ * first.
+ */
+export function topPicks<Entry extends { title: { type: MediaType }; vouches: unknown[] }>(
+  ranked: Entry[],
+  max: number,
+): Entry[] {
+  const alone: Partial<Record<MediaType, number>> = {};
+  const eligible = ranked.filter(({ title, vouches }) => {
+    if (vouches.length >= 2) return true;
+    alone[title.type] = (alone[title.type] ?? 0) + 1;
+    return (alone[title.type] ?? 0) <= ONE_VOUCH_PICKS;
+  });
+  return dealByMedium(eligible, ({ title }) => title.type, max);
 }
 
 /**

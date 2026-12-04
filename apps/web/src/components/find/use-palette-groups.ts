@@ -21,9 +21,8 @@ export function useSettled<Value>(value: Value, delayMs: number): Value {
 }
 
 /**
- * What the palette lists for the text typed so far. Titles are asked of the API once typing
- * pauses; youniverses, the person's lists and clubs, and the places in the app are
- * matched by name as each letter is typed.
+ * What the palette lists for the text typed so far. Titles, people, lists, and clubs are asked
+ * of the API once typing pauses; youniverses are matched by name as each letter is typed.
  */
 export function usePaletteGroups(typed: string): PaletteGroup[] {
   const trpc = useTRPC();
@@ -34,12 +33,19 @@ export function usePaletteGroups(typed: string): PaletteGroup[] {
   // waiting for any more is cancelled.
   const whileTyping = { placeholderData: keepPreviousData, trpc: { abortOnUnmount: true } };
 
-  const titles = useQuery(
-    trpc.catalog.search.queryOptions(searching ? { query: settled } : skipToken, whileTyping),
+  const asked = searching ? { query: settled } : skipToken;
+  const titles = useQuery(trpc.catalog.search.queryOptions(asked, whileTyping));
+  const people = useQuery(
+    trpc.profiles.search.queryOptions(
+      searching ? { query: settled.slice(0, 50) } : skipToken,
+      whileTyping,
+    ),
   );
+  const foundLists = useQuery(trpc.lists.search.queryOptions(asked, whileTyping));
+  const foundClubs = useQuery(trpc.clubs.search.queryOptions(asked, whileTyping));
   const universes = useQuery(trpc.links.universes.queryOptions(query ? undefined : skipToken));
-  const lists = useQuery(trpc.lists.mine.queryOptions());
-  const clubs = useQuery(trpc.clubs.mine.queryOptions());
+  const lists = useQuery(trpc.lists.mine.queryOptions(query ? skipToken : undefined));
+  const clubs = useQuery(trpc.clubs.mine.queryOptions(query ? skipToken : undefined));
   const underWay = useQuery(
     trpc.library.list.queryOptions(query ? skipToken : { status: "in_progress" }),
   );
@@ -50,6 +56,9 @@ export function usePaletteGroups(typed: string): PaletteGroup[] {
       // What a search found is only shown for a search: not once the text is cleared or cut short.
       titles: searching ? titles.data : undefined,
       titlesFailed: searching && titles.isError,
+      people: searching ? people.data : undefined,
+      foundLists: searching ? foundLists.data : undefined,
+      foundClubs: searching ? foundClubs.data : undefined,
       universes: universes.data,
       lists: lists.data,
       clubs: clubs.data,

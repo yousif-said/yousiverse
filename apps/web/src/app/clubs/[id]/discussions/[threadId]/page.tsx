@@ -6,6 +6,7 @@ import { TitleRow } from "@/components/media/title-row";
 import { MemberName } from "@/components/member-name";
 import { getViewer } from "@/components/shell/viewer";
 import { DeletePostButton } from "@/components/together/delete-post-button";
+import { EditPostButton } from "@/components/together/edit-post-button";
 import { ReplyComposer } from "@/components/together/reply-composer";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
@@ -36,24 +37,38 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 type MessageProps = {
   author: string | null;
   authorName: string | null;
+  authorPicture: string | null;
   /** When it was posted. */
   at: string | Date;
+  edited: boolean;
   body: string;
   /** The opening post reads a little larger than the replies to it. */
   first?: boolean;
-  /** The delete button, for someone allowed to delete this post. */
+  /** The edit and delete buttons, for someone allowed to use them. */
   children?: React.ReactNode;
 };
 
-function Message({ author, authorName, at, body, first, children }: MessageProps) {
+function Message({
+  author,
+  authorName,
+  authorPicture,
+  at,
+  edited,
+  body,
+  first,
+  children,
+}: MessageProps) {
   return (
     <li className={first ? "msg msg--first" : "msg"}>
-      <Avatar username={author} name={authorName} size={44} />
+      <Avatar username={author} name={authorName} picture={authorPicture} size={44} />
       <div>
         <div className="flex items-baseline gap-2.5">
           <b>{author ? <MemberName username={author} /> : "A former member"}</b>
-          <span className="hint">{agoLabel(dayOf(new Date(at)))}</span>
-          {children}
+          <span className="hint">
+            {agoLabel(dayOf(new Date(at)))}
+            {edited && " · edited"}
+          </span>
+          <span className="ml-auto flex gap-2">{children}</span>
         </div>
         <p className="msg__body">{body}</p>
       </div>
@@ -68,7 +83,7 @@ export default async function DiscussionPage({ params }: Props) {
   return (
     <div className="page page--narrow">
       <Crumb href={clubPath(thread.club.id)}>{thread.club.name}</Crumb>
-      <PageHeader title={thread.title} className="mt-3.5">
+      <PageHeader size="item" title={thread.title}>
         <p className="dim">
           {pluralize(thread.replies.length, "reply", "replies")} · started {started}
         </p>
@@ -88,10 +103,20 @@ export default async function DiscussionPage({ params }: Props) {
         <Message
           author={thread.author}
           authorName={thread.authorName}
+          authorPicture={thread.authorPicture}
           at={thread.createdAt}
+          edited={thread.editedAt !== null}
           body={thread.body}
           first
         >
+          {thread.canEdit && (
+            <EditPostButton
+              kind="discussion"
+              id={thread.id}
+              title={thread.title}
+              body={thread.body}
+            />
+          )}
           {thread.canRemove && (
             <DeletePostButton kind="discussion" id={thread.id} clubId={thread.club.id} />
           )}
@@ -101,9 +126,12 @@ export default async function DiscussionPage({ params }: Props) {
             key={reply.id}
             author={reply.author}
             authorName={reply.authorName}
+            authorPicture={reply.authorPicture}
             at={reply.createdAt}
+            edited={reply.editedAt !== null}
             body={reply.body}
           >
+            {reply.canEdit && <EditPostButton kind="reply" id={reply.id} body={reply.body} />}
             {reply.canRemove && (
               <DeletePostButton kind="reply" id={reply.id} author={reply.author} />
             )}
@@ -115,9 +143,10 @@ export default async function DiscussionPage({ params }: Props) {
           threadId={thread.id}
           username={viewer?.username ?? null}
           name={viewer?.name ?? null}
+          picture={viewer?.picture ?? null}
         />
       ) : (
-        <div className="note" style={{ marginTop: 20 }}>
+        <div className="note mt-5">
           <Icon name="info" />
           <span>
             <Link className="link" href={clubPath(thread.club.id)}>

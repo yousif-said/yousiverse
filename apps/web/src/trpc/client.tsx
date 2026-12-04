@@ -5,6 +5,7 @@ import { createTRPCClient, httpBatchLink } from "@trpc/client";
 import { createTRPCContext } from "@trpc/tanstack-react-query";
 import type { AppRouter } from "@yousiverse/api";
 import { useState } from "react";
+import { MAX_BATCH_SIZE } from "./batch";
 import { makeQueryClient } from "./query-client";
 
 export const { TRPCProvider, useTRPC } = createTRPCContext<AppRouter>();
@@ -28,7 +29,7 @@ export function TRPCReactProvider({ children }: { children: React.ReactNode }) {
   const queryClient = getQueryClient();
   const [trpcClient] = useState(() =>
     createTRPCClient<AppRouter>({
-      links: [httpBatchLink({ url: `${getBaseUrl()}/api/trpc` })],
+      links: [httpBatchLink({ url: `${getBaseUrl()}/api/trpc`, maxItems: MAX_BATCH_SIZE })],
     }),
   );
 

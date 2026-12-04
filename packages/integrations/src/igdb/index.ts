@@ -11,6 +11,7 @@ import {
   steamGamesQuery,
 } from "./queries";
 import {
+  type GameReleaseDate,
   gamesBySlugResponse,
   gamesResponse,
   searchResponse,
@@ -34,7 +35,7 @@ function imageUrl(image: { image_id: string } | undefined, size: ImageSize): str
   return image ? `${IMAGE_URL}/t_${size}/${image.image_id}.jpg` : null;
 }
 
-/** IGDB dates are Unix timestamps in seconds. */
+/** IGDB dates are Unix timestamps in seconds, for midnight UTC of the day, so read in UTC. */
 function isoDate(timestamp: number | undefined): string | null {
   return timestamp === undefined ? null : new Date(timestamp * 1000).toISOString().slice(0, 10);
 }
@@ -162,12 +163,34 @@ export async function findBySlugs(slugs: string[]): Promise<Map<string, CatalogS
   return found;
 }
 
+/** Regions whose releases reach the US. */
+const US_REGIONS = new Set(["north_america", "worldwide"]);
+
+/**
+ * The day a game comes out in the US: its earliest full release in North America or worldwide,
+ * on any platform. Without one, IGDB's first release date, which may be another region's.
+ * Early access does not count, as it does not for IGDB's own first release date.
+ */
+export function usReleaseDate(
+  firstReleaseDate: number | undefined,
+  releases: GameReleaseDate[],
+): string | null {
+  const usDates = releases.flatMap((release) =>
+    release.date !== undefined &&
+    US_REGIONS.has(release.release_region?.region ?? "") &&
+    (release.status === undefined || release.status.name === "Full Release")
+      ? release.date
+      : [],
+  );
+  return isoDate(usDates.length > 0 ? Math.min(...usDates) : firstReleaseDate);
+}
+
 export async function getGame(providerId: string): Promise<CatalogGame> {
   const [game] = await queryGames(gameQuery(providerId), gamesResponse);
   // IGDB answers an unknown id with an empty list rather than a 404.
   if (!game) throw new ProviderError("igdb", "not_found", `no game with id ${providerId}`);
 
-  const releaseDate = isoDate(game.first_release_date);
+  const releaseDate = usReleaseDate(game.first_release_date, game.release_dates);
   const companies = (role: "developer" | "publisher") =>
     game.involved_companies.filter((involved) => involved[role]).map(({ company }) => company.name);
 
@@ -183,7 +206,8 @@ export async function getGame(providerId: string): Promise<CatalogGame> {
     title: game.name,
     overview: game.summary?.trim() || null,
     releaseDate,
-    releaseYear: yearOf(releaseDate),
+    // The year it first came out anywhere, as search results give it.
+    releaseYear: yearOf(isoDate(game.first_release_date)),
     posterUrl: imageUrl(game.cover, "cover_big_2x"),
     backdropUrl: imageUrl(game.artworks[0], "1080p"),
     genres: game.genres.map((genre) => genre.name),

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
+import type { RouterOutputs } from "@yousiverse/api";
 import { useRouter } from "next/navigation";
 import { startTransition, useOptimistic, useRef, useState } from "react";
 import { beforeFirstSave, useUsualVisibility } from "@/components/ui/first-save";
@@ -14,11 +15,13 @@ import {
   statusLabel,
 } from "@/lib/library";
 import type { MediaType } from "@/lib/media";
+import { removing } from "@/lib/removing";
 import { VISIBILITIES, VISIBILITY } from "@/lib/visibility";
 import { useTRPC } from "@/trpc/client";
 import { FinishDialog } from "./finish-dialog";
 
 type Entry = Pick<LibraryEntry, "status" | "visibility">;
+type Removed = NonNullable<RouterOutputs["library"]["remove"]>;
 
 type Props = {
   mediaId: string;
@@ -45,48 +48,83 @@ export function StatusControl({ mediaId, type, title, entry, rated }: Props) {
   const usual = useUsualVisibility();
   const save = useMutation(trpc.library.save.mutationOptions());
   const remove = useMutation(trpc.library.remove.mutationOptions());
+  const restore = useMutation(trpc.library.restore.mutationOptions());
   const statuses = useRef<HTMLDivElement>(null);
-  // The rating that went with the title when it was removed, which Undo puts back.
-  const removedRating = useRef<number | undefined>(undefined);
 
-  async function change(next: Entry | null, done: string, undo?: () => void) {
-    if (next && !(await beforeFirstSave())) return;
+  async function change(next: Entry, done: React.ReactNode) {
+    if (!(await beforeFirstSave())) return;
     setFailed(false);
     startTransition(async () => {
       setShown(next);
       try {
         // A title new to the library is given the person's usual visibility by the server,
         // which knows the choice even when it was made a moment ago.
-        if (next) {
-          const restoring = next.status === "finished" || next.status === "dropped";
-          await save.mutateAsync({
-            mediaId,
-            status: next.status,
-            visibility: shown ? next.visibility : undefined,
-            rating: restoring ? removedRating.current : undefined,
-          });
-          removedRating.current = undefined;
-        } else {
-          const { rating } = await remove.mutateAsync({ mediaId });
-          removedRating.current = rating ?? undefined;
-        }
+        await save.mutateAsync({
+          mediaId,
+          status: next.status,
+          visibility: shown ? next.visibility : undefined,
+        });
       } catch {
         setFailed(true);
         return;
       }
-      toast(done, undo && { action: { label: "Undo", run: undo } });
+      toast(done);
       router.refresh();
     });
   }
 
+  function takeOut() {
+    setFailed(false);
+    // The button pressed may be about to go; keep the keyboard on the control.
+    statuses.current?.querySelector("button")?.focus();
+    startTransition(async () => {
+      setShown(null);
+      try {
+        const removed = await removing((deleteReview) =>
+          remove.mutateAsync({ mediaId, deleteReview }),
+        );
+        if (removed === undefined) return;
+        // Taking a title out is one click, so putting it back as it was is too.
+        toast(
+          <>
+            <cite>{title}</cite>: removed from your library
+          </>,
+          removed && { action: { label: "Undo", run: () => putBack(removed) } },
+        );
+      } catch {
+        setFailed(true);
+        return;
+      }
+      router.refresh();
+    });
+  }
+
+  async function putBack(removed: Removed) {
+    try {
+      await restore.mutateAsync({ mediaId, ...removed });
+    } catch {
+      setFailed(true);
+      return;
+    }
+    toast("Back in your library");
+    router.refresh();
+  }
+
   function setStatus(status: LibraryStatus) {
-    if (status === "finished" && !rated && shown?.status !== "finished") {
+    // Pressing the status it already has takes it away again.
+    if (status === shown?.status) {
+      takeOut();
+      return;
+    }
+    if (status === "finished" && !rated) {
       setFinishing(true);
       return;
     }
     void change(
       { status, visibility: shown?.visibility ?? usual },
-      `${title}: ${statusLabel(status, type).toLowerCase()}`,
+      <>
+        <cite>{title}</cite>: {statusLabel(status, type).toLowerCase()}
+      </>,
     );
   }
 
@@ -113,6 +151,9 @@ export function StatusControl({ mediaId, type, title, entry, rated }: Props) {
             key={status}
             type="button"
             aria-pressed={shown?.status === status}
+            title={
+              shown?.status === status ? "Press again to remove it from your library" : undefined
+            }
             onClick={() => setStatus(status)}
           >
             <Icon name={STATUS_ICONS[status]} />
@@ -132,20 +173,9 @@ export function StatusControl({ mediaId, type, title, entry, rated }: Props) {
             <Icon name={VISIBILITY[shown.visibility].icon} size="sm" />
             {VISIBILITY[shown.visibility].label}
           </button>
-          <button
-            type="button"
-            className="btn btn--ghost btn--sm"
-            aria-label="Remove from library"
-            onClick={() => {
-              // Taking a title out is one click, so putting it back is too.
-              void change(null, "Removed from your library", () =>
-                change(shown, "Back in your library"),
-              );
-              // This button is about to go; keep the keyboard on the control.
-              statuses.current?.querySelector("button")?.focus();
-            }}
-          >
-            Remove
+          <button type="button" className="btn btn--ghost btn--sm" onClick={takeOut}>
+            <Icon name="x" size="sm" />
+            Remove from library
           </button>
         </>
       )}

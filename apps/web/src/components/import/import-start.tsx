@@ -3,12 +3,13 @@
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ServiceMark } from "@/components/media/service-mark";
+import { Segmented } from "@/components/ui/segmented";
 import { IMPORT_SOURCES, type ImportSource, isFileSource, SOURCES } from "@/lib/imports";
 import { VISIBILITIES, VISIBILITY, type Visibility } from "@/lib/visibility";
 import { useTRPC } from "@/trpc/client";
 import { FileDrop } from "./file-drop";
 import { type PlayedStatus, ProfileStep } from "./profile-step";
-import { Segmented } from "./segmented";
 
 // Matches the limits the API enforces.
 const MAX_FILES = 8;
@@ -81,7 +82,7 @@ export function ImportStart() {
   const fromSteam = useMutation(trpc.imports.createFromSteam.mutationOptions());
   const fromTrakt = useMutation(trpc.imports.createFromTrakt.mutationOptions());
 
-  const { name, how } = SOURCES[source];
+  const { name, steps } = SOURCES[source];
   const wording = STARTING[isFileSource(source) ? "files" : source];
 
   async function create(form: FormData): Promise<{ id: string } | { problem: string }> {
@@ -130,26 +131,34 @@ export function ImportStart() {
               setProblem(undefined);
             }}
           >
+            <ServiceMark name={SOURCES[id].name} />
             <b>{SOURCES[id].name}</b>
-            <span>{SOURCES[id].brings}</span>
           </button>
         ))}
       </div>
 
-      <section className="section panel" style={{ padding: 28 }} aria-label={`From ${name}`}>
+      <section className="section panel" aria-label={`From ${name}`}>
         <form onSubmit={submit}>
           <div className="steps">
             <div className="step">
               <div>
-                <h3>Get your data out of {name}</h3>
-                <p className="dim">{how}</p>
+                <h3>
+                  {isFileSource(source)
+                    ? `Export from ${name}`
+                    : `Make your ${name} profile public`}
+                </h3>
+                <ol className="howto">
+                  {steps.map((step) => (
+                    <li key={step}>{step}</li>
+                  ))}
+                </ol>
               </div>
             </div>
             <div className="step">
               {isFileSource(source) ? (
                 <div>
                   <h3>Add the files</h3>
-                  <FileDrop sourceName={name} files={files} onChange={setFiles} />
+                  <FileDrop files={files} onChange={setFiles} />
                 </div>
               ) : (
                 <ProfileStep
@@ -164,7 +173,7 @@ export function ImportStart() {
                 <h3>Who can see what is imported</h3>
                 <Segmented
                   label="Who can see what is imported"
-                  choices={VISIBILITY_CHOICES}
+                  options={VISIBILITY_CHOICES}
                   value={visibility}
                   onChange={setVisibility}
                 />
@@ -175,14 +184,10 @@ export function ImportStart() {
             <button type="submit" className="btn btn--primary btn--lg" disabled={starting}>
               {starting ? wording.busy : "Start import"}
             </button>
-            {problem ? (
+            {problem && (
               <p role="alert" className="error">
                 {problem}
               </p>
-            ) : (
-              <span className="hint">
-                Titles are matched on the next page, a few at a time, while it is open.
-              </span>
             )}
           </div>
         </form>

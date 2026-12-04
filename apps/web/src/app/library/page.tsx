@@ -8,6 +8,7 @@ import { LibrarySkeleton } from "@/components/states/page-skeletons";
 import { Icon } from "@/components/ui/icon";
 import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
 import { PageHeader } from "@/components/ui/page-header";
+import { ShowMore } from "@/components/ui/show-more";
 import { usToday } from "@/lib/days";
 import { isLibraryStatus, LIBRARY_STATUSES, STATUS_LABELS } from "@/lib/library";
 import {
@@ -79,7 +80,7 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
   if (total === 0) {
     return (
       <div className="page">
-        <PageHeader title="Library" />
+        <PageHeader title="Your library" />
         <EmptyLibrary />
       </div>
     );
@@ -88,11 +89,10 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
   return (
     <div className="page">
       <PageHeader
-        title="Library"
+        title="Your library"
         actions={
           <>
             <LinkSegmented
-              small
               label="View"
               choices={[
                 {
@@ -109,8 +109,8 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
                 },
               ]}
             />
-            <Link className="btn btn--soft btn--sm" href="/import">
-              <Icon name="import" size="sm" />
+            <Link className="btn btn--soft" href="/import">
+              <Icon name="import" />
               Import
             </Link>
           </>
@@ -183,22 +183,13 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
             status={status}
             today={usToday()}
             totals={totals}
-            more={more}
             seeAll={seeAllOf(choices.view)}
           />
           {status && more.includes(status) && (
-            <div style={{ display: "flex", justifyContent: "center", marginTop: 28 }}>
-              <Link
-                className="btn btn--soft"
-                href={pathWith({ show: perStatus + SHOW_STEP })}
-                scroll={false}
-              >
-                Show more
-                <span className="mono">
-                  {entries.length} of {totals[status].toLocaleString("en-US")}
-                </span>
-              </Link>
-            </div>
+            <ShowMore
+              href={pathWith({ show: perStatus + SHOW_STEP })}
+              of={{ shown: entries.length, total: totals[status] }}
+            />
           )}
         </>
       )}

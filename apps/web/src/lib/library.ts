@@ -11,7 +11,7 @@ export const STATUS_LABELS: Record<LibraryStatus, string> = {
   want: "Want",
   in_progress: "In progress",
   finished: "Finished",
-  dropped: "Dropped",
+  dropped: "Didn't finish",
 };
 
 export const LIBRARY_STATUSES = Object.keys(STATUS_LABELS) as LibraryStatus[];
@@ -35,11 +35,26 @@ const VERBS: Record<MediaType, Record<LibraryStatus, string>> = {
     want: "Want to watch",
     in_progress: "Watching",
     finished: "Watched",
-    dropped: "Dropped",
+    dropped: "Didn't finish",
   },
-  tv: { want: "Want to watch", in_progress: "Watching", finished: "Finished", dropped: "Dropped" },
-  game: { want: "Want to play", in_progress: "Playing", finished: "Finished", dropped: "Dropped" },
-  book: { want: "Want to read", in_progress: "Reading", finished: "Read", dropped: "Dropped" },
+  tv: {
+    want: "Want to watch",
+    in_progress: "Watching",
+    finished: "Finished",
+    dropped: "Didn't finish",
+  },
+  game: {
+    want: "Want to play",
+    in_progress: "Playing",
+    finished: "Finished",
+    dropped: "Didn't finish",
+  },
+  book: {
+    want: "Want to read",
+    in_progress: "Reading",
+    finished: "Read",
+    dropped: "Didn't finish",
+  },
 };
 
 /** A status in the words that fit one type of title: "Want to read", "Playing", "Watched". */
@@ -52,25 +67,25 @@ const ACTIVITY: Record<MediaType, Record<LibraryStatus, string>> = {
     want: "wants to watch",
     in_progress: "is watching",
     finished: "watched",
-    dropped: "dropped",
+    dropped: "stopped watching",
   },
   tv: {
     want: "wants to watch",
     in_progress: "is watching",
     finished: "finished",
-    dropped: "dropped",
+    dropped: "stopped watching",
   },
   game: {
     want: "wants to play",
     in_progress: "is playing",
     finished: "finished",
-    dropped: "dropped",
+    dropped: "stopped playing",
   },
   book: {
     want: "wants to read",
     in_progress: "is reading",
     finished: "finished",
-    dropped: "dropped",
+    dropped: "stopped reading",
   },
 };
 

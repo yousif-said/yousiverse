@@ -15,6 +15,9 @@ type Props = {
 
 async function Prices({ title }: Props) {
   const queryClient = getQueryClient();
+  const alertsQuery = trpc.alerts.forTitle.queryOptions({ mediaId: title.mediaId });
+  // Needed only when there is a price, but asked beside the prices rather than after them.
+  void queryClient.prefetchQuery(alertsQuery);
   const prices = await queryClient.fetchQuery(
     trpc.availability.gamePrices.queryOptions({ mediaId: title.mediaId }),
   );
@@ -40,9 +43,7 @@ async function Prices({ title }: Props) {
     );
   }
 
-  const alerts = await queryClient.fetchQuery(
-    trpc.alerts.forTitle.queryOptions({ mediaId: title.mediaId }),
-  );
+  const alerts = await queryClient.fetchQuery(alertsQuery);
   // An alert that already came through is done; it is on the alerts page, not here.
   const waiting = alerts.alerts.find(
     (alert) => alert.kind === "price_at_most" && !alert.triggeredAt,
@@ -68,11 +69,8 @@ async function Prices({ title }: Props) {
       <div className="offers__now">
         <div>
           <span className="label">Cheapest right now</span>
-          <div className="d3" style={{ marginTop: 6 }}>
-            <span className="mono" style={{ fontFamily: "var(--display)" }}>
-              {formatPrice(best.priceCents)}
-            </span>{" "}
-            at {best.shop}
+          <div className="d3">
+            <span className="mono">{formatPrice(best.priceCents)}</span> at {best.shop}
           </div>
           {standing.length > 0 && <p>{standing.join(" ")}</p>}
         </div>
@@ -85,7 +83,7 @@ async function Prices({ title }: Props) {
 
       {prices.deals.map((deal) => (
         <a key={deal.id} className="deal" href={deal.url} {...OUTBOUND}>
-          <span className="svc" style={{ background: "none", paddingLeft: 0 }}>
+          <span className="svc">
             <ServiceMark name={deal.shop} />
             {deal.shop}
             <NewTab />

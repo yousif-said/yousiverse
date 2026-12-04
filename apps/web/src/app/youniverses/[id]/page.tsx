@@ -1,39 +1,26 @@
 import { cn } from "cn";
 import type { Metadata } from "next";
-import Link from "next/link";
 import type { CSSProperties } from "react";
-import { Thumb } from "@/components/media/artwork";
-import { Medium } from "@/components/media/medium";
-import { Average, Meter, Score } from "@/components/media/score";
-import { WantButton } from "@/components/media/want-button";
+import { Meter } from "@/components/media/score";
 import { Ambient } from "@/components/ui/ambient";
 import { Icon } from "@/components/ui/icon";
-import { Crumb } from "@/components/ui/page-header";
-import { SectionHead } from "@/components/ui/section-head";
+import { LinkSegmented } from "@/components/ui/link-tabs";
+import { Crumb, PageHeader } from "@/components/ui/page-header";
 import { TypeFilter } from "@/components/ui/type-filter";
 import { NameUniverse } from "@/components/universe/name-universe";
+import { UniverseList } from "@/components/universe/universe-list";
 import { UniverseMap } from "@/components/universe/universe-map";
 import { WantTheRest } from "@/components/universe/want-the-rest";
-import { type LibraryStatus, STATUS_ICONS, statusLabel } from "@/lib/library";
-import {
-  directRelations,
-  pageLead,
-  type Relation,
-  type Universe,
-  type UniverseTitle,
-  universePath,
-  universeProgress,
-} from "@/lib/links";
-import { MEDIA_TYPES, mediaPath } from "@/lib/media";
+import type { LibraryStatus } from "@/lib/library";
+import { pageLead, type Universe, universePath, universeProgress } from "@/lib/links";
+import { MEDIA_TYPES } from "@/lib/media";
 import { previewOf } from "@/lib/preview";
 import { requireSession } from "@/lib/session";
 import { ambientOf, tonedClass, toneStyle } from "@/lib/titles";
 import { typesFrom, withTypes } from "@/lib/type-filter";
+import type { Statuses } from "@/lib/universe-layout";
 import { getMarksOfAll } from "@/lib/universes";
 import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
-
-/** In release order the list already says what came before and after, so only what a title was adapted from is named. */
-const NAMED_RELATIONS: ReadonlySet<Relation> = new Set(["Based on"]);
 
 function getUniverse(id: string) {
   return orNotFound(
@@ -76,7 +63,7 @@ function Progress({ universe, status }: ProgressProps) {
           {finished} of {total}
         </b>
         <div className="hint" style={{ marginTop: 4 }}>
-          finished
+          finished by you
           {started > 0 && `, ${started} in progress`}
           {wanted > 0 && `, ${wanted} wanted`}
         </div>
@@ -92,36 +79,12 @@ function Progress({ universe, status }: ProgressProps) {
   );
 }
 
-/** What a title is to the titles it is linked to: the lines of the map, in words. */
-function Relations({ universe, title }: { universe: Universe; title: UniverseTitle }) {
-  const relations = directRelations(universe.links, universe.titles, title.mediaId).filter(
-    ({ relation }) => NAMED_RELATIONS.has(relation),
-  );
-  if (relations.length === 0) return null;
-  return (
-    <p className="rank__note rank__rels">
-      {relations.map(({ relation, titles }) => (
-        <span key={relation} className="rank__rel">
-          <span className="label">{relation}</span>
-          {titles.map((other, index) => (
-            <span key={other.mediaId}>
-              <Medium type={other.type} label={false} />
-              {other.title}
-              {index < titles.length - 1 && ","}
-            </span>
-          ))}
-        </span>
-      ))}
-    </p>
-  );
-}
-
 export default async function UniversePage({
   params,
   searchParams,
 }: PageProps<"/youniverses/[id]">) {
   const { id } = await params;
-  const { types } = await searchParams;
+  const { types, view } = await searchParams;
   // First and alone: the queries below run together, and any of them could refuse first.
   await requireSession(`/youniverses/${id}`);
   const queryClient = getQueryClient();
@@ -140,7 +103,8 @@ export default async function UniversePage({
   const chosen = typesFrom(types).filter((type) => offered.includes(type));
   const shown =
     chosen.length === 0 ? titles : titles.filter((title) => chosen.includes(title.type));
-  const averageOf = new Map(averages.map((rating) => [rating.mediaId, rating.average]));
+  const status: Statuses = Object.fromEntries(marks.status);
+  const shownView = view === "map" || view === "list" ? view : "auto";
   const lead = pageLead(titles);
 
   return (
@@ -148,74 +112,71 @@ export default async function UniversePage({
       <Ambient src={lead && ambientOf(lead)} />
       <div className={cn("page", tonedClass(lead))} style={toneStyle(lead)}>
         <Crumb href="/youniverses">Youniverses</Crumb>
-        <header className="ph" style={{ marginTop: 14 }}>
-          <div className="ph__text">
+        <PageHeader
+          size="item"
+          title={universe.name}
+          eyebrow={
             <span className="label">
-              <Icon name="orbit" size="sm" /> Story universe
+              <Icon name="orbit" size="sm" /> Youniverse
             </span>
-            <h1 className="d1">{universe.name}</h1>
-            {universe.description && <p className="lede">{universe.description}</p>}
-            {canReview && (
-              <div>
-                <NameUniverse
-                  mediaId={universe.id}
-                  name={universe.name}
-                  description={universe.description}
-                  named={universe.named}
-                />
-              </div>
-            )}
-          </div>
-          <Progress universe={universe} status={marks.status} />
-        </header>
+          }
+          lede={universe.description}
+          actions={<Progress universe={universe} status={marks.status} />}
+        >
+          {canReview && (
+            <div>
+              <NameUniverse
+                mediaId={universe.id}
+                name={universe.name}
+                description={universe.description}
+              />
+            </div>
+          )}
+        </PageHeader>
 
-        <UniverseMap universe={universe} status={marks.status} />
-
-        <section className="section" aria-labelledby="order-h">
-          <SectionHead id="order-h" title="In release order" />
-          <TypeFilter
-            offered={offered}
-            chosen={chosen}
-            hrefFor={(next) => withTypes(universePath(id), next)}
-            label="Show only some kinds of title"
+        {/* With no choice made, a computer opens the map and a phone the list (universe.css). */}
+        <section className="section looks" data-view={shownView} aria-label="Titles">
+          <LinkSegmented
+            label="Show as"
+            className="looks__switch"
+            choices={[
+              {
+                href: `${universePath(id)}?view=map`,
+                label: "Map",
+                icon: "grid",
+                current: shownView === "map",
+              },
+              {
+                href: withTypes(`${universePath(id)}?view=list`, chosen),
+                label: "List",
+                icon: "list",
+                current: shownView === "list",
+              },
+            ]}
           />
-          <ol style={{ marginTop: offered.length > 1 ? 16 : undefined }}>
-            {shown.map((title, index) => {
-              const status = marks.status.get(title.mediaId);
-              return (
-                <li key={title.mediaId} className="rank">
-                  <span className="rank__n">{index + 1}</span>
-                  <Thumb title={title} decorative />
-                  <div className="min-w-0">
-                    <Link
-                      className="row__title"
-                      href={mediaPath(title.type, title.providerId)}
-                      style={{ display: "block", fontSize: 16 }}
-                    >
-                      {title.title}
-                    </Link>
-                    <div className="row__sub">
-                      <Medium type={title.type} />
-                      <span>{title.releaseYear ?? "TBA"}</span>
-                      <Average value={averageOf.get(title.mediaId)} />
-                    </div>
-                    <Relations universe={universe} title={title} />
-                  </div>
-                  <div className="row__end">
-                    <Score value={marks.rating.get(title.mediaId)} />
-                    {status ? (
-                      <span className="chip">
-                        <Icon name={STATUS_ICONS[status]} size="sm" />
-                        {statusLabel(status, title.type)}
-                      </span>
-                    ) : (
-                      <WantButton mediaId={title.mediaId} type={title.type} title={title.title} />
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
+          <div className="looks__pane looks__pane--map">
+            <UniverseMap universe={universe} status={status} />
+          </div>
+          <div className="looks__pane looks__pane--list">
+            <TypeFilter
+              offered={offered}
+              chosen={chosen}
+              hrefFor={(next) =>
+                withTypes(
+                  `${universePath(id)}${shownView === "auto" ? "" : `?view=${shownView}`}`,
+                  next,
+                )
+              }
+              label="Show only some kinds of title"
+            />
+            <UniverseList
+              universe={universe}
+              shown={shown}
+              status={status}
+              rating={Object.fromEntries(marks.rating)}
+              average={Object.fromEntries(averages.map((row) => [row.mediaId, row.average]))}
+            />
+          </div>
         </section>
       </div>
     </>

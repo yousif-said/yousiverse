@@ -10,7 +10,7 @@ import {
   DialogTrigger,
 } from "@yousiverse/ui/components/dialog";
 import { useState } from "react";
-import { Avatar } from "@/components/ui/avatar";
+import { PersonRow } from "@/components/people/person-row";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
@@ -70,11 +70,10 @@ export function InviteFriendsButton({ clubId }: { clubId: string }) {
         {friends.data && friends.data.length > 0 && (
           <ul>
             {friends.data.map((friend) => (
-              <li key={friend.username} className="person">
-                <Avatar username={friend.username} name={friend.name} size={32} />
-                <div className="min-w-0">
-                  <b className="truncate">{friend.name}</b> <span>@{friend.username}</span>
-                </div>
+              <PersonRow
+                key={friend.username}
+                person={{ ...friend, name: friend.name ?? friend.username }}
+              >
                 {friend.isMember ? (
                   <span className="chip">Member</span>
                 ) : friend.invited ? (
@@ -89,7 +88,7 @@ export function InviteFriendsButton({ clubId }: { clubId: string }) {
                     Invite<span className="sr-only"> {friend.username}</span>
                   </button>
                 )}
-              </li>
+              </PersonRow>
             ))}
           </ul>
         )}

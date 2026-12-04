@@ -31,7 +31,7 @@
     left: 12px;
     z-index: 100;
     padding: 10px 14px;
-    border-radius: 10px;
+    border-radius: var(--r);
     background: var(--fg);
     color: var(--on-fg);
     font-weight: 600;
@@ -91,13 +91,41 @@
     color: var(--fg-2);
     text-wrap: pretty;
   }
-  .link {
+  /* A link inside a sentence, and an action that reads as words ("Undo", "Clear", "Report"):
+     underlined at rest, so it is not told apart by color alone, and fading a little under the
+     pointer, as names do. The fade works on any color, a toast's ink included. */
+  .link,
+  .foot a,
+  .door__credits a {
     text-decoration: underline;
-    text-decoration-color: var(--line-strong);
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
     text-underline-offset: 3px;
+    transition: opacity 0.15s;
   }
-  .link:hover {
-    text-decoration-color: currentColor;
+  .link:hover,
+  .foot a:hover,
+  .door__credits a:hover {
+    opacity: 0.72;
+  }
+  button.link {
+    font-weight: 600;
+  }
+  /* A title named in running text: the story serif, in italics, brighter than the words around it.
+     The serif is drawn a little small beside the sans, so it is set a little larger. */
+  cite {
+    font-family: var(--display);
+    font-size: 1.06em;
+    font-style: italic;
+    font-weight: 500;
+    color: var(--fg);
+  }
+  a:hover > cite {
+    color: inherit;
+  }
+  /* A row's or a heading's own name is already the lead, in its own type. */
+  :is(h1, h2, h3) cite {
+    font-size: inherit;
+    font-weight: inherit;
   }
   /* A name or a title that leads somewhere shifts color a little under the pointer, and is
      never underlined. The keyboard's focus ring is the global one. */
@@ -106,7 +134,12 @@
   a.row__title,
   .act__line a,
   .kv__link b,
-  .person a b {
+  .person a b,
+  .credits__name,
+  .ep__name,
+  a.stat b,
+  .came__t a,
+  .sh .d3 a {
     transition: color 0.15s;
   }
   .who:hover,
@@ -114,7 +147,12 @@
   a.row__title:hover,
   .act__line a:hover,
   .kv__link:hover b,
-  .person a:hover b {
+  .person a:hover b,
+  .credits__name:hover,
+  .ep__name:hover,
+  a.stat:hover b,
+  .came__t a:hover,
+  .sh .d3 a:hover {
     color: var(--fg-2);
   }
 
@@ -179,16 +217,22 @@
     font: 500 22px / 1 var(--display);
     letter-spacing: -0.02em;
   }
-  /* The galaxy always turns, once every 32 seconds: slow enough to stay calm, quick enough to
-     see. Its center breathes. Each arm is drawn with a thin stroke of its own color, to thicken it. */
+  /* The logo always turns, its arms trailing behind like a galaxy's. Small, its lines are thick
+     and its arms tinted so it stays clear; large, it is drawn finely and glows. */
   .logo__swirl {
-    transform-box: view-box;
-    transform-origin: center;
-    animation: swirl 32s linear infinite;
-  }
-  .logo__swirl path {
-    stroke-width: 0.7;
+    /* The drawing is centered on (0, 0). */
+    transform-origin: 0 0;
+    animation: swirl 21.5s linear infinite;
     stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .logo__arm {
+    stroke-width: 13;
+    fill-opacity: 0.22;
+  }
+  .logo--large .logo__arm {
+    stroke-width: 7;
+    fill-opacity: 0.14;
   }
   .logo__core {
     animation: breathe 7s ease-in-out infinite;
@@ -204,9 +248,13 @@
     }
   }
   .brand svg {
-    width: 29px;
-    height: 29px;
+    width: 27px;
+    height: 27px;
     flex: none;
+  }
+  .brand .logo--large {
+    width: 72px;
+    height: 72px;
   }
   .side__search {
     display: flex;
@@ -216,7 +264,7 @@
     height: 44px;
     padding: 0 10px 0 13px;
     margin-bottom: 16px;
-    border-radius: 12px;
+    border-radius: var(--r);
     background: var(--surface);
     border: 1px solid var(--line-strong);
     color: var(--fg-2);
@@ -237,7 +285,7 @@
   .kbd {
     font: 500 11px / 1 var(--mono);
     padding: 4px 6px;
-    border-radius: 6px;
+    border-radius: var(--r-xs);
     border: 1px solid var(--line-strong);
     color: var(--fg-3);
   }
@@ -252,7 +300,7 @@
     gap: 12px;
     height: 37px;
     padding: 0 11px;
-    border-radius: 10px;
+    border-radius: var(--r);
     color: var(--fg-2);
     font-weight: 500;
     font-size: 14.5px;
@@ -279,6 +327,12 @@
     border-top: 1px solid var(--line);
     color: var(--fg-2);
   }
+  /* The same rule with no name under it, above the places at the foot. */
+  .nav__rule {
+    margin: 0 0 7px;
+    border: 0;
+    border-top: 1px solid var(--line);
+  }
   .nav__dot {
     width: 18px;
     height: 18px;
@@ -292,12 +346,15 @@
     border-radius: 3px;
     background: hsl(var(--h) 60% 62%);
   }
+  html:not(.dark) .nav__dot i {
+    background: hsl(var(--h) 60% 44%);
+  }
   .badge {
     margin-left: auto;
     min-width: 20px;
     height: 20px;
     padding: 0 6px;
-    border-radius: 10px;
+    border-radius: var(--r-sm);
     background: var(--fg);
     color: var(--on-fg);
     font: 600 11px / 20px var(--mono);
@@ -318,7 +375,7 @@
     width: 100%;
     margin-top: 10px;
     padding: 8px 10px 8px 8px;
-    border-radius: 13px;
+    border-radius: var(--r-md);
     border: 1px solid var(--line);
     background: var(--surface);
     text-align: left;
@@ -449,7 +506,7 @@
     flex: none;
     width: 32px;
     height: 32px;
-    border-radius: 9px;
+    border-radius: var(--r-sm);
     color: var(--fg-3);
     transition:
       background 0.15s,
@@ -479,18 +536,13 @@
     border-top: 1px solid var(--line);
     text-align: center;
   }
-  .foot a {
-    text-decoration: underline;
-    text-underline-offset: 2px;
-  }
-
   /* Credits page */
   .credit--lead {
     display: grid;
     gap: 12px;
     padding: 22px;
     border: 1px solid var(--line);
-    border-radius: var(--radius);
+    border-radius: var(--r-lg);
     background: var(--surface);
   }
   .credit--lead p {
@@ -501,23 +553,40 @@
     margin-top: 28px;
   }
   .credits li {
-    display: grid;
-    grid-template-columns: 9rem minmax(0, 1fr);
-    gap: 4px 20px;
-    padding: 14px 0;
+    padding: 12px 0;
     border-top: 1px solid var(--line);
     color: var(--fg-2);
   }
+  .credits li:first-child {
+    border-top: 0;
+  }
   .credits__name {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
     color: var(--fg);
     font-weight: 600;
-    text-decoration: underline;
-    text-underline-offset: 2px;
   }
-  @media (max-width: 560px) {
-    .credits li {
-      grid-template-columns: 1fr;
-    }
+  /* A provider's own mark, on white so that a dark one shows at night too. */
+  .credits__mark {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--r-sm);
+    background: #fff;
+  }
+  /* A page of plain facts: short lines, no paragraphs. */
+  .points {
+    max-width: 66ch;
+    padding-left: 20px;
+    list-style: disc;
+    color: var(--fg-2);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .points li + li {
+    margin-top: 6px;
   }
 
   /* page header */
@@ -574,6 +643,14 @@
   .section {
     margin-top: 56px;
   }
+  /* Content right under a page's tabs or filters, which already set it apart. */
+  .section--tight {
+    margin-top: 30px;
+  }
+  /* The way back sits a little apart from the title it leads back from. */
+  .crumb + :is(.ph, .episode) {
+    margin-top: 14px;
+  }
   .sh {
     display: flex;
     align-items: baseline;
@@ -593,6 +670,14 @@
   .sh__more:hover {
     color: var(--fg);
   }
+  .sh__lead {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .sh .label + .d3 {
+    margin-top: 4px;
+  }
   .sh__sub {
     color: var(--fg-3);
     font-size: 13.5px;
@@ -607,7 +692,7 @@
     gap: 8px;
     height: 42px;
     padding: 0 16px;
-    border-radius: 11px;
+    border-radius: var(--r);
     border: 1px solid transparent;
     font-weight: 600;
     font-size: 14px;
@@ -653,13 +738,13 @@
     height: 34px;
     padding: 0 12px;
     font-size: 13px;
-    border-radius: 9px;
+    border-radius: var(--r-sm);
   }
   .btn--lg {
     height: 50px;
     padding: 0 22px;
     font-size: 15px;
-    border-radius: 13px;
+    border-radius: var(--r-md);
   }
   .iconbtn {
     width: 42px;
@@ -667,7 +752,7 @@
     flex: none;
     display: grid;
     place-items: center;
-    border-radius: 11px;
+    border-radius: var(--r);
     background: var(--surface-2);
     border: 1px solid var(--line);
     transition: background 0.15s;
@@ -678,7 +763,7 @@
   .iconbtn--sm {
     width: 34px;
     height: 34px;
-    border-radius: 9px;
+    border-radius: var(--r-sm);
   }
   .iconbtn[aria-pressed="true"] {
     background: var(--fg);
@@ -690,7 +775,7 @@
     display: inline-flex;
     padding: 3px;
     gap: 2px;
-    border-radius: 13px;
+    border-radius: var(--r-md);
     background: var(--surface);
     border: 1px solid var(--line);
     max-width: 100%;
@@ -703,7 +788,7 @@
     gap: 7px;
     height: 36px;
     padding: 0 14px;
-    border-radius: 10px;
+    border-radius: var(--r);
     font-weight: 600;
     font-size: 13.5px;
     color: var(--fg-2);
@@ -724,7 +809,7 @@
     height: 30px;
     padding: 0 11px;
     font-size: 13px;
-    border-radius: 8px;
+    border-radius: var(--r-sm);
   }
 
   /* The line under the tabs is drawn inside the bar, under the chosen tab's own line: a tab
@@ -770,6 +855,10 @@
     flex-wrap: wrap;
     margin: 20px 0 30px;
   }
+  /* Straight under the page's tabs, which already leave room. */
+  .toolbar--first {
+    margin-top: 0;
+  }
   .toolbar__group {
     display: flex;
     align-items: center;
@@ -778,6 +867,12 @@
     min-width: 0;
     max-width: 100%;
   }
+  /* "Show more" under a list that has more than is showing. */
+  .more {
+    display: flex;
+    justify-content: center;
+    margin-top: 28px;
+  }
 
   .chip {
     display: inline-flex;
@@ -785,7 +880,7 @@
     gap: 6px;
     height: 24px;
     padding: 0 8px;
-    border-radius: 7px;
+    border-radius: var(--r-xs);
     background: var(--surface-2);
     color: var(--fg-2);
     font-size: 12px;
@@ -835,6 +930,9 @@
     flex-direction: column;
     gap: 8px;
   }
+  .field > .seg {
+    align-self: flex-start;
+  }
   .field > span,
   .field > label {
     font-size: 13px;
@@ -847,7 +945,7 @@
     width: 100%;
     height: 44px;
     padding: 0 14px;
-    border-radius: 11px;
+    border-radius: var(--r);
     border: 1px solid var(--line-strong);
     background: var(--surface);
     transition:
@@ -865,11 +963,15 @@
   .textarea:hover {
     border-color: var(--fg-3);
   }
-  .input:focus,
-  .textarea:focus {
+  /* Every text field shows the keyboard the same way: its border turns to ink and thickens to
+     the width of the global focus ring. The search bar, the palette, and the review box follow. */
+  .input:focus-visible,
+  .textarea:focus-visible,
+  .select:focus-visible {
     outline: none;
     border-color: var(--fg);
-    background: var(--surface-2);
+    box-shadow: 0 0 0 1px var(--fg);
+    background-color: var(--surface-2);
   }
   .input::placeholder,
   .textarea::placeholder {
@@ -885,7 +987,7 @@
     width: 44px;
     height: 26px;
     flex: none;
-    border-radius: 13px;
+    border-radius: 99px;
     background: var(--surface-3);
     transition: background 0.2s;
   }
@@ -905,7 +1007,7 @@
   }
   .switch[aria-checked="true"]::after {
     transform: translateX(18px);
-    background: #fff;
+    background: var(--ink-light);
   }
 
   .av {
@@ -918,7 +1020,7 @@
     border-radius: 50%;
     font: 700 calc(var(--sz) * 0.38) / 1 var(--sans);
     letter-spacing: 0.01em;
-    color: #101012;
+    color: var(--ink-dark);
     background: linear-gradient(140deg, hsl(var(--h) 78% 76%), hsl(calc(var(--h) + 48) 68% 60%));
   }
   .avs {
@@ -992,16 +1094,38 @@
   .empty {
     padding: 40px 24px;
     border: 1px dashed var(--line-strong);
-    border-radius: 18px;
+    border-radius: var(--r-lg);
     text-align: center;
     color: var(--fg-2);
+  }
+  /* An empty state stands clear of what is above it, unless that is a heading or a page's head,
+     which already does. Inside: a heading, a sentence, then the way forward. */
+  :where(* + .empty) {
+    margin-top: 24px;
+  }
+  :where(:is(.sh, .ph, .toolbar) + .empty) {
+    margin-top: 0;
+  }
+  .empty > * + * {
+    margin-top: 12px;
+  }
+  .empty > p {
+    max-width: 52ch;
+    margin-inline: auto;
+  }
+  .empty > :is(.btn, .notice__actions) {
+    margin-top: 20px;
+  }
+  /* A whole page with nothing to show: not found, or not loaded. */
+  .empty--page {
+    margin-top: 80px;
   }
   .note {
     display: flex;
     gap: 10px;
     align-items: flex-start;
     padding: 12px 14px;
-    border-radius: 12px;
+    border-radius: var(--r);
     background: var(--surface);
     color: var(--fg-2);
     font-size: 13.5px;
@@ -1065,10 +1189,10 @@
     pointer-events: none;
     background: linear-gradient(
       90deg,
-      rgba(0, 0, 0, 0.38) 0,
-      rgba(0, 0, 0, 0.02) 2.6%,
-      rgba(255, 255, 255, 0.24) 4.6%,
-      rgba(0, 0, 0, 0.2) 7%,
+      color-mix(in srgb, var(--ink-dark) 38%, transparent) 0,
+      color-mix(in srgb, var(--ink-dark) 2%, transparent) 2.6%,
+      color-mix(in srgb, var(--ink-light) 24%, transparent) 4.6%,
+      color-mix(in srgb, var(--ink-dark) 20%, transparent) 7%,
       transparent 12%
     );
   }
@@ -1077,8 +1201,8 @@
     inset: auto 0 0 0;
     z-index: 2;
     padding: 30% 7% 5%;
-    background: linear-gradient(transparent, rgba(0, 0, 0, 0.82));
-    color: #fff;
+    background: linear-gradient(transparent, color-mix(in srgb, var(--ink-dark) 82%, transparent));
+    color: var(--ink-light);
     font: 480 clamp(12px, 8.2cqw, 30px) / 1.05 var(--display);
     letter-spacing: -0.015em;
     text-wrap: balance;
@@ -1093,8 +1217,8 @@
     display: grid;
     place-items: center;
     border-radius: 50%;
-    background: rgba(11, 11, 13, 0.72);
-    color: #f4f1ea;
+    background: color-mix(in srgb, var(--ink-dark) 72%, transparent);
+    color: var(--ink-light);
     -webkit-backdrop-filter: blur(6px);
     backdrop-filter: blur(6px);
   }
@@ -1103,16 +1227,37 @@
     height: 13px;
     stroke-width: 2.4;
   }
+  /* Artwork glows in its own color whenever the link or box that holds it is under the pointer.
+     A card's artwork and a tile's body also lift, but only through the still element's own hover,
+     so the pointer never slips off a moving edge and sets it shaking. Nothing zooms. */
   a.art:hover,
   .card:hover .art,
-  .row:hover .art {
-    transform: translateY(-3px);
+  .row:hover .art,
+  .prog:hover .art,
+  .post__media:hover .art,
+  .thread:hover .art,
+  .rank:hover .art,
+  .wait:hover .art,
+  .came:hover .art,
+  .act:hover .art,
+  .review:hover .art,
+  .stop:hover .art,
+  .tile:hover .art,
+  .map__node:hover .art,
+  .map__node.is-active .art {
     box-shadow:
       0 22px 44px -18px hsl(var(--h) calc(var(--s) * 1%) 50% / 0.6),
       var(--shadow-art);
   }
-  .row:hover .art {
-    transform: none;
+  /* A fan's overlapping artwork keeps the shadow that parts each piece from the next. */
+  .post__media:hover .fan .art {
+    box-shadow:
+      -8px 0 16px -8px color-mix(in srgb, var(--ink-dark) 70%, transparent),
+      0 22px 44px -18px hsl(var(--h) calc(var(--s) * 1%) 50% / 0.6),
+      var(--shadow-art);
+  }
+  .card:hover .art {
+    transform: translateY(-3px);
   }
 
   .card {
@@ -1199,7 +1344,6 @@
     --art-h: 54px;
     height: var(--art-h);
     width: calc(var(--art-h) * var(--ratio));
-    box-shadow: 0 4px 10px -4px rgba(0, 0, 0, 0.6);
   }
   .thumb.art--movie {
     border-radius: 3px;
@@ -1223,19 +1367,60 @@
     gap: 14px;
     align-items: center;
     padding: 10px 12px;
-    border-radius: 13px;
+    border-radius: var(--r-md);
     transition: background 0.15s;
   }
   .row:hover {
     background: var(--surface);
   }
+  /* Rows of mixed media give their artwork a column as wide as a show's, so names line up. */
+  .row--art {
+    grid-template-columns: 96px minmax(0, 1fr) auto;
+  }
+  .row--art .thumb {
+    justify-self: center;
+  }
+  /* A row in a hairline list lights up between its lines like any row. The light is drawn
+     apart from the row, inset, so its rounded corners never bend the hairline above it. */
+  .thread,
+  .rank,
+  .wait,
+  .ep,
+  .deal {
+    position: relative;
+    isolation: isolate;
+  }
+  :is(.thread, .rank, .wait, .ep, .deal)::after {
+    content: "";
+    position: absolute;
+    inset: 3px 0;
+    z-index: -1;
+    border-radius: var(--r-md);
+    background: var(--surface);
+    opacity: 0;
+    transition: opacity 0.15s;
+    pointer-events: none;
+  }
+  :is(.thread, .rank, .wait, .ep, .deal):hover::after {
+    opacity: 1;
+  }
+  /* A show is wide: at a poster's height it would be three times the poster beside it, so
+     where media mix it stands two thirds as tall and reads about as large. */
+  :is(.prog, .post__media, .came, .rank, .act) .thumb.art--tv {
+    height: calc(var(--art-h) * 2 / 3);
+    width: calc(var(--art-h) * 2 / 3 * var(--ratio));
+  }
   .row__title {
     font-weight: 600;
-    font-size: 14.5px;
+    font-size: 15px;
     line-height: 1.3;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  /* Titles come in three sizes: 14px on a card, 15px in a row, 16.5px leading a ranked list. */
+  .row__title--lead {
+    font-size: 16.5px;
   }
   .row__sub {
     display: flex;
@@ -1295,11 +1480,16 @@
     background:
       linear-gradient(
         90deg,
-        rgba(11, 11, 13, 0.94) 0%,
-        rgba(11, 11, 13, 0.62) 36%,
-        rgba(11, 11, 13, 0.06) 74%
+        color-mix(in srgb, var(--ink-dark) 94%, transparent) 0%,
+        color-mix(in srgb, var(--ink-dark) 62%, transparent) 36%,
+        color-mix(in srgb, var(--ink-dark) 6%, transparent) 74%
       ),
-      linear-gradient(0deg, #0b0b0d 0%, rgba(11, 11, 13, 0.55) 24%, rgba(11, 11, 13, 0) 56%);
+      linear-gradient(
+        0deg,
+        var(--ink-dark) 0%,
+        color-mix(in srgb, var(--ink-dark) 55%, transparent) 24%,
+        transparent 56%
+      );
   }
   .hero--plain {
     min-height: 0;
@@ -1313,11 +1503,16 @@
     animation: none;
   }
   .hero--plain .hero__bg::after {
-    background: linear-gradient(0deg, #0b0b0d 0%, rgba(11, 11, 13, 0.5) 60%, rgba(11, 11, 13, 0.3));
+    background: linear-gradient(
+      0deg,
+      var(--ink-dark) 0%,
+      color-mix(in srgb, var(--ink-dark) 50%, transparent) 60%,
+      color-mix(in srgb, var(--ink-dark) 30%, transparent)
+    );
   }
   html:not(.dark) .hero {
     margin: 14px 14px 0;
-    border-radius: 26px;
+    border-radius: var(--r-xl);
     overflow: hidden;
     padding-left: calc(var(--pad) - 14px);
     padding-right: calc(var(--pad) - 14px);
@@ -1408,9 +1603,9 @@
     align-items: center;
     padding: 3px;
     gap: 2px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.07);
-    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: var(--r-md);
+    background: var(--surface-2);
+    border: 1px solid var(--line-strong);
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
     max-width: 100%;
@@ -1423,7 +1618,7 @@
     gap: 7px;
     height: 40px;
     padding: 0 15px;
-    border-radius: 11px;
+    border-radius: var(--r);
     font-weight: 600;
     font-size: 14px;
     color: var(--fg-2);
@@ -1434,7 +1629,7 @@
   }
   .status button:hover {
     color: var(--fg);
-    background: rgba(255, 255, 255, 0.07);
+    background: var(--surface-2);
   }
   .status button[aria-pressed="true"] {
     background: var(--fg);
@@ -1444,6 +1639,17 @@
     width: 15px;
     height: 15px;
     stroke-width: 2.2;
+  }
+  /* Four statuses do not fit across a phone, and none may hide off its edge: two rows of two. */
+  @media (max-width: 520px) {
+    .status {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      width: 100%;
+    }
+    .status button {
+      justify-content: center;
+    }
   }
 
   .tgrid {
@@ -1470,7 +1676,7 @@
   }
   .panel {
     border: 1px solid var(--line);
-    border-radius: 18px;
+    border-radius: var(--r-lg);
     background: var(--surface);
     padding: 20px;
   }
@@ -1518,7 +1724,7 @@
     align-items: end;
     padding: 24px 26px 20px;
     border: 1px solid var(--line);
-    border-radius: 20px;
+    border-radius: var(--r-lg);
     background:
       linear-gradient(135deg, color-mix(in srgb, var(--tone) 9%, transparent), transparent 60%),
       var(--surface);
@@ -1545,10 +1751,7 @@
     color: var(--fg-3);
   }
   .dial__clear {
-    font-weight: 600;
     color: var(--fg-2);
-    text-decoration: underline;
-    text-underline-offset: 3px;
   }
   .dial__saved {
     display: inline-flex;
@@ -1700,7 +1903,7 @@
   /* where to watch / buy */
   .offers {
     border: 1px solid var(--line);
-    border-radius: 20px;
+    border-radius: var(--r-lg);
     background: var(--surface);
     overflow: hidden;
   }
@@ -1758,7 +1961,7 @@
     gap: 9px;
     height: 38px;
     padding: 0 13px 0 7px;
-    border-radius: 11px;
+    border-radius: var(--r);
     background: var(--surface-2);
     border: 1px solid transparent;
     font-weight: 600;
@@ -1778,9 +1981,9 @@
     flex: none;
     display: grid;
     place-items: center;
-    border-radius: 7px;
+    border-radius: var(--r-xs);
     font: 700 11.5px / 1 var(--sans);
-    color: #fff;
+    color: var(--ink-light);
     background: hsl(var(--h) 55% 42%);
   }
   .svc .mono {
@@ -1810,8 +2013,8 @@
     padding: 13px 22px;
     border-top: 1px solid var(--line);
   }
-  .deal:hover {
-    background: var(--surface);
+  .deal::after {
+    inset: 3px 8px;
   }
   .deal__price {
     font: 600 16px / 1 var(--mono);
@@ -1892,23 +2095,20 @@
     height: 36px;
     display: grid;
     place-items: center;
-    border-radius: 8px;
+    border-radius: var(--r-sm);
     font: 600 11.5px / 1 var(--mono);
     background: hsl(var(--tone-h) calc(var(--tone-s) * 0.9%) calc(13% + var(--q) * 57%));
-    color: #fff;
-    transition:
-      transform 0.15s,
-      box-shadow 0.15s;
+    color: var(--ink-light);
+    transition: box-shadow 0.15s;
   }
   .heat__cell.hi {
-    color: #0b0b0d;
+    color: var(--ink-dark);
   }
   button.heat__cell {
     width: 100%;
     cursor: pointer;
   }
   .heat__cell:hover {
-    transform: scale(1.12);
     box-shadow: 0 0 0 2px var(--fg);
     z-index: 1;
   }
@@ -1954,8 +2154,8 @@
     border-top: 1px solid var(--line);
     border-radius: 0;
   }
-  .ep:hover {
-    background: var(--surface);
+  .ep:first-child {
+    border-top: 0;
   }
   .ep__n {
     font: 400 24px / 1 var(--display);
@@ -1964,7 +2164,7 @@
   }
   .ep__still {
     aspect-ratio: 16 / 9;
-    border-radius: 8px;
+    border-radius: var(--r-sm);
     overflow: hidden;
     background: var(--bg-raised);
     box-shadow: inset 0 0 0 1px var(--edge);
@@ -1976,7 +2176,7 @@
   }
   .ep__name {
     font-weight: 600;
-    font-size: 15.5px;
+    font-size: 15px;
   }
   .ep__sub {
     display: flex;
@@ -2086,110 +2286,6 @@
     --art-h: 132px;
   }
 
-  /* universe map */
-  .map {
-    position: relative;
-    border: 1px solid var(--line);
-    border-radius: 22px;
-    background: var(--surface);
-    overflow-x: auto;
-  }
-  .map__grid {
-    position: relative;
-    display: grid;
-    grid-template-columns: 92px repeat(var(--cols), minmax(112px, 1fr));
-  }
-  .map__year {
-    padding: 16px 0 14px;
-    text-align: center;
-    font: 500 12.5px / 1 var(--mono);
-    color: var(--fg-3);
-    border-bottom: 1px solid var(--line);
-  }
-  .map__lane {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 0 0 0 20px;
-    font-size: 13px;
-    font-weight: 600;
-    border-top: 1px solid var(--line);
-  }
-  .map__lane:nth-child(1) {
-    border: 0;
-  }
-  .map__cell {
-    display: grid;
-    place-items: center;
-    padding: 20px 4px;
-    min-height: 172px;
-    border-top: 1px solid var(--line);
-  }
-  .map__node {
-    position: relative;
-    z-index: 2;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 9px;
-    text-align: center;
-  }
-  .map__node .art {
-    --art-h: 98px;
-    height: var(--art-h);
-    width: calc(var(--art-h) * var(--ratio));
-  }
-  .map__node .art--tv {
-    --art-h: 66px;
-  }
-  .map__node > span {
-    max-width: 118px;
-    font-size: 12.5px;
-    font-weight: 600;
-    line-height: 1.25;
-  }
-  .map__edges {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-    z-index: 1;
-    overflow: visible;
-  }
-  .map__edges path {
-    fill: none;
-    stroke: var(--fg-3);
-    stroke-width: 1.4;
-  }
-  .map__edges path.adapt {
-    stroke-dasharray: 3 5;
-    stroke-linecap: round;
-    stroke: var(--fg-2);
-  }
-  .legend {
-    display: flex;
-    gap: 22px;
-    flex-wrap: wrap;
-    margin-top: 14px;
-    font-size: 12.5px;
-    color: var(--fg-3);
-  }
-  .legend span {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .legend i {
-    width: 26px;
-    height: 0;
-    border-top: 1.5px solid var(--fg-3);
-  }
-  .legend i.adapt {
-    border-top-style: dotted;
-    border-top-width: 2px;
-  }
-
   /* reviews */
   .review {
     display: grid;
@@ -2197,6 +2293,68 @@
     gap: 6px 14px;
     padding: 22px 0;
     border-top: 1px solid var(--line);
+  }
+  /* What the person thinks, in one block: their rating, then their review. */
+  .verdict {
+    display: grid;
+    gap: 16px;
+  }
+  .review--mine,
+  .review--mine:first-child {
+    padding: 18px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+  }
+  .review--mine .review__body {
+    color: var(--fg);
+  }
+  .review--mine .composer {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  .review__mine {
+    grid-column: 1 / -1;
+    margin-bottom: 6px;
+  }
+  /* Everyone else's reviews stand apart from the person's own, closed until asked for. */
+  .others {
+    margin-top: 14px;
+  }
+  .others summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    font-size: 14px;
+    cursor: pointer;
+    list-style: none;
+    transition: background 0.15s;
+  }
+  .others summary::-webkit-details-marker {
+    display: none;
+  }
+  .others summary:hover {
+    background: var(--surface);
+  }
+  .others summary > .i {
+    margin-left: auto;
+    transition: transform 0.2s var(--ease);
+  }
+  .others[open] summary > .i {
+    transform: rotate(180deg);
+  }
+  .others ul {
+    padding: 4px 14px 0;
+  }
+  .others__none {
+    margin-top: 12px;
+  }
+  .review:first-child {
+    border-top: 0;
   }
   .review__who {
     font-weight: 600;
@@ -2227,7 +2385,7 @@
     gap: 14px;
     padding: 16px;
     border: 1px solid var(--line);
-    border-radius: 18px;
+    border-radius: var(--r-lg);
     background: var(--surface);
   }
   .composer textarea {
@@ -2265,13 +2423,21 @@
     position: relative;
     display: flex;
     align-items: flex-end;
+    gap: 24px;
     min-height: 400px;
     padding: 28px;
-    border-radius: 24px;
+    border-radius: var(--r-xl);
     overflow: hidden;
     isolation: isolate;
     color: var(--fg);
     box-shadow: var(--shadow-art);
+    transition: box-shadow 0.3s var(--ease);
+  }
+  /* The lead glows in its title's color under the pointer, as artwork does; nothing in it zooms. */
+  .resume__main:hover {
+    box-shadow:
+      0 22px 44px -18px hsl(var(--tone-h) calc(var(--tone-s) * 1%) 50% / 0.6),
+      var(--shadow-art);
   }
   .resume__main > img {
     position: absolute;
@@ -2281,10 +2447,24 @@
     height: 100%;
     object-fit: cover;
     object-position: center 25%;
-    transition: transform 0.9s var(--ease);
   }
-  .resume__main:hover > img {
-    transform: scale(1.03);
+  /* A cover alone: its own colors, blurred, behind the cover standing whole at the side. */
+  .resume__main > .resume__blur {
+    inset: -15%;
+    width: 130%;
+    height: 130%;
+    filter: blur(56px) saturate(1.5);
+    opacity: 0.75;
+  }
+  .resume__cover {
+    flex: none;
+    align-self: center;
+    width: 204px;
+    /* The title's link covers the whole card; the cover must not sit in its way. */
+    pointer-events: none;
+    /* At the card's far side, however wide the card is. */
+    margin-left: auto;
+    box-shadow: var(--shadow-pop);
   }
   .resume__main::before {
     content: "";
@@ -2294,11 +2474,11 @@
     background:
       linear-gradient(
         0deg,
-        rgba(11, 11, 13, 0.95) 0%,
-        rgba(11, 11, 13, 0.5) 42%,
-        rgba(11, 11, 13, 0) 70%
+        color-mix(in srgb, var(--ink-dark) 95%, transparent) 0%,
+        color-mix(in srgb, var(--ink-dark) 50%, transparent) 42%,
+        transparent 70%
       ),
-      linear-gradient(90deg, rgba(11, 11, 13, 0.6), transparent 60%);
+      linear-gradient(90deg, color-mix(in srgb, var(--ink-dark) 60%, transparent), transparent 60%);
   }
   .resume__main::after {
     content: "";
@@ -2324,26 +2504,37 @@
   .resume__side .prog {
     flex: none;
   }
+  /* Solid, and lit from the artwork's side in the title's own color. How far through it the
+     person is runs along the card's bottom edge. */
   .prog {
+    position: relative;
+    overflow: hidden;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: 100px minmax(0, 1fr);
     gap: 16px;
     align-items: center;
     flex: 1;
     padding: 14px 16px;
-    border: 1px solid var(--line);
-    border-radius: 18px;
-    background: var(--surface);
-    transition:
-      background 0.15s,
-      border-color 0.15s;
+    border: 1px solid color-mix(in srgb, var(--tone) 22%, var(--line));
+    border-radius: var(--r-lg);
+    background: linear-gradient(
+      100deg,
+      color-mix(in srgb, var(--tone) 24%, var(--bg-raised)),
+      var(--bg-raised) 70%
+    );
+    transition: border-color 0.15s;
   }
   .prog:hover {
-    background: var(--surface-2);
-    border-color: var(--line-strong);
+    border-color: color-mix(in srgb, var(--tone) 55%, var(--line-strong));
+  }
+  .prog .bar {
+    position: absolute;
+    inset: auto 0 0;
+    border-radius: 0;
   }
   .prog .thumb {
     --art-h: 84px;
+    justify-self: center;
   }
   .prog__t {
     font-weight: 600;
@@ -2354,9 +2545,9 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    margin: 3px 0 10px;
+    margin: 3px 0 0;
     font-size: 12.5px;
-    color: var(--fg-3);
+    color: var(--fg-2);
   }
 
   .duo {
@@ -2366,7 +2557,7 @@
   }
   .act {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr) 64px;
     gap: 14px;
     align-items: start;
     padding: 16px 0;
@@ -2375,6 +2566,9 @@
   .act:first-child {
     border-top: 0;
     padding-top: 0;
+  }
+  .act .thumb {
+    justify-self: center;
   }
   .act__line {
     font-size: 14.5px;
@@ -2403,12 +2597,12 @@
   }
   .came {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: 90px minmax(0, 1fr);
     gap: 14px;
     align-items: center;
     padding: 14px;
     border: 1px solid var(--line);
-    border-radius: 18px;
+    border-radius: var(--r-lg);
     background:
       linear-gradient(100deg, color-mix(in srgb, var(--tone) 16%, transparent), transparent 75%),
       var(--surface);
@@ -2418,9 +2612,11 @@
   }
   .came .thumb {
     --art-h: 76px;
+    justify-self: center;
   }
   .came__t {
     font-weight: 600;
+    font-size: 15px;
     line-height: 1.3;
   }
   .came__s {
@@ -2430,18 +2626,28 @@
   }
 
   /* ---------- library ---------- */
+  /* Every status after the first starts below a hairline, so each group reads as its own. */
+  /* The library's shelves: what is under way is the largest, and the rest follow it quietly. */
   .lgroup + .lgroup {
-    margin-top: 48px;
+    margin-top: 26px;
   }
-  .lgroup__head {
-    display: flex;
-    align-items: baseline;
-    gap: 12px;
-    margin-bottom: 20px;
+  .lgroup .sh {
+    align-items: center;
+    margin-bottom: 10px;
   }
-  .lgroup__head .mono {
+  .lgroup__name {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .lgroup__name .i {
     color: var(--fg-3);
-    font-size: 13px;
+  }
+  .lgroup .card {
+    --art-h: 156px;
+  }
+  .lgroup[data-status="in_progress"] .card {
+    --art-h: 216px;
   }
   .board {
     position: relative;
@@ -2459,7 +2665,7 @@
     min-height: 240px;
     padding: 10px;
     border: 1px solid var(--line);
-    border-radius: 20px;
+    border-radius: var(--r-lg);
     background: var(--surface);
     transition:
       border-color 0.15s,
@@ -2530,7 +2736,11 @@
     grid-template-columns: 84px minmax(0, 1fr);
     gap: 20px;
     padding: 18px 0;
-    border-bottom: 1px solid var(--line);
+    border-top: 1px solid var(--line);
+  }
+  /* The week's heading already draws the line above its first day. */
+  .cal__weekhead + .day {
+    border-top: 0;
   }
   .day__date {
     display: flex;
@@ -2557,16 +2767,16 @@
     gap: 4px;
   }
   .row.rel {
-    grid-template-columns: 122px minmax(0, 1fr) auto;
+    grid-template-columns: 194px minmax(0, 1fr) auto;
   }
   .rel .thumb {
-    --art-h: 68px;
+    --art-h: 108px;
     justify-self: center;
   }
   .month {
     padding: 16px;
     border: 1px solid var(--line);
-    border-radius: 18px;
+    border-radius: var(--r-lg);
     background: var(--surface);
   }
   .month__name {
@@ -2593,7 +2803,7 @@
     aspect-ratio: 1;
     display: grid;
     place-items: center;
-    border-radius: 8px;
+    border-radius: var(--r-sm);
     font: 500 12px / 1 var(--mono);
     color: var(--fg-3);
   }
@@ -2611,6 +2821,15 @@
   }
   .month__d.out {
     opacity: 0.3;
+  }
+  a.month__d {
+    transition:
+      background 0.15s,
+      color 0.15s;
+  }
+  a.month__d:hover {
+    background: var(--surface-3);
+    color: var(--fg);
   }
   .month__dots {
     position: absolute;
@@ -2634,6 +2853,11 @@
     gap: 72px;
     align-items: start;
   }
+  /* The People page's second column holds rows of people with a button each. */
+  .feed--people {
+    grid-template-columns: minmax(0, 680px) 360px;
+    gap: 56px;
+  }
   .feed__day {
     margin: 34px 0 6px;
     font-size: 12.5px;
@@ -2648,7 +2872,10 @@
     grid-template-columns: auto minmax(0, 1fr);
     gap: 14px;
     padding: 20px 0;
-    border-bottom: 1px solid var(--line);
+    border-top: 1px solid var(--line);
+  }
+  .post:first-child {
+    border-top: 0;
   }
   .post__media {
     display: flex;
@@ -2656,20 +2883,19 @@
     align-items: flex-end;
     margin-top: 14px;
     padding: 14px;
-    border-radius: 18px;
+    border-radius: var(--r-lg);
     background: var(--surface);
     border: 1px solid var(--line);
-    transition: background 0.15s;
+    transition:
+      background 0.15s,
+      border-color 0.15s;
   }
   .post__media:hover {
     background: var(--surface-2);
+    border-color: var(--line-strong);
   }
   .post__media .thumb {
     --art-h: 104px;
-  }
-  .post__big {
-    font: 380 44px / 0.9 var(--display);
-    letter-spacing: -0.04em;
   }
   .post__quote {
     margin-top: 12px;
@@ -2683,7 +2909,7 @@
   .fan .art {
     margin-left: -18px;
     box-shadow:
-      -8px 0 16px -8px rgba(0, 0, 0, 0.7),
+      -8px 0 16px -8px color-mix(in srgb, var(--ink-dark) 70%, transparent),
       var(--shadow-art);
   }
   .fan .art:first-child {
@@ -2716,14 +2942,21 @@
     grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
     gap: 18px;
   }
+  /* The tile's link stays where it is and its body lifts inside it, so the pointer never slips
+     off a moving edge and sets it shaking. */
   .tile {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    border-radius: var(--r-xl);
+  }
+  .tile__body {
     position: relative;
     display: flex;
     flex-direction: column;
     gap: 14px;
     padding: 20px;
     border: 1px solid var(--line);
-    border-radius: 22px;
+    border-radius: var(--r-xl);
     background:
       linear-gradient(
         160deg,
@@ -2736,9 +2969,9 @@
       border-color 0.2s,
       transform 0.25s var(--ease);
   }
-  .tile:hover {
+  .tile:hover .tile__body {
     border-color: var(--line-strong);
-    transform: translateY(-2px);
+    transform: translateY(-3px);
   }
   .tile__art {
     display: flex;
@@ -2763,6 +2996,36 @@
   .tile__art .thumb:nth-child(4) {
     --art-h: 84px;
   }
+  /* A list with no titles yet keeps the room its artwork will fill. */
+  .tile__none {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    border: 1px dashed var(--line-strong);
+    border-radius: var(--r-md);
+    font-size: 13px;
+    color: var(--fg-3);
+  }
+  /* The first of the person's own lists, as wide as two where there is room for two. */
+  @media (min-width: 1080px) {
+    .tile--lead {
+      grid-column: span 2;
+    }
+    .tile--lead .tile__art {
+      height: 188px;
+    }
+    .tile--lead .tile__art .thumb {
+      --art-h: 180px;
+    }
+    .tile--lead .tile__art .thumb:nth-child(n + 2) {
+      --art-h: 160px;
+    }
+  }
+  .tile__about {
+    margin-top: 6px;
+    font-size: 14px;
+  }
   .tile__meta {
     display: flex;
     align-items: center;
@@ -2782,13 +3045,21 @@
     font-size: 13px;
     color: var(--fg-2);
   }
-  .clubhead {
+  /* An episode's page: its still, then its head, rating, and the rest in one column. */
+  .episode {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 40px;
-    align-items: end;
-    padding-bottom: 34px;
-    border-bottom: 1px solid var(--line);
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+  }
+  .episode > .ph {
+    margin: 0;
+  }
+  .episode__nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
   }
   .thread {
     display: grid;
@@ -2797,10 +3068,13 @@
     align-items: center;
     padding: 16px 12px;
     border-top: 1px solid var(--line);
-    transition: background 0.15s;
   }
-  .thread:hover {
-    background: var(--surface);
+  li:first-child > .thread {
+    border-top: 0;
+  }
+  /* A discussion named without its club's pick or an icon: Home's list. */
+  .thread--plain {
+    grid-template-columns: minmax(0, 1fr) auto;
   }
   /* What a discussion is about comes first and reads loudest; who started it, last. */
   .thread__about {
@@ -2813,7 +3087,12 @@
     text-transform: uppercase;
     color: var(--fg-2);
   }
-  .thread__about > span:last-child {
+  .thread__about > cite {
+    font-size: 14px;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .thread__about > :last-child {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -2823,14 +3102,14 @@
     place-items: center;
     width: 40px;
     aspect-ratio: 1;
-    border-radius: 12px;
+    border-radius: var(--r);
     background: var(--surface-2);
     color: var(--fg-3);
   }
   .thread__t {
     margin-top: 3px;
     font-weight: 600;
-    font-size: 15.5px;
+    font-size: 15px;
   }
   .thread__s {
     display: flex;
@@ -2839,6 +3118,17 @@
     font-size: 12.5px;
     color: var(--fg-3);
     margin-top: 5px;
+  }
+  /* The club a discussion belongs to, where discussions of several clubs are listed together. */
+  .thread__club {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px 3px 6px;
+    border-radius: var(--r-xs);
+    background: var(--surface-2);
+    font-weight: 600;
+    color: var(--fg);
   }
   .thread__n {
     display: inline-flex;
@@ -2853,6 +3143,9 @@
     gap: 14px;
     padding: 20px 0;
     border-top: 1px solid var(--line);
+  }
+  .msg:first-child {
+    border-top: 0;
   }
   .msg__body {
     margin-top: 6px;
@@ -2873,10 +3166,9 @@
     align-items: center;
     padding: 14px 10px;
     border-top: 1px solid var(--line);
-    transition: background 0.15s;
   }
-  .rank:hover {
-    background: var(--surface);
+  .rank:first-child {
+    border-top: 0;
   }
   .rank__n {
     font: 360 40px / 1 var(--display);
@@ -2887,12 +3179,6 @@
   .rank .thumb {
     --art-h: 84px;
     justify-self: center;
-  }
-  .rank__note {
-    margin-top: 5px;
-    font-size: 13.5px;
-    color: var(--fg-2);
-    max-width: 60ch;
   }
 
   /* ---------- profile ---------- */
@@ -2922,7 +3208,7 @@
     gap: 0;
     margin-top: 34px;
     border: 1px solid var(--line);
-    border-radius: 22px;
+    border-radius: var(--r-xl);
     background: var(--surface);
     overflow: hidden;
   }
@@ -2968,7 +3254,7 @@
     align-items: center;
     gap: 16px;
     padding: 16px 20px;
-    border-radius: 18px;
+    border-radius: var(--r-lg);
     border: 1px solid var(--line);
     background: var(--surface);
   }
@@ -2996,6 +3282,9 @@
     padding: 14px 10px;
     border-top: 1px solid var(--line);
   }
+  .wait:first-child {
+    border-top: 0;
+  }
   .wait .thumb {
     --art-h: 64px;
     justify-self: center;
@@ -3014,12 +3303,12 @@
   }
   .source {
     display: flex;
-    flex-direction: column;
-    gap: 6px;
+    align-items: center;
+    gap: 14px;
     padding: 18px;
     text-align: left;
     border: 1px solid var(--line);
-    border-radius: 18px;
+    border-radius: var(--r-lg);
     background: var(--surface);
     transition:
       border-color 0.15s,
@@ -3035,13 +3324,24 @@
     box-shadow: inset 0 0 0 1px var(--fg);
   }
   .source b {
-    font: 460 20px / 1.1 var(--display);
+    font: 460 24px / 1.1 var(--display);
     letter-spacing: -0.01em;
   }
-  .source span {
-    font-size: 12.5px;
-    color: var(--fg-3);
-    line-height: 1.4;
+  .source .svc__mark {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--r-sm);
+  }
+  .source .svc__mark svg {
+    width: 24px;
+    height: 24px;
+  }
+  /* The short steps under a step's heading. */
+  .howto {
+    list-style: decimal;
+    padding-left: 20px;
+    color: var(--fg-2);
+    line-height: 1.7;
   }
   .steps {
     display: flex;
@@ -3078,7 +3378,7 @@
     gap: 8px;
     padding: 30px 20px;
     border: 1.5px dashed var(--line-strong);
-    border-radius: 16px;
+    border-radius: var(--r-lg);
     color: var(--fg-2);
     text-align: center;
     transition:
@@ -3097,7 +3397,7 @@
   .counts > div {
     padding: 18px 20px;
     border: 1px solid var(--line);
-    border-radius: 18px;
+    border-radius: var(--r-lg);
     background: var(--surface);
   }
   .counts b {
@@ -3125,7 +3425,7 @@
   }
   .set__nav a {
     padding: 9px 12px;
-    border-radius: 10px;
+    border-radius: var(--r);
     font-weight: 500;
     font-size: 14.5px;
     color: var(--fg-2);
@@ -3195,11 +3495,72 @@
   .kv:first-child {
     border-top: 0;
   }
+  /* One setting alone in a panel takes the panel's own padding. */
+  .panel > .kv:only-child {
+    padding: 0;
+  }
   .kv p {
     font-size: 13px;
     color: var(--fg-3);
     margin-top: 2px;
     max-width: 56ch;
+  }
+
+  /* ---------- moderation: one box for each job ---------- */
+  .jobs {
+    display: grid;
+    gap: 14px;
+  }
+  .job {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    gap: 16px;
+    align-items: center;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    transition:
+      background 0.15s,
+      border-color 0.15s;
+  }
+  .job:hover {
+    background: var(--surface-2);
+    border-color: var(--line-strong);
+  }
+  .job__mark {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--surface-3);
+  }
+  .job__title {
+    display: block;
+    font: 460 19px / 1.2 var(--display);
+    letter-spacing: -0.01em;
+  }
+  .job__what {
+    display: block;
+    margin-top: 4px;
+    font-size: 13.5px;
+    color: var(--fg-2);
+  }
+  .job > .i:last-child {
+    color: var(--fg-3);
+  }
+  @media (max-width: 520px) {
+    .job {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .job > .chip {
+      grid-column: 2;
+      justify-self: start;
+    }
+    .job > .i:last-child {
+      display: none;
+    }
   }
 
   /* ---------- review queue ---------- */
@@ -3210,8 +3571,24 @@
     align-items: center;
     padding: 18px;
     border: 1px solid var(--line);
-    border-radius: 20px;
+    border-radius: var(--r-lg);
     background: var(--surface);
+  }
+  /* Which Youniverse the pair is about, and what approving it would do. */
+  .pair__of {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--fg-2);
+  }
+  .pair__of b {
+    font-size: 14px;
+    color: var(--fg);
   }
   .pair + .pair {
     margin-top: 12px;
@@ -3224,6 +3601,9 @@
   }
   .pair__t .thumb {
     --art-h: 84px;
+  }
+  .pair__t .thumb.art--tv {
+    --art-h: 56px;
   }
   .pair__rel {
     display: flex;
@@ -3250,7 +3630,7 @@
     justify-items: center;
     align-items: start;
     padding: 11vh 20px 20px;
-    background: rgba(5, 5, 7, 0.62);
+    background: var(--scrim);
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
     animation: fade 0.18s both;
@@ -3269,7 +3649,7 @@
     max-height: 72vh;
     display: flex;
     flex-direction: column;
-    border-radius: 20px;
+    border-radius: var(--r-xl);
     background: var(--bg-raised);
     box-shadow: var(--shadow-pop);
     overflow: hidden;
@@ -3315,13 +3695,16 @@
     width: 100%;
     min-height: 50px;
     padding: 6px 12px;
-    border-radius: 12px;
+    border-radius: var(--r);
     text-align: left;
   }
   .pal__item .thumb {
     --art-h: 38px;
     justify-self: center;
-    max-width: 44px;
+  }
+  /* A show at the poster's height would overflow the column; it keeps its shape, shorter. */
+  .pal__item .thumb.art--tv {
+    --art-h: 24px;
   }
   .pal__item .pal__ico {
     width: 34px;
@@ -3329,7 +3712,7 @@
     justify-self: center;
     display: grid;
     place-items: center;
-    border-radius: 9px;
+    border-radius: var(--r-sm);
     background: var(--surface-2);
     color: var(--fg-2);
   }
@@ -3373,7 +3756,7 @@
     z-index: 70;
     min-width: 232px;
     padding: 6px;
-    border-radius: 15px;
+    border-radius: var(--r-md);
     background: var(--bg-raised);
     box-shadow: var(--shadow-pop);
     animation: pop 0.18s var(--ease) both;
@@ -3387,7 +3770,7 @@
     width: 100%;
     height: 38px;
     padding: 0 10px;
-    border-radius: 9px;
+    border-radius: var(--r-sm);
     font-size: 14px;
     font-weight: 500;
     text-align: left;
@@ -3399,6 +3782,11 @@
     outline: none;
     background: var(--surface-2);
     color: var(--fg);
+  }
+  /* The keyboard's place in a menu is the global ring, drawn inside so neighbours keep it whole. */
+  .menu :is(button, a, [role^="menuitem"]):focus-visible {
+    outline: 2px solid var(--fg);
+    outline-offset: -2px;
   }
   .menu [aria-checked="true"] {
     color: var(--fg);
@@ -3420,7 +3808,7 @@
     max-height: 90vh;
     overflow-y: auto;
     padding: 26px;
-    border-radius: 22px;
+    border-radius: var(--r-xl);
     background: var(--bg-raised);
     box-shadow: var(--shadow-pop);
     display: flex;
@@ -3436,6 +3824,10 @@
   }
   .ep__rated {
     border-radius: 999px;
+    transition: background 0.15s;
+  }
+  .ep__rated:hover {
+    background: var(--surface-2);
   }
 
   .dialog__foot {
@@ -3455,12 +3847,19 @@
     align-items: center;
     gap: 8px;
     padding: 14px 6px;
-    border-radius: 13px;
+    border-radius: var(--r);
     border: 1px solid var(--line);
     background: var(--surface);
     font-size: 13px;
     font-weight: 600;
     color: var(--fg-2);
+    transition:
+      background 0.15s,
+      color 0.15s;
+  }
+  .picks button:hover {
+    color: var(--fg);
+    background: var(--surface-2);
   }
   .picks button[aria-pressed="true"] {
     border-color: var(--fg);
@@ -3482,7 +3881,7 @@
     align-items: center;
     gap: 10px;
     padding: 12px 16px;
-    border-radius: 13px;
+    border-radius: var(--r-md);
     background: var(--fg);
     color: var(--on-fg);
     font-weight: 600;
@@ -3490,8 +3889,12 @@
     box-shadow: var(--shadow-pop);
     animation: toast 0.3s var(--ease) both;
   }
+  /* A toast is ink on ivory, the other way round from the page: a title in it takes its ink. */
+  .toast cite {
+    color: inherit;
+  }
   .toast--failed {
-    background: var(--surface-2);
+    background: var(--bg-raised);
     color: var(--fg);
     border: 1px solid var(--warn);
   }
@@ -3501,10 +3904,7 @@
   .toast button {
     margin-left: 6px;
     padding: 4px 10px;
-    border-radius: 8px;
-    font-weight: 700;
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    border-radius: var(--r-sm);
   }
   .toast.out {
     opacity: 0;
@@ -3595,11 +3995,11 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-    animation: drift 60s linear infinite;
+    animation: drift 255s linear infinite;
   }
   .door__col:nth-child(even) {
     animation-direction: reverse;
-    animation-duration: 76s;
+    animation-duration: 325s;
   }
   .door__col .art {
     width: 100%;
@@ -3628,7 +4028,7 @@
     max-width: 420px;
     padding: 22px;
     border: 1px solid var(--line);
-    border-radius: 20px;
+    border-radius: var(--r-lg);
     background: var(--surface);
   }
 
@@ -3642,21 +4042,6 @@
   .btn--danger {
     color: var(--warn);
   }
-  .btn--link {
-    height: auto;
-    padding: 0;
-    border: 0;
-    border-radius: 4px;
-    font-weight: 600;
-    color: var(--fg-2);
-    text-decoration: underline;
-    text-decoration-color: var(--line-strong);
-    text-underline-offset: 3px;
-  }
-  .btn--link:hover {
-    color: var(--fg);
-    text-decoration-color: currentColor;
-  }
   .flabel {
     display: flex;
     align-items: center;
@@ -3669,17 +4054,18 @@
   .select {
     appearance: none;
     padding-right: 36px;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    /* The chevron is two strokes drawn in the text's own faint color, so it follows the look. */
+    background-image:
+      linear-gradient(45deg, transparent 40%, var(--fg-3) 40% 60%, transparent 60%),
+      linear-gradient(-45deg, transparent 40%, var(--fg-3) 40% 60%, transparent 60%);
     background-repeat: no-repeat;
-    background-position: right 12px center;
-    background-size: 16px;
+    background-position:
+      right 21px center,
+      right 16px center;
+    background-size: 5px 5px;
   }
   .select:hover {
     border-color: var(--fg-3);
-  }
-  .select:focus {
-    outline: none;
-    border-color: var(--fg);
   }
   .input:disabled,
   .textarea:disabled,
@@ -3708,9 +4094,36 @@
   .art--blank .art__title {
     background: none;
   }
+  /* No picture and so no color of its own: the same night sky for every such title, lit from
+     one corner in its medium's color. */
+  .art--generic {
+    --m: var(--movie);
+    background:
+      radial-gradient(circle at 24% 20%, var(--movie) 0 1.5px, transparent 2.5px),
+      radial-gradient(circle at 72% 13%, var(--tv) 0 1px, transparent 2px),
+      radial-gradient(circle at 84% 44%, var(--game) 0 1.5px, transparent 2.5px),
+      radial-gradient(circle at 40% 50%, var(--book) 0 1px, transparent 2px),
+      radial-gradient(circle at 12% 62%, var(--ink-light) 0 0.5px, transparent 1.5px),
+      radial-gradient(circle at 58% 30%, var(--ink-light) 0 0.5px, transparent 1.5px),
+      radial-gradient(
+        130% 90% at 100% 0%,
+        color-mix(in srgb, var(--m) 46%, transparent),
+        transparent 72%
+      ),
+      linear-gradient(160deg, color-mix(in srgb, var(--m) 16%, var(--ink-dark)), var(--ink-dark));
+  }
+  .art--generic.art--tv {
+    --m: var(--tv);
+  }
+  .art--generic.art--game {
+    --m: var(--game);
+  }
+  .art--generic.art--book {
+    --m: var(--book);
+  }
   /* A block still loading, in the shape of what is coming. */
   .skel {
-    border-radius: 10px;
+    border-radius: var(--r-sm);
     background: var(--surface-2);
     animation: skel 1.4s ease-in-out infinite;
   }
@@ -3735,15 +4148,6 @@
     width: 14px;
     height: 14px;
   }
-  .side__cta {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    margin-top: 10px;
-  }
-  .side__cta .btn {
-    width: 100%;
-  }
 
   /* ---------- smaller screens ---------- */
   @media (max-width: 1240px) {
@@ -3761,6 +4165,9 @@
     .feed {
       grid-template-columns: minmax(0, 1fr) 260px;
       gap: 40px;
+    }
+    .feed--people {
+      grid-template-columns: minmax(0, 1fr) 340px;
     }
     .split {
       grid-template-columns: minmax(0, 1fr) 280px;
@@ -3787,7 +4194,7 @@
       transition:
         transform 0.28s var(--ease, ease),
         visibility 0s linear 0.28s;
-      box-shadow: 24px 0 60px rgb(0 0 0 / 0.35);
+      box-shadow: 24px 0 60px color-mix(in srgb, var(--ink-dark) 35%, transparent);
     }
     body[data-nav-open] .side {
       transform: none;
@@ -3832,7 +4239,7 @@
       place-items: center;
       width: 44px;
       height: 44px;
-      border-radius: 12px;
+      border-radius: var(--r);
       color: var(--fg);
     }
     .topbar button:hover {
@@ -3844,10 +4251,11 @@
       font-size: 20px;
     }
     .scrim {
+      display: block;
       position: fixed;
       inset: 0;
       z-index: 50;
-      background: rgb(0 0 0 / 0.5);
+      background: var(--scrim);
       animation: fade 0.2s ease both;
     }
     .tgrid,
@@ -3868,6 +4276,11 @@
     }
     .feed > aside {
       display: none;
+    }
+    /* On a narrow screen a person's own people come first, then what they are up to. */
+    .feed--people > aside {
+      display: flex;
+      order: -1;
     }
     .resume {
       grid-template-columns: minmax(0, 1fr);
@@ -3891,6 +4304,17 @@
     }
   }
   @media (max-width: 760px) {
+    /* On a phone the cover sits above the words, so neither is squeezed. */
+    .resume__main:has(.resume__cover) {
+      flex-direction: column-reverse;
+      align-items: flex-start;
+      gap: 20px;
+    }
+    .resume__cover {
+      width: 112px;
+      margin-left: 0;
+      align-self: flex-start;
+    }
     :root {
       --pad: 18px;
     }
@@ -3908,9 +4332,9 @@
     .hero__bg::after {
       background: linear-gradient(
         0deg,
-        #0b0b0d 0%,
-        rgba(11, 11, 13, 0.86) 46%,
-        rgba(11, 11, 13, 0.1) 82%
+        var(--ink-dark) 0%,
+        color-mix(in srgb, var(--ink-dark) 86%, transparent) 46%,
+        color-mix(in srgb, var(--ink-dark) 10%, transparent) 82%
       );
     }
     .hero__in {
@@ -3944,12 +4368,8 @@
     .ep__end {
       grid-column: 2 / -1;
     }
-    .ep__text {
-      display: none;
-    }
     .duo,
     .set,
-    .clubhead,
     .formrow,
     .sources,
     .counts {

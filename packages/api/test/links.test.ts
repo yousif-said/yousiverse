@@ -216,6 +216,9 @@ describe("links", () => {
             ...noArtwork,
           },
           target: { type: "game", providerId: "228525", title: "Hades II", ...noArtwork },
+          franchise: "Hades",
+          joins: [],
+          adds: null,
         },
       ]);
     });

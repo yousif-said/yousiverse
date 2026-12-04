@@ -13,7 +13,6 @@ const PLACES = [
   ["Youniverses", "/youniverses"],
   ["For you", "/recommendations"],
   ["Calendar", "/calendar"],
-  ["Feed", "/feed"],
   ["People", "/people"],
   ["For us", "/for-us"],
   ["Clubs", "/clubs"],
@@ -42,6 +41,17 @@ test("reaches every place from the menu on a phone", async ({ page }) => {
   await menu(page).click();
   await page.keyboard.press("Escape");
   await expect(drawer(page)).toBeHidden();
+  await expect(menu(page)).toBeFocused();
+
+  // So does a tap anywhere outside the drawer.
+  await menu(page).click();
+  await expect(drawer(page)).toBeVisible();
+  const screen = page.viewportSize();
+  if (!screen) throw new Error("The phone tests need a viewport.");
+  await page.mouse.click(screen.width - 12, screen.height / 2);
+  await expect(drawer(page)).toBeHidden();
+  await expect(menu(page)).toBeFocused();
+
   await menu(page).click();
   await drawer(page)
     .getByRole("button", { name: /your profile, settings, and more/ })
@@ -72,7 +82,6 @@ test("fits every main page on a phone without scrolling sideways", async ({ page
     "/for-us",
     "/creators/person/9340",
     "/calendar",
-    "/feed",
     "/people",
     "/clubs",
     "/alerts",

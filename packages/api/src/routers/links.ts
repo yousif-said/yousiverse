@@ -94,12 +94,15 @@ export const linksRouter = router({
 
   /** The suggestions waiting for a decision, grouped by title, and how much work is left. */
   suggestions: adminProcedure.query(async ({ ctx }) => {
-    const [pending, [waiting], uncheckedTitles] = await Promise.all([
+    const [pending, [waiting], uncheckedTitles, universes] = await Promise.all([
       ctx.db
         .select({
           id: linkSuggestions.id,
           kind: linkSuggestions.kind,
           reversed: linkSuggestions.reversed,
+          franchise: linkSuggestions.franchise,
+          mediaId: linkSuggestions.mediaId,
+          targetMediaId: targetMedia.id,
           title: {
             type: media.type,
             providerId: media.providerId,
@@ -147,13 +150,31 @@ export const linksRouter = router({
         .from(linkSuggestions)
         .where(eq(linkSuggestions.state, "pending")),
       countDueForCheck(ctx.db),
+      listUniverses(ctx.db),
     ]);
-    return {
-      pending: pending.flatMap(({ title, ...suggestion }) =>
-        title.providerId
-          ? { ...suggestion, title: { ...title, providerId: title.providerId } }
-          : [],
+    const universeOf = new Map(
+      universes.flatMap(({ id, name, titles }) =>
+        titles.map((title) => [title.mediaId, { id, name }] as const),
       ),
+    );
+    return {
+      pending: pending.flatMap(({ title, mediaId, targetMediaId, ...suggestion }) => {
+        if (!title.providerId) return [];
+        const joins = [mediaId, targetMediaId].flatMap((id) => universeOf.get(id ?? "") ?? []);
+        return {
+          ...suggestion,
+          title: { ...title, providerId: title.providerId },
+          /** The Youniverses its two titles are in already, each once: none, one, or two. */
+          joins: joins.filter((one, at) => joins.findIndex((other) => other.id === one.id) === at),
+          /** The one of the two that approving would bring into the Youniverse the other is in. */
+          adds:
+            joins.length === 1
+              ? universeOf.has(mediaId)
+                ? suggestion.target.title
+                : title.title
+              : null,
+        };
+      }),
       pendingCount: waiting?.total ?? 0,
       uncheckedTitles,
     };

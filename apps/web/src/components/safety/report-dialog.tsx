@@ -14,9 +14,9 @@ import { useId, useState } from "react";
 import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
 
-/** What is being reported: a person by username, or one review. */
+/** What is being reported: a person by username, their picture, or one review. */
 export type ReportAbout =
-  | { subject: "person"; username: string; name: string }
+  | { subject: "person" | "picture"; username: string; name: string }
   | { subject: "review"; reviewId: string; author: string };
 
 type Props = { about: ReportAbout; open: boolean; onOpenChange: (open: boolean) => void };
@@ -27,7 +27,12 @@ export function ReportDialog({ about, open, onOpenChange }: Props) {
   const id = useId();
   const [problem, setProblem] = useState<string>();
   const report = useMutation(trpc.safety.report.mutationOptions());
-  const what = about.subject === "person" ? about.name : `${about.author}’s review`;
+  const what =
+    about.subject === "review"
+      ? `${about.author}’s review`
+      : about.subject === "picture"
+        ? `${about.name}’s picture`
+        : about.name;
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -35,9 +40,9 @@ export function ReportDialog({ about, open, onOpenChange }: Props) {
     setProblem(undefined);
     try {
       await report.mutateAsync(
-        about.subject === "person"
-          ? { subject: "person", username: about.username, reason }
-          : { subject: "review", reviewId: about.reviewId, reason },
+        about.subject === "review"
+          ? { subject: "review", reviewId: about.reviewId, reason }
+          : { subject: about.subject, username: about.username, reason },
       );
       onOpenChange(false);
       toast("Report sent. Thank you.");
@@ -57,7 +62,8 @@ export function ReportDialog({ about, open, onOpenChange }: Props) {
         <form onSubmit={submit} className="contents">
           <DialogTitle>Report {what}</DialogTitle>
           <DialogDescription>
-            The people who look after Yousiverse will read this. {what} is not told who reported it.
+            The people who look after Yousiverse will read this.{" "}
+            {about.subject === "review" ? about.author : about.name} is not told who reported it.
           </DialogDescription>
           <div className="field">
             <label htmlFor={`${id}-reason`}>What is wrong?</label>

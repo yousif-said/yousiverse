@@ -13,13 +13,15 @@ type Props = {
 /** The rating instrument: your rating on a ruler laid over how everyone else rated. */
 export async function RatingDial({ target, alsoDone, friends = true }: Props) {
   const queryClient = getQueryClient();
-  const [summary, bars, following, entry] = await Promise.all([
+  const [summary, bars, following, entry, reviews] = await Promise.all([
     queryClient.fetchQuery(trpc.ratings.summary.queryOptions({ target })),
     queryClient.fetchQuery(trpc.ratings.distribution.queryOptions({ target })),
     friends ? queryClient.fetchQuery(trpc.ratings.fromFollowing.queryOptions({ target })) : [],
     "mediaId" in target
       ? queryClient.fetchQuery(trpc.library.entry.queryOptions({ mediaId: target.mediaId }))
       : null,
+    // The same answer the reviews below the dial are drawn from.
+    queryClient.fetchQuery(trpc.reviews.list.queryOptions({ target })),
   ]);
 
   return (
@@ -33,7 +35,7 @@ export async function RatingDial({ target, alsoDone, friends = true }: Props) {
       average={summary.average}
       count={summary.count}
       alsoDone={alsoDone}
-      clearable={entry?.status !== "finished"}
+      keptBy={reviews.mine ? "review" : entry?.status === "finished" ? "status" : null}
     />
   );
 }

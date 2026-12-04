@@ -372,6 +372,7 @@ describe("home.summary", () => {
       for (const visibility of levels) {
         await grace.caller.reviews.save({
           target: { mediaId: titles[visibility] },
+          rating: 32,
           body: `for ${visibility}`,
           visibility,
         });
@@ -425,8 +426,12 @@ describe("home.summary", () => {
       await touched(grace, piranesi, minutesAgo(40));
       await touched(grace, hades, minutesAgo(30));
       await touched(grace, matrix, minutesAgo(20));
+      // Watching already, so reviewing an episode is not how she starts it.
+      await grace.caller.library.save({ mediaId: show.id, status: "in_progress" });
+      await touched(grace, show.id, minutesAgo(50));
       await grace.caller.reviews.save({
         target: { episodeId: show.episodes[1] as string },
+        rating: 32,
         body: "Tense.",
       });
 
@@ -645,6 +650,7 @@ describe("home.shell", () => {
     expect(await ada.caller.home.shell()).toEqual({
       name: "Ada",
       username: null,
+      picture: null,
       needsSetup: true,
       defaultVisibility: null,
       isReviewer: false,

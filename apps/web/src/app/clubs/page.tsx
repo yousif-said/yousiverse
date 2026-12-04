@@ -17,10 +17,10 @@ export default async function ClubsPage() {
     <div className="page">
       <PageHeader
         title="Clubs"
-        lede="Read, watch, and play along with others: a book club, a film club, or a club for everything."
+        lede="Pick and discuss titles with others."
         actions={<StartClubButton />}
       />
-      <Suspense fallback={<TilesBones count={3} />}>
+      <Suspense fallback={<TilesBones />}>
         <Clubs />
       </Suspense>
     </div>
@@ -43,7 +43,7 @@ async function Clubs() {
         <SectionHead title="Your clubs" id="your-clubs-h" />
         {mine.length === 0 ? (
           <div className="empty">
-            You are not in any clubs yet. Start one, or join one of the public clubs below.
+            <p>No clubs yet</p>
           </div>
         ) : (
           <div className="tiles">
@@ -55,12 +55,14 @@ async function Clubs() {
       </section>
 
       <section className="section" aria-labelledby="open-clubs-h">
-        <SectionHead title="Open to join" id="open-clubs-h" sub="Public clubs anyone can find" />
+        <SectionHead title="Open to join" id="open-clubs-h" />
         {toJoin.length === 0 ? (
           <div className="empty">
-            {publicClubs.length === 0
-              ? "There are no public clubs yet."
-              : "You have joined every public club. Start one of your own from the button above."}
+            <p>
+              {publicClubs.length === 0
+                ? "No public clubs yet"
+                : "You have joined every public club"}
+            </p>
           </div>
         ) : (
           <div className="tiles">

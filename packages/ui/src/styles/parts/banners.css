@@ -185,7 +185,7 @@
     height: 200px;
     margin: 0 0 -64px;
   }
-  .clubsky + .clubhead {
+  .clubsky + .ph {
     position: relative;
   }
   /* A strip along the top edge of a club's tile. */
@@ -200,7 +200,7 @@
     display: block;
     width: 84px;
     height: 52px;
-    border-radius: 10px;
+    border-radius: var(--r);
     background: var(--surface-2);
     -webkit-mask-image: none;
     mask-image: none;

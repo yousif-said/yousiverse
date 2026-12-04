@@ -20,8 +20,24 @@ export function sideLabel(side: Side): string {
 export const QUEUE_RELATIONS: Record<LinkKind, string> = {
   adaptation_of: "was adapted as",
   sequel_of: "is followed by",
-  same_franchise: "shares a universe with",
+  same_franchise: "shares a Youniverse with",
 };
+
+type Joining = { franchise: string | null; joins: { name: string }[]; adds: string | null };
+
+/** Which Youniverse a suggestion is about: one its titles are in, or the one Wikidata names. */
+export function youniverseOf({ franchise, joins }: Joining): string {
+  const named = joins.map((universe) => universe.name).join(" and ");
+  return named || franchise || "A new Youniverse";
+}
+
+/** What approving a suggestion does to the Youniverses, in a few words. */
+export function approvingDoes({ joins, adds }: Joining): string {
+  if (joins.length === 2) return "Approving joins these two Youniverses into one.";
+  if (adds) return `Approving adds “${adds}” to it.`;
+  if (joins.length === 1) return "Both are in it already. Approving adds a line between them.";
+  return "Approving starts this Youniverse with these two titles.";
+}
 
 /**
  * A suggestion's two titles in the order the queue reads them. A link is stored from the newer

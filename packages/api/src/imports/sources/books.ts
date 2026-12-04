@@ -5,6 +5,7 @@ import {
   type ImportRow,
   type ParsedImport,
   RowCollection,
+  toDay,
   toQuarterPoints,
   toReview,
   toYear,
@@ -22,10 +23,13 @@ const STATUS_FOR: Record<string, LibraryStatus> = {
   abandoned: "dropped",
 };
 
-/** Goodreads wraps ISBNs as ="0123456789" so spreadsheets keep their leading zeros. */
+/**
+ * Goodreads wraps ISBNs as ="0123456789" so spreadsheets keep their leading zeros. StoryGraph puts
+ * an id of its own or Amazon's in the same column for a book without one, which is not an ISBN.
+ */
 function toIsbn(value: string | null): string | null {
-  const isbn = value?.replace(/[^0-9Xx]/g, "") ?? "";
-  return isbn.length === 10 || isbn.length === 13 ? isbn : null;
+  const isbn = value?.replace(/[="\s-]/g, "") ?? "";
+  return /^(\d{9}[\dXx]|97[89]\d{10})$/.test(isbn) ? isbn : null;
 }
 
 /** "Dune (Dune Chronicles, #1)" → "Dune". Goodreads appends the series to the title. */
@@ -111,6 +115,7 @@ function toRow(record: CsvRecord, columns: BookColumns): ImportRow | null {
     status: STATUS_FOR[shelf] ?? (rating === null ? null : "finished"),
     rating,
     review: toReview(plainText(cell(record, columns.review))),
+    finishedOn: toDay(cell(record, "date read", "last date read")),
   };
 }
 

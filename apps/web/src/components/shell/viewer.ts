@@ -8,6 +8,8 @@ export type Viewer = {
   name: string;
   /** Null until they choose one. */
   username: string | null;
+  /** Their picture, for `Avatar`. Null for initials. */
+  picture: string | null;
   /** True until they have given a first name and chosen a username. */
   needsSetup: boolean;
   /** Who sees what they add unless they say otherwise. Null until their first save asks. */

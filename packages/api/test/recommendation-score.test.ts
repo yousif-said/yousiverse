@@ -1,10 +1,14 @@
+import type { MediaType } from "@yousiverse/db/schema";
 import { describe, expect, it } from "vitest";
 import {
+  dealByMedium,
   groupScore,
   mediumLeanings,
+  onePerAuthor,
   positionWeight,
   scoreSimilar,
   seedWeight,
+  topPicks,
 } from "../src/recommendations/score";
 
 const keyOf = (title: { id: string }) => title.id;
@@ -77,5 +81,47 @@ describe("groupScore", () => {
     expect(groupScore([1, 1], [1, leaning("game")])).toBeLessThan(groupScore([0.5, 0.5], [1, 1]));
     // Someone who keeps nothing yet leans every way alike.
     expect(mediumLeanings({})("book")).toBe(1);
+  });
+});
+
+describe("dealByMedium", () => {
+  it("takes turns between the media, so the highest rated one does not fill the list", () => {
+    const items = ["book", "book", "book", "movie", "game"] as const;
+    expect(dealByMedium([...items], (type) => type, 4)).toEqual(["book", "movie", "game", "book"]);
+    expect(dealByMedium(["book", "book"] as const, (type) => type, 4)).toHaveLength(2);
+  });
+});
+
+describe("onePerAuthor", () => {
+  it("keeps the first book of each author, and everything without one", () => {
+    const seeds = ["hp1", "hp3", "dune", "film"].map((mediaId) => ({ mediaId }));
+    const authors = new Map([
+      ["hp1", "J. K. Rowling"],
+      ["hp3", "J. K. Rowling"],
+      ["dune", "Frank Herbert"],
+    ]);
+    expect(onePerAuthor(seeds, authors).map((seed) => seed.mediaId)).toEqual([
+      "hp1",
+      "dune",
+      "film",
+    ]);
+  });
+});
+
+describe("topPicks", () => {
+  const entry = (type: MediaType, name: string, vouches: number) => ({
+    title: { type, name },
+    vouches: Array.from({ length: vouches }),
+  });
+
+  it("mixes the media, taking what favorites agree on and a few of each medium's best", () => {
+    const ranked = [
+      entry("book", "b1", 1),
+      entry("book", "b2", 1),
+      entry("book", "b3", 1),
+      entry("book", "b4", 2),
+      entry("movie", "m1", 1),
+    ];
+    expect(topPicks(ranked, 10).map(({ title }) => title.name)).toEqual(["b1", "m1", "b2", "b4"]);
   });
 });
