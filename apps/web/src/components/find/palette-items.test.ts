@@ -142,7 +142,7 @@ describe("paletteGroups with text typed", () => {
       ["Lists", ["Desert planets, Dune first", "Dune adaptations"]],
       ["Clubs", ["Dune readers"]],
       ["Youniverses", ["Dune"]],
-      [null, ["All titles for “dune”", "All people for “dune”"]],
+      [null, ["Titles and creators for “dune”", "Users named “dune”"]],
     ]);
     const rows = (label: string) =>
       groups.find((group) => group.label === label)?.items.map((item) => [item.href, item.sub]);
@@ -183,13 +183,13 @@ describe("paletteGroups with text typed", () => {
     expect(groups[0]?.items).toHaveLength(7);
     expect(outline(groups).slice(1)).toEqual([
       ["Youniverses", ["The Witcher"]],
-      [null, ["All titles for “WITCH”", "All people for “WITCH”"]],
+      [null, ["Titles and creators for “WITCH”", "Users named “WITCH”"]],
     ]);
   });
 
   it("always ends with the search rows, even when nothing matches", () => {
     expect(outline(paletteGroups("zzzz", mine, TODAY))).toEqual([
-      [null, ["All titles for “zzzz”", "All people for “zzzz”"]],
+      [null, ["Titles and creators for “zzzz”", "Users named “zzzz”"]],
     ]);
   });
 

@@ -1,3 +1,4 @@
+import { Medium } from "@/components/media/medium";
 import { Shelf, TitleCard } from "@/components/media/title-card";
 import { getViewer } from "@/components/shell/viewer";
 import { Icon } from "@/components/ui/icon";
@@ -159,6 +160,7 @@ export async function ProfileView({
                 title={title}
                 meta={
                   <>
+                    <Medium type={title.type} label={false} />
                     <TheirScore value={title.rating} username={username} mine={isOwner} />
                     <span>{title.releaseYear ?? ""}</span>
                   </>

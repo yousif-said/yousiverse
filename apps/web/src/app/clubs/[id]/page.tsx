@@ -289,7 +289,14 @@ export default async function ClubPage(props: Props) {
                       <TitleCard
                         key={pick.mediaId}
                         title={pick}
-                        meta={<ClubRating rating={pick.clubRating} />}
+                        meta={
+                          <>
+                            {!only && club.mediaTypes.length > 1 && (
+                              <Medium type={pick.type} label={false} />
+                            )}
+                            <ClubRating rating={pick.clubRating} />
+                          </>
+                        }
                         why={
                           <>
                             {mine !== undefined && `You ${formatRating(mine)} · `}

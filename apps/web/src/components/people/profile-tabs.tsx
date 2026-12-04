@@ -165,6 +165,7 @@ export async function ProfileLibrary({
               title={entry}
               meta={
                 <>
+                  {!type && <Medium type={entry.type} label={false} />}
                   <TheirScore value={entry.rating} username={username} mine={isOwner} />
                   <span>{statusLabel(entry.status, entry.type)}</span>
                 </>

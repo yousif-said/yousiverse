@@ -31,7 +31,7 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 
 ### Profiles
 
-- **Public profile pages** at `/u/<username>` for everyone who has chosen a username, showing their display name, library (filterable by type and status), lists, reviews, and clubs. Visitors see what is public, friends also see what is friends only, and the owner sees their own profile as the public does. The profile of someone whose usual choice is private says so, and one kept mostly for friends says that; each thing can still be shared on its own.
+- **Public profile pages** at `/u/<username>` for everyone who has chosen a username, showing their display name, library (filterable by type and status), lists, reviews, and clubs. Visitors see what is public, friends also see what is friends only, and the owner sees their own profile as the public does. The profile of someone whose usual choice is private says so, and one kept mostly for friends says that; each thing can still be shared on its own. A Share button on every profile, your own or someone else's, copies its link.
 - **Taste in numbers:** a profile shows how many titles of each medium the person has and what they rate them on average, how their ratings spread from 0 to 10, and the titles they rated highest. It counts only what the viewer may see.
 - **In tune:** on someone else's profile a signed-in person sees how closely their ratings agree, as a percentage over the titles both rated, and titles both loved. It appears once they share enough rated titles to mean something.
 - Usernames on reviews and lists link to the author's profile.
@@ -120,7 +120,7 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 - **Inviting friends:** any member can invite their own friends (people who follow them and whom they follow). The friend finds the invitation on their Alerts page and on the club's page, and is not a member until they accept; declining is silent.
 - The clubs page lists a person's clubs and the public clubs they could join, each under its banner with how many discussions it has. A club's page shows what it covers under its banner, its admin, and its members.
 - **Clubs on profiles:** a profile's Clubs tab lists the clubs the person is in: public ones, and invite-only ones only to someone who is a member too. On their own profile a person sees what others see.
-- **Club picks:** any member can pick a title for a club, either by searching on the club's page (only for the kinds the club covers) or from the title's page. The title's page always offers "Pick for a club" and says so when none of the person's clubs cover that kind; ticking clubs changes nothing until Save is pressed. The club's page shows its picks with the average of its members' ratings, and can be narrowed to one medium. A member can remove their own picks and the admin any pick. If a club stops covering a media type, picks of that type stop showing.
+- **Club picks:** any member can pick a title for a club, either by searching on the club's page (only for the kinds the club covers) or from the title's page. The title's page always offers "Pick for a club" and says so when none of the person's clubs cover that kind; ticking clubs changes nothing until Save is pressed. The club's page shows its picks with the average of its members' ratings, and can be narrowed to one medium; with every medium shown, each pick carries its medium's icon. A member can remove their own picks and the admin any pick. If a club stops covering a media type, picks of that type stop showing.
 - **Club discussions:** any member can start a discussion with a title and an opening post, and members reply underneath. A discussion can be about one of the club's picks, which it then shows and links to. A club lists its discussions with the most recently active first, each led by the pick it is about (its artwork and name), then its title, then who started it and when it was last replied to. Anyone with an account can read a public club's discussions; an invite-only club's are for its members. A post can be deleted by whoever wrote it or by the club's admin, and it stays, without a name, if its author's account is deleted. Posts cannot be edited. The member who wrote a post can edit it, and it is then marked "edited"; the admin can delete posts but not rewrite them. Removing a member also withdraws their invitation and replaces the invite link.
 - Members can leave. The admin can change the club's details, remove members, and delete the club. Starting or joining a club needs a username, because members are shown by username.
 
@@ -148,6 +148,13 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 - Matching runs while the import's page is open and shows its progress; leaving and coming back carries on. The page then lists what was added, what was already there, and what could not be matched, with a search link for each unmatched title.
 - An import never changes anything already in the library: an existing status, rating, or review is kept.
 - Letterboxd films are matched by title and year, IMDb titles by their IMDb id, and books by ISBN or, failing that, by exact title and author. A match has to be confident: anything doubtful is reported as not found instead of guessed. Single episodes and games in an IMDb export are left out, as are unrated books on shelves of a person's own making.
+
+### iPhone app
+
+- **A first version, not yet released:** an iPhone app (`apps/mobile`) that signs in with the six-digit code from the sign-in email and stays signed in. Someone new gives a first name and chooses a username first, as on the web.
+- **Home** shows what is in progress and what is coming up for titles in the library. **Search** finds movies, shows, games, and books at once. **Library** lists everything by status with the person's rating. **You** shares a link to the person's own profile.
+- **A title's page** shows its artwork and description, sets its status, and rates it from 0 to 10 in quarter points. Finishing asks for the rating, and the first save asks who can see what the person adds, as on the web.
+- Everything else (reviews, lists, clubs, Youniverses, where to watch, alerts, settings, removing a title) is on the web only for now. It runs in the iOS simulator; it is not on TestFlight or the App Store.
 
 ## Future features
 
@@ -187,4 +194,4 @@ Yousiverse catalogs movies, TV shows, video games, and books in one place. It ta
 
 ### Platforms
 
-- **Mobile app** (iOS and Android) after the web app is established.
+- **The rest of the iPhone app:** the features still only on the web, Google and Apple sign-in, a release on TestFlight and the App Store, and then Android.

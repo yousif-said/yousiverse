@@ -38,7 +38,7 @@ test("searches from the sidebar's palette", async ({ page }) => {
   await page.getByRole("button", { name: "Search" }).click();
   const palette = page.getByRole("dialog", { name: "Search" });
   await palette.getByRole("combobox", { name: "Search" }).fill("severance");
-  await palette.getByRole("option", { name: "All titles for “severance”" }).click();
+  await palette.getByRole("option", { name: "Titles and creators for “severance”" }).click();
 
   await expect(page).toHaveURL("/search?q=severance");
   await expect(

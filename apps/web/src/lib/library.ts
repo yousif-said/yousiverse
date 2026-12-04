@@ -1,4 +1,5 @@
 import type { RouterOutputs } from "@yousiverse/api";
+import { LIBRARY_STATUSES, SHELF_ORDER, STATUS_LABELS, statusLabel } from "@yousiverse/api/words";
 import type { IconName } from "@/components/ui/icon";
 import type { MediaType } from "./media";
 
@@ -6,15 +7,8 @@ type Entry = NonNullable<RouterOutputs["library"]["entry"]>;
 export type LibraryStatus = Entry["status"];
 export type LibraryEntry = Entry;
 
-/** Status names for a library holding every type of title together. */
-export const STATUS_LABELS: Record<LibraryStatus, string> = {
-  want: "Want",
-  in_progress: "In progress",
-  finished: "Finished",
-  dropped: "Didn't finish",
-};
-
-export const LIBRARY_STATUSES = Object.keys(STATUS_LABELS) as LibraryStatus[];
+/** The words for statuses are shared with the phone app. */
+export { LIBRARY_STATUSES, SHELF_ORDER, STATUS_LABELS, statusLabel };
 
 export function isLibraryStatus(value: unknown): value is LibraryStatus {
   return LIBRARY_STATUSES.includes(value as LibraryStatus);
@@ -26,41 +20,6 @@ export const STATUS_ICONS: Record<LibraryStatus, IconName> = {
   finished: "check",
   dropped: "x",
 };
-
-/** The order shelves and boards show statuses in: what is under way, what is next, what is done. */
-export const SHELF_ORDER: LibraryStatus[] = ["in_progress", "want", "finished", "dropped"];
-
-const VERBS: Record<MediaType, Record<LibraryStatus, string>> = {
-  movie: {
-    want: "Want to watch",
-    in_progress: "Watching",
-    finished: "Watched",
-    dropped: "Didn't finish",
-  },
-  tv: {
-    want: "Want to watch",
-    in_progress: "Watching",
-    finished: "Finished",
-    dropped: "Didn't finish",
-  },
-  game: {
-    want: "Want to play",
-    in_progress: "Playing",
-    finished: "Finished",
-    dropped: "Didn't finish",
-  },
-  book: {
-    want: "Want to read",
-    in_progress: "Reading",
-    finished: "Read",
-    dropped: "Didn't finish",
-  },
-};
-
-/** A status in the words that fit one type of title: "Want to read", "Playing", "Watched". */
-export function statusLabel(status: LibraryStatus, type: MediaType): string {
-  return VERBS[type][status];
-}
 
 const ACTIVITY: Record<MediaType, Record<LibraryStatus, string>> = {
   movie: {

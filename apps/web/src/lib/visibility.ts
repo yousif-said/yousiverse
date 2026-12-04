@@ -1,3 +1,4 @@
+import { VISIBILITY_LABELS } from "@yousiverse/api/words";
 import type { IconName } from "@/components/ui/icon";
 import type { LibraryEntry } from "./library";
 
@@ -5,9 +6,9 @@ export type Visibility = LibraryEntry["visibility"];
 
 /** Who can see something, most open first: one or two words and an icon for each choice. */
 export const VISIBILITY: Record<Visibility, { label: string; icon: IconName }> = {
-  public: { label: "Everyone", icon: "globe" },
-  friends: { label: "Friends", icon: "clubs" },
-  private: { label: "Only you", icon: "lock" },
+  public: { label: VISIBILITY_LABELS.public, icon: "globe" },
+  friends: { label: VISIBILITY_LABELS.friends, icon: "clubs" },
+  private: { label: VISIBILITY_LABELS.private, icon: "lock" },
 };
 
 export const VISIBILITIES = Object.keys(VISIBILITY) as Visibility[];

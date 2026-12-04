@@ -2,10 +2,11 @@ import type { RouterOutputs } from "@yousiverse/api";
 import Link from "next/link";
 import { FollowButton } from "@/components/follow-button";
 import { PersonMenu } from "@/components/safety/person-menu";
+import { CopyLinkButton } from "@/components/together/copy-link-button";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { mediaPath } from "@/lib/media";
-import type { ProfilePeopleSide } from "@/lib/profile";
+import { type ProfilePeopleSide, profilePath } from "@/lib/profile";
 import { RelationChip, relationOf } from "./person-row";
 import { ProfilePeopleCount } from "./profile-people";
 
@@ -68,6 +69,10 @@ export function ProfileHeader({ profile, viewer, open }: Props) {
         </div>
       </div>
       <div className="ph__actions">
+        <CopyLinkButton path={profilePath(username)}>
+          <Icon name="link" />
+          Share
+        </CopyLinkButton>
         {profile.isOwner ? (
           <Link className="btn btn--soft" href="/settings">
             <Icon name="pencil" />
