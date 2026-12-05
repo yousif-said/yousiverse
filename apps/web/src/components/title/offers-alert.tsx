@@ -72,7 +72,7 @@ function Problem({ children }: { children: string | undefined }) {
 type ToggleProps = {
   mediaId: string;
   kind: "on_my_subscriptions" | "streamable";
-  /** What the button offers while no alert is set: "Tell me when it's on mine". */
+  /** What the button offers while no alert is set: "Tell me when it's on my services". */
   label: string;
   /**
    * What it says once set, where "Alert set" alone would not say which alert: beside another

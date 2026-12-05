@@ -13,13 +13,13 @@ test("finds a person on the People page, follows them, and is followed back from
 
   // People are not mixed in with titles: the title search only points the way.
   await page.goto(`/search?q=${grace}`);
-  await expect(page.getByRole("region", { name: "People" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Users" })).toHaveCount(0);
   await page.getByRole("link", { name: `Find users named “${grace}”` }).click();
   await expect(page).toHaveURL(`/people?q=${grace}`);
 
   // Ada finds Grace and follows her from her profile.
   await page
-    .getByRole("region", { name: "People" })
+    .getByRole("region", { name: "Users" })
     .getByRole("link", { name: /Grace Followed/ })
     .click();
   await expect(page).toHaveURL(`/u/${grace}`);
@@ -56,15 +56,15 @@ test("finds a person on the People page, follows them, and is followed back from
 
   // Grace is told she has a new follower, and follows back from there.
   await other.goto("/");
-  await expect(other.getByRole("link", { name: /Alerts\s*1 new/ })).toBeVisible();
-  await other.goto("/alerts");
+  await expect(other.getByRole("link", { name: /Notifications\s*1 new/ })).toBeVisible();
+  await other.goto("/notifications?show=followers");
   const news = other.getByRole("region", { name: "New followers" });
   await expect(news.getByRole("link", { name: /Ada Follower/ })).toBeVisible();
   const followedBack = other.waitForResponse(/follows\.follow/);
   await news.getByRole("button", { name: "Follow back", exact: true }).click();
   await followedBack;
   // Seeing the page clears the count; the follower stays listed.
-  await expect(other.getByRole("link", { name: /Alerts\s*1 new/ })).toHaveCount(0);
+  await expect(other.getByRole("link", { name: /Notifications\s*1 new/ })).toHaveCount(0);
   await expect(news.getByRole("link", { name: /Ada Follower/ })).toBeVisible();
 
   // The two are now friends, and Ada's People page says so.

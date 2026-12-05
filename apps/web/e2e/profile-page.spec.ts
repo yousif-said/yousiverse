@@ -52,6 +52,7 @@ test("a public profile shows what its owner made public and nothing private", as
   await expect(library.getByRole("article")).toContainText("Watched");
   await expect(visitor.getByText("Hades")).toHaveCount(0);
   await expect(visitor.getByRole("link", { name: "Edit profile" })).toHaveCount(0);
+  await expect(visitor.getByRole("button", { name: "Share" })).toBeVisible();
 
   const sections = visitor.getByRole("navigation", { name: "Profile sections" });
   await sections.getByRole("link", { name: /^Lists/ }).click();

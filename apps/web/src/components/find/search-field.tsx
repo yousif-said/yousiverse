@@ -54,7 +54,7 @@ export function SearchField({ initialQuery, type, people = false }: Props) {
             name="q"
             type="search"
             defaultValue={initialQuery}
-            placeholder={people ? "Search people" : "Search titles"}
+            placeholder={people ? "Search users" : "Search titles"}
             autoComplete="off"
             // biome-ignore lint/a11y/noAutofocus: the catalog's search page is for one thing, typing a search.
             autoFocus={!people || initialQuery !== ""}

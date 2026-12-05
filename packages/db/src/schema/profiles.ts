@@ -47,5 +47,8 @@ export const profiles = pgTable("profiles", {
   pictureUrl: text(),
   // The title whose poster it is, for "poster". Initials are shown if the title is ever deleted.
   pictureMediaId: uuid().references(() => media.id, { onDelete: "set null" }),
+  // When they last looked at what their clubs posted, on the notifications page. Null until
+  // they first do.
+  clubPostsSeenAt: timestamp({ withTimezone: true }),
   createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
 });

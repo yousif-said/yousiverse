@@ -197,6 +197,8 @@ export const recommendationsRouter = router({
           .max(MAX_GROUP - 1),
         /** Only titles of these media. None means any. */
         types: z.array(z.enum(mediaTypes)).max(mediaTypes.length).default([]),
+        /** False to leave the asker out, and suggest for the named friends alone. */
+        withMe: z.boolean().default(true),
       }),
     )
     .query(async ({ ctx, input }) => {
@@ -213,6 +215,6 @@ export const recommendationsRouter = router({
         }
         otherIds.push(otherId);
       }
-      return titlesForUs(ctx.db, viewerId, otherIds, input.types);
+      return titlesForUs(ctx.db, viewerId, otherIds, input.types, input.withMe);
     }),
 });

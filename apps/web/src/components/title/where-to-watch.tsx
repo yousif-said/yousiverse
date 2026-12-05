@@ -18,7 +18,7 @@ type Offer = NonNullable<RouterOutputs["availability"]["streaming"]["offers"]>[n
 type StreamingAlert = "on_my_subscriptions" | "streamable";
 
 const ALERT_LABELS: Record<StreamingAlert, string> = {
-  on_my_subscriptions: "Tell me when it's on mine",
+  on_my_subscriptions: "Tell me when it's on my services",
   streamable: "Tell me when it can be streamed",
 };
 

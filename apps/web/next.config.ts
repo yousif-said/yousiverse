@@ -46,6 +46,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/feed", destination: "/people", permanent: true },
+      // Only the page itself: the unsubscribe link in alert emails stays where it is.
+      { source: "/alerts", destination: "/notifications", permanent: true },
       { source: "/account", destination: "/settings", permanent: true },
       { source: "/account/:path*", destination: "/settings/:path*", permanent: true },
     ];

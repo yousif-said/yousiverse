@@ -47,7 +47,7 @@ export async function Activity({ before }: { before: string | undefined }) {
       {feed.olderThan && (
         <Link
           className="btn btn--soft mt-6"
-          href={`/people?before=${encodeURIComponent(feed.olderThan)}`}
+          href={`/people?before=${encodeURIComponent(feed.olderThan)}#people-activity`}
         >
           Older activity
         </Link>

@@ -252,14 +252,25 @@ describe("club picks", () => {
     });
     await grace.caller.clubs.addPick({ id: bookClub, mediaId: titles.dune });
 
+    // Every club she is in, by name; one that is not for books is listed and says so.
     expect(await grace.caller.clubs.forTitle({ mediaId: titles.dune })).toEqual([
-      { id: bookClub, name: "Slow Readers", picked: true, memberCount: 2, average: null },
+      expect.objectContaining({ id: films.id, name: "Friday Films", covers: false, picked: false }),
+      {
+        id: bookClub,
+        name: "Slow Readers",
+        covers: true,
+        picked: true,
+        memberCount: 2,
+        average: null,
+      },
     ]);
     expect(await grace.caller.clubs.forTitle({ mediaId: titles.piranesi })).toMatchObject([
-      { id: bookClub, name: "Slow Readers", picked: false },
+      { id: films.id, covers: false },
+      { id: bookClub, name: "Slow Readers", covers: true, picked: false },
     ]);
     expect(await grace.caller.clubs.forTitle({ mediaId: titles.matrix })).toMatchObject([
-      { id: films.id, name: "Friday Films", picked: false, memberCount: 1 },
+      { id: films.id, name: "Friday Films", covers: true, picked: false, memberCount: 1 },
+      { id: bookClub, covers: false },
     ]);
 
     // The average is the members' own: someone outside the club does not move it.
@@ -267,9 +278,14 @@ describe("club picks", () => {
     await grace.caller.ratings.save({ target: { mediaId: titles.dune }, value: 36 });
     await linus.caller.ratings.save({ target: { mediaId: titles.dune }, value: 4 });
     expect(await grace.caller.clubs.forTitle({ mediaId: titles.dune })).toMatchObject([
+      { id: films.id },
       { id: bookClub, average: 34 },
     ]);
-    expect(await grace.caller.clubs.forTitle({ mediaId: titles.hades })).toEqual([]);
+    // A game is covered by neither, and both are still listed.
+    expect(await grace.caller.clubs.forTitle({ mediaId: titles.hades })).toMatchObject([
+      { id: films.id, covers: false, picked: false },
+      { id: bookClub, covers: false, picked: false },
+    ]);
     // Linus is in no clubs.
     expect(await linus.caller.clubs.forTitle({ mediaId: titles.dune })).toEqual([]);
     await expect(anonymous.clubs.forTitle({ mediaId: titles.dune })).rejects.toMatchObject({

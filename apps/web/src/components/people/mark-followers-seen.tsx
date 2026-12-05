@@ -7,7 +7,7 @@ import { useTRPC } from "@/trpc/client";
 
 /**
  * Records that the viewer has now been shown their new followers, so the count beside
- * "Alerts" clears. They stay listed on the page for a month.
+ * "Notifications" clears. They stay listed on the page for a month.
  */
 export function MarkFollowersSeen() {
   const trpc = useTRPC();

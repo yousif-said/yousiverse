@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@better-auth/expo": "^1.7.29",
     "@yousiverse/db": "workspace:*",
     "@yousiverse/email": "workspace:*",
     "@yousiverse/integrations": "workspace:*",

@@ -116,6 +116,43 @@
   }
 
   /* Rows: who can see something, a service, an alert. */
+  /* Two things side by side, each under its own name: For you and For us. */
+  .fig__halves {
+    display: flex;
+    align-items: stretch;
+    gap: 28px;
+  }
+  .fig__half {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .fig__half + .fig__half {
+    padding-left: 28px;
+    border-left: 1px solid var(--line);
+  }
+  .fig__half small,
+  .fig__faces small {
+    font-size: 12px;
+    color: var(--fg-3);
+  }
+  .fig__faces {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  /* The subscriptions a person ticks, a few of them, as the tiles Settings shows. */
+  .fig__subs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .fig__subs .svc {
+    height: 34px;
+    font-size: 12.5px;
+  }
   .fig__rows {
     width: 100%;
     display: flex;
@@ -466,19 +503,7 @@
     margin-top: 6px;
   }
 
-  /* The list and the suggestions drawn for the tour. */
-  .fig__shelf--left {
-    justify-content: flex-start;
-  }
-  .fig__shelf--left .art--movie {
-    width: 48px;
-  }
-  .fig__shelf--left .art--tv {
-    width: 90px;
-  }
-  .fig__shelf--left .art--book {
-    width: 46px;
-  }
+  /* The list drawn for the tour. */
   .fig__list {
     display: flex;
     align-items: center;

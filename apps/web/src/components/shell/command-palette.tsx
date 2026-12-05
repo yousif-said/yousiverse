@@ -133,7 +133,7 @@ function Results({ onClose }: ResultsProps) {
           aria-controls={`${id}-list`}
           aria-autocomplete="list"
           aria-activedescendant={items[active] ? optionId(active) : undefined}
-          placeholder="Search titles, creators, and people"
+          placeholder="Search titles, creators, and users"
           autoComplete="off"
           spellCheck={false}
           maxLength={100}

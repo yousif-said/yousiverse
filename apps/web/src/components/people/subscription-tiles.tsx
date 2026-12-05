@@ -10,8 +10,11 @@ import { useTRPC } from "@/trpc/client";
 
 type Service = NonNullable<RouterOutputs["subscriptions"]["services"]>[number];
 
-/** How many services are shown before the rest are tucked behind "More services". */
-const SHOWN_FIRST = 12;
+/**
+ * How many services are shown before the rest are tucked behind "More services": the ones the
+ * API puts first (`POPULAR_SERVICES`), a number that fills rows of one, two, or four.
+ */
+const SHOWN_FIRST = 16;
 
 type Props = {
   initialServices: Service[];

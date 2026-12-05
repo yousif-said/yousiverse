@@ -139,6 +139,21 @@
     background: var(--surface-2);
     color: var(--fg);
   }
+  /* The person themselves, first and set a little apart from the friends they choose among. */
+  .choose__one--me {
+    position: relative;
+    margin-right: 17px;
+    font-weight: 700;
+  }
+  .choose__one--me::after {
+    content: "";
+    position: absolute;
+    right: -13px;
+    top: 8px;
+    bottom: 8px;
+    width: 1px;
+    background: var(--line-strong);
+  }
   .choose__one[aria-disabled] {
     opacity: 0.45;
   }

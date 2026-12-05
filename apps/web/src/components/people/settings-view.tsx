@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AlertEmailsSwitch } from "@/components/alerts/alert-emails-switch";
 import { BlockedPeople } from "@/components/safety/blocked-people";
 import { Icon } from "@/components/ui/icon";
+import { LinkTabs } from "@/components/ui/link-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { formatDay } from "@/lib/format";
 import { requireSession } from "@/lib/session";
@@ -138,7 +139,7 @@ function SignIn({ user }: { user: { email: string; createdAt: Date } }) {
 }
 
 /**
- * One page of Settings, with the menu of all of them beside it. Each has its own
+ * One page of Settings, with the tabs for all of them above it. Each has its own
  * address, so nothing is reached by scrolling past everything else.
  */
 export async function SettingsView({ section }: { section: SettingsSection }) {
@@ -149,37 +150,34 @@ export async function SettingsView({ section }: { section: SettingsSection }) {
   return (
     <div className="page">
       <PageHeader title="Settings" />
-      <div className="set">
-        <nav className="set__nav" aria-label="Settings">
-          {SETTINGS_SECTIONS.map((each) => (
-            <Link
-              key={each.id}
-              href={settingsPath(each.id)}
-              aria-current={each.id === section ? "page" : undefined}
-            >
-              {each.title}
-            </Link>
-          ))}
-        </nav>
-        <section className="set__sec" aria-labelledby="settings-section">
-          <div className={section === "emails" ? "kv" : undefined}>
-            <div>
-              <h2 className="d3" id="settings-section">
-                {title}
-              </h2>
-              {sub && <p className="sh__sub">{sub}</p>}
-            </div>
-            {section === "emails" && <EmailsSwitch />}
+      <LinkTabs
+        label="Settings"
+        choices={SETTINGS_SECTIONS.map((each) => ({
+          href: settingsPath(each.id),
+          label: each.title,
+          current: each.id === section,
+        }))}
+      />
+      <section className="set__sec" aria-labelledby="settings-section">
+        {/* The tab already names the page, so its heading is for screen readers only. */}
+        <h2 className="sr-only" id="settings-section">
+          {title}
+        </h2>
+        {sub && <p className="dim">{sub}</p>}
+        {section === "emails" && (
+          <div className="kv">
+            <b>Email me</b>
+            <EmailsSwitch />
           </div>
-          {section === "profile" && <Profile />}
-          {section === "privacy" && <Privacy />}
-          {section === "subscriptions" && <Subscriptions />}
-          {section === "appearance" && <AppearanceChoice />}
-          {section === "blocked" && <Blocked />}
-          {section === "data" && <Data />}
-          {section === "sign-in" && <SignIn user={user} />}
-        </section>
-      </div>
+        )}
+        {section === "profile" && <Profile />}
+        {section === "privacy" && <Privacy />}
+        {section === "subscriptions" && <Subscriptions />}
+        {section === "appearance" && <AppearanceChoice />}
+        {section === "blocked" && <Blocked />}
+        {section === "data" && <Data />}
+        {section === "sign-in" && <SignIn user={user} />}
+      </section>
     </div>
   );
 }

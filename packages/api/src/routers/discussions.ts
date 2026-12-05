@@ -3,6 +3,7 @@ import type { Database } from "@yousiverse/db";
 import { clubPicks, clubReplies, clubThreads, media, profiles } from "@yousiverse/db/schema";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { z } from "zod";
+import { findClubNews, markClubNewsSeen } from "../club-news";
 import { shownName, shownPicture } from "../people";
 import { titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
@@ -25,6 +26,15 @@ const ONLY_AUTHOR = "Only the member who wrote it can change it.";
 const ONLY_AUTHOR_OR_OWNER = "Only the member who wrote it, or the club's admin, can delete it.";
 
 export const discussionsRouter = router({
+  /**
+   * The discussions in the signed-in person's clubs that other members posted in over the last
+   * two weeks, each with how many posts are new since they last looked.
+   */
+  news: protectedProcedure.query(({ ctx }) => findClubNews(ctx.db, ctx.session.user.id)),
+
+  /** Marks what the signed-in person's clubs posted as shown to them. */
+  markSeen: protectedProcedure.mutation(({ ctx }) => markClubNewsSeen(ctx.db, ctx.session.user.id)),
+
   /**
    * A club's discussions, the most recently active first. Anyone can read a public club's;
    * an invite-only club's are for its members.

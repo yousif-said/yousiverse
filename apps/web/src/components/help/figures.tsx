@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import type { CSSProperties } from "react";
 import { Artwork } from "@/components/media/artwork";
 import { Medium } from "@/components/media/medium";
@@ -61,34 +62,65 @@ export function VisibilityFigure() {
   return (
     <Figure>
       <div className="fig__rows">
+        <span className="fig__row">
+          <span>
+            Your review <small>of</small> A Quiet House
+          </span>
+          <span className="score score--all fig__end">
+            <Meter value={90} />9
+          </span>
+        </span>
+      </div>
+      <div className="fig__pills">
         {VISIBILITY_CHOICES.map((choice) => (
           <span
             key={choice.value}
-            className="fig__row"
+            className="fig__pill"
             data-on={choice.value === "friends" || undefined}
           >
-            <Icon name={choice.icon} size="sm" />
+            <Icon name={choice.icon} />
             {choice.label}
-            {choice.value === "friends" && (
-              <span className="fig__end">
-                <Icon name="check" size="sm" />
-              </span>
-            )}
           </span>
         ))}
       </div>
+      <span className="fig__faces">
+        <Avatar username="maya" name="Maya Reyes" size={22} />
+        <Avatar username="theo" name="Theo" size={22} />
+        <small>Only your friends see it</small>
+      </span>
     </Figure>
   );
 }
+
+/** The app's own copies (`public/services`), so the Help page fetches nothing from outside. */
+const logoOf = (file: string) => `/services/${file}.png`;
+/** Three services everyone knows, two of them ticked, for the drawing of choosing subscriptions. */
+const SERVICES = [
+  { name: "Netflix", logoUrl: logoOf("netflix"), mine: true },
+  { name: "Hulu", logoUrl: logoOf("hulu"), mine: true },
+  { name: "Disney+", logoUrl: logoOf("disneyPlus"), mine: false },
+];
 
 export function WatchFigure() {
   return (
     <Figure>
       <div className="fig__rows">
-        <span className="label">Included with your subscriptions</span>
+        <span className="label">Your subscriptions</span>
+        <div className="fig__subs">
+          {SERVICES.map(({ name, logoUrl, mine }) => (
+            <span key={name} className={cn("svc", mine && "svc--mine")}>
+              <ServiceMark name={name} logoUrl={logoUrl} />
+              {name}
+              {mine && <Icon name="check" size="sm" />}
+            </span>
+          ))}
+        </div>
+        <span className="label mt-4">Where to watch Night Ferry</span>
         <span className="fig__row" data-on>
-          <span className="fig__mark">S</span>
-          Your streaming service
+          <ServiceMark name="Hulu" logoUrl={logoOf("hulu")} />
+          <span>
+            Hulu <small>· included</small>
+          </span>
           <span className="fig__end">
             <Icon name="play" size="sm" />
           </span>
@@ -98,15 +130,10 @@ export function WatchFigure() {
           Rent
           <span className="mono fig__end">$3.99</span>
         </span>
-        <span className="fig__row">
-          <span className="fig__mark">B</span>
-          Buy
-          <span className="mono fig__end">$14.99</span>
-        </span>
       </div>
       <span className="chip chip--line">
         <Icon name="bell" size="sm" />
-        Tell me when it's on mine
+        Tell me when it's on my services
       </span>
     </Figure>
   );
@@ -267,7 +294,7 @@ export function SearchFigure() {
       <div className="fig__pal">
         <div className="fig__pal-in">
           <Icon name="search" size="sm" />
-          <span>Search titles, creators, and people</span>
+          <span>Search titles, creators, and users</span>
           <span className="kbd">⌘K</span>
         </div>
         <div className="fig__rows">
@@ -321,22 +348,31 @@ export function ListFigure() {
 export function SuggestFigure() {
   return (
     <Figure>
-      <div className="fig__rows">
-        <span className="label">For you · because you rated The Salt Road 9</span>
-        <div className="fig__shelf fig__shelf--left">
-          <Artwork title={NIGHT_FERRY} link={false} />
-          <Artwork title={LANTERNS} link={false} />
-          <Artwork title={HOLLOW_BELL} link={false} />
+      <div className="fig__halves">
+        <div className="fig__half">
+          <span className="label">For you</span>
+          <span className="fig__faces">
+            <Avatar username="you" name="You" size={26} />
+          </span>
+          <div className="fig__shelf">
+            <Artwork title={NIGHT_FERRY} link={false} />
+            <Artwork title={HOLLOW_BELL} link={false} />
+          </div>
+          <small>Just you</small>
         </div>
-        <span className="label mt-5">For us</span>
-        <span className="fig__row">
-          <span className="fig__mark">
-            <Icon name="together" size="sm" />
+        <div className="fig__half">
+          <span className="label">For us</span>
+          <span className="fig__faces">
+            <Avatar username="you" name="You" size={26} />
+            <Avatar username="maya" name="Maya Reyes" size={26} />
+            <Avatar username="theo" name="Theo" size={26} />
           </span>
-          <span>
-            Ember Run <small>· you and two friends would all enjoy it</small>
-          </span>
-        </span>
+          <div className="fig__shelf">
+            <Artwork title={EMBER} link={false} />
+            <Artwork title={QUIET_HOUSE} link={false} />
+          </div>
+          <small>You and friends</small>
+        </div>
       </div>
     </Figure>
   );

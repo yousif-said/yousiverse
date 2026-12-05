@@ -74,14 +74,17 @@ export async function friendsOf(db: Database, userId: string) {
  * media. `withoutFavourites` names whoever has rated nothing of those media highly, so the page
  * can say whose taste the suggestions miss.
  * Everything known about the others comes from the library entries the asker may see.
+ * With `withMe` false the asker is left out of the group: their taste and their library count
+ * for nothing, and it is still only what they may see of the others that is used.
  */
 export async function titlesForUs(
   db: Database,
   viewerId: string,
   otherIds: string[],
   types: MediaType[] = [],
+  withMe = true,
 ) {
-  const group = [viewerId, ...otherIds];
+  const group = withMe ? [viewerId, ...otherIds] : otherIds;
   const mayRead = or(
     eq(libraryEntries.userId, viewerId),
     visibleToOthers(viewerId, libraryEntries.userId, libraryEntries.visibility),

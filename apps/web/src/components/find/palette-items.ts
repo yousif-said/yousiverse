@@ -180,7 +180,7 @@ export function paletteGroups(
     },
     { label: "Creators", items: creators.slice(0, CREATORS_SHOWN) },
     {
-      label: "People",
+      label: "Users",
       items: (sources.people ?? []).slice(0, PEOPLE_SHOWN).map(
         (person): PaletteItem => ({
           key: `person:${person.username}`,
@@ -236,14 +236,14 @@ export function paletteGroups(
           key: "search",
           href: searchPath(query),
           lead: { kind: "icon" as const, icon: "search" as const },
-          name: `All titles for “${query}”`,
-          sub: "Movies, shows, games, and books",
+          name: `Titles and creators for “${query}”`,
+          sub: "Movies, shows, games, books, and creators",
         },
         {
           key: "people",
           href: `/people?q=${encodeURIComponent(query.slice(0, 50))}`,
           lead: { kind: "icon" as const, icon: "user" as const },
-          name: `All people for “${query}”`,
+          name: `Users named “${query}”`,
           sub: "By name or username",
         },
       ],

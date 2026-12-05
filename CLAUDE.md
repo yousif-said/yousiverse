@@ -36,15 +36,15 @@ Do not swap out or add to the core stack without asking first.
 | Error reports             | Sentry (`@sentry/nextjs`): errors only, no session replay, no tracing, no personal data |
 | CI                        | GitHub Actions: typecheck, lint, test on every PR                                       |
 | Hosting                   | Vercel (preview deploy per PR)                                                          |
+| Phone app                 | Expo (SDK 58) + Expo Router in `apps/mobile`: iOS only, a second interface to the API   |
 
 ### Planned additions (add only when the first feature that needs them is built)
 
-| Tool               | Add when                                                                             |
-| ------------------ | ------------------------------------------------------------------------------------ |
-| React Email        | Only if emails outgrow the plain layout in `packages/email`                          |
-| PostHog            | Only once there are enough people using the app for usage patterns to mean something |
-| Expo (Expo Router) | Mobile app, added as `apps/mobile`, reusing `packages/api` and shared validation     |
-| Hono               | Only if the API ever needs to run outside Next.js                                    |
+| Tool        | Add when                                                                             |
+| ----------- | ------------------------------------------------------------------------------------ |
+| React Email | Only if emails outgrow the plain layout in `packages/email`                          |
+| PostHog     | Only once there are enough people using the app for usage patterns to mean something |
+| Hono        | Only if the API ever needs to run outside Next.js                                    |
 
 ### External data sources
 
@@ -73,7 +73,7 @@ Wrap every external API in its own module under `packages/integrations/<provider
 ```
 apps/
   web/              Next.js app
-  mobile/           Expo app (later)
+  mobile/           Expo app for iPhone
 packages/
   api/              tRPC routers and business logic
   db/               Drizzle schema, migrations, seed scripts
@@ -119,7 +119,7 @@ packages/
 
 ### Design system and database schema
 
-The design system is in `apps/web/CLAUDE.md` and the schema rules are in `packages/db/CLAUDE.md`. Read the one for the folder you are changing before you change it.
+The design system is in `apps/web/CLAUDE.md`, the schema rules are in `packages/db/CLAUDE.md`, and the phone app's rules are in `apps/mobile/CLAUDE.md`. Read the one for the folder you are changing before you change it.
 
 ### Errors
 
@@ -200,6 +200,8 @@ Run everything from the repo root. All scripts read the root `.env` (copy `.env.
 | `bun run --cwd packages/integrations record` | Re-record the provider responses used by tests (needs real API keys in `.env`)                                                                                 |
 
 - Run one package's script with `bun run --cwd packages/api test`.
+- The phone app is run from `apps/mobile` (`bun run --cwd apps/mobile ios`) while `bun dev` serves the API; `bun dev` does not start it.
+- Words both interfaces show (status names, how a rating is written) live in `packages/api/src/words.ts`, which imports nothing from the server.
 - Add shadcn/ui components from `packages/ui`: `bunx shadcn@latest add <component>`.
 - Deploys run `bun run vercel-build` (migrate, then build) via `apps/web/vercel.json`.
 - Biome is configured in the root `biome.json` (Biome allows only one root config).

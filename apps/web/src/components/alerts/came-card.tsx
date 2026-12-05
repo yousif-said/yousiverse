@@ -44,7 +44,7 @@ export function CameCard({ alert, removable = false }: Props) {
           <Link href={href}>{title.title}</Link>
         </div>
         <div className="came__s">
-          {alert.outcome ? sentenceCase(alert.outcome) : "Came through"}
+          {alert.outcome ? sentenceCase(alert.outcome) : "Available now"}
           {when && (
             <>
               {" · "}

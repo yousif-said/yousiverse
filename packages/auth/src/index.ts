@@ -1,3 +1,4 @@
+import { expo } from "@better-auth/expo";
 import { db } from "@yousiverse/db";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
@@ -16,6 +17,8 @@ const isProduction = env.NODE_ENV === "production";
 const SIGN_IN_LINKS_PER_VISITOR = 10;
 const SIGN_IN_LINKS_WINDOW_SECONDS = 60 * 60;
 const SESSION_COPY_MINUTES = 5;
+/** The phone app's address scheme (`scheme` in `apps/mobile/app.json`). */
+const PHONE_APP_SCHEME = "yousiverse://";
 
 export const signInMethods = {
   google: Boolean(google),
@@ -57,7 +60,10 @@ export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
   database: drizzleAdapter(db, { provider: "pg", usePlural: true }),
   socialProviders: { ...(google && { google }) },
-  plugins: [emailSignIn, emailCode],
+  // The phone app has no web origin to be checked against: `expo` lets its requests through
+  // by the app's own scheme, which is all that is trusted besides this site.
+  trustedOrigins: [PHONE_APP_SCHEME, ...(isProduction ? [] : ["exp://**"])],
+  plugins: [emailSignIn, emailCode, expo()],
   // A signed copy of the session rides in a cookie for a few minutes, so most requests skip
   // the session lookup in Postgres. A session deleted elsewhere (signed out on another device,
   // or a deleted account) can keep working there until that copy expires.

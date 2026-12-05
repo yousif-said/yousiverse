@@ -16,7 +16,7 @@ const PLACES = [
   ["People", "/people"],
   ["For us", "/for-us"],
   ["Clubs", "/clubs"],
-  ["Alerts", "/alerts"],
+  ["Notifications", "/notifications"],
   ["Import", "/import"],
 ] as const;
 
@@ -84,7 +84,7 @@ test("fits every main page on a phone without scrolling sideways", async ({ page
     "/calendar",
     "/people",
     "/clubs",
-    "/alerts",
+    "/notifications",
     "/import",
     "/settings",
     "/settings/sign-in",
@@ -101,4 +101,26 @@ test("fits every main page on a phone without scrolling sideways", async ({ page
     );
     expect(overflow, `${path} is wider than the screen`).toBeLessThanOrEqual(0);
   }
+});
+
+test("keeps a tall dialog's parts whole on a short screen, and scrolls it", async ({ page }) => {
+  // An in-app browser on a phone leaves little height: the picture dialog is taller than this.
+  await page.setViewportSize({ width: 390, height: 560 });
+  await signIn(page);
+  await page.goto("/settings");
+  await page.getByRole("button", { name: "Change picture" }).click();
+  const dialog = page.getByRole("dialog", { name: "Your picture" });
+
+  // The tabs keep their height instead of being squeezed to a line.
+  const tabs = await dialog.getByRole("group", { name: "Kind of picture" }).boundingBox();
+  expect(tabs?.height).toBeGreaterThan(30);
+
+  // The buttons come after the choices, never over them.
+  const save = dialog.getByRole("button", { name: "Save picture" });
+  await save.scrollIntoViewIfNeeded();
+  const [choices, button] = await Promise.all([
+    dialog.locator(".picker__panel").boundingBox(),
+    save.boundingBox(),
+  ]);
+  expect(button?.y).toBeGreaterThanOrEqual((choices?.y ?? 0) + (choices?.height ?? 0));
 });

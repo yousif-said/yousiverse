@@ -36,6 +36,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { addDays, usToday } from "../calendar/dates";
+import { countClubNews } from "../club-news";
 import { shownName, shownPicture } from "../people";
 import { progressFor } from "../progress";
 import { hasPage, titleSummary, withPages } from "../titles";
@@ -449,7 +450,11 @@ export const homeRouter = router({
         canReview(ctx),
         ctx.db.$count(clubInvites, eq(clubInvites.userId, userId)),
       ]);
-    const openReports = isReviewer ? await ctx.db.$count(reports, isNull(reports.resolvedAt)) : 0;
+    const [openReports, newClubPosts] = await Promise.all([
+      isReviewer ? ctx.db.$count(reports, isNull(reports.resolvedAt)) : 0,
+      // Nobody outside a club has club news, and most pages are shown to people in none.
+      joined.length > 0 ? countClubNews(ctx.db, userId) : 0,
+    ]);
     return {
       name: me?.name ?? "",
       /** Null until the person chooses one. */
@@ -474,6 +479,8 @@ export const homeRouter = router({
       newFollowers,
       /** Clubs a friend has invited them to, waiting for an answer. */
       clubInvitations,
+      /** Discussions in their clubs with posts by others since they last looked. */
+      newClubPosts,
     };
   }),
 

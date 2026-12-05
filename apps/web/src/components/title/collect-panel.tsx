@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Average } from "@/components/media/score";
-import { getViewer } from "@/components/shell/viewer";
 import { Icon } from "@/components/ui/icon";
 import type { MediaType } from "@/lib/media";
 import { getQueryClient, trpc } from "@/trpc/server";
@@ -20,12 +19,10 @@ type Props = {
 export async function CollectPanel({ title }: Props) {
   const { mediaId } = title;
   const queryClient = getQueryClient();
-  const [holding, ownLists, clubs, viewer] = await Promise.all([
+  const [holding, ownLists, clubs] = await Promise.all([
     queryClient.fetchQuery(trpc.lists.forTitle.queryOptions({ mediaId })),
     queryClient.fetchQuery(trpc.lists.mine.queryOptions()),
     queryClient.fetchQuery(trpc.clubs.forTitle.queryOptions({ mediaId })),
-    // Already fetched for the sidebar, which lists the person's clubs.
-    getViewer(),
   ]);
   const lists = holding.flatMap((held) => {
     const list = ownLists.find((own) => own.id === held.id);
@@ -64,12 +61,7 @@ export async function CollectPanel({ title }: Props) {
         style={{ marginTop: on.length > 0 || pickedBy.length > 0 ? 8 : 0 }}
       >
         <AddToList mediaId={mediaId} title={title.title} type={title.type} lists={lists} />
-        <PickForClub
-          mediaId={mediaId}
-          type={title.type}
-          clubs={clubs}
-          inAClub={(viewer?.clubs.length ?? 0) > 0}
-        />
+        <PickForClub mediaId={mediaId} type={title.type} clubs={clubs} />
       </div>
     </Panel>
   );

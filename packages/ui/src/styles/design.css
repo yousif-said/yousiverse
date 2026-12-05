@@ -867,6 +867,24 @@
     min-width: 0;
     max-width: 100%;
   }
+  /* The library's status and sort: always out on a wide screen, behind "Filter" on a phone. */
+  .filters__toggle {
+    display: none;
+  }
+  @media (max-width: 760px) {
+    .filters__toggle {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 16px 0 24px;
+    }
+    .filters[data-open] > .filters__toggle {
+      margin-bottom: 0;
+    }
+    .filters:not([data-open]) > .toolbar {
+      display: none;
+    }
+  }
   /* "Show more" under a list that has more than is showing. */
   .more {
     display: flex;
@@ -2630,6 +2648,8 @@
   /* The library's shelves: what is under way is the largest, and the rest follow it quietly. */
   .lgroup + .lgroup {
     margin-top: 26px;
+    padding-top: 26px;
+    border-top: 1px solid var(--line);
   }
   .lgroup .sh {
     align-items: center;
@@ -3413,46 +3433,13 @@
     font-size: 13px;
     color: var(--fg-2);
   }
-  .set {
-    display: grid;
-    grid-template-columns: 200px minmax(0, 1fr);
-    gap: 48px;
-    align-items: start;
-  }
-  .set__nav {
-    position: sticky;
-    top: 24px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .set__nav a {
-    padding: 9px 12px;
-    border-radius: var(--r);
-    font-weight: 500;
-    font-size: 14.5px;
-    color: var(--fg-2);
-  }
-  .set__nav a:hover {
-    background: var(--surface);
-    color: var(--fg);
-  }
-  .set__nav a[aria-current="page"] {
-    background: var(--surface-2);
-    color: var(--fg);
-    font-weight: 600;
-  }
+  /* One page of Settings, under the tabs that name it: a column narrow enough for its forms. */
   .set__sec {
-    padding: 0 0 44px;
-    margin-bottom: 44px;
-    border-bottom: 1px solid var(--line);
+    max-width: 720px;
+    margin-top: 30px;
     display: flex;
     flex-direction: column;
     gap: 20px;
-    scroll-margin-top: 24px;
-  }
-  .set__sec:last-child {
-    border-bottom: 0;
   }
   .set__sec > .seg {
     align-self: flex-start;
@@ -3808,7 +3795,7 @@
 
   .dialog {
     width: min(520px, 100%);
-    max-height: 90vh;
+    max-height: 90dvh;
     overflow-y: auto;
     padding: 26px;
     border-radius: var(--r-xl);
@@ -3818,7 +3805,14 @@
     flex-direction: column;
     gap: 20px;
     animation: pop 0.24s var(--ease) both;
-  } /* Wide enough for the rating dial. */
+  }
+  /* A dialog taller than the screen scrolls; its parts keep their height. Left to shrink, a part
+     that scrolls sideways (tabs) collapses to nothing and the rest spills over the buttons. The
+     search palette is the exception: it stays its height and its list of results scrolls inside. */
+  .dialog:not(.pal) > * {
+    flex-shrink: 0;
+  }
+  /* Wide enough for the rating dial. */
   .dialog.dialog--wide {
     width: min(680px, 100%);
   }
@@ -4377,7 +4371,6 @@
       grid-column: 2 / -1;
     }
     .duo,
-    .set,
     .formrow,
     .sources,
     .counts {
@@ -4388,15 +4381,6 @@
     .counts,
     .formrow {
       gap: 10px;
-    }
-    .set__nav {
-      position: relative;
-      flex-direction: row;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .set__nav a {
-      white-space: nowrap;
     }
     .prof {
       grid-template-columns: auto minmax(0, 1fr);
@@ -4538,8 +4522,7 @@
      cut off by the screen reads as "more this way". With nothing to scroll there is no fade. */
   @supports (animation-timeline: scroll()) {
     .seg,
-    .tabs,
-    .set__nav {
+    .tabs {
       animation: more-this-way linear both;
       animation-timeline: scroll(self inline);
     }

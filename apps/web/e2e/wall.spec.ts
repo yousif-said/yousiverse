@@ -20,7 +20,7 @@ const INSIDE = [
   "/for-us",
   "/creators/person/9340",
   "/creators/author/Susanna%20Clarke",
-  "/alerts",
+  "/notifications",
   "/import",
   `/import/${SOME_ID}`,
   "/settings",

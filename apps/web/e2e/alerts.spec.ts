@@ -31,10 +31,10 @@ test("sets a price alert on a game, sees it on the alerts page, and removes it",
 
   await page
     .getByRole("navigation", { name: "More" })
-    .getByRole("link", { name: "Alerts" })
+    .getByRole("link", { name: "Notifications" })
     .click();
-  await expect(page).toHaveURL("/alerts");
-  const waiting = page.getByRole("region", { name: "Alerts" });
+  await expect(page).toHaveURL("/notifications");
+  const waiting = page.getByRole("region", { name: "Active" });
   await expect(waiting.getByRole("link", { name: "Hades" })).toBeVisible();
 
   const emails = page.getByRole("switch", { name: "Alert emails" });
@@ -69,12 +69,14 @@ test("offers streaming alerts on a movie only when they can be set", async ({ pa
   await saved;
 
   await page.goto("/movies/603");
-  const alert = watch.getByRole("button", { name: "Tell me when it's on mine" });
+  const alert = watch.getByRole("button", { name: "Tell me when it's on my services" });
   await alert.click();
   const waiting = watch.getByRole("button", { name: /^Alert set/ });
   await expect(waiting).toHaveAttribute("aria-pressed", "true");
   await waiting.click();
-  await expect(watch.getByRole("button", { name: "Tell me when it's on mine" })).toBeVisible();
+  await expect(
+    watch.getByRole("button", { name: "Tell me when it's on my services" }),
+  ).toBeVisible();
 });
 
 test("stops alert emails from an unsubscribe link without signing in", async ({ page }) => {

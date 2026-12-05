@@ -138,11 +138,11 @@ describe("paletteGroups with text typed", () => {
     expect(outline(groups)).toEqual([
       ["Titles", ["Dune", "Dune", "Dune: Prophecy", "Dune II"]],
       ["Creators", ["Denis Villeneuve", "Frank Herbert"]],
-      ["People", ["Dana Dune"]],
+      ["Users", ["Dana Dune"]],
       ["Lists", ["Desert planets, Dune first", "Dune adaptations"]],
       ["Clubs", ["Dune readers"]],
       ["Youniverses", ["Dune"]],
-      [null, ["All titles for “dune”", "All people for “dune”"]],
+      [null, ["Titles and creators for “dune”", "Users named “dune”"]],
     ]);
     const rows = (label: string) =>
       groups.find((group) => group.label === label)?.items.map((item) => [item.href, item.sub]);
@@ -150,7 +150,7 @@ describe("paletteGroups with text typed", () => {
       ["/creators/person/137427", "Director · Dune, Arrival"],
       ["/creators/author/Frank%20Herbert", "Author"],
     ]);
-    expect(rows("People")).toEqual([["/u/dunefan", "@dunefan"]]);
+    expect(rows("Users")).toEqual([["/u/dunefan", "@dunefan"]]);
     expect(rows("Lists")).toEqual([
       ["/lists/l1", "Your list"],
       ["/lists/l2", "List by @grace"],
@@ -183,13 +183,13 @@ describe("paletteGroups with text typed", () => {
     expect(groups[0]?.items).toHaveLength(7);
     expect(outline(groups).slice(1)).toEqual([
       ["Youniverses", ["The Witcher"]],
-      [null, ["All titles for “WITCH”", "All people for “WITCH”"]],
+      [null, ["Titles and creators for “WITCH”", "Users named “WITCH”"]],
     ]);
   });
 
   it("always ends with the search rows, even when nothing matches", () => {
     expect(outline(paletteGroups("zzzz", mine, TODAY))).toEqual([
-      [null, ["All titles for “zzzz”", "All people for “zzzz”"]],
+      [null, ["Titles and creators for “zzzz”", "Users named “zzzz”"]],
     ]);
   });
 
