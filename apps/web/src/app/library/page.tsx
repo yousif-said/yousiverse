@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { LibraryBoard } from "@/components/library/board";
 import { EmptyLibrary, NothingMatches } from "@/components/library/empty";
+import { PhoneFilters } from "@/components/library/phone-filters";
 import { LibraryShelves } from "@/components/library/shelves";
 import { LibrarySkeleton } from "@/components/states/page-skeletons";
 import { Icon } from "@/components/ui/icon";
@@ -135,36 +136,43 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
           })),
         ]}
       />
-      <div className="toolbar">
-        <div className="toolbar__group max-w-full min-w-0">
-          {!isBoard && (
+      <PhoneFilters
+        chosen={[
+          ...(status ? [STATUS_LABELS[status]] : []),
+          ...(sort === "recent" ? [] : [SORT_LABELS[sort]]),
+        ]}
+      >
+        <div className="toolbar">
+          <div className="toolbar__group max-w-full min-w-0">
+            {!isBoard && (
+              <LinkSegmented
+                small
+                label="Status"
+                choices={[
+                  { href: pathWith({ status: undefined }), label: "Any status", current: !status },
+                  ...LIBRARY_STATUSES.map((option) => ({
+                    href: pathWith({ status: option }),
+                    label: STATUS_LABELS[option],
+                    current: option === status,
+                  })),
+                ]}
+              />
+            )}
+          </div>
+          <div className="toolbar__group max-w-full min-w-0">
+            <span className="hint">Sort</span>
             <LinkSegmented
               small
-              label="Status"
-              choices={[
-                { href: pathWith({ status: undefined }), label: "Any status", current: !status },
-                ...LIBRARY_STATUSES.map((option) => ({
-                  href: pathWith({ status: option }),
-                  label: STATUS_LABELS[option],
-                  current: option === status,
-                })),
-              ]}
+              label="Sort"
+              choices={LIBRARY_SORTS.map((option) => ({
+                href: pathWith({ sort: option }),
+                label: SORT_LABELS[option],
+                current: option === sort,
+              }))}
             />
-          )}
+          </div>
         </div>
-        <div className="toolbar__group max-w-full min-w-0">
-          <span className="hint">Sort</span>
-          <LinkSegmented
-            small
-            label="Sort"
-            choices={LIBRARY_SORTS.map((option) => ({
-              href: pathWith({ sort: option }),
-              label: SORT_LABELS[option],
-              current: option === sort,
-            }))}
-          />
-        </div>
-      </div>
+      </PhoneFilters>
 
       {entries.length === 0 ? (
         <NothingMatches everythingHref={libraryViewPath({ sort, view: choices.view })} />
@@ -186,10 +194,7 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
             seeAll={seeAllOf(choices.view)}
           />
           {status && more.includes(status) && (
-            <ShowMore
-              href={pathWith({ show: perStatus + SHOW_STEP })}
-              of={{ shown: entries.length, total: totals[status] }}
-            />
+            <ShowMore href={pathWith({ show: perStatus + SHOW_STEP })} />
           )}
         </>
       )}

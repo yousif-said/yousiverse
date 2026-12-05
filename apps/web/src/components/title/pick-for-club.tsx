@@ -5,7 +5,6 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogTitle,
   DialogTrigger,
@@ -25,6 +24,8 @@ type OwnClub = {
   id: string;
   name: string;
   memberCount: number;
+  /** Whether the club is for this kind of title. */
+  covers: boolean;
   /** Whether the club has picked this title. */
   picked: boolean;
 };
@@ -32,10 +33,8 @@ type OwnClub = {
 type Props = {
   mediaId: string;
   type: MediaType;
-  /** The viewer's clubs that cover this kind of title. */
+  /** The viewer's clubs, whether or not they cover this kind of title. */
   clubs: OwnClub[];
-  /** Whether the viewer is in any club at all, covering this kind of title or not. */
-  inAClub: boolean;
 };
 
 /** What the toast says once Save has stored the ticks. */
@@ -49,7 +48,7 @@ function saved(added: OwnClub[], removed: OwnClub[]): string {
  * Picks a title for the signed-in person's clubs, or takes a pick back. The ticks are only a
  * choice until Save is pressed; closing any other way forgets them.
  */
-export function PickForClub({ mediaId, type, clubs, inAClub }: Props) {
+export function PickForClub({ mediaId, type, clubs }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -105,17 +104,13 @@ export function PickForClub({ mediaId, type, clubs, inAClub }: Props) {
         {clubs.length === 0 ? (
           <>
             <DialogTitle>Pick for a club</DialogTitle>
-            {inAClub ? (
-              <p className="dim">None of your clubs cover {MEDIA[type].plural}.</p>
-            ) : (
-              <p className="dim">
-                You are not in a club yet.{" "}
-                <Link className="link" href="/clubs">
-                  Find one to join, or start your own
-                </Link>
-                .
-              </p>
-            )}
+            <p className="dim">
+              You are not in a club yet.{" "}
+              <Link className="link" href="/clubs">
+                Find one to join, or start your own
+              </Link>
+              .
+            </p>
             <DialogFooter>
               <DialogClose asChild>
                 <button type="button" className="btn btn--primary">
@@ -126,20 +121,20 @@ export function PickForClub({ mediaId, type, clubs, inAClub }: Props) {
           </>
         ) : (
           <>
-            <div>
-              <DialogTitle>Pick for a club</DialogTitle>
-              <DialogDescription>
-                Only clubs that cover {MEDIA[type].plural} are offered.
-              </DialogDescription>
-            </div>
+            <DialogTitle>Pick for a club</DialogTitle>
             <ul className="rows">
               {clubs.map((club) => (
                 <CheckRow
                   key={club.id}
                   checked={ticks.isTicked(club.id)}
                   onChange={(on) => ticks.tick(club.id, on)}
+                  disabled={!club.covers}
                   name={club.name}
-                  sub={pluralize(club.memberCount, "member")}
+                  sub={
+                    club.covers
+                      ? pluralize(club.memberCount, "member")
+                      : `Not for ${MEDIA[type].plural}`
+                  }
                 />
               ))}
             </ul>

@@ -253,6 +253,13 @@
       "when": 1796371515485,
       "tag": "0035_useful_whirlwind",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796433833402,
+      "tag": "0036_cute_red_ghost",
+      "breakpoints": true
     }
   ]
 }

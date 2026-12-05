@@ -58,11 +58,7 @@ async function Clubs() {
         <SectionHead title="Open to join" id="open-clubs-h" />
         {toJoin.length === 0 ? (
           <div className="empty">
-            <p>
-              {publicClubs.length === 0
-                ? "No public clubs yet"
-                : "You have joined every public club"}
-            </p>
+            <p>{publicClubs.length === 0 ? "No public clubs yet" : "No public clubs to join"}</p>
           </div>
         ) : (
           <div className="tiles">

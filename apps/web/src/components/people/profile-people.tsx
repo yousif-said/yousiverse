@@ -72,7 +72,7 @@ export function ProfilePeopleCount({ username, side, count, viewer, initiallyOpe
       </DialogTrigger>
       <DialogContent>
         <DialogTitle>{HEADINGS[side]}</DialogTitle>
-        <PeopleList username={username} side={side} count={count} viewer={viewer} />
+        <PeopleList username={username} side={side} viewer={viewer} />
         <DialogFooter>
           <DialogClose asChild>
             <button type="button" className="btn btn--primary">
@@ -86,7 +86,7 @@ export function ProfilePeopleCount({ username, side, count, viewer, initiallyOpe
 }
 
 /** The people themselves, `PROFILE_STEP` at a time, each with a way to follow them too. */
-function PeopleList({ username, side, count, viewer }: Omit<Props, "initiallyOpen">) {
+function PeopleList({ username, side, viewer }: Omit<Props, "initiallyOpen" | "count">) {
   const trpc = useTRPC();
   const [shown, setShown] = useState(PROFILE_STEP);
   const list = side === "followers" ? trpc.follows.followers : trpc.follows.following;
@@ -146,10 +146,7 @@ function PeopleList({ username, side, count, viewer }: Omit<Props, "initiallyOpe
         })}
       </ul>
       {found.data.people.length > shown && shown < MAX_SHOWN && (
-        <ShowMore
-          onClick={() => setShown(shown + PROFILE_STEP)}
-          of={{ shown: people.length, total: count }}
-        />
+        <ShowMore onClick={() => setShown(shown + PROFILE_STEP)} />
       )}
     </>
   );

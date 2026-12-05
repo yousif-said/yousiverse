@@ -180,7 +180,7 @@ export function paletteGroups(
     },
     { label: "Creators", items: creators.slice(0, CREATORS_SHOWN) },
     {
-      label: "People",
+      label: "Users",
       items: (sources.people ?? []).slice(0, PEOPLE_SHOWN).map(
         (person): PaletteItem => ({
           key: `person:${person.username}`,

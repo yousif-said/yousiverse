@@ -131,14 +131,12 @@ function ListForm({ list, onSaved }: FormProps) {
       </div>
       <div className="field">
         <span id={`${id}-for`}>
-          What it is for <span className="hint">(optional)</span>
+          Media types <span className="hint">(leave unselected to allow all)</span>
         </span>
         <MediaPicks labelledBy={`${id}-for`} value={mediaTypes} onChange={setMediaTypes} />
-        <span className="hint">Leave unselected to allow all media types.</span>
       </div>
       {list && (
         <div className="field">
-          <span className="hint">Deleting the list leaves your library as it is.</span>
           <button
             type="button"
             className="btn btn--soft btn--danger btn--sm self-start"

@@ -151,15 +151,18 @@ export function Together({ summary }: { summary: HomeSummary }) {
       <div>
         {hasFollowers && (
           <div>
-            <SectionHead title="New followers" more={{ href: "/alerts", label: "All alerts" }} />
+            <SectionHead
+              title="New followers"
+              more={{ href: "/notifications?show=followers", label: "All notifications" }}
+            />
             <NewFollowers followers={newFollowers} />
           </div>
         )}
         {hasAlerts && (
           <div className={hasFollowers ? "section" : undefined}>
             <SectionHead
-              title="Alerts that came through"
-              more={{ href: "/alerts", label: "All alerts" }}
+              title="Available now"
+              more={{ href: "/notifications?show=alerts", label: "All alerts" }}
             />
             {cameThrough.map((alert) => (
               <CameCard

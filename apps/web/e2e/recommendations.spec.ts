@@ -94,7 +94,7 @@ test("finds something for a group of friends: what they all want, then what they
   await expect(page.getByText("Select friends above")).toBeVisible();
   await expect(page.getByRole("article")).toHaveCount(0);
   await page
-    .getByRole("navigation", { name: "Who you are with" })
+    .getByRole("navigation", { name: "Who it is for" })
     .getByRole("link", { name: /Second Friend/ })
     .click();
   await expect(page).toHaveURL(`/for-us?with=${friend}`);
@@ -105,12 +105,12 @@ test("finds something for a group of friends: what they all want, then what they
   await expect(wanted.getByRole("article")).toContainText("You both want it");
   // It may be named as a reason, but is not among the titles to pick from.
   await expect(page.getByRole("link", { name: "The Matrix", exact: true })).toHaveCount(0);
-  const suggested = page.getByRole("region", { name: "You might all like" });
+  const suggested = page.getByRole("region", { name: "You might both like" });
   await expect(suggested.getByText("Like Piranesi, which you rated 8.5").first()).toBeVisible();
 
   // Choosing them again takes them out.
   await page
-    .getByRole("navigation", { name: "Who you are with" })
+    .getByRole("navigation", { name: "Who it is for" })
     .getByRole("link", { name: /Second Friend/ })
     .click();
   await expect(page).toHaveURL("/for-us");

@@ -28,6 +28,8 @@ export type Viewer = {
   newFollowers: number;
   /** Clubs a friend has invited them to, waiting for an answer. */
   clubInvitations: number;
+  /** Discussions in their clubs with posts by others since they last looked. */
+  newClubPosts: number;
 };
 
 /** The signed-in person as the shell needs them, or null for a visitor. */

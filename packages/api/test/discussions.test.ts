@@ -347,4 +347,32 @@ describe("discussions", () => {
       code: "NOT_FOUND",
     });
   });
+
+  it("tells a member what others posted in their clubs, until they have looked", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    const visitor = await signedInAs("Visitor");
+    const club = await startClub(ada);
+    await grace.caller.clubs.join({ id: club.id });
+    const { id: threadId } = await ada.caller.discussions.start({ clubId: club.id, ...OPENING });
+
+    // Her own post is no news to Ada; it is to Grace, and to nobody outside the club.
+    expect(await ada.caller.discussions.news()).toEqual([]);
+    expect(await ada.caller.home.shell()).toMatchObject({ newClubPosts: 0 });
+    expect(await visitor.caller.discussions.news()).toEqual([]);
+    expect(await grace.caller.discussions.news()).toMatchObject([
+      { id: threadId, title: "Chapter one", newPosts: 1, club: { id: club.id } },
+    ]);
+    expect(await grace.caller.home.shell()).toMatchObject({ newClubPosts: 1 });
+
+    // Looking clears the count and keeps the discussion listed.
+    await grace.caller.discussions.markSeen();
+    expect(await grace.caller.discussions.news()).toMatchObject([{ id: threadId, newPosts: 0 }]);
+    expect(await grace.caller.home.shell()).toMatchObject({ newClubPosts: 0 });
+
+    await grace.caller.discussions.reply({ threadId, body: "It felt endless." });
+    expect(await ada.caller.discussions.news()).toMatchObject([{ id: threadId, newPosts: 1 }]);
+    expect(await grace.caller.discussions.news()).toMatchObject([{ id: threadId, newPosts: 0 }]);
+    await expect(anonymous.discussions.news()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
 });

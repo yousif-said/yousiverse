@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { Stack } from "expo-router";
+import { useEffect } from "react";
 import { Failed, Loading } from "@/components/states";
 import { useTRPC } from "@/lib/api";
+import { authClient } from "@/lib/auth-client";
 import { useTheme } from "@/lib/theme";
 
 /**
@@ -13,7 +15,13 @@ export default function AppLayout() {
   const theme = useTheme();
   const shell = useQuery(trpc.home.shell.queryOptions());
 
-  if (shell.isPending) return <Loading />;
+  // The server no longer knows this session (it ended, or was ended elsewhere): back to sign-in.
+  const signedOut = shell.error?.data?.code === "UNAUTHORIZED";
+  useEffect(() => {
+    if (signedOut) void authClient.signOut();
+  }, [signedOut]);
+
+  if (shell.isPending || signedOut) return <Loading />;
   if (shell.isError) {
     return (
       <Failed

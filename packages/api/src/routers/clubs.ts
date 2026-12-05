@@ -654,8 +654,9 @@ export const clubsRouter = router({
   }),
 
   /**
-   * The signed-in person's clubs that cover a title's media type, saying which picked it and
-   * what each club's members rated it on average (in quarter points, null when none has).
+   * The signed-in person's clubs, each saying whether it covers the title's media type, whether
+   * it picked the title (never true for a kind it no longer covers), and what its members rated
+   * it on average (in quarter points, null when none has).
    */
   forTitle: protectedProcedure.input(z.object({ mediaId })).query(async ({ ctx, input }) => {
     const [title] = await ctx.db
@@ -664,11 +665,13 @@ export const clubsRouter = router({
       .where(eq(media.id, input.mediaId));
     if (!title) throw new TRPCError({ code: "NOT_FOUND" });
 
+    const covers = sql<boolean>`${title.type} = any(${clubs.mediaTypes})`;
     return ctx.db
       .select({
         id: clubs.id,
         name: clubs.name,
-        picked: sql<boolean>`${clubPicks.id} is not null`,
+        covers,
+        picked: sql<boolean>`${clubPicks.id} is not null and ${covers}`,
         memberCount,
         // Written out with table names, like `memberCount`: this is a subquery on `clubs`.
         average: sql<
@@ -681,12 +684,7 @@ export const clubsRouter = router({
         clubPicks,
         and(eq(clubPicks.clubId, clubs.id), eq(clubPicks.mediaId, input.mediaId)),
       )
-      .where(
-        and(
-          eq(clubMembers.userId, ctx.session.user.id),
-          sql`${title.type} = any(${clubs.mediaTypes})`,
-        ),
-      )
+      .where(eq(clubMembers.userId, ctx.session.user.id))
       .orderBy(asc(clubs.name));
   }),
 

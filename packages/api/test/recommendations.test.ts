@@ -354,6 +354,30 @@ describe("recommendations.friends and forUs", () => {
     expect(wanted[0]).toMatchObject({ type: "movie", mediaId: all });
   });
 
+  it("leaves the asker out when told to: their wants and what they finished count for nothing", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    const linus = await signedInAs("Linus");
+    await befriend(ada, grace);
+    await befriend(ada, linus);
+    const [both, mine, seen] = [await film("Both"), await film("Mine"), await film("Seen by me")];
+    for (const person of [grace, linus]) await want(person, both);
+    await want(ada, mine);
+    await want(grace, seen);
+    await rate(ada.caller, seen, 9);
+
+    const { wanted } = await ada.caller.recommendations.forUs({
+      usernames: ["grace", "linus"],
+      withMe: false,
+    });
+
+    // Both is everyone's now, Ada's own want is gone, and her having finished one hides nothing.
+    expect(wanted.map((pick) => [pick.title, pick.wantedBy, pick.everyone])).toEqual([
+      ["Both", ["grace", "linus"], true],
+      ["Seen by me", ["grace"], false],
+    ]);
+  });
+
   it("never offers what any of them has finished or dropped", async () => {
     const ada = await signedInAs("Ada");
     const grace = await signedInAs("Grace");

@@ -7,7 +7,6 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogTitle,
 } from "@yousiverse/ui/components/dialog";
@@ -162,10 +161,6 @@ function Posters({
           onChange={(event) => setQuery(event.target.value)}
         />
       </div>
-      <p className="hint" style={{ marginTop: 8 }}>
-        Your profile names the title whose poster you choose, so anyone can see it, even if your
-        library is private.
-      </p>
       {posters.isError ? (
         <p className="error" role="alert" style={{ marginTop: 12 }}>
           Your library could not be loaded. Try again in a moment.
@@ -345,9 +340,6 @@ export function PicturePicker({ me }: { me: Me }) {
       <Dialog open={open} onOpenChange={openPicker}>
         <DialogContent className="dialog--wide">
           <DialogTitle>Your picture</DialogTitle>
-          <DialogDescription>
-            It is shown beside your name everywhere, to everyone with an account.
-          </DialogDescription>
           <div className="picker__preview">
             <Avatar
               username={me.username}

@@ -3,6 +3,7 @@ import { media, streamingServices, users } from "@yousiverse/db/schema";
 import { ProviderError } from "@yousiverse/integrations/errors";
 import * as watchmode from "@yousiverse/integrations/watchmode";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { POPULAR_SERVICES } from "../src/routers/subscriptions";
 import { anonymous, signedIn, signedInAs } from "./helpers";
 
 const SEVERANCE = {
@@ -51,6 +52,14 @@ describe("subscriptions", () => {
 
     expect(services.slice(0, 2).map((service) => service.name)).toEqual(["Netflix", "Hulu"]);
     expect(services.every((service) => !service.subscribed)).toBe(true);
+    // The services most people have lead, in our order, whatever order the provider gave them.
+    const names = services.map((service) => service.name);
+    const popular = POPULAR_SERVICES.filter((name) => names.includes(name));
+    expect(popular.length).toBeGreaterThan(2);
+    expect(names.slice(0, popular.length)).toEqual(popular);
+    // Past those, the better known come before the provider's long tail of channels.
+    expect(names.indexOf("Discovery+")).toBeLessThan(names.indexOf("Kanopy"));
+    expect(names.indexOf("Kanopy")).toBeLessThan(names.indexOf("Topic"));
     // Pluto TV is free and Amazon is a store: neither is a subscription.
     expect(services.map((service) => service.name)).not.toContain("Pluto TV");
     expect(services.map((service) => service.name)).not.toContain("Amazon");

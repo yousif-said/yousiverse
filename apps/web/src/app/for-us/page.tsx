@@ -16,6 +16,7 @@ import {
   MAX_FRIENDS,
   namesOf,
   wantedByLabel,
+  withMeFrom,
   withToggled,
 } from "@/lib/for-us";
 import { formatRating } from "@/lib/format";
@@ -30,11 +31,15 @@ export const metadata: Metadata = {
 };
 
 export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) {
-  const { with: named, types: typesAsked } = await searchParams;
+  const { with: named, types: typesAsked, me: meAsked } = await searchParams;
   const asked = chosenFrom(named);
   const types = typesFrom(typesAsked);
-  await requireSession(withTypes(forUsPath(asked), types));
-  const friends = await getQueryClient().fetchQuery(trpc.recommendations.friends.queryOptions());
+  const withMe = withMeFrom(meAsked);
+  await requireSession(withTypes(forUsPath(asked, withMe), types));
+  const [friends, viewer] = await Promise.all([
+    getQueryClient().fetchQuery(trpc.recommendations.friends.queryOptions()),
+    getViewer(),
+  ]);
   // Anyone named in the address who is not a friend is passed over.
   const chosen = asked.filter((name) => friends.some((friend) => friend.username === name));
   const full = chosen.length >= MAX_FRIENDS;
@@ -52,7 +57,23 @@ export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) 
           </Link>
         </div>
       ) : (
-        <nav className="choose" aria-label="Who you are with">
+        <nav className="choose" aria-label="Who it is for">
+          {/* The person themselves: in unless they step out, and set apart from their friends. */}
+          <Link
+            className="choose__one choose__one--me"
+            href={withTypes(forUsPath(chosen, !withMe), types)}
+            aria-current={withMe ? "true" : undefined}
+            scroll={false}
+          >
+            <Avatar
+              username={viewer?.username ?? ""}
+              name={viewer?.name}
+              picture={viewer?.picture}
+              size={26}
+            />
+            Me
+            {withMe && <Icon name="check" size="sm" />}
+          </Link>
           {friends.map(({ username, name, picture }) => {
             const isChosen = chosen.includes(username);
             const mark = (
@@ -71,7 +92,7 @@ export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) 
               <Link
                 key={username}
                 className="choose__one"
-                href={withTypes(withToggled(chosen, username), types)}
+                href={withTypes(withToggled(chosen, username, withMe), types)}
                 aria-current={isChosen ? "true" : undefined}
                 scroll={false}
               >
@@ -93,16 +114,16 @@ export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) 
             <TypeFilter
               offered={MEDIA_TYPES}
               chosen={types}
-              hrefFor={(next) => withTypes(forUsPath(chosen), next)}
+              hrefFor={(next) => withTypes(forUsPath(chosen, withMe), next)}
               label="Only some kinds of title"
             />
           </div>
           {/* Keyed by the question, so changing it shows the placeholder, not the old answer. */}
           <Suspense
-            key={`${chosen.join(",")}/${types.join(",")}`}
+            key={`${chosen.join(",")}/${types.join(",")}/${withMe}`}
             fallback={<BecauseRowsPlaceholder />}
           >
-            <Together chosen={chosen} types={types} />
+            <Together chosen={chosen} types={types} withMe={withMe} />
           </Suspense>
         </>
       )}
@@ -138,15 +159,44 @@ function reasonFor(because: { title: string; username: string; rating: number }[
 }
 
 /** What the group might like, then what they want. The first can ask a provider the first time. */
-async function Together({ chosen, types }: { chosen: string[]; types: MediaType[] }) {
+async function Together({
+  chosen,
+  types,
+  withMe,
+}: {
+  chosen: string[];
+  types: MediaType[];
+  withMe: boolean;
+}) {
   const [{ wanted, behind, suggested, withoutFavourites, incomplete }, viewer] = await Promise.all([
     getQueryClient().fetchQuery(
-      trpc.recommendations.forUs.queryOptions({ usernames: chosen, types }),
+      trpc.recommendations.forUs.queryOptions({ usernames: chosen, types, withMe }),
     ),
     getViewer(),
   ]);
   const me = viewer?.username ?? "";
+  const group = withMe ? [me, ...chosen] : chosen;
+  // "You" when the viewer is one of them, "They" when not, and the one name when it is one friend.
+  const words = withMe
+    ? {
+        might: group.length === 2 ? "You might both like" : "You might all like",
+        wantLists: "On your want lists",
+      }
+    : {
+        might:
+          group.length === 1
+            ? `${chosen[0]} might like`
+            : group.length === 2
+              ? "They might both like"
+              : "They might all like",
+        wantLists: group.length === 1 ? `On ${chosen[0]}'s want list` : "On their want lists",
+      };
   const unheard = namesOf(withoutFavourites.map((username) => whose(username, me)));
+  const heard = namesOf(
+    group
+      .filter((username) => !withoutFavourites.includes(username))
+      .map((username) => whose(username, me)),
+  );
 
   if (wanted.length + behind.length + suggested.length === 0) {
     return (
@@ -154,7 +204,7 @@ async function Together({ chosen, types }: { chosen: string[]; types: MediaType[
         <p>
           {incomplete
             ? "Suggestions could not be loaded right now. Try again in a little while."
-            : `Nothing yet for you and ${namesOf(chosen)}. It fills in as each of you adds to a want list and rates what you finish.`}
+            : `Nothing yet for ${namesOf(group.map((username) => whose(username, me)))}.`}
         </p>
       </div>
     );
@@ -164,7 +214,7 @@ async function Together({ chosen, types }: { chosen: string[]; types: MediaType[
     <>
       {suggested.length > 0 && (
         <section className="section" aria-labelledby="suggested-h">
-          <SectionHead title="You might all like" id="suggested-h" />
+          <SectionHead title={words.might} id="suggested-h" />
           <Shelf>
             {suggested.map((title) => (
               <TitleCard
@@ -179,17 +229,16 @@ async function Together({ chosen, types }: { chosen: string[]; types: MediaType[
             <p className="note mt-5">
               <Icon name="info" size="sm" />
               <span>
-                {unheard.charAt(0).toUpperCase() + unheard.slice(1)} rated nothing
-                {types.length > 0 ? " of these kinds" : ""} 7 or higher yet, so these follow the
-                others' favorites, and still steer clear of what was rated low.
+                Nothing rated 7 or higher by {unheard} yet.
+                {heard && ` Suggestions are based on what ${heard} rated highly.`}
               </span>
             </p>
           )}
         </section>
       )}
-      {wanted.length > 0 && (
+      {wanted.length + behind.length > 0 && (
         <section className="section" aria-labelledby="wanted-h">
-          <SectionHead title="On your want lists" id="wanted-h" />
+          <SectionHead title={words.wantLists} id="wanted-h" />
           <Shelf>
             {wanted.map((title) => (
               <TitleCard
@@ -199,13 +248,7 @@ async function Together({ chosen, types }: { chosen: string[]; types: MediaType[
                 why={wantedByLabel(title.wantedBy, title.everyone, me)}
               />
             ))}
-          </Shelf>
-        </section>
-      )}
-      {behind.length > 0 && (
-        <section className="section" aria-labelledby="behind-h">
-          <SectionHead title="Wanted, but not new to everyone" id="behind-h" />
-          <Shelf>
+            {/* Last: what some of them want and another has already been through. */}
             {behind.map((title) => (
               <TitleCard
                 key={title.mediaId}

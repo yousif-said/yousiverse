@@ -30,10 +30,9 @@ const EMPTY: Record<Side, string> = {
 };
 
 /** A page marker from the address bar, if it is one the activity can use. */
+const MARKER = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}\|(library|review|list)\|[0-9a-f-]{36}$/;
 const markerOf = (value: string | string[] | undefined) =>
-  typeof value === "string" && !Number.isNaN(Date.parse(value))
-    ? new Date(value).toISOString()
-    : undefined;
+  typeof value === "string" && MARKER.test(value) ? value : undefined;
 const queryOf = (q: string | string[] | undefined) =>
   (typeof q === "string" ? q : "").trim().slice(0, 50);
 const sidePath = (side: Side) => (side === "friends" ? "/people" : `/people?show=${side}`);
@@ -86,7 +85,7 @@ async function Found({ query, me }: { query: string; me: string }) {
   );
   return (
     <section className="section--tight" aria-labelledby="people-found">
-      <SectionHead id="people-found" title="People" />
+      <SectionHead id="people-found" title="Users" />
       <People people={people} relations={relations} me={me} />
     </section>
   );
@@ -150,10 +149,7 @@ async function Circle({ side, all, me, before }: CircleProps) {
             />
           )}
           {!all && lists[side].length > PEOPLE_SHOWN && (
-            <ShowMore
-              href={`/people?show=${side}&all=1`}
-              of={{ shown: PEOPLE_SHOWN, total: lists[side].length }}
-            />
+            <ShowMore href={`/people?show=${side}&all=1`} />
           )}
         </section>
         {suggestions.length > 0 && (
@@ -195,7 +191,10 @@ export default async function PeoplePage({ searchParams }: PageProps<"/people">)
     <div className="page">
       <PageHeader title="People" />
       <SearchField initialQuery={query} people />
-      <Suspense key={query || side} fallback={query ? undefined : <PeopleBones />}>
+      <Suspense
+        key={query || `${side}/${before ?? ""}`}
+        fallback={query ? undefined : <PeopleBones />}
+      >
         {query ? (
           <Found query={query} me={me} />
         ) : (

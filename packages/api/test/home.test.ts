@@ -661,6 +661,7 @@ describe("home.shell", () => {
       alertsCameThrough: 0,
       newFollowers: 0,
       clubInvitations: 0,
+      newClubPosts: 0,
     });
   });
 

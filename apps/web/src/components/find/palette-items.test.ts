@@ -138,7 +138,7 @@ describe("paletteGroups with text typed", () => {
     expect(outline(groups)).toEqual([
       ["Titles", ["Dune", "Dune", "Dune: Prophecy", "Dune II"]],
       ["Creators", ["Denis Villeneuve", "Frank Herbert"]],
-      ["People", ["Dana Dune"]],
+      ["Users", ["Dana Dune"]],
       ["Lists", ["Desert planets, Dune first", "Dune adaptations"]],
       ["Clubs", ["Dune readers"]],
       ["Youniverses", ["Dune"]],
@@ -150,7 +150,7 @@ describe("paletteGroups with text typed", () => {
       ["/creators/person/137427", "Director · Dune, Arrival"],
       ["/creators/author/Frank%20Herbert", "Author"],
     ]);
-    expect(rows("People")).toEqual([["/u/dunefan", "@dunefan"]]);
+    expect(rows("Users")).toEqual([["/u/dunefan", "@dunefan"]]);
     expect(rows("Lists")).toEqual([
       ["/lists/l1", "Your list"],
       ["/lists/l2", "List by @grace"],

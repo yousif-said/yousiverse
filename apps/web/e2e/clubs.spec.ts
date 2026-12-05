@@ -139,12 +139,14 @@ test("picks titles for a club from their pages, limited to what the club covers"
   const clubUrl = page.url();
   await expect(page.getByText("No picks yet")).toBeVisible();
 
-  // A game's page still offers the button, and says why no club is listed.
+  // A game's page lists the club, and says why it cannot be ticked.
   await page.goto("/games/113112");
   await page.getByRole("button", { name: "Pick for a club" }).click();
   const none = page.getByRole("dialog", { name: "Pick for a club" });
-  await expect(none.getByText("None of your clubs cover games.")).toBeVisible();
-  await none.getByRole("button", { name: "Done" }).click();
+  const row = none.getByRole("checkbox", { name: clubName });
+  await expect(row).toBeDisabled();
+  await expect(row).toContainText("Not for games");
+  await none.getByRole("button", { name: "Cancel" }).click();
 
   // Ticking a club is not picking: nothing is saved until Save.
   await page.goto("/movies/603");
@@ -313,15 +315,15 @@ test("a member invites a friend, who accepts from their alerts", async ({ page, 
   await expect(friends.getByText("Invited", { exact: true })).toBeVisible();
 
   // The friend is told, can look at the invitation, and is a member only once they accept.
-  await other.goto("/alerts");
-  const invitations = other.getByRole("region", { name: "Club invitations" });
+  await other.goto("/notifications?show=clubs");
+  const invitations = other.getByRole("region", { name: "Invitations" });
   await expect(invitations).toContainText(clubName);
   await expect(invitations).toContainText(`Invited by ${host}`);
   await other.goto(clubUrl);
   await expect(other.getByText(`${host} invited you to this club.`)).toBeVisible();
   await expect(other.getByRole("region", { name: "Members" })).toHaveCount(0);
 
-  await other.goto("/alerts");
+  await other.goto("/notifications?show=clubs");
   const joined = other.waitForResponse(/clubs\.join/);
   await invitations.getByRole("button", { name: `Accept the invitation to ${clubName}` }).click();
   await joined;

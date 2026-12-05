@@ -75,9 +75,9 @@ export function InviteFriendsButton({ clubId }: { clubId: string }) {
                 person={{ ...friend, name: friend.name ?? friend.username }}
               >
                 {friend.isMember ? (
-                  <span className="chip">Member</span>
+                  <span className="hint">Member</span>
                 ) : friend.invited ? (
-                  <span className="chip">Invited</span>
+                  <span className="hint">Invited</span>
                 ) : (
                   <button
                     type="button"

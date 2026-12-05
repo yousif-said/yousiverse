@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chosenFrom, forUsPath, wantedByLabel, withToggled } from "./for-us";
+import { chosenFrom, forUsPath, wantedByLabel, withMeFrom, withToggled } from "./for-us";
 
 describe("chosenFrom", () => {
   it("reads the friends named in the address, each once, in lowercase", () => {
@@ -24,12 +24,24 @@ describe("forUsPath and withToggled", () => {
     expect(withToggled(["ada", "grace"], "ada")).toBe("/for-us?with=grace");
     expect(withToggled(["ada"], "ada")).toBe("/for-us");
   });
+
+  it("says so in the address when the person leaves themselves out", () => {
+    expect(forUsPath(["ada"], false)).toBe("/for-us?with=ada&me=0");
+    expect(forUsPath([], false)).toBe("/for-us?me=0");
+    expect(withToggled(["ada"], "grace", false)).toBe("/for-us?with=ada,grace&me=0");
+    expect(withMeFrom(undefined)).toBe(true);
+    expect(withMeFrom("0")).toBe(false);
+  });
 });
 
 describe("wantedByLabel", () => {
   it("says when everyone wants it", () => {
     expect(wantedByLabel(["ada", "me"], true, "me")).toBe("You both want it");
     expect(wantedByLabel(["ada", "grace", "me"], true, "me")).toBe("All of you want it");
+    // Without the viewer in the group.
+    expect(wantedByLabel(["ada", "grace"], true, "me")).toBe("They both want it");
+    expect(wantedByLabel(["ada", "grace", "linus"], true, "me")).toBe("They all want it");
+    expect(wantedByLabel(["ada"], true, "me")).toBe("ada wants it");
   });
 
   it("names who wants it otherwise, the viewer as You", () => {
