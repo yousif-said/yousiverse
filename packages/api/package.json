@@ -16,7 +16,7 @@
     "starter": "bun --env-file=../../.env run scripts/starter.ts"
   },
   "dependencies": {
-    "@trpc/server": "^11.36.2",
+    "@trpc/server": "^11.36.9",
     "@upstash/redis": "^1.41.1",
     "@vercel/blob": "^2.9.0",
     "@yousiverse/auth": "workspace:*",

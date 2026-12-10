@@ -60,7 +60,8 @@ function requireCovered(list: { mediaTypes: MediaType[] }, type: MediaType) {
 
 async function putOnList(db: Database, listId: string, mediaId: string) {
   await db.insert(listItems).values({ listId, mediaId }).onConflictDoNothing();
-  await db.update(lists).set({ updatedAt: new Date() }).where(eq(lists.id, listId));
+  // The database's clock, as a new list's own time is, so the two always sort in the order they happened.
+  await db.update(lists).set({ updatedAt: sql`now()` }).where(eq(lists.id, listId));
 }
 
 // Written out with table names: in a query on `lists` alone, column references are generated
