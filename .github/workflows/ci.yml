@@ -26,7 +26,7 @@ jobs:
     services:
       # The e2e job uses the same Postgres.
       postgres: &postgres
-        image: postgres:17
+        image: postgres:18
         env:
           POSTGRES_USER: yousiverse
           POSTGRES_PASSWORD: yousiverse
@@ -39,13 +39,13 @@ jobs:
           --health-timeout 5s
           --health-retries 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
-      - uses: actions/setup-node@v4
+          bun-version: 1.4.5
+      - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
       - run: bun install --frozen-lockfile
       - name: Lint
         run: bun run lint
@@ -69,13 +69,13 @@ jobs:
     services:
       postgres: *postgres
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
-      - uses: actions/setup-node@v4
+          bun-version: 1.4.5
+      - uses: actions/setup-node@v7
         with:
-          node-version: 24
+          node-version: 26
       - run: bun install --frozen-lockfile
       - name: Migrate and seed database
         run: bun run db:migrate && bun run db:seed
@@ -85,7 +85,7 @@ jobs:
       - name: End-to-end tests
         run: bun run e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}
         working-directory: apps/web
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: playwright-report-${{ matrix.shard }}
