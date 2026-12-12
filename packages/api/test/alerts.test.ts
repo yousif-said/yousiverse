@@ -157,6 +157,8 @@ describe("alerts", () => {
           targetCents: null,
           triggeredAt: null,
           outcome: null,
+          // Nothing has come through yet, so there is nothing new to see.
+          isNew: false,
         },
       ]);
       expect(await db.select().from(emailPreferences)).toMatchObject([{ alertEmails: true }]);
@@ -275,6 +277,7 @@ describe("alerts", () => {
             targetCents: null,
             triggeredAt: null,
             outcome: null,
+            isNew: false,
             title: {
               mediaId,
               type: "movie",
