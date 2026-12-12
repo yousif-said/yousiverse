@@ -6,10 +6,7 @@ export const metadata: Metadata = { title: "Not found" };
 
 export default function NotFound() {
   return (
-    <Notice
-      title="Nothing here."
-      text="That page does not exist, or you are not allowed to see it."
-    >
+    <Notice title="Nothing here." text="This page doesn't exist, or it's private.">
       <Link className="btn btn--primary" href="/">
         Back to Home
       </Link>

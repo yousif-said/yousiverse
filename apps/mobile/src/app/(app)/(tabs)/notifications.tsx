@@ -46,6 +46,9 @@ export default function Notifications() {
       onSuccess: () => queryClient.invalidateQueries({ queryKey: trpc.follows.news.queryKey() }),
     }),
   );
+  const { mutate: seenAlerts } = useMutation(
+    trpc.alerts.markSeen.mutationOptions({ onSuccess: clearCount }),
+  );
   const { mutate: seenFollowers } = useMutation(
     trpc.follows.markSeen.mutationOptions({ onSuccess: clearCount }),
   );
@@ -53,8 +56,12 @@ export default function Notifications() {
     trpc.discussions.markSeen.mutationOptions({ onSuccess: clearCount }),
   );
 
+  const newAlerts = alerts.data?.alerts.some((alert) => alert.isNew) ?? false;
   const newFollowers = followers.data?.some((follower) => follower.isNew) ?? false;
   const newPosts = discussions.data?.some((thread) => thread.newPosts > 0) ?? false;
+  useEffect(() => {
+    if (newAlerts) seenAlerts();
+  }, [newAlerts, seenAlerts]);
   useEffect(() => {
     if (newFollowers) seenFollowers();
   }, [newFollowers, seenFollowers]);

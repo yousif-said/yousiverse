@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { LibraryBoard } from "@/components/library/board";
 import { EmptyLibrary, NothingMatches } from "@/components/library/empty";
 import { PhoneFilters } from "@/components/library/phone-filters";
 import { LibraryShelves } from "@/components/library/shelves";
@@ -13,9 +12,7 @@ import { ShowMore } from "@/components/ui/show-more";
 import { usToday } from "@/lib/days";
 import { isLibraryStatus, LIBRARY_STATUSES, STATUS_LABELS } from "@/lib/library";
 import {
-  COLUMN_LENGTH,
   isLibrarySort,
-  isLibraryView,
   LIBRARY_SORTS,
   type LibraryChoices,
   libraryViewPath,
@@ -36,9 +33,8 @@ export default async function LibraryPage({ searchParams }: PageProps<"/library"
     type: isMediaType(params.type) ? params.type : undefined,
     status: isLibraryStatus(params.status) ? params.status : undefined,
     sort: isLibrarySort(params.sort) ? params.sort : "recent",
-    view: isLibraryView(params.view) ? params.view : "grid",
   } satisfies LibraryChoices;
-  const show = choices.status && choices.view === "grid" ? shownFrom(params.show) : undefined;
+  const show = choices.status ? shownFrom(params.show) : undefined;
   await requireSession(libraryViewPath({ ...choices, show }));
   return (
     <Suspense fallback={<LibrarySkeleton />}>
@@ -47,22 +43,15 @@ export default async function LibraryPage({ searchParams }: PageProps<"/library"
   );
 }
 
-type Choices = LibraryChoices & Required<Pick<LibraryChoices, "sort" | "view">>;
+type Choices = LibraryChoices & Required<Pick<LibraryChoices, "sort">>;
 
 async function Library({ choices, show }: { choices: Choices; show: number | undefined }) {
-  const { type, sort } = choices;
-  const isBoard = choices.view === "board";
-  // The board has a column for every status, so the status filter is for the shelves only.
-  const status = isBoard ? undefined : choices.status;
+  const { type, sort, status } = choices;
   // One status on its own page grows by "Show more"; side by side, each status shows its first few.
-  const perStatus = isBoard ? COLUMN_LENGTH : status ? (show ?? SHOW_STEP) : SHELF_LENGTH;
+  const perStatus = status ? (show ?? SHOW_STEP) : SHELF_LENGTH;
   const { entries, counts, more } = await getQueryClient().fetchQuery(
     trpc.library.list.queryOptions({ type, status, sort, perStatus }),
   );
-  const seeAllOf = (view: Choices["view"]) =>
-    Object.fromEntries(
-      LIBRARY_STATUSES.map((each) => [each, pathWith({ status: each, view })]),
-    ) as Record<(typeof LIBRARY_STATUSES)[number], string>;
   /** How many titles each status holds under the chosen medium, shown or not. */
   const totals = Object.fromEntries(
     LIBRARY_STATUSES.map((each) => [
@@ -77,6 +66,9 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
     counts.filter((row) => row.type === ofType).reduce((sum, row) => sum + row.count, 0);
   const total = counts.reduce((sum, row) => sum + row.count, 0);
   const pathWith = (change: LibraryChoices) => libraryViewPath({ ...choices, ...change });
+  const seeAll = Object.fromEntries(
+    LIBRARY_STATUSES.map((each) => [each, pathWith({ status: each })]),
+  ) as Record<(typeof LIBRARY_STATUSES)[number], string>;
 
   if (total === 0) {
     return (
@@ -92,29 +84,10 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
       <PageHeader
         title="Your library"
         actions={
-          <>
-            <LinkSegmented
-              label="View"
-              choices={[
-                {
-                  href: pathWith({ view: "grid" }),
-                  label: "Shelves",
-                  icon: "grid",
-                  current: !isBoard,
-                },
-                {
-                  href: pathWith({ view: "board" }),
-                  label: "Board",
-                  icon: "board",
-                  current: isBoard,
-                },
-              ]}
-            />
-            <Link className="btn btn--soft" href="/import">
-              <Icon name="import" />
-              Import
-            </Link>
-          </>
+          <Link className="btn btn--soft" href="/import">
+            <Icon name="import" />
+            Import
+          </Link>
         }
       />
       <LinkTabs
@@ -144,20 +117,18 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
       >
         <div className="toolbar">
           <div className="toolbar__group max-w-full min-w-0">
-            {!isBoard && (
-              <LinkSegmented
-                small
-                label="Status"
-                choices={[
-                  { href: pathWith({ status: undefined }), label: "Any status", current: !status },
-                  ...LIBRARY_STATUSES.map((option) => ({
-                    href: pathWith({ status: option }),
-                    label: STATUS_LABELS[option],
-                    current: option === status,
-                  })),
-                ]}
-              />
-            )}
+            <LinkSegmented
+              small
+              label="Status"
+              choices={[
+                { href: pathWith({ status: undefined }), label: "Any status", current: !status },
+                ...LIBRARY_STATUSES.map((option) => ({
+                  href: pathWith({ status: option }),
+                  label: STATUS_LABELS[option],
+                  current: option === status,
+                })),
+              ]}
+            />
           </div>
           <div className="toolbar__group max-w-full min-w-0">
             <span className="hint">Sort</span>
@@ -175,15 +146,7 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
       </PhoneFilters>
 
       {entries.length === 0 ? (
-        <NothingMatches everythingHref={libraryViewPath({ sort, view: choices.view })} />
-      ) : isBoard ? (
-        <LibraryBoard
-          entries={entries}
-          sort={sort}
-          totals={totals}
-          more={more}
-          seeAll={seeAllOf("grid")}
-        />
+        <NothingMatches everythingHref={libraryViewPath({ sort })} />
       ) : (
         <>
           <LibraryShelves
@@ -191,7 +154,7 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
             status={status}
             today={usToday()}
             totals={totals}
-            seeAll={seeAllOf(choices.view)}
+            seeAll={seeAll}
           />
           {status && more.includes(status) && (
             <ShowMore href={pathWith({ show: perStatus + SHOW_STEP })} />

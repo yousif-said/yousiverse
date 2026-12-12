@@ -14,7 +14,6 @@ import {
   profileTabPath,
 } from "@/lib/profile";
 import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
-import { MatchPanel } from "./match-panel";
 import { ProfileHeader } from "./profile-header";
 import {
   ProfileClubs,
@@ -95,14 +94,12 @@ export async function ProfileView({
   // saves waiting for it first. Their answers are read below, once the profile is found.
   const named = decodeURIComponent(asked).toLowerCase();
   void queryClient.prefetchQuery(trpc.profiles.stats.queryOptions({ username: named, asOthers }));
-  void queryClient.prefetchQuery(trpc.profiles.match.queryOptions({ username: named }));
   prefetchTab(tab, { username: named, asOthers, type, status, show });
 
   const profile = await getProfile(asked, people);
   const { username, isOwner } = profile;
-  const [stats, match, viewer] = await Promise.all([
+  const [stats, viewer] = await Promise.all([
     queryClient.fetchQuery(trpc.profiles.stats.queryOptions({ username, asOthers })),
-    queryClient.fetchQuery(trpc.profiles.match.queryOptions({ username })),
     getViewer(),
   ]);
 
@@ -147,7 +144,6 @@ export async function ProfileView({
           </span>
         </div>
       )}
-      {match && <MatchPanel match={match} />}
       <TasteStrip stats={stats} rater={isOwner ? "you rate" : `${firstName} rates`} />
 
       {stats.highestRated.length > 0 && (

@@ -12,11 +12,12 @@ import { RemoveListItemButton } from "@/components/together/list-item-controls";
 import { Ambient } from "@/components/ui/ambient";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
+import { LinkSegmented } from "@/components/ui/link-tabs";
 import { Crumb, PageHeader } from "@/components/ui/page-header";
 import { VisibilityChip } from "@/components/ui/visibility-chip";
 import { pluralize } from "@/lib/format";
 import { getMarks } from "@/lib/marks";
-import { MEDIA, mediaPath } from "@/lib/media";
+import { isMediaType, MEDIA, MEDIA_TYPES, type MediaType, mediaPath } from "@/lib/media";
 import { previewOf } from "@/lib/preview";
 import { ambientOf, titleKey, tonedClass, toneStyle } from "@/lib/titles";
 import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
@@ -40,10 +41,17 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function ListPage({ params }: Props) {
-  const list = await getList(params);
+export default async function ListPage({ params, searchParams }: Props) {
+  const [list, { type }] = await Promise.all([getList(params), searchParams]);
   const marks = await getMarks(list.items.map((item) => item.mediaId));
   const lead = list.items[0];
+  // A list of more than one medium can be narrowed to one. A title keeps its place's number.
+  const held = MEDIA_TYPES.filter((medium) => list.items.some((item) => item.type === medium));
+  const only = isMediaType(type) && held.includes(type) ? type : undefined;
+  const numbered = list.items.map((item, index) => ({ ...item, place: index + 1 }));
+  const shown = only ? numbered.filter((item) => item.type === only) : numbered;
+  const itemsOf = (medium?: MediaType) =>
+    medium ? `/lists/${list.id}?type=${medium}` : `/lists/${list.id}`;
 
   return (
     <>
@@ -112,15 +120,32 @@ export default async function ListPage({ params }: Props) {
           </div>
         </PageHeader>
 
+        {held.length > 1 && (
+          <LinkSegmented
+            small
+            label="Filter titles by medium"
+            className="mb-4"
+            choices={[
+              { href: itemsOf(), label: "Everything", current: !only },
+              ...held.map((medium) => ({
+                href: itemsOf(medium),
+                label: MEDIA[medium].label,
+                current: medium === only,
+                icon: MEDIA[medium].icon,
+                iconClassName: `c-${medium}`,
+              })),
+            ]}
+          />
+        )}
         {list.items.length === 0 ? (
           <div className="empty">
             <h2 className="d3">This list is empty.</h2>
           </div>
         ) : (
           <ol>
-            {list.items.map((item, index) => (
+            {shown.map((item) => (
               <li key={item.mediaId} className="rank">
-                <span className="rank__n">{index + 1}</span>
+                <span className="rank__n">{item.place}</span>
                 <Thumb title={item} decorative />
                 <div className="min-w-0">
                   <Link

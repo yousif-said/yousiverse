@@ -51,7 +51,7 @@ const DAYS_AHEAD = 90;
 const COMING_UP_SHOWN = 8;
 /** The lead is chosen from this many of the most recently touched titles in progress. */
 const IN_PROGRESS_CONSIDERED = 12;
-const BESIDE_THE_LEAD = 3;
+const UNDER_THE_LEAD = 8;
 const READY_SHOWN = 12;
 const ACTIVITY_SHOWN = 3;
 /** Read twice as many of each kind, since a review can stand in for a library change. */
@@ -143,7 +143,7 @@ async function findInProgress(db: Database, userId: string, today: string) {
   return {
     total,
     lead: { ...lead, nextEpisode: nextEpisode ?? null },
-    others: entries.filter((entry) => entry !== lead).slice(0, BESIDE_THE_LEAD),
+    others: entries.filter((entry) => entry !== lead).slice(0, UNDER_THE_LEAD),
   };
 }
 
@@ -437,12 +437,14 @@ export const homeRouter = router({
           .from(lists)
           .where(eq(lists.userId, userId))
           .orderBy(asc(lists.name)),
-        // The alerts page lists only alerts whose title has a page, so only those are counted.
+        // Alerts that came through and have not been shown yet. The alerts page lists only
+        // alerts whose title has a page, so only those are counted.
         ctx.db.$count(
           alerts,
           and(
             eq(alerts.userId, userId),
             isNotNull(alerts.triggeredAt),
+            isNull(alerts.seenAt),
             sql`exists (select 1 from ${media} where ${media.id} = ${alerts.mediaId} and ${media.providerId} is not null)`,
           ),
         ),

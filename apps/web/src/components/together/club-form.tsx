@@ -98,9 +98,10 @@ export function ClubForm({ heading, club, submitLabel, save, children }: Props) 
         />
       </div>
       <div className="field">
-        <span id={`${id}-covers`}>What it covers</span>
+        <span id={`${id}-covers`}>
+          Media types <span className="hint">(members pick only from these)</span>
+        </span>
         <MediaPicks labelledBy={`${id}-covers`} value={mediaTypes} onChange={setMediaTypes} />
-        <span className="hint">Members can only pick titles from these types of media.</span>
       </div>
       <div className="field">
         <span id={`${id}-access`}>Who can join</span>

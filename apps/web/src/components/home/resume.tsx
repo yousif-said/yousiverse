@@ -2,9 +2,10 @@ import { imageAt } from "@yousiverse/integrations/images";
 import { cn } from "cn";
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { Artwork, Thumb } from "@/components/media/artwork";
+import { Artwork } from "@/components/media/artwork";
 import { Medium } from "@/components/media/medium";
-import { Icon } from "@/components/ui/icon";
+import { Shelf, TitleCard } from "@/components/media/title-card";
+import { SectionHead } from "@/components/ui/section-head";
 import { formatRuntime } from "@/lib/format";
 import { episodeLabel, type HomeSummary } from "@/lib/home";
 import { statusLabel } from "@/lib/library";
@@ -86,54 +87,48 @@ function LeadTitle({ lead, today }: { lead: Lead; today: string }) {
   );
 }
 
-/** Another title under way, beside the lead: where the person is in it, as a link to it. */
-function InProgressCard({ entry, today }: { entry: Entry; today: string }) {
-  const line = entry.progress && progressLine(entry.progress, today);
-  return (
-    <Link
-      className={cn("prog", tonedClass(entry))}
-      href={mediaPath(entry.type, entry.providerId)}
-      style={toneStyle(entry)}
-    >
-      <Thumb title={entry} link={false} />
-      <div className="min-w-0">
-        <div className="prog__t">{entry.title}</div>
-        <div className="prog__s">
-          <Medium type={entry.type} label={false} />
-          {line?.text ?? statusLabel("in_progress", entry.type)}
-        </div>
-        {line?.percent ? (
-          <div className="bar" style={{ "--v": line.percent } as CSSProperties}>
-            <i />
-          </div>
-        ) : null}
-      </div>
-    </Link>
-  );
-}
-
-/** Home's lead: the title to pick back up, and up to three more that are under way. */
+/** Home's lead: the title to pick back up, then a shelf of whatever else is under way. */
 export function Resume({ inProgress, today }: { inProgress: InProgress; today: string }) {
   const { lead, others, total } = inProgress;
   if (!lead) return null;
 
   return (
-    <section
-      className={cn("resume", others.length === 0 && "resume--alone")}
-      aria-label="Pick up where you left off"
-    >
-      <LeadTitle lead={lead} today={today} />
+    <>
+      <section className="resume" aria-label="Pick up where you left off">
+        <LeadTitle lead={lead} today={today} />
+      </section>
       {others.length > 0 && (
-        <div className="resume__side">
-          {others.map((entry) => (
-            <InProgressCard key={entry.mediaId} entry={entry} today={today} />
-          ))}
-          <Link className="sh__more" href={libraryViewPath({ status: "in_progress" })}>
-            All {total} in progress
-            <Icon name="arrow-r" size="sm" />
-          </Link>
-        </div>
+        <section className="section" aria-labelledby="under-way-h">
+          <SectionHead
+            id="under-way-h"
+            title="Also in progress"
+            more={{
+              href: libraryViewPath({ status: "in_progress" }),
+              label: `See all ${total.toLocaleString("en-US")}`,
+            }}
+          />
+          <Shelf>
+            {others.map((entry) => (
+              <TitleCard
+                key={entry.mediaId}
+                title={entry}
+                meta={<Where entry={entry} today={today} />}
+              />
+            ))}
+          </Shelf>
+        </section>
       )}
-    </section>
+    </>
+  );
+}
+
+/** A card's second line on that shelf: the medium, then how far through it the person is. */
+function Where({ entry, today }: { entry: Entry; today: string }) {
+  const line = entry.progress && progressLine(entry.progress, today);
+  return (
+    <>
+      <Medium type={entry.type} label={false} />
+      <span>{line?.text ?? statusLabel("in_progress", entry.type)}</span>
+    </>
   );
 }

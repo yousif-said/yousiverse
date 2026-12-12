@@ -132,11 +132,6 @@ export function HomeSkeleton() {
       </div>
       <div className="resume">
         <Bone as="surface" height={400} />
-        <div className="resume__side">
-          {times(3).map((item) => (
-            <Bone key={item} as="panel" style={{ flex: 1, minHeight: 114 }} />
-          ))}
-        </div>
       </div>
       {times(2).map((shelf) => (
         <section key={shelf} className="section">

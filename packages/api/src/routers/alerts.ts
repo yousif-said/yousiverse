@@ -10,7 +10,7 @@ import {
   media,
   userSubscriptions,
 } from "@yousiverse/db/schema";
-import { and, asc, desc, eq, isNotNull, max, min, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull, max, min, sql } from "drizzle-orm";
 import { z } from "zod";
 import { findMetAlerts } from "../alerts/conditions";
 import { ensureEmailPreferences, STREAMING_REFRESHES_PER_RUN } from "../alerts/run";
@@ -37,6 +37,8 @@ const alertFields = {
   targetCents: alerts.targetCents,
   triggeredAt: alerts.triggeredAt,
   outcome: alerts.outcome,
+  /** Came through, and not yet shown to the person on their notifications page. */
+  isNew: sql<boolean>`${alerts.triggeredAt} is not null and ${alerts.seenAt} is null`,
 };
 
 export const alertsRouter = router({
@@ -125,6 +127,7 @@ export const alertsRouter = router({
         triggeredAt: null,
         outcome: null,
         notifiedAt: null,
+        seenAt: null,
       };
       const [alert] = await ctx.db
         .insert(alerts)
@@ -209,6 +212,20 @@ export const alertsRouter = router({
       /** How many movies and shows the daily check can look up. */
       checkedPerDay: STREAMING_REFRESHES_PER_RUN,
     };
+  }),
+
+  /** Marks the signed-in person's alerts that came through as shown to them. */
+  markSeen: protectedProcedure.mutation(async ({ ctx }) => {
+    await ctx.db
+      .update(alerts)
+      .set({ seenAt: new Date() })
+      .where(
+        and(
+          eq(alerts.userId, ctx.session.user.id),
+          isNotNull(alerts.triggeredAt),
+          isNull(alerts.seenAt),
+        ),
+      );
   }),
 
   /** Turns the signed-in person's alert emails on or off. Alerts still show in the app. */

@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/icon";
 import { SectionHead } from "@/components/ui/section-head";
 import { type LibraryStatus, SHELF_ORDER, STATUS_ICONS, STATUS_LABELS } from "@/lib/library";
 import { LIMITED_TO, type LibraryListEntry, progressLine } from "@/lib/library-view";
+import { EntryMenu } from "./entry-menu";
 
 type Props = {
   /** The entries to show, already filtered and in order. */
@@ -20,7 +21,7 @@ type Props = {
 
 /**
  * A card's second line: the medium, the person's own rating, then how far through they are (or
- * the year), and a mark when not everyone can see the entry.
+ * the year), a mark when not everyone can see the entry, and the menu that moves or removes it.
  */
 function EntryMeta({ entry, today }: { entry: LibraryListEntry; today: string }) {
   const detail = entry.progress ? progressLine(entry.progress, today).text : entry.releaseYear;
@@ -36,6 +37,7 @@ function EntryMeta({ entry, today }: { entry: LibraryListEntry; today: string })
           <span className="sr-only">{limitedTo.label}</span>
         </span>
       )}
+      <EntryMenu entry={entry} />
     </>
   );
 }

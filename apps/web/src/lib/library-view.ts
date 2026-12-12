@@ -8,18 +8,10 @@ import type { Visibility } from "./visibility";
 export type LibraryListEntry = RouterOutputs["library"]["list"]["entries"][number];
 export type Progress = NonNullable<LibraryListEntry["progress"]>;
 
-/** The two ways to look at the library: shelves grouped by status, or a board to move titles on. */
-export const LIBRARY_VIEWS = ["grid", "board"] as const;
-export type LibraryView = (typeof LIBRARY_VIEWS)[number];
-
 /** The orders the library offers, in the words for each. The first is the default. */
 export const SORT_LABELS = { recent: "Recent", rating: "Your rating", title: "A to Z" } as const;
 export type LibrarySort = keyof typeof SORT_LABELS;
 export const LIBRARY_SORTS = Object.keys(SORT_LABELS) as LibrarySort[];
-
-export function isLibraryView(value: unknown): value is LibraryView {
-  return LIBRARY_VIEWS.includes(value as LibraryView);
-}
 
 export function isLibrarySort(value: unknown): value is LibrarySort {
   return LIBRARY_SORTS.includes(value as LibrarySort);
@@ -29,7 +21,6 @@ export type LibraryChoices = {
   type?: MediaType;
   status?: LibraryStatus;
   sort?: LibrarySort;
-  view?: LibraryView;
   /** How many titles of the one chosen status to show, once "Show more" has been used. */
   show?: number;
 };
@@ -37,8 +28,6 @@ export type LibraryChoices = {
 /** How many titles each shelf shows before "See all", and each "Show more" adds. */
 export const SHELF_LENGTH = 20;
 export const SHOW_STEP = 120;
-/** How many titles a column of the board shows. */
-export const COLUMN_LENGTH = 100;
 const MAX_SHOWN = 3000;
 
 /** The `show` choice from an address: a whole number of steps, or nothing. */
@@ -49,15 +38,14 @@ export function shownFrom(value: unknown): number | undefined {
 }
 
 /**
- * The library's address with these choices made. A default (most recent first, as shelves) is
+ * The library's address with these choices made. The default order (most recent first) is
  * left out, so the plain library stays at `/library` and older links keep their meaning.
  */
-export function libraryViewPath({ type, status, sort, view, show }: LibraryChoices = {}): string {
+export function libraryViewPath({ type, status, sort, show }: LibraryChoices = {}): string {
   const params = new URLSearchParams();
   if (type) params.set("type", type);
   if (status) params.set("status", status);
   if (sort && sort !== "recent") params.set("sort", sort);
-  if (view && view !== "grid") params.set("view", view);
   if (show) params.set("show", String(show));
   return params.size > 0 ? `/library?${params}` : "/library";
 }
@@ -92,64 +80,4 @@ export function progressLine(progress: Progress, today: string): ProgressLine {
       ? `${episode} is next`
       : `${episode} airs ${midSentence(untilLabel(next.airDate, today))}`;
   return { text, percent };
-}
-
-/**
- * Changes made on the board that the list from the server does not show yet, by media id, in
- * the order they were made. A status moves the title to that column; null takes it out of the
- * library.
- */
-export type BoardMoves = ReadonlyMap<string, LibraryStatus | null>;
-
-type Movable = { mediaId: string; status: LibraryStatus };
-
-/** Adds a move as the latest one, replacing any earlier move of the same title. */
-export function withMove(
-  moves: BoardMoves,
-  mediaId: string,
-  status: LibraryStatus | null,
-): BoardMoves {
-  const next = new Map(moves);
-  next.delete(mediaId);
-  next.set(mediaId, status);
-  return next;
-}
-
-/** Takes a move back, as when saving it failed. */
-export function withoutMove(moves: BoardMoves, mediaId: string): BoardMoves {
-  const next = new Map(moves);
-  next.delete(mediaId);
-  return next;
-}
-
-/**
- * The moves a newly arrived list does not show yet. One it does show is dropped, so that it can
- * never hide a later change made somewhere else. Returns the same map when nothing is dropped.
- */
-export function movesStillWaiting(moves: BoardMoves, entries: Movable[]): BoardMoves {
-  const stored = new Map(entries.map((entry) => [entry.mediaId, entry.status]));
-  const waiting = new Map(
-    [...moves].filter(([mediaId, status]) => (stored.get(mediaId) ?? null) !== status),
-  );
-  return waiting.size === moves.size ? moves : waiting;
-}
-
-/**
- * The list as the board shows it while moves are being saved: each moved title in its new
- * column, each removed one gone. Most recent first, a title just moved leads, as it will once
- * the server has stored the move.
- */
-export function applyMoves<Entry extends Movable>(
-  entries: Entry[],
-  moves: BoardMoves,
-  sort: LibrarySort,
-): Entry[] {
-  const shown = entries.flatMap((entry) => {
-    const status = moves.get(entry.mediaId);
-    if (status === undefined) return entry;
-    return status ? { ...entry, status } : [];
-  });
-  if (sort !== "recent") return shown;
-  const order = [...moves.keys()];
-  return shown.sort((a, b) => order.indexOf(b.mediaId) - order.indexOf(a.mediaId));
 }

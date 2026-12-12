@@ -22,7 +22,7 @@ test("sets a price alert on a game, sees it on the alerts page, and removes it",
 
   await price.fill("$9.99");
   await prices.getByRole("button", { name: "Set alert" }).click();
-  await expect(prices.getByRole("button", { name: "Alert at $9.99" })).toHaveAttribute(
+  await expect(prices.getByRole("button", { name: "Alert on at $9.99" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
@@ -33,7 +33,7 @@ test("sets a price alert on a game, sees it on the alerts page, and removes it",
     .getByRole("navigation", { name: "More" })
     .getByRole("link", { name: "Notifications" })
     .click();
-  await expect(page).toHaveURL("/notifications");
+  await expect(page).toHaveURL("/notifications?show=alerts");
   const waiting = page.getByRole("region", { name: "Active" });
   await expect(waiting.getByRole("link", { name: "Hades" })).toBeVisible();
 
@@ -71,7 +71,7 @@ test("offers streaming alerts on a movie only when they can be set", async ({ pa
   await page.goto("/movies/603");
   const alert = watch.getByRole("button", { name: "Tell me when it's on my services" });
   await alert.click();
-  const waiting = watch.getByRole("button", { name: /^Alert set/ });
+  const waiting = watch.getByRole("button", { name: /^Alert on/ });
   await expect(waiting).toHaveAttribute("aria-pressed", "true");
   await waiting.click();
   await expect(

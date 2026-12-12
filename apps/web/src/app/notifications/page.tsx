@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { type CSSProperties, Suspense } from "react";
 import { AlertEmailsSwitch } from "@/components/alerts/alert-emails-switch";
 import { CameCard } from "@/components/alerts/came-card";
 import { NewAlertButton } from "@/components/alerts/new-alert-button";
 import { WaitingRow } from "@/components/alerts/waiting-row";
 import { MemberName } from "@/components/member-name";
-import { MarkFollowersSeen } from "@/components/people/mark-followers-seen";
+import { MarkSeen } from "@/components/notifications/mark-seen";
 import { NewFollowers } from "@/components/people/new-followers";
 import { AlertsSkeleton } from "@/components/states/page-skeletons";
 import { ClubBanner } from "@/components/together/club-banner";
@@ -14,7 +15,6 @@ import {
   AcceptInvitationButton,
   DeclineInvitationButton,
 } from "@/components/together/club-invitation";
-import { MarkClubNewsSeen } from "@/components/together/mark-club-news-seen";
 import { Icon } from "@/components/ui/icon";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { PageHeader } from "@/components/ui/page-header";
@@ -40,19 +40,30 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/no
   const { show } = await searchParams;
   const asked = TABS.find((tab) => tab === show);
   await requireSession(asked ? tabPath(asked) : "/notifications");
+  // Without a tab in the address, go to the first one with something new. The tab is then in
+  // the address, so marking its news as seen cannot move the person to another tab.
+  if (!asked) {
+    const { alertsCameThrough, newFollowers, clubInvitations, newClubPosts } =
+      await getQueryClient().fetchQuery(trpc.home.shell.queryOptions());
+    const fresh: Record<Tab, number> = {
+      alerts: alertsCameThrough,
+      followers: newFollowers,
+      clubs: clubInvitations + newClubPosts,
+    };
+    redirect(tabPath(TABS.find((tab) => fresh[tab] > 0) ?? "alerts"));
+  }
   return (
     <Suspense fallback={<AlertsSkeleton />}>
-      <Notifications asked={asked} />
+      <Notifications tab={asked} />
     </Suspense>
   );
 }
 
 /**
  * Everything waiting for the person, one kind to a tab: their alerts, who followed them, and
- * what their clubs are saying. Each tab counts only what is new, and without a tab in the address
- * the first one with something new is shown.
+ * what their clubs are saying. Each tab counts only what is new.
  */
-async function Notifications({ asked }: { asked: Tab | undefined }) {
+async function Notifications({ tab }: { tab: Tab }) {
   const queryClient = getQueryClient();
   const [{ alerts, emails, limit }, followers, invitations, discussions] = await Promise.all([
     queryClient.fetchQuery(trpc.alerts.mine.queryOptions()),
@@ -66,11 +77,10 @@ async function Notifications({ asked }: { asked: Tab | undefined }) {
   const waiting = alerts.filter((alert) => !alert.triggeredAt);
   const unseen = discussions.filter((thread) => thread.newPosts > 0);
   const fresh: Record<Tab, number> = {
-    alerts: cameThrough.length,
+    alerts: cameThrough.filter((alert) => alert.isNew).length,
     followers: followers.filter((follower) => follower.isNew).length,
     clubs: invitations.length + unseen.length,
   };
-  const tab = asked ?? TABS.find((each) => fresh[each] > 0) ?? "alerts";
 
   return (
     <div className="page">
@@ -100,6 +110,7 @@ async function Notifications({ asked }: { asked: Tab | undefined }) {
                     <CameCard key={alert.id} alert={alert} removable />
                   ))}
                 </div>
+                {fresh.alerts > 0 && <MarkSeen kind="alerts" />}
               </section>
             )}
             <section
@@ -164,7 +175,7 @@ async function Notifications({ asked }: { asked: Tab | undefined }) {
                   All followers
                 </Link>
               </div>
-              {fresh.followers > 0 && <MarkFollowersSeen />}
+              {fresh.followers > 0 && <MarkSeen kind="followers" />}
             </>
           )}
         </section>
@@ -239,7 +250,7 @@ async function Notifications({ asked }: { asked: Tab | undefined }) {
                 ))}
               </ul>
             )}
-            {unseen.length > 0 && <MarkClubNewsSeen />}
+            {unseen.length > 0 && <MarkSeen kind="clubs" />}
           </section>
         </div>
       )}

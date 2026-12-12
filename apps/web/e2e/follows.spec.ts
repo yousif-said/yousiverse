@@ -57,7 +57,9 @@ test("finds a person on the People page, follows them, and is followed back from
   // Grace is told she has a new follower, and follows back from there.
   await other.goto("/");
   await expect(other.getByRole("link", { name: /Notifications\s*1 new/ })).toBeVisible();
-  await other.goto("/notifications?show=followers");
+  // With nothing else new, Notifications opens on her followers, and says so in the address.
+  await other.goto("/notifications");
+  await expect(other).toHaveURL("/notifications?show=followers");
   const news = other.getByRole("region", { name: "New followers" });
   await expect(news.getByRole("link", { name: /Ada Follower/ })).toBeVisible();
   const followedBack = other.waitForResponse(/follows\.follow/);
@@ -66,6 +68,7 @@ test("finds a person on the People page, follows them, and is followed back from
   // Seeing the page clears the count; the follower stays listed.
   await expect(other.getByRole("link", { name: /Notifications\s*1 new/ })).toHaveCount(0);
   await expect(news.getByRole("link", { name: /Ada Follower/ })).toBeVisible();
+  await expect(other).toHaveURL("/notifications?show=followers");
 
   // The two are now friends, and Ada's People page says so.
   await page.goto("/people?show=friends");

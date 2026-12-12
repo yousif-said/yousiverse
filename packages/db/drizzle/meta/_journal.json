@@ -260,6 +260,13 @@
       "when": 1796433833402,
       "tag": "0036_cute_red_ghost",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797116487069,
+      "tag": "0037_melted_scorpion",
+      "breakpoints": true
     }
   ]
 }
