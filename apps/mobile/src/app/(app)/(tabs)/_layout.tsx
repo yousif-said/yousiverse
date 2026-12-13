@@ -10,7 +10,12 @@ export default function TabsLayout() {
   // Already asked for by the layout above, so this reads its answer.
   const { data: shell } = useQuery(trpc.home.shell.queryOptions());
   const waiting = shell
-    ? shell.alertsCameThrough + shell.newFollowers + shell.clubInvitations + shell.newClubPosts
+    ? shell.alertsCameThrough +
+      shell.newFollowers +
+      shell.clubInvitations +
+      shell.newClubPosts +
+      shell.newRecommendations +
+      shell.newReplies
     : 0;
   return (
     <NativeTabs tintColor={theme.fg} labelStyle={{ color: theme.fg }}>

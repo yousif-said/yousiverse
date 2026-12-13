@@ -3,10 +3,11 @@ import { CameCard } from "@/components/alerts/came-card";
 import { Thumb } from "@/components/media/artwork";
 import { NewFollowers } from "@/components/people/new-followers";
 import { TheirScore } from "@/components/people/their-score";
+import { Spoiler } from "@/components/title/spoiler";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { SectionHead } from "@/components/ui/section-head";
-import { discussionPath } from "@/lib/clubs";
+import { clubPath, discussionPath } from "@/lib/clubs";
 import { agoLabel, dayOf, midSentence } from "@/lib/days";
 import { type ActivityItem, episodeLabel, type HomeSummary } from "@/lib/home";
 import { activityPhrase } from "@/lib/library";
@@ -50,7 +51,11 @@ function Activity({ item, today }: { item: ActivityItem; today: string }) {
           {agoLabel(dayOf(new Date(item.at)), today)}
           {episode && ` · ${episodeLabel(episode.seasonNumber, episode.episodeNumber)}`}
         </p>
-        {item.kind === "review" && <p className="act__quote">“{item.body}”</p>}
+        {item.kind === "review" && (
+          <p className="act__quote">
+            <Spoiler kept={item.kept}>“{item.body}”</Spoiler>
+          </p>
+        )}
       </div>
       <Thumb title={item.title} decorative />
     </li>
@@ -124,6 +129,28 @@ function ClubDiscussions({ summary }: { summary: HomeSummary }) {
   );
 }
 
+/** A line of news with nothing to do but open it: a pick a club moved on to, a recommendation, a reply. */
+function NewsRow({
+  href,
+  children,
+  sub,
+}: {
+  href: string;
+  children: React.ReactNode;
+  sub: string;
+}) {
+  return (
+    <li>
+      <Link className="thread thread--plain" href={href}>
+        <div>
+          <div className="thread__t">{children}</div>
+          <div className="thread__s">{sub}</div>
+        </div>
+      </Link>
+    </li>
+  );
+}
+
 /** One kind of notification on Home, under its own small heading. */
 function Kind({ name, children }: { name: string; children: React.ReactNode }) {
   return (
@@ -137,15 +164,24 @@ function Kind({ name, children }: { name: string; children: React.ReactNode }) {
 /**
  * The part of Home that is about other people: what those the viewer follows did, beside the
  * viewer's notifications (new followers, alerts that came through, their clubs' latest
- * discussions). With no notifications, the first stands alone.
+ * discussions and new current picks, what friends recommended, and replies to their reviews).
+ * With no notifications, the first stands alone.
  */
 export function Together({ summary }: { summary: HomeSummary }) {
-  const { cameThrough, discussions, newFollowers } = summary;
+  const {
+    cameThrough,
+    discussions,
+    newFollowers,
+    newCurrentPicks,
+    newRecommendations,
+    newReplies,
+  } = summary;
   const hasAlerts = cameThrough.length > 0;
-  const hasDiscussions = discussions.length > 0;
+  const hasClubNews = discussions.length + newCurrentPicks.length > 0;
   const hasFollowers = newFollowers.length > 0;
+  const hasOther = newRecommendations.length + newReplies.length > 0;
 
-  if (!hasAlerts && !hasDiscussions && !hasFollowers) {
+  if (!hasAlerts && !hasClubNews && !hasFollowers && !hasOther) {
     return (
       <section className="section">
         <FromFollowing summary={summary} />
@@ -175,9 +211,52 @@ export function Together({ summary }: { summary: HomeSummary }) {
             ))}
           </Kind>
         )}
-        {hasDiscussions && (
+        {newRecommendations.length > 0 && (
+          <Kind name="Recommended to you">
+            <ul>
+              {newRecommendations.map((each) => (
+                <NewsRow
+                  key={each.id}
+                  href="/notifications?show=recommended"
+                  sub={`From ${each.fromName ?? each.from}`}
+                >
+                  <cite>{each.title}</cite>
+                </NewsRow>
+              ))}
+            </ul>
+          </Kind>
+        )}
+        {newReplies.length > 0 && (
+          <Kind name="Replies to your reviews">
+            <ul>
+              {newReplies.map((reply) => (
+                <NewsRow
+                  key={reply.id}
+                  href="/notifications?show=replies"
+                  sub={`${reply.authorName ?? reply.author ?? "A Yousiverse member"} replied`}
+                >
+                  <cite>{reply.title}</cite>
+                </NewsRow>
+              ))}
+            </ul>
+          </Kind>
+        )}
+        {hasClubNews && (
           <Kind name="In your clubs">
-            <ClubDiscussions summary={summary} />
+            {newCurrentPicks.length > 0 && (
+              <ul>
+                {newCurrentPicks.map((pick) => (
+                  <NewsRow
+                    key={pick.club.id}
+                    href={clubPath(pick.club.id)}
+                    sub={`${pick.club.name}: current pick`}
+                  >
+                    <cite>{pick.title}</cite>
+                  </NewsRow>
+                ))}
+              </ul>
+            )}
+            {discussions.length > 0 && <ClubDiscussions summary={summary} />}
           </Kind>
         )}
       </div>

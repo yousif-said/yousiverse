@@ -73,14 +73,14 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: "suggestions",
     title: "For you, and for us",
-    text: "Get suggestions just for you, or for you and your friends.",
+    text: "Get suggestions just for you, or for you and your friends. Discover shows what is popular now.",
     figure: <SuggestFigure />,
     tryIt: { href: "/recommendations", label: "Open For you" },
   },
   {
     id: "together",
     title: "Friends and clubs",
-    text: "Follow users to see their activity. Join a club to pick titles and discuss them.",
+    text: "Follow users to see their activity, and recommend titles to friends. Join a club to pick titles and discuss them.",
     figure: <TogetherFigure />,
     tryIt: { href: "/people", label: "Find users" },
   },

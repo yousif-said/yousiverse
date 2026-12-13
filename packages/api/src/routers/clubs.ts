@@ -9,6 +9,7 @@ import {
   clubs,
   clubThreads,
   follows,
+  libraryEntries,
   media,
   mediaTypes,
   profiles,
@@ -32,12 +33,13 @@ import {
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { ensureImported } from "../catalog/import";
+import { findCurrentPickNews } from "../club-news";
 import { containing } from "../containing";
 import { genresOf } from "../genres";
 import { shownName, shownPicture } from "../people";
 import { titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
-import { areFriends, isBlockedBetween, notBlocked } from "../visibility";
+import { areFriends, isBlockedBetween, notBlocked, visibleToOthers } from "../visibility";
 
 const MAX_CLUBS_LISTED = 50;
 const MAX_CLUBS_FOUND = 8;
@@ -205,7 +207,7 @@ export async function withTileDetails<Summary extends { id: string }>(
     .where(inArray(clubMembers.clubId, ids))
     .as("first_members");
 
-  const [picks, members, discussions] = await Promise.all([
+  const [picks, members, discussions, currentPicks] = await Promise.all([
     db
       .select()
       .from(latestPicks)
@@ -225,6 +227,12 @@ export async function withTileDetails<Summary extends { id: string }>(
       .from(clubThreads)
       .where(inArray(clubThreads.clubId, ids))
       .orderBy(clubThreads.clubId, desc(clubThreads.activeAt), desc(clubThreads.id)),
+    db
+      .select({ clubId: clubs.id, title: media.title })
+      .from(clubs)
+      .innerJoin(clubPicks, eq(clubPicks.id, clubs.currentPickId))
+      .innerJoin(media, eq(media.id, clubPicks.mediaId))
+      .where(and(inArray(clubs.id, ids), coveredByClub, isNotNull(media.providerId))),
   ]);
 
   return found.map((club) => {
@@ -242,6 +250,8 @@ export async function withTileDetails<Summary extends { id: string }>(
         .filter((member) => member.clubId === club.id)
         .map(({ username, name, picture }) => ({ username, name, picture })),
       latestDiscussion: latest ? { id: latest.id, title: latest.title } : null,
+      /** The name of the pick the club is on now, if its admin chose one. */
+      currentPick: currentPicks.find((pick) => pick.clubId === club.id)?.title ?? null,
     };
   });
 }
@@ -605,7 +615,7 @@ export const clubsRouter = router({
     const userId = ctx.session.user.id;
     const { club } = await requireVisibleClub(ctx.db, input.id, userId);
 
-    const [picked, memberRatings] = await Promise.all([
+    const [picked, memberRatings, [current]] = await Promise.all([
       ctx.db
         .select({
           ...titleSummary,
@@ -640,6 +650,12 @@ export const clubsRouter = router({
         )
         .where(eq(clubPicks.clubId, club.id))
         .groupBy(clubPicks.mediaId),
+      club.currentPickId
+        ? ctx.db
+            .select({ mediaId: clubPicks.mediaId })
+            .from(clubPicks)
+            .where(eq(clubPicks.id, club.currentPickId))
+        : [],
     ]);
 
     const ratingOf = new Map(memberRatings.map((rating) => [rating.mediaId, rating]));
@@ -647,6 +663,8 @@ export const clubsRouter = router({
       const rating = ratingOf.get(pick.mediaId);
       return {
         ...pick,
+        /** Whether it is the pick the club is on now. */
+        isCurrent: pick.mediaId === current?.mediaId,
         /** Its genres in the app's own words, for the page to filter by. */
         genres: genresOf(pick.genres),
         /** The members' average rating in quarter points, and how many of them rated it. */
@@ -732,6 +750,116 @@ export const clubsRouter = router({
         .onConflictDoNothing();
       return { mediaId: found };
     }),
+
+  /**
+   * Makes one of a club's picks the one it is on now, or none of them (`mediaId` null). Only
+   * the club's admin can. Members are told among their club news.
+   */
+  setCurrentPick: protectedProcedure
+    .input(z.object({ id: clubId, mediaId: mediaId.nullable() }))
+    .mutation(async ({ ctx, input }) => {
+      const club = await requireOwnClub(ctx.db, input.id, ctx.session.user.id);
+      let pickId: string | null = null;
+      if (input.mediaId) {
+        const [pick] = await ctx.db
+          .select({ id: clubPicks.id, type: media.type })
+          .from(clubPicks)
+          .innerJoin(media, eq(media.id, clubPicks.mediaId))
+          .where(and(eq(clubPicks.clubId, club.id), eq(clubPicks.mediaId, input.mediaId)));
+        if (!pick)
+          throw new TRPCError({ code: "NOT_FOUND", message: "The club has no such pick." });
+        requireCovered(club, pick.type);
+        pickId = pick.id;
+      }
+      await ctx.db
+        .update(clubs)
+        .set({ currentPickId: pickId, currentPickSetAt: pickId ? new Date() : null })
+        .where(eq(clubs.id, club.id));
+    }),
+
+  /**
+   * The pick a club is on now: the title, what its members rated it on average, each member's
+   * rating that the viewer may see (their own always; another's only where that member's
+   * library entry is visible to them), and the club's latest discussion about it. Null when the
+   * club has none, or no longer covers that kind of title.
+   */
+  currentPick: protectedProcedure.input(z.object({ id: clubId })).query(async ({ ctx, input }) => {
+    const userId = ctx.session.user.id;
+    const { club } = await requireVisibleClub(ctx.db, input.id, userId);
+    if (!club.currentPickId) return null;
+    const [title] = withPages(
+      await ctx.db
+        .select({ ...titleSummary, overview: media.overview })
+        .from(clubPicks)
+        .innerJoin(media, eq(media.id, clubPicks.mediaId))
+        .where(and(eq(clubPicks.id, club.currentPickId), inArray(media.type, club.mediaTypes))),
+    );
+    if (!title) return null;
+
+    const ofMembers = and(
+      eq(clubMembers.clubId, club.id),
+      eq(ratings.mediaId, title.mediaId),
+      isNull(ratings.episodeId),
+    );
+    const [[average], shown, [discussion]] = await Promise.all([
+      ctx.db
+        .select({ average: sql<number | null>`avg(${ratings.value})::float`, count: count() })
+        .from(ratings)
+        .innerJoin(clubMembers, eq(clubMembers.userId, ratings.userId))
+        .where(ofMembers),
+      ctx.db
+        .select({
+          userId: ratings.userId,
+          username: profiles.username,
+          name: shownName,
+          picture: shownPicture,
+          value: ratings.value,
+        })
+        .from(ratings)
+        .innerJoin(clubMembers, eq(clubMembers.userId, ratings.userId))
+        .innerJoin(profiles, eq(profiles.userId, ratings.userId))
+        .innerJoin(
+          libraryEntries,
+          and(
+            eq(libraryEntries.userId, ratings.userId),
+            eq(libraryEntries.mediaId, ratings.mediaId),
+          ),
+        )
+        .where(
+          and(
+            ofMembers,
+            or(
+              eq(ratings.userId, userId),
+              visibleToOthers(userId, libraryEntries.userId, libraryEntries.visibility),
+            ),
+          ),
+        )
+        .orderBy(desc(ratings.value), asc(profiles.username)),
+      ctx.db
+        .select({ id: clubThreads.id, title: clubThreads.title, replyCount })
+        .from(clubThreads)
+        .where(and(eq(clubThreads.clubId, club.id), eq(clubThreads.mediaId, title.mediaId)))
+        .orderBy(desc(clubThreads.activeAt), desc(clubThreads.id))
+        .limit(1),
+    ]);
+    return {
+      ...title,
+      setAt: club.currentPickSetAt,
+      /** The members' average rating in quarter points, and how many of them rated it. */
+      clubRating:
+        average && average.average !== null
+          ? { average: average.average, count: average.count }
+          : null,
+      ratings: shown.map(({ userId: raterId, ...rating }) => ({
+        ...rating,
+        isViewer: raterId === userId,
+      })),
+      discussion: discussion ?? null,
+    };
+  }),
+
+  /** The picks the signed-in person's clubs moved on to lately, for their notifications. */
+  pickNews: protectedProcedure.query(({ ctx }) => findCurrentPickNews(ctx.db, ctx.session.user.id)),
 
   /** Takes a pick back. The club's owner can remove any pick; a member only their own. */
   removePick: protectedProcedure

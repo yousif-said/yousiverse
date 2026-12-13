@@ -11,6 +11,59 @@
     margin: 0 0 -14px -8px;
   }
 
+  /* The pick a club is on now: its artwork, then its name, the club's average, each member's
+     rating, and the way into its discussion. */
+  .nowpick {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 22px;
+    align-items: start;
+  }
+  .nowpick .thumb {
+    --art-h: 168px;
+  }
+  .nowpick__title {
+    display: block;
+    font-family: var(--display);
+    font-size: 26px;
+    line-height: 1.15;
+    margin-bottom: 6px;
+  }
+  .nowpick__ratings {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    margin-top: 14px;
+  }
+  .nowpick__ratings li {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13.5px;
+    color: var(--fg-2);
+  }
+  .nowpick__acts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+  }
+  .nowpick__acts:empty {
+    display: none;
+  }
+  @media (max-width: 560px) {
+    .nowpick {
+      gap: 14px;
+    }
+    .nowpick .thumb {
+      --art-h: 120px;
+    }
+    .nowpick__title {
+      font-size: 21px;
+    }
+  }
+
   /* An invitation to a club: its banner, its name and who sent it, and the two answers. */
   .invite {
     display: grid;

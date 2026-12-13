@@ -1,5 +1,15 @@
 import { sql } from "drizzle-orm";
-import { check, index, pgEnum, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import {
+  type AnyPgColumn,
+  check,
+  index,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { users } from "./auth";
 import { media, mediaType } from "./media";
 
@@ -26,6 +36,10 @@ export const clubs = pgTable(
     mediaTypes: mediaType().array().notNull(),
     // The secret in the club's invite link. Changing it stops the old link working.
     inviteCode: text().notNull().unique(),
+    // The pick the club is on now, chosen by its admin, and when they chose it. Null when
+    // there is none, and again if that pick is removed.
+    currentPickId: uuid().references((): AnyPgColumn => clubPicks.id, { onDelete: "set null" }),
+    currentPickSetAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [

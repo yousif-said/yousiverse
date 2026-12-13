@@ -8,13 +8,13 @@ import { useTRPC } from "@/trpc/client";
 
 type Props = {
   reportId: string;
-  /** What closing it can also take away: the review reported, or the picture reported. */
-  removes: "review" | "picture" | null;
+  /** What closing it can also take away: the review, the reply, or the picture reported. */
+  removes: "review" | "reply" | "picture" | null;
 };
 
 /**
- * Closes a report as it stands, or by deleting the review it is about, or by putting the person
- * reported back to their initials.
+ * Closes a report as it stands, or by deleting the review or reply it is about, or by putting
+ * the person reported back to their initials.
  */
 export function ResolveReport({ reportId, removes }: Props) {
   const trpc = useTRPC();
@@ -28,6 +28,7 @@ export function ResolveReport({ reportId, removes }: Props) {
       await resolve.mutateAsync({
         id: reportId,
         removeReview: remove && removes === "review",
+        removeReply: remove && removes === "reply",
         removePicture: remove && removes === "picture",
       });
     } catch {
@@ -39,7 +40,9 @@ export function ResolveReport({ reportId, removes }: Props) {
         ? "Report closed"
         : removes === "picture"
           ? "Picture removed and report closed"
-          : "Review deleted and report closed",
+          : removes === "reply"
+            ? "Reply deleted and report closed"
+            : "Review deleted and report closed",
     );
     router.refresh();
   }
@@ -61,7 +64,11 @@ export function ResolveReport({ reportId, removes }: Props) {
           disabled={resolve.isPending}
           onClick={() => close(true)}
         >
-          {removes === "picture" ? "Remove the picture and close" : "Delete the review and close"}
+          {removes === "picture"
+            ? "Remove the picture and close"
+            : removes === "reply"
+              ? "Delete the reply and close"
+              : "Delete the review and close"}
         </button>
       )}
       {failed && (

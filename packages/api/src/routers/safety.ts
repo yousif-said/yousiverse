@@ -7,16 +7,18 @@ import {
   memberRoles,
   profiles,
   reports,
+  reviewReplies,
   reviews,
   users,
 } from "@yousiverse/db/schema";
-import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { adminEmails } from "../env";
 import { shownPicture } from "../people";
 import { setPicture } from "../pictures";
 import { adminProcedure, ownerProcedure, protectedProcedure, router } from "../trpc";
+import { notBlocked, visibleToOthers } from "../visibility";
 import { profileOf, requireProfileOwner } from "./profiles";
 
 const MAX_REPORTS_SHOWN = 200;
@@ -99,6 +101,7 @@ export const safetyRouter = router({
         z.object({ subject: z.literal("person"), username: z.string().max(100), reason }),
         z.object({ subject: z.literal("review"), reviewId: z.uuid(), reason }),
         z.object({ subject: z.literal("picture"), username: z.string().max(100), reason }),
+        z.object({ subject: z.literal("reply"), replyId: z.uuid(), reason }),
       ]),
     )
     .mutation(async ({ ctx, input }) => {
@@ -139,6 +142,41 @@ export const safetyRouter = router({
         });
         return;
       }
+      if (input.subject === "reply") {
+        // Only a reply the reporter can read: one under a review they may see, by someone
+        // neither has blocked.
+        const [reply] = await ctx.db
+          .select({
+            id: reviewReplies.id,
+            userId: reviewReplies.userId,
+            reviewId: reviewReplies.reviewId,
+            body: reviewReplies.body,
+          })
+          .from(reviewReplies)
+          .innerJoin(reviews, eq(reviews.id, reviewReplies.reviewId))
+          .where(
+            and(
+              eq(reviewReplies.id, input.replyId),
+              ne(reviewReplies.userId, reporterId),
+              notBlocked(reporterId, reviewReplies.userId),
+              or(
+                eq(reviews.userId, reporterId),
+                visibleToOthers(reporterId, reviews.userId, reviews.visibility),
+              ),
+            ),
+          );
+        if (!reply) throw new TRPCError({ code: "NOT_FOUND" });
+        await ctx.db.insert(reports).values({
+          reporterId,
+          subject: "reply",
+          aboutUserId: reply.userId,
+          reviewId: reply.reviewId,
+          replyId: reply.id,
+          quoted: reply.body,
+          reason: input.reason,
+        });
+        return;
+      }
       const [review] = await ctx.db
         .select({ id: reviews.id, userId: reviews.userId, body: reviews.body })
         .from(reviews)
@@ -173,6 +211,8 @@ export const safetyRouter = router({
         reporter: reporter.username,
         /** The reported review, while it still exists, with where to read it. */
         reviewId: reviews.id,
+        /** The reported reply, while it still exists. */
+        replyId: reviewReplies.id,
         titleType: media.type,
         titleProviderId: media.providerId,
         title: media.title,
@@ -182,6 +222,7 @@ export const safetyRouter = router({
       .leftJoin(profiles, eq(profiles.userId, reports.aboutUserId))
       .leftJoin(reporter, eq(reporter.userId, reports.reporterId))
       .leftJoin(reviews, eq(reviews.id, reports.reviewId))
+      .leftJoin(reviewReplies, eq(reviewReplies.id, reports.replyId))
       .leftJoin(media, eq(media.id, reviews.mediaId))
       .orderBy(sql`${reports.resolvedAt} is not null`, desc(reports.createdAt))
       .limit(MAX_REPORTS_SHOWN);
@@ -190,7 +231,7 @@ export const safetyRouter = router({
 
   /**
    * Closes a report. `removeReview` also deletes the review it was about, which closes every
-   * other open report about that review too. `removePicture` puts the person reported back to
+   * other open report about that review too; `removeReply` does the same for a reply. `removePicture` puts the person reported back to
    * their initials, if the picture reported is still the one they show (an upload is deleted),
    * and closes every other open report about their picture.
    */
@@ -199,6 +240,7 @@ export const safetyRouter = router({
       z.object({
         id: z.uuid(),
         removeReview: z.boolean().optional(),
+        removeReply: z.boolean().optional(),
         removePicture: z.boolean().optional(),
       }),
     )
@@ -208,6 +250,7 @@ export const safetyRouter = router({
           id: reports.id,
           subject: reports.subject,
           reviewId: reports.reviewId,
+          replyId: reports.replyId,
           aboutUserId: reports.aboutUserId,
           quoted: reports.quoted,
         })
@@ -227,7 +270,15 @@ export const safetyRouter = router({
         }
       }
       await ctx.db.transaction(async (tx) => {
-        if (input.removeReview && report.reviewId) {
+        if (input.removeReply && report.subject === "reply" && report.replyId) {
+          await tx.delete(reviewReplies).where(eq(reviewReplies.id, report.replyId));
+          await tx
+            .update(reports)
+            .set(resolved)
+            .where(and(eq(reports.replyId, report.replyId), isNull(reports.resolvedAt)));
+        }
+        // A report about a reply names the review it is under, which is not what was reported.
+        if (input.removeReview && report.subject === "review" && report.reviewId) {
           await tx.delete(reviews).where(eq(reviews.id, report.reviewId));
           await tx
             .update(reports)

@@ -40,6 +40,7 @@ function ReportCard({ report }: { report: Report }) {
       <p className="hint">
         <Person username={report.reporter} /> reported{" "}
         {report.subject === "review" ? "a review by " : ""}
+        {report.subject === "reply" ? "a reply by " : ""}
         {report.subject === "picture" ? "the picture of " : ""}
         <Person username={report.about} /> ·{" "}
         {agoLabel(dayOf(new Date(report.createdAt))).toLowerCase()}
@@ -78,6 +79,26 @@ function ReportCard({ report }: { report: Report }) {
           </footer>
         </blockquote>
       )}
+      {report.subject === "reply" && report.quoted && (
+        <blockquote className="dim report__quote">
+          {report.quoted}
+          <footer className="hint">
+            {!report.replyId ? (
+              "The reply has since been deleted."
+            ) : reviewAt ? (
+              <>
+                The reply, under a review of{" "}
+                <Link className="who" href={reviewAt}>
+                  <cite>{report.title}</cite>
+                </Link>
+                , as it was when reported.
+              </>
+            ) : (
+              "The reply, as it was when reported."
+            )}
+          </footer>
+        </blockquote>
+      )}
       <div className="report__end">
         {report.resolvedAt ? (
           <span className="chip">
@@ -86,7 +107,17 @@ function ReportCard({ report }: { report: Report }) {
         ) : (
           <ResolveReport
             reportId={report.id}
-            removes={reviewAt !== null ? "review" : report.pictureStillShown ? "picture" : null}
+            removes={
+              report.subject === "reply"
+                ? report.replyId
+                  ? "reply"
+                  : null
+                : report.subject === "review" && reviewAt !== null
+                  ? "review"
+                  : report.pictureStillShown
+                    ? "picture"
+                    : null
+            }
           />
         )}
       </div>

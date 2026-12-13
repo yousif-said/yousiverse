@@ -15,10 +15,12 @@ import {
   profiles,
   ratings,
   reports,
+  reviewReplies,
   reviews,
   seasons,
   streamingOffers,
   streamingServices,
+  titleRecommendations,
   userSubscriptions,
   users,
 } from "@yousiverse/db/schema";
@@ -36,15 +38,18 @@ import {
   sql,
 } from "drizzle-orm";
 import { addDays, usToday } from "../calendar/dates";
-import { countClubNews } from "../club-news";
+import { countClubNews, findCurrentPickNews } from "../club-news";
 import { shownName, shownPicture } from "../people";
 import { progressFor } from "../progress";
+import { spoilerKeptFrom } from "../spoilers";
 import { hasPage, titleSummary, withPages } from "../titles";
 import { canReview, isOwner, protectedProcedure, publicProcedure, router } from "../trpc";
-import { visibleToOthers } from "../visibility";
+import { notBlocked, visibleToOthers } from "../visibility";
 import { WALL_TITLES } from "../wall";
 import { SAME_ACT_MS } from "./feed";
 import { findLatestFollowers } from "./follows";
+import { findRecommended } from "./recommend";
+import { findReplyNews } from "./reviews";
 
 /** How far ahead "coming up" looks: the calendar's own window, which is where it leads. */
 const DAYS_AHEAD = 90;
@@ -59,6 +64,8 @@ const ACTIVITY_READ = ACTIVITY_SHOWN * 2;
 const CAME_THROUGH_SHOWN = 3;
 const DISCUSSIONS_SHOWN = 3;
 const NEW_FOLLOWERS_SHOWN = 3;
+/** How many new current picks, recommendations, and replies Home names, of each. */
+const NEWS_SHOWN = 3;
 
 /**
  * The color a club is marked with where it is only named: that of its newest pick's artwork,
@@ -303,6 +310,8 @@ async function findFollowedActivity(db: Database, viewerId: string) {
         personName: shownName,
         personPicture: shownPicture,
         body: reviews.body,
+        spoiler: reviews.spoiler,
+        kept: spoilerKeptFrom(viewerId),
         rating: ratings.value,
         seasonNumber: seasons.seasonNumber,
         episodeNumber: episodes.episodeNumber,
@@ -413,45 +422,72 @@ export const homeRouter = router({
    */
   shell: protectedProcedure.query(async ({ ctx }) => {
     const userId = ctx.session.user.id;
-    const [[me], joined, own, alertsCameThrough, newFollowers, isReviewer, clubInvitations] =
-      await Promise.all([
-        ctx.db
-          .select({
-            name: users.name,
-            username: profiles.username,
-            firstName: profiles.firstName,
-            defaultVisibility: profiles.defaultVisibility,
-            picture: shownPicture,
-          })
-          .from(users)
-          .leftJoin(profiles, eq(profiles.userId, users.id))
-          .where(eq(users.id, userId)),
-        ctx.db
-          .select({ id: clubs.id, name: clubs.name, hue: newestPickHue })
-          .from(clubs)
-          .innerJoin(clubMembers, eq(clubMembers.clubId, clubs.id))
-          .where(eq(clubMembers.userId, userId))
-          .orderBy(asc(clubs.name)),
-        ctx.db
-          .select({ id: lists.id, name: lists.name })
-          .from(lists)
-          .where(eq(lists.userId, userId))
-          .orderBy(asc(lists.name)),
-        // Alerts that came through and have not been shown yet. The alerts page lists only
-        // alerts whose title has a page, so only those are counted.
-        ctx.db.$count(
-          alerts,
-          and(
-            eq(alerts.userId, userId),
-            isNotNull(alerts.triggeredAt),
-            isNull(alerts.seenAt),
-            sql`exists (select 1 from ${media} where ${media.id} = ${alerts.mediaId} and ${media.providerId} is not null)`,
-          ),
+    const [
+      [me],
+      joined,
+      own,
+      alertsCameThrough,
+      newFollowers,
+      isReviewer,
+      clubInvitations,
+      newRecommendations,
+      newReplies,
+    ] = await Promise.all([
+      ctx.db
+        .select({
+          name: users.name,
+          username: profiles.username,
+          firstName: profiles.firstName,
+          defaultVisibility: profiles.defaultVisibility,
+          picture: shownPicture,
+        })
+        .from(users)
+        .leftJoin(profiles, eq(profiles.userId, users.id))
+        .where(eq(users.id, userId)),
+      ctx.db
+        .select({ id: clubs.id, name: clubs.name, hue: newestPickHue })
+        .from(clubs)
+        .innerJoin(clubMembers, eq(clubMembers.clubId, clubs.id))
+        .where(eq(clubMembers.userId, userId))
+        .orderBy(asc(clubs.name)),
+      ctx.db
+        .select({ id: lists.id, name: lists.name })
+        .from(lists)
+        .where(eq(lists.userId, userId))
+        .orderBy(asc(lists.name)),
+      // Alerts that came through and have not been shown yet. The alerts page lists only
+      // alerts whose title has a page, so only those are counted.
+      ctx.db.$count(
+        alerts,
+        and(
+          eq(alerts.userId, userId),
+          isNotNull(alerts.triggeredAt),
+          isNull(alerts.seenAt),
+          sql`exists (select 1 from ${media} where ${media.id} = ${alerts.mediaId} and ${media.providerId} is not null)`,
         ),
-        ctx.db.$count(follows, and(eq(follows.followedId, userId), isNull(follows.seenAt))),
-        canReview(ctx),
-        ctx.db.$count(clubInvites, eq(clubInvites.userId, userId)),
-      ]);
+      ),
+      ctx.db.$count(follows, and(eq(follows.followedId, userId), isNull(follows.seenAt))),
+      canReview(ctx),
+      ctx.db.$count(clubInvites, eq(clubInvites.userId, userId)),
+      ctx.db.$count(
+        titleRecommendations,
+        and(
+          eq(titleRecommendations.toId, userId),
+          isNull(titleRecommendations.seenAt),
+          isNull(titleRecommendations.dismissedAt),
+          notBlocked(userId, titleRecommendations.fromId),
+        ),
+      ),
+      ctx.db.$count(
+        reviewReplies,
+        and(
+          isNull(reviewReplies.seenAt),
+          ne(reviewReplies.userId, userId),
+          notBlocked(userId, reviewReplies.userId),
+          sql`exists (select 1 from ${reviews} where ${reviews.id} = ${reviewReplies.reviewId} and ${reviews.userId} = ${userId})`,
+        ),
+      ),
+    ]);
     const [openReports, newClubPosts] = await Promise.all([
       isReviewer ? ctx.db.$count(reports, isNull(reports.resolvedAt)) : 0,
       // Nobody outside a club has club news, and most pages are shown to people in none.
@@ -481,8 +517,12 @@ export const homeRouter = router({
       newFollowers,
       /** Clubs a friend has invited them to, waiting for an answer. */
       clubInvitations,
-      /** Discussions in their clubs with posts by others since they last looked. */
+      /** Discussions in their clubs with posts by others, and picks their clubs moved on to, since they last looked. */
       newClubPosts,
+      /** Titles friends recommended to them that they have not been shown. */
+      newRecommendations,
+      /** Replies under their reviews that they have not been shown. */
+      newReplies,
     };
   }),
 
@@ -499,6 +539,9 @@ export const homeRouter = router({
       cameThrough,
       discussions,
       latestFollowers,
+      currentPicks,
+      recommended,
+      replies,
     ] = await Promise.all([
       ctx.db.$count(libraryEntries, eq(libraryEntries.userId, userId)),
       ctx.db.$count(follows, eq(follows.followerId, userId)),
@@ -509,6 +552,9 @@ export const homeRouter = router({
       findCameThrough(ctx.db, userId),
       findClubDiscussions(ctx.db, userId),
       findLatestFollowers(ctx.db, userId),
+      findCurrentPickNews(ctx.db, userId),
+      findRecommended(ctx.db, userId),
+      findReplyNews(ctx.db, userId),
     ]);
     return {
       today,
@@ -524,6 +570,10 @@ export const homeRouter = router({
       newFollowers: latestFollowers
         .filter((follower) => follower.isNew)
         .slice(0, NEW_FOLLOWERS_SHOWN),
+      /** What is new since the person last looked at their notifications, a few of each. */
+      newCurrentPicks: currentPicks.filter((pick) => pick.isNew).slice(0, NEWS_SHOWN),
+      newRecommendations: recommended.filter((each) => each.isNew).slice(0, NEWS_SHOWN),
+      newReplies: replies.filter((reply) => reply.isNew).slice(0, NEWS_SHOWN),
     };
   }),
 

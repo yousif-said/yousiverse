@@ -14,10 +14,11 @@ import { useId, useState } from "react";
 import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
 
-/** What is being reported: a person by username, their picture, or one review. */
+/** What is being reported: a person by username, their picture, one review, or a reply under one. */
 export type ReportAbout =
   | { subject: "person" | "picture"; username: string; name: string }
-  | { subject: "review"; reviewId: string; author: string };
+  | { subject: "review"; reviewId: string; author: string }
+  | { subject: "reply"; replyId: string; author: string };
 
 type Props = { about: ReportAbout; open: boolean; onOpenChange: (open: boolean) => void };
 
@@ -27,12 +28,15 @@ export function ReportDialog({ about, open, onOpenChange }: Props) {
   const id = useId();
   const [problem, setProblem] = useState<string>();
   const report = useMutation(trpc.safety.report.mutationOptions());
+  const who = "author" in about ? about.author : about.name;
   const what =
     about.subject === "review"
-      ? `${about.author}’s review`
-      : about.subject === "picture"
-        ? `${about.name}’s picture`
-        : about.name;
+      ? `${who}’s review`
+      : about.subject === "reply"
+        ? `${who}’s reply`
+        : about.subject === "picture"
+          ? `${who}’s picture`
+          : who;
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -42,7 +46,9 @@ export function ReportDialog({ about, open, onOpenChange }: Props) {
       await report.mutateAsync(
         about.subject === "review"
           ? { subject: "review", reviewId: about.reviewId, reason }
-          : { subject: about.subject, username: about.username, reason },
+          : about.subject === "reply"
+            ? { subject: "reply", replyId: about.replyId, reason }
+            : { subject: about.subject, username: about.username, reason },
       );
       onOpenChange(false);
       toast("Report sent. Thank you.");
@@ -62,8 +68,7 @@ export function ReportDialog({ about, open, onOpenChange }: Props) {
         <form onSubmit={submit} className="contents">
           <DialogTitle>Report {what}</DialogTitle>
           <DialogDescription>
-            The people who look after Yousiverse will read this.{" "}
-            {about.subject === "review" ? about.author : about.name} is not told who reported it.
+            The people who look after Yousiverse will read this. {who} is not told who reported it.
           </DialogDescription>
           <div className="field">
             <label htmlFor={`${id}-reason`}>What is wrong?</label>

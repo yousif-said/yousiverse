@@ -10,6 +10,8 @@ import type { Target } from "@/lib/targets";
 import { getQueryClient, trpc } from "@/trpc/server";
 import { MyReview } from "./my-review";
 import { ReviewForm } from "./review-form";
+import { ReviewReplies } from "./review-replies";
+import { Spoiler } from "./spoiler";
 
 type Review = RouterOutputs["reviews"]["list"]["others"][number];
 
@@ -48,7 +50,7 @@ export async function Reviews({ target, heading = "Reviews", hint }: Props) {
           username={me.username}
           name={me.name}
           picture={me.picture}
-          review={{ body: mine.body, visibility: mine.visibility, rating: mine.rating }}
+          review={mine}
           when={postedOn(mine.createdAt)}
           placeholder={placeholder}
         />
@@ -116,6 +118,14 @@ function ReviewItem({ review }: { review: Review }) {
               </span>
             </>
           )}
+          {review.spoiler && (
+            <>
+              {" "}
+              <span className="chip" style={{ marginLeft: 6 }}>
+                Spoilers
+              </span>
+            </>
+          )}
         </div>
         <div className="review__when">{postedOn(review.createdAt)}</div>
       </div>
@@ -128,12 +138,19 @@ function ReviewItem({ review }: { review: Review }) {
           </>
         )}
       </div>
-      <p className="review__body">{review.body}</p>
-      {review.author && (
-        <div className="review__body" style={{ marginTop: 8 }}>
+      <p className="review__body">
+        <Spoiler kept={review.kept}>{review.body}</Spoiler>
+      </p>
+      <div className="review__body review__foot">
+        <ReviewReplies
+          reviewId={review.id}
+          count={review.replies}
+          author={review.authorName ?? review.author}
+        />
+        {review.author && (
           <ReportReview reviewId={review.id} author={review.authorName ?? review.author} />
-        </div>
-      )}
+        )}
+      </div>
     </li>
   );
 }

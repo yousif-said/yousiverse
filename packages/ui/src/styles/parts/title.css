@@ -176,4 +176,76 @@
     aspect-ratio: 21 / 9;
     border-radius: var(--r-xl);
   }
+
+  /* A review marked as a spoiler, before its reader asks for the words. */
+  .spoiler {
+    color: var(--fg-3);
+  }
+  /* What sits under a review's words: its replies, and the way to report it. */
+  .review__foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 16px;
+    margin-top: 8px;
+  }
+  .replies {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  .review__foot .replies:has(> button:only-child) {
+    flex: 0 1 auto;
+  }
+  .replies__list {
+    margin-top: 10px;
+    padding-left: 14px;
+    border-left: 1px solid var(--line);
+  }
+  .reply {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 10px;
+    padding: 8px 0;
+  }
+  .reply__who {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .reply__body {
+    margin-top: 2px;
+    font-size: 14px;
+    color: var(--fg-2);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+  .reply__acts {
+    display: flex;
+    gap: 14px;
+    margin-top: 4px;
+  }
+  .reply__acts:empty {
+    display: none;
+  }
+  .replies__form {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .replies__form .textarea {
+    flex: 1;
+    min-height: 44px;
+    height: auto;
+    padding: 10px 14px;
+    font-size: 14px;
+  }
+  /* A dialog's list of choices that can be long, like a person's friends. */
+  .rows--scroll {
+    max-height: 260px;
+    overflow-y: auto;
+  }
 }

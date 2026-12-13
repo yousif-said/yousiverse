@@ -13,6 +13,7 @@ import { and, desc, eq, inArray, isNull, notExists, type SQL, sql } from "drizzl
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { shownName, shownPicture } from "../people";
+import { spoilerKeptFrom } from "../spoilers";
 import { titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
 import { visibleToOthers } from "../visibility";
@@ -138,6 +139,8 @@ export const feedRouter = router({
             personName: shownName,
             personPicture: shownPicture,
             body: reviews.body,
+            spoiler: reviews.spoiler,
+            kept: spoilerKeptFrom(viewerId),
             rating: ratings.value,
             episodeName: episodes.name,
             episodeNumber: episodes.episodeNumber,

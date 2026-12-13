@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Thumb } from "@/components/media/artwork";
 import { Medium } from "@/components/media/medium";
 import { TitleCard, Wall } from "@/components/media/title-card";
+import { Spoiler } from "@/components/title/spoiler";
 import { ClubTile } from "@/components/together/club-tile";
 import { ListTile } from "@/components/together/list-tile";
 import { GenreFilter } from "@/components/ui/genre-filter";
@@ -251,7 +252,9 @@ export async function ProfileReviews({
                   <span className="sr-only"> out of 10</span>
                 </div>
               )}
-              <p className="review__body">{review.body}</p>
+              <p className="review__body">
+                <Spoiler kept={review.kept}>{review.body}</Spoiler>
+              </p>
             </li>
           );
         })}
