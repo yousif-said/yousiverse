@@ -11,6 +11,7 @@ import { Average } from "@/components/media/score";
 import { Shelf, TitleCard } from "@/components/media/title-card";
 import { MemberName } from "@/components/member-name";
 import { PersonRow } from "@/components/people/person-row";
+import { TheirScore } from "@/components/people/their-score";
 import { getViewer } from "@/components/shell/viewer";
 import { AddClubPick } from "@/components/together/add-found";
 import { ClubBanner } from "@/components/together/club-banner";
@@ -19,6 +20,7 @@ import { ClubMembership } from "@/components/together/club-membership";
 import { AccessChip, PostCount } from "@/components/together/club-parts";
 import { ClubSettings } from "@/components/together/club-settings";
 import { CopyLinkButton } from "@/components/together/copy-link-button";
+import { CurrentPickButton } from "@/components/together/current-pick-button";
 import { InviteFriendsButton } from "@/components/together/invite-friends-button";
 import { RemovePickButton } from "@/components/together/remove-pick-button";
 import { StartDiscussionButton } from "@/components/together/start-discussion-button";
@@ -33,7 +35,7 @@ import { clubPath, discussionPath } from "@/lib/clubs";
 import { agoLabel, dayOf, midSentence } from "@/lib/days";
 import { formatRating, pluralize } from "@/lib/format";
 import { getMarks } from "@/lib/marks";
-import { isMediaType, MEDIA, type MediaType } from "@/lib/media";
+import { isMediaType, MEDIA, type MediaType, mediaPath } from "@/lib/media";
 import { ambientOf, titleKey, tonedClass, toneStyle } from "@/lib/titles";
 import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
 
@@ -147,14 +149,16 @@ export default async function ClubPage(props: Props) {
   ]);
   const inside = club.isMember || club.access === "public";
   // Someone only holding an invite is not shown the club's picks or discussions.
-  const [picks, discussions] = inside
+  const [picks, discussions, current] = inside
     ? await Promise.all([
         getQueryClient().fetchQuery(trpc.clubs.picks.queryOptions({ id: club.id })),
         getQueryClient().fetchQuery(trpc.discussions.list.queryOptions({ clubId: club.id })),
+        getQueryClient().fetchQuery(trpc.clubs.currentPick.queryOptions({ id: club.id })),
       ])
-    : [[], []];
+    : [[], [], null];
   const marks = await getMarks(picks.map((pick) => pick.mediaId));
-  const lead = picks[0];
+  // The page takes its color from the pick the club is on, or else its newest.
+  const lead = current ?? picks[0];
   // The filter is one of the club's own media; anything else in the address shows every pick.
   const only = type && club.mediaTypes.includes(type) ? type : undefined;
   const genres = genresIn(picks);
@@ -258,6 +262,90 @@ export default async function ClubPage(props: Props) {
 
         {inside ? (
           <>
+            {current && (
+              <section className="section" aria-labelledby="current-h">
+                <SectionHead title="Current pick" id="current-h" />
+                <div className="nowpick">
+                  <Thumb title={current} size="medium" decorative />
+                  <div className="min-w-0">
+                    <Link
+                      className="nowpick__title"
+                      href={mediaPath(current.type, current.providerId)}
+                    >
+                      {current.title}
+                    </Link>
+                    <div className="row__sub">
+                      <Medium type={current.type} />
+                      <span>{current.releaseYear ?? "TBA"}</span>
+                      <ClubRating rating={current.clubRating} />
+                    </div>
+                    {current.ratings.length > 0 && (
+                      <ul className="nowpick__ratings" aria-label="Members' ratings">
+                        {current.ratings.map((rating) => (
+                          <li key={rating.username}>
+                            <Avatar
+                              username={rating.username}
+                              name={rating.name}
+                              picture={rating.picture}
+                              size={26}
+                            />
+                            <span>
+                              {rating.isViewer ? "You" : (rating.name ?? rating.username)}
+                            </span>
+                            <TheirScore
+                              username={rating.username}
+                              value={rating.value}
+                              mine={rating.isViewer}
+                            />
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <div className="nowpick__acts">
+                      {current.discussion && (
+                        <Link
+                          className="btn btn--soft btn--sm"
+                          href={discussionPath(club.id, current.discussion.id)}
+                        >
+                          <Icon name="msg" size="sm" />
+                          {current.discussion.title}
+                        </Link>
+                      )}
+                      {club.isOwner && (
+                        <CurrentPickButton clubId={club.id} mediaId={null} title={current.title} />
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            <section className="section" aria-labelledby="discussions-h">
+              <SectionHead
+                title="Discussions"
+                id="discussions-h"
+                action={
+                  club.isMember ? (
+                    <StartDiscussionButton
+                      clubId={club.id}
+                      picks={picks.map(({ mediaId, title }) => ({ mediaId, title }))}
+                    />
+                  ) : undefined
+                }
+              />
+              {discussions.length === 0 ? (
+                <div className="empty">
+                  <p>No discussions yet</p>
+                </div>
+              ) : (
+                <ul>
+                  {discussions.map((discussion) => (
+                    <DiscussionRow key={discussion.id} clubId={club.id} discussion={discussion} />
+                  ))}
+                </ul>
+              )}
+            </section>
+
             <section className="section" aria-labelledby="picks-h">
               <SectionHead
                 title="Picks"
@@ -332,6 +420,17 @@ export default async function ClubPage(props: Props) {
                           <>
                             {mine !== undefined && `You ${formatRating(mine)} · `}
                             picked by {pickedBy(pick)}
+                            {pick.isCurrent && " · current pick"}
+                            {club.isOwner && !pick.isCurrent && (
+                              <>
+                                {" · "}
+                                <CurrentPickButton
+                                  clubId={club.id}
+                                  mediaId={pick.mediaId}
+                                  title={pick.title}
+                                />
+                              </>
+                            )}
                             {pick.canRemove && (
                               <>
                                 {" · "}
@@ -349,32 +448,6 @@ export default async function ClubPage(props: Props) {
                     );
                   })}
                 </Shelf>
-              )}
-            </section>
-
-            <section className="section" aria-labelledby="discussions-h">
-              <SectionHead
-                title="Discussions"
-                id="discussions-h"
-                action={
-                  club.isMember ? (
-                    <StartDiscussionButton
-                      clubId={club.id}
-                      picks={picks.map(({ mediaId, title }) => ({ mediaId, title }))}
-                    />
-                  ) : undefined
-                }
-              />
-              {discussions.length === 0 ? (
-                <div className="empty">
-                  <p>No discussions yet</p>
-                </div>
-              ) : (
-                <ul>
-                  {discussions.map((discussion) => (
-                    <DiscussionRow key={discussion.id} clubId={club.id} discussion={discussion} />
-                  ))}
-                </ul>
               )}
             </section>
 

@@ -288,6 +288,13 @@
       "when": 1797121160150,
       "tag": "0040_dapper_hellion",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797123315300,
+      "tag": "0041_low_thunderbolts",
+      "breakpoints": true
     }
   ]
 }

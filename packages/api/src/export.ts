@@ -11,8 +11,10 @@ import {
   media,
   profiles,
   ratings,
+  reviewReplies,
   reviews,
   seasons,
+  titleRecommendations,
   users,
 } from "@yousiverse/db/schema";
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
@@ -31,8 +33,9 @@ const episodeFields = { season: seasons.seasonNumber, episode: episodes.episodeN
 
 /**
  * Everything a person has put into the app, as plain data for them to keep: their profile,
- * library, ratings, watched episodes, reviews, lists, follows, alerts, and the titles they
- * chose not to be suggested. Ratings are in points out of ten.
+ * library, ratings, watched episodes, reviews, replies, lists, follows, alerts, the titles they
+ * chose not to be suggested, and what they recommended to friends and were recommended.
+ * Ratings are in points out of ten.
  */
 export async function exportOf(db: Database, userId: string) {
   const outOfTen = (quarterPoints: number | null) =>
@@ -49,6 +52,9 @@ export async function exportOf(db: Database, userId: string) {
     followers,
     set,
     hidden,
+    replies,
+    recommendedByMe,
+    recommendedToMe,
   ] = await Promise.all([
     db
       .select({
@@ -110,6 +116,7 @@ export async function exportOf(db: Database, userId: string) {
         ...titleFields,
         ...episodeFields,
         body: reviews.body,
+        spoiler: reviews.spoiler,
         visibility: reviews.visibility,
         writtenAt: reviews.createdAt,
       })
@@ -168,6 +175,39 @@ export async function exportOf(db: Database, userId: string) {
       .from(hiddenSuggestions)
       .where(eq(hiddenSuggestions.userId, userId))
       .orderBy(asc(hiddenSuggestions.hiddenAt)),
+    // Their replies, each with the title whose review it is under, not the review itself.
+    db
+      .select({ ...titleFields, body: reviewReplies.body, writtenAt: reviewReplies.createdAt })
+      .from(reviewReplies)
+      .innerJoin(reviews, eq(reviews.id, reviewReplies.reviewId))
+      .innerJoin(media, eq(media.id, reviews.mediaId))
+      .where(eq(reviewReplies.userId, userId))
+      .orderBy(asc(reviewReplies.createdAt)),
+    db
+      .select({
+        ...titleFields,
+        to: profiles.username,
+        note: titleRecommendations.note,
+        sentAt: titleRecommendations.createdAt,
+      })
+      .from(titleRecommendations)
+      .innerJoin(media, eq(media.id, titleRecommendations.mediaId))
+      .innerJoin(profiles, eq(profiles.userId, titleRecommendations.toId))
+      .where(eq(titleRecommendations.fromId, userId))
+      .orderBy(asc(titleRecommendations.createdAt)),
+    db
+      .select({
+        ...titleFields,
+        from: profiles.username,
+        note: titleRecommendations.note,
+        sentAt: titleRecommendations.createdAt,
+        dismissedAt: titleRecommendations.dismissedAt,
+      })
+      .from(titleRecommendations)
+      .innerJoin(media, eq(media.id, titleRecommendations.mediaId))
+      .innerJoin(profiles, eq(profiles.userId, titleRecommendations.fromId))
+      .where(eq(titleRecommendations.toId, userId))
+      .orderBy(asc(titleRecommendations.createdAt)),
   ]);
 
   const listsById = new Map<
@@ -192,5 +232,8 @@ export async function exportOf(db: Database, userId: string) {
     followers: followers.map((person) => person.username),
     alerts: set,
     hiddenSuggestions: hidden,
+    replies,
+    recommendedToFriends: recommendedByMe,
+    recommendedByFriends: recommendedToMe,
   };
 }

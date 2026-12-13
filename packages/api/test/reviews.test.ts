@@ -89,7 +89,10 @@ describe("reviews", () => {
 
     expect(await ada.caller.reviews.list({ target: targets.movie })).toEqual({
       mine: {
+        id: expect.any(String),
         body: "Still holds up.",
+        spoiler: false,
+        replies: 0,
         visibility: "public",
         rating: 38,
         createdAt: expect.any(Date),
@@ -107,6 +110,9 @@ describe("reviews", () => {
           authorName: "Ada",
           authorPicture: null,
           body: "Still holds up.",
+          spoiler: false,
+          kept: false,
+          replies: 0,
           rating: 38,
           createdAt: expect.any(Date),
           following: false,

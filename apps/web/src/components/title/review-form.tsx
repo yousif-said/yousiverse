@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
+import { Switch } from "@yousiverse/ui/components/switch";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { Avatar } from "@/components/ui/avatar";
@@ -28,7 +29,7 @@ type Props = {
   /** Whether they have rated it. A review needs a rating, given on the dial above the box. */
   rated: boolean;
   /** The review being rewritten. Without one, the form posts a new review. */
-  review?: { body: string; visibility: Visibility };
+  review?: { body: string; visibility: Visibility; spoiler: boolean };
   /** Leaves the form without saving, and is called once a rewritten review is saved. */
   onClose?: () => void;
 };
@@ -52,6 +53,8 @@ export function ReviewForm({
   const router = useRouter();
   const bodyId = useId();
   const visibilityId = useId();
+  const spoilerId = useId();
+  const [spoiler, setSpoiler] = useState(review?.spoiler ?? false);
   const [failed, setFailed] = useState(false);
   // Stays pending until the page shows the saved review, so the form cannot be sent twice.
   const [pending, startTransition] = useTransition();
@@ -78,6 +81,7 @@ export function ReviewForm({
           target,
           body,
           visibility: isVisibility(visibility) ? visibility : undefined,
+          spoiler,
           rating: draft ?? undefined,
         });
       } catch {
@@ -126,6 +130,12 @@ export function ReviewForm({
                 </option>
               ))}
             </select>
+          </div>
+          <div className="composer__who">
+            <Switch id={spoilerId} checked={spoiler} onCheckedChange={setSpoiler} />
+            <label className="hint" htmlFor={spoilerId}>
+              Contains spoilers
+            </label>
           </div>
           {review ? (
             <div className="composer__send">

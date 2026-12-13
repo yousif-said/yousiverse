@@ -63,7 +63,12 @@ function Items({ items, branches = {} }: { items: Item[]; branches?: Record<stri
 /** Every place in the app, grouped: yours, together, and what is waiting for you. */
 export function Sidebar({ viewer }: { viewer: Viewer }) {
   const waiting =
-    viewer.alertsCameThrough + viewer.newFollowers + viewer.clubInvitations + viewer.newClubPosts;
+    viewer.alertsCameThrough +
+    viewer.newFollowers +
+    viewer.clubInvitations +
+    viewer.newClubPosts +
+    viewer.newRecommendations +
+    viewer.newReplies;
   return (
     <aside className="side" id={SIDE_ID}>
       <Link className="brand" href="/" aria-label="Yousiverse, home">

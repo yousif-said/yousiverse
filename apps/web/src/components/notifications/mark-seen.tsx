@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { useTRPC } from "@/trpc/client";
 
-type Kind = "alerts" | "followers" | "clubs";
+type Kind = "alerts" | "followers" | "clubs" | "recommended" | "replies";
 
 /**
  * Records that the viewer has now been shown one kind of notification, so its count clears
@@ -19,6 +19,8 @@ export function MarkSeen({ kind }: { kind: Kind }) {
     alerts: useMutation(trpc.alerts.markSeen.mutationOptions(whenDone)),
     followers: useMutation(trpc.follows.markSeen.mutationOptions(whenDone)),
     clubs: useMutation(trpc.discussions.markSeen.mutationOptions(whenDone)),
+    recommended: useMutation(trpc.recommend.markSeen.mutationOptions(whenDone)),
+    replies: useMutation(trpc.reviews.markRepliesSeen.mutationOptions(whenDone)),
   };
   const { mutate } = marks[kind];
   const done = useRef(false);

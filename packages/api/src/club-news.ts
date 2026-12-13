@@ -1,6 +1,15 @@
 import type { Database } from "@yousiverse/db";
-import { clubMembers, clubReplies, clubs, clubThreads, profiles } from "@yousiverse/db/schema";
-import { and, desc, eq, gt, sql } from "drizzle-orm";
+import {
+  clubMembers,
+  clubPicks,
+  clubReplies,
+  clubs,
+  clubThreads,
+  media,
+  profiles,
+} from "@yousiverse/db/schema";
+import { and, desc, eq, gt, ne, sql } from "drizzle-orm";
+import { titleSummary, withPages } from "./titles";
 
 /** How far back the notifications page lists what other members posted. */
 const RECENT_MS = 14 * 24 * 60 * 60 * 1000;
@@ -50,10 +59,49 @@ export async function findClubNews(db: Database, userId: string, now = new Date(
     .limit(MAX_NEWS);
 }
 
-/** How many of those discussions hold something the person has not been shown. */
+/**
+ * The picks the person's clubs moved on to lately: each club's current pick, where its admin
+ * chose it in the last two weeks. `isNew` until the person looks at their club news. The admin
+ * chose it, so their own clubs are left out.
+ */
+export async function findCurrentPickNews(db: Database, userId: string, now = new Date()) {
+  const recent = new Date(now.getTime() - RECENT_MS);
+  const [seenAt, found] = await Promise.all([
+    seenAtOf(db, userId),
+    db
+      .select({
+        club: { id: clubs.id, name: clubs.name },
+        setAt: clubs.currentPickSetAt,
+        ...titleSummary,
+      })
+      .from(clubs)
+      .innerJoin(clubMembers, and(eq(clubMembers.clubId, clubs.id), eq(clubMembers.userId, userId)))
+      .innerJoin(clubPicks, eq(clubPicks.id, clubs.currentPickId))
+      .innerJoin(media, eq(media.id, clubPicks.mediaId))
+      .where(
+        and(
+          ne(clubs.ownerId, userId),
+          gt(clubs.currentPickSetAt, recent),
+          sql`${media.type} = any(${clubs.mediaTypes})`,
+        ),
+      )
+      .orderBy(desc(clubs.currentPickSetAt)),
+  ]);
+  return withPages(found).map((pick) => ({
+    ...pick,
+    isNew: !seenAt || (pick.setAt !== null && pick.setAt > seenAt),
+  }));
+}
+
+/** How many discussions and current picks hold something the person has not been shown. */
 export async function countClubNews(db: Database, userId: string): Promise<number> {
-  const news = await findClubNews(db, userId);
-  return news.filter((thread) => thread.newPosts > 0).length;
+  const [news, picks] = await Promise.all([
+    findClubNews(db, userId),
+    findCurrentPickNews(db, userId),
+  ]);
+  return (
+    news.filter((thread) => thread.newPosts > 0).length + picks.filter((pick) => pick.isNew).length
+  );
 }
 
 /** Records that the person has now been shown what their clubs posted. */

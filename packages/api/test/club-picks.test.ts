@@ -62,6 +62,7 @@ describe("club picks", () => {
         addedBy: "grace",
         addedByName: "Grace",
         addedByPicture: null,
+        isCurrent: false,
         genres: [],
         clubRating: null,
         canRemove: false,

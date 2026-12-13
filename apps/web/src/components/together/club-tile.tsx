@@ -57,7 +57,11 @@ export function ClubTile({ club, joined }: Props) {
           <span>{pluralize(club.memberCount, "member")}</span>
         </div>
         <div className="tile__foot">
-          {joined ? (
+          {club.currentPick ? (
+            <span className="min-w-0 truncate">
+              Now on <cite>{club.currentPick}</cite>
+            </span>
+          ) : joined ? (
             latest ? (
               <>
                 <span className="min-w-0 truncate">{latest.title}</span>

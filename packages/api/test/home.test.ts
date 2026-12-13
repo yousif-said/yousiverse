@@ -118,6 +118,9 @@ describe("home.summary", () => {
       cameThrough: [],
       discussions: [],
       newFollowers: [],
+      newCurrentPicks: [],
+      newRecommendations: [],
+      newReplies: [],
     });
   });
 
@@ -664,6 +667,8 @@ describe("home.shell", () => {
       newFollowers: 0,
       clubInvitations: 0,
       newClubPosts: 0,
+      newRecommendations: 0,
+      newReplies: 0,
     });
   });
 

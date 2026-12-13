@@ -50,6 +50,7 @@ import {
   setPicture,
   uploadPicture,
 } from "../pictures";
+import { spoilerKeptFrom } from "../spoilers";
 import { hasPage, titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
 import { notBlocked, visibleFrom } from "../visibility";
@@ -474,6 +475,8 @@ export const profilesRouter = router({
           ...titleSummary,
           id: reviews.id,
           body: reviews.body,
+          spoiler: reviews.spoiler,
+          kept: spoilerKeptFrom(ctx.session.user.id),
           createdAt: reviews.createdAt,
           // The person's rating of the same title or episode, in quarter points.
           rating: ratings.value,

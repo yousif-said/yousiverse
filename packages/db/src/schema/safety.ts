@@ -26,8 +26,8 @@ export const blocks = pgTable(
   ],
 );
 
-/** What a report can be about: a person, one review, or a person's picture. */
-export const reportSubjects = ["person", "review", "picture"] as const;
+/** What a report can be about: a person, one review, a reply under a review, or a person's picture. */
+export const reportSubjects = ["person", "review", "picture", "reply"] as const;
 export type ReportSubject = (typeof reportSubjects)[number];
 
 export const reportSubject = pgEnum("report_subject", reportSubjects);
@@ -42,10 +42,13 @@ export const reports = pgTable(
     id: uuid().primaryKey().defaultRandom(),
     reporterId: text().references(() => users.id, { onDelete: "set null" }),
     subject: reportSubject().notNull(),
-    // The person reported, or the author of the review reported.
+    // The person reported, or the author of the review or reply reported.
     aboutUserId: text().references(() => users.id, { onDelete: "set null" }),
-    // The review reported. Not a foreign key: a report outlives the review it was about.
+    // The review reported, or the review a reported reply is under. Not a foreign key: a
+    // report outlives the review it was about.
     reviewId: uuid(),
+    // The reply reported. Not a foreign key either.
+    replyId: uuid(),
     // The review's words when it was reported, in case it is edited or deleted afterwards. For
     // a picture, the picture as it was then (what `shownPicture` gave).
     quoted: text(),

@@ -77,7 +77,10 @@ describe("imports", () => {
     const target = { mediaId: matrix.id };
     expect(await caller.ratings.summary({ target })).toMatchObject({ mine: 36 });
     expect((await caller.reviews.list({ target })).mine).toEqual({
+      id: expect.any(String),
       body: "Whoa.",
+      spoiler: false,
+      replies: 0,
       visibility: "friends",
       rating: 36,
       createdAt: expect.any(Date),
