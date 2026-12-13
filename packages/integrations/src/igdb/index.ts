@@ -5,6 +5,7 @@ import { requestJson } from "../http";
 import {
   gameQuery,
   gamesBySlugQuery,
+  namesHoldingQuery,
   searchQuery,
   similarGamesQuery,
   slugQuery,
@@ -77,8 +78,8 @@ async function queryGames<Schema extends Parameters<typeof requestJson>[2]>(
   });
 }
 
-export async function search(query: string): Promise<CatalogSearchResult[]> {
-  const games = await queryGames(searchQuery(query), searchResponse);
+async function found(query: string): Promise<CatalogSearchResult[]> {
+  const games = await queryGames(query, searchResponse);
 
   return games.map((game) => ({
     type: "game",
@@ -87,8 +88,18 @@ export async function search(query: string): Promise<CatalogSearchResult[]> {
     releaseYear: yearOf(isoDate(game.first_release_date)),
     posterUrl: imageUrl(game.cover, "cover_big"),
     backdropUrl: null,
+    otherNames: game.alternative_names.map((other) => other.name),
     popularity: game.total_rating_count ?? 0,
   }));
+}
+
+export async function search(query: string): Promise<CatalogSearchResult[]> {
+  return found(searchQuery(query));
+}
+
+/** The games whose name holds this text, the best known first. */
+export async function searchNames(text: string): Promise<CatalogSearchResult[]> {
+  return found(namesHoldingQuery(text));
 }
 
 /**

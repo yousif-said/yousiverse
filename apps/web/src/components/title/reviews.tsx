@@ -81,7 +81,7 @@ export async function Reviews({ target, heading = "Reviews", hint }: Props) {
                 />
               ))}
             </span>
-            <b>{pluralize(others.length, "review")} from other people</b>
+            <b>{pluralize(others.length, "review")} from other users</b>
             <Icon name="chev-d" size="sm" />
           </summary>
           <ul>

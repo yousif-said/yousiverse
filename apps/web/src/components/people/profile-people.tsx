@@ -109,7 +109,7 @@ function PeopleList({ username, side, viewer }: Omit<Props, "initiallyOpen" | "c
   if (found.isPending) {
     return (
       <p className="dim" role="status">
-        Finding people…
+        Finding users…
       </p>
     );
   }

@@ -37,14 +37,47 @@ test("searches from the sidebar's palette", async ({ page }) => {
 
   await page.getByRole("button", { name: "Search" }).click();
   const palette = page.getByRole("dialog", { name: "Search" });
-  await palette.getByRole("combobox", { name: "Search" }).fill("severance");
-  await palette.getByRole("option", { name: "Titles and creators for “severance”" }).click();
+  const field = palette.getByRole("combobox", { name: "Search" });
+  await field.fill("severance");
+  // Nothing is chosen until an arrow key chooses it, so Enter is a search, not the first title.
+  const show = palette.getByRole("option", { name: /^Severance Show · 2022/ });
+  await expect(show).toHaveAttribute("aria-selected", "false");
+  await page.keyboard.press("Enter");
 
   await expect(page).toHaveURL("/search?q=severance");
+  await expect(palette).toBeHidden();
   await expect(
     page
       .getByRole("link", { name: "Severance", exact: true })
       .and(page.locator('[href^="/tv/"]'))
       .first(),
   ).toBeVisible();
+});
+
+test("opens a result with the arrow keys, and searches for creators or users instead", async ({
+  page,
+}) => {
+  await signIn(page);
+
+  await page.keyboard.press("/");
+  const palette = page.getByRole("dialog", { name: "Search" });
+  await palette.getByRole("combobox", { name: "Search" }).fill("severance");
+  await expect(palette.getByRole("option").first()).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  const first = palette.getByRole("option").first();
+  await expect(first).toHaveAttribute("aria-selected", "true");
+  const href = await first.getAttribute("href");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(href ?? "");
+
+  await page.keyboard.press("/");
+  await palette.getByRole("combobox", { name: "Search" }).fill("lana wachowski");
+  const seeAll = palette.getByRole("navigation", { name: "Search for “lana wachowski”" });
+  await expect(seeAll.getByRole("link", { name: "Users" })).toHaveAttribute(
+    "href",
+    "/people?q=lana%20wachowski",
+  );
+  await seeAll.getByRole("link", { name: "Creators" }).click();
+  await expect(page).toHaveURL("/search?q=lana+wachowski&type=creators");
+  await expect(page.getByRole("region", { name: "Creators" })).toContainText("Lana Wachowski");
 });

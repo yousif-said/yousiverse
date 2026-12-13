@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import {
   date,
   index,
@@ -51,6 +52,8 @@ export const media = pgTable(
     // The calendar reads by date; the catalog's shelves read the newest titles.
     index().on(table.releaseDate),
     index().on(table.createdAt),
+    // Search looks through stored names for one like a misspelled one, by shared letter triples.
+    index("media_title_trgm_idx").using("gin", sql`${table.title} gin_trgm_ops`),
   ],
 );
 

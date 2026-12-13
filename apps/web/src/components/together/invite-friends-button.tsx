@@ -65,7 +65,7 @@ export function InviteFriendsButton({ clubId }: { clubId: string }) {
           </p>
         )}
         {friends.data?.length === 0 && (
-          <p className="dim">People who follow you and whom you follow can be invited.</p>
+          <p className="dim">Users who follow you and whom you follow can be invited.</p>
         )}
         {friends.data && friends.data.length > 0 && (
           <ul>

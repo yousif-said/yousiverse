@@ -12,6 +12,20 @@ export const searchResponse = z.object({
       readinglog_count: z.number().optional(),
       // The languages the work has editions in, as three-letter codes.
       language: z.array(z.string()).default([]),
+      // Every spelling of its authors' names on record, in any script.
+      author_alternative_name: z.array(z.string()).default([]),
+      // The edition that best answers the request, in the language asked for when there is one.
+      editions: z
+        .object({
+          docs: z.array(
+            z.object({
+              title: z.string().optional(),
+              language: z.array(z.string()).default([]),
+              cover_i: z.number().optional(),
+            }),
+          ),
+        })
+        .optional(),
     }),
   ),
 });

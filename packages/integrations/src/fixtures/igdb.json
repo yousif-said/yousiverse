@@ -1,12 +1,4 @@
 {
-  "POST id.twitch.tv/oauth2/token": {
-    "status": 200,
-    "body": {
-      "access_token": "fixture-token",
-      "expires_in": 5000000,
-      "token_type": "bearer"
-    }
-  },
   "POST api.igdb.com/v4/games fields name,summary,first_release_date,cover.image_id,artworks.image_id,genres.name,platforms.name,involved_companies.developer,involved_companies.publisher,involved_companies.company.name,external_games.uid,external_games.external_game_source,release_dates.date,release_dates.release_region.region,release_dates.status.name; where id = 113112;": {
     "status": 200,
     "body": [
@@ -707,7 +699,760 @@
     "status": 200,
     "body": []
   },
-  "POST api.igdb.com/v4/games search \"hades\"; fields name,first_release_date,cover.image_id,total_rating_count; where game_type = (0,8,9,10,11); limit 20;": {
+  "POST id.twitch.tv/oauth2/token": {
+    "status": 200,
+    "body": {
+      "access_token": "fixture-token",
+      "expires_in": 5000000,
+      "token_type": "bearer"
+    }
+  },
+  "POST api.igdb.com/v4/games search \"severance\"; fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11); limit 20;": {
+    "status": 200,
+    "body": [
+      {
+        "id": 327843,
+        "cover": {
+          "id": 490720,
+          "image_id": "coain4"
+        },
+        "name": "Severance"
+      },
+      {
+        "id": 196235,
+        "alternative_names": [
+          {
+            "id": 86106,
+            "name": "S E V E R A N C E"
+          },
+          {
+            "id": 225168,
+            "name": "Game.exe"
+          }
+        ],
+        "cover": {
+          "id": 260404,
+          "image_id": "co5kxg"
+        },
+        "first_release_date": 1650067200,
+        "name": "Severance"
+      },
+      {
+        "id": 374827,
+        "alternative_names": [
+          {
+            "id": 192851,
+            "name": "SEVERANCE"
+          }
+        ],
+        "cover": {
+          "id": 500647,
+          "image_id": "coaqav"
+        },
+        "first_release_date": 1761868800,
+        "name": "Severance"
+      },
+      {
+        "id": 401313,
+        "alternative_names": [
+          {
+            "id": 276962,
+            "name": "SEVER"
+          }
+        ],
+        "cover": {
+          "id": 562381,
+          "image_id": "coc1xp"
+        },
+        "first_release_date": 1777507200,
+        "name": "Sever"
+      },
+      {
+        "id": 414337,
+        "alternative_names": [
+          {
+            "id": 288590,
+            "name": "ASTRAL SEVER"
+          }
+        ],
+        "cover": {
+          "id": 594232,
+          "image_id": "cocqig"
+        },
+        "name": "Astral Sever"
+      },
+      {
+        "id": 426255,
+        "name": "Severance Pain"
+      },
+      {
+        "id": 368581,
+        "alternative_names": [
+          {
+            "id": 186910,
+            "name": "Project SEVER"
+          }
+        ],
+        "cover": {
+          "id": 492542,
+          "image_id": "coak1q"
+        },
+        "name": "Project Sever"
+      },
+      {
+        "id": 49196,
+        "alternative_names": [
+          {
+            "id": 68630,
+            "name": "Ecks vs. Sever II: Ballistic"
+          }
+        ],
+        "cover": {
+          "id": 327670,
+          "image_id": "co70ty"
+        },
+        "first_release_date": 1009411200,
+        "name": "Ballistic: Ecks vs. Sever"
+      },
+      {
+        "id": 418128,
+        "cover": {
+          "id": 602301,
+          "image_id": "cocwql"
+        },
+        "first_release_date": 1736035200,
+        "name": "Quarter of Severance"
+      },
+      {
+        "id": 6066,
+        "alternative_names": [
+          {
+            "id": 106734,
+            "name": "SEVERED-セヴァード-"
+          }
+        ],
+        "cover": {
+          "id": 115454,
+          "image_id": "co2h32"
+        },
+        "first_release_date": 1461628800,
+        "name": "Severed",
+        "total_rating_count": 41
+      },
+      {
+        "id": 319081,
+        "alternative_names": [
+          {
+            "id": 159910,
+            "name": "SEVERED"
+          }
+        ],
+        "cover": {
+          "id": 416755,
+          "image_id": "co8xkj"
+        },
+        "name": "Severed"
+      },
+      {
+        "id": 93615,
+        "name": "Severity"
+      },
+      {
+        "id": 5623,
+        "alternative_names": [
+          {
+            "id": 4699,
+            "name": "Blade"
+          },
+          {
+            "id": 4698,
+            "name": "黑暗之刃"
+          },
+          {
+            "id": 33544,
+            "name": "Blade: The Edge of Darkness"
+          },
+          {
+            "id": 121958,
+            "name": "Blade of Darkness: By Steel will the Flesh divide"
+          }
+        ],
+        "cover": {
+          "id": 602073,
+          "image_id": "cocwk9"
+        },
+        "first_release_date": 982713600,
+        "name": "Severance: Blade of Darkness",
+        "total_rating_count": 41
+      },
+      {
+        "id": 427609,
+        "alternative_names": [
+          {
+            "id": 299848,
+            "name": "die_severed.exe"
+          }
+        ],
+        "cover": {
+          "id": 620198,
+          "image_id": "codajq"
+        },
+        "name": "Die Severed"
+      },
+      {
+        "id": 152172,
+        "alternative_names": [
+          {
+            "id": 102787,
+            "name": "서버드 스틸"
+          },
+          {
+            "id": 186087,
+            "name": "SeveredSteel.exe"
+          }
+        ],
+        "cover": {
+          "id": 489041,
+          "image_id": "coahch"
+        },
+        "first_release_date": 1631836800,
+        "name": "Severed Steel",
+        "total_rating_count": 29
+      },
+      {
+        "id": 396675,
+        "cover": {
+          "id": 553312,
+          "image_id": "cobuxs"
+        },
+        "first_release_date": 1768262400,
+        "name": "Severed Souls"
+      },
+      {
+        "id": 342754,
+        "alternative_names": [
+          {
+            "id": 172028,
+            "name": "Kesson Shitsuai"
+          }
+        ],
+        "cover": {
+          "id": 621924,
+          "image_id": "codbvo"
+        },
+        "name": "Severed Love"
+      },
+      {
+        "id": 229751,
+        "cover": {
+          "id": 276796,
+          "image_id": "co5xks"
+        },
+        "first_release_date": 1656201600,
+        "name": "Severed Ties"
+      },
+      {
+        "id": 240415,
+        "cover": {
+          "id": 290366,
+          "image_id": "co681q"
+        },
+        "name": "Severed Lands"
+      },
+      {
+        "id": 6396,
+        "cover": {
+          "id": 120918,
+          "image_id": "co2lau"
+        },
+        "first_release_date": 1006300800,
+        "name": "Ecks vs. Sever",
+        "total_rating_count": 1
+      }
+    ]
+  },
+  "POST api.igdb.com/v4/games fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11) & name ~ *\"seve\"*; sort total_rating_count desc; limit 20;": {
+    "status": 200,
+    "body": [
+      {
+        "id": 5418,
+        "alternative_names": [
+          {
+            "id": 67118,
+            "name": "Super Mario Role-Playing Game"
+          },
+          {
+            "id": 67119,
+            "name": "SMRPG"
+          },
+          {
+            "id": 93076,
+            "name": "Mario RPG"
+          },
+          {
+            "id": 141145,
+            "name": "슈마알"
+          },
+          {
+            "id": 142523,
+            "name": "Super Mario RPG"
+          }
+        ],
+        "cover": {
+          "id": 268513,
+          "image_id": "co5r6p"
+        },
+        "first_release_date": 826329600,
+        "name": "Super Mario RPG: Legend of the Seven Stars",
+        "total_rating_count": 238
+      },
+      {
+        "id": 6066,
+        "alternative_names": [
+          {
+            "id": 106734,
+            "name": "SEVERED-セヴァード-"
+          }
+        ],
+        "cover": {
+          "id": 115454,
+          "image_id": "co2h32"
+        },
+        "first_release_date": 1461628800,
+        "name": "Severed",
+        "total_rating_count": 41
+      },
+      {
+        "id": 5623,
+        "alternative_names": [
+          {
+            "id": 4699,
+            "name": "Blade"
+          },
+          {
+            "id": 4698,
+            "name": "黑暗之刃"
+          },
+          {
+            "id": 33544,
+            "name": "Blade: The Edge of Darkness"
+          },
+          {
+            "id": 121958,
+            "name": "Blade of Darkness: By Steel will the Flesh divide"
+          }
+        ],
+        "cover": {
+          "id": 602073,
+          "image_id": "cocwk9"
+        },
+        "first_release_date": 982713600,
+        "name": "Severance: Blade of Darkness",
+        "total_rating_count": 41
+      },
+      {
+        "id": 10948,
+        "alternative_names": [
+          {
+            "id": 61360,
+            "name": "Ys VII"
+          },
+          {
+            "id": 61362,
+            "name": "Ys 7"
+          },
+          {
+            "id": 61363,
+            "name": "Ys SEVEN"
+          }
+        ],
+        "cover": {
+          "id": 625631,
+          "image_id": "codeqn"
+        },
+        "first_release_date": 1253059200,
+        "name": "Ys Seven",
+        "total_rating_count": 39
+      },
+      {
+        "id": 116589,
+        "alternative_names": [
+          {
+            "id": 222530,
+            "name": "ShantaeSiren.exe"
+          },
+          {
+            "id": 290194,
+            "name": "Shantae 5"
+          }
+        ],
+        "cover": {
+          "id": 343171,
+          "image_id": "co7csj"
+        },
+        "first_release_date": 1585267200,
+        "name": "Shantae and the Seven Sirens",
+        "total_rating_count": 34
+      },
+      {
+        "id": 112191,
+        "alternative_names": [
+          {
+            "id": 100970,
+            "name": "Epic 7"
+          },
+          {
+            "id": 298727,
+            "name": "ucldr_Epic7_SM_loader_x64.exe"
+          }
+        ],
+        "cover": {
+          "id": 596692,
+          "image_id": "cocses"
+        },
+        "first_release_date": 1541635200,
+        "name": "Epic Seven",
+        "total_rating_count": 33
+      },
+      {
+        "id": 8656,
+        "alternative_names": [
+          {
+            "id": 9152,
+            "name": "Leisure Suit Larry II"
+          },
+          {
+            "id": 9153,
+            "name": "Leisure Suit Larry II - Goes looking for Love (In Several Wrong Places)"
+          },
+          {
+            "id": 75153,
+            "name": "Leisure Suit Larry 2 Looking For Love (In Several Wrong Places)"
+          },
+          {
+            "id": 290751,
+            "name": "Leisure Suit Larry 2"
+          }
+        ],
+        "cover": {
+          "id": 119679,
+          "image_id": "co2kcf"
+        },
+        "first_release_date": 593913600,
+        "name": "Leisure Suit Larry 2: Goes Looking for Love (in Several Wrong Places)",
+        "total_rating_count": 30
+      },
+      {
+        "id": 152172,
+        "alternative_names": [
+          {
+            "id": 102787,
+            "name": "서버드 스틸"
+          },
+          {
+            "id": 186087,
+            "name": "SeveredSteel.exe"
+          }
+        ],
+        "cover": {
+          "id": 489041,
+          "image_id": "coahch"
+        },
+        "first_release_date": 1631836800,
+        "name": "Severed Steel",
+        "total_rating_count": 29
+      },
+      {
+        "id": 236694,
+        "alternative_names": [
+          {
+            "id": 124044,
+            "name": "パラノマサイト FILE23 本所七不思議"
+          },
+          {
+            "id": 124045,
+            "name": "PARANORMASIGHT: The Seven Mysteries of Honjo"
+          },
+          {
+            "id": 124161,
+            "name": "Paranormasight File 23 The Seven Wonders of Honjo"
+          },
+          {
+            "id": 124162,
+            "name": "Paranormasight File 23 Honjo's Seven Wonders"
+          },
+          {
+            "id": 225850,
+            "name": "PARANORMASIGHT.exe"
+          }
+        ],
+        "cover": {
+          "id": 286116,
+          "image_id": "co64ro"
+        },
+        "first_release_date": 1678233600,
+        "name": "Paranormasight: The Seven Mysteries of Honjo",
+        "total_rating_count": 25
+      },
+      {
+        "id": 194143,
+        "alternative_names": [
+          {
+            "id": 172074,
+            "name": "7ds-origin"
+          },
+          {
+            "id": 172075,
+            "name": "7origin"
+          },
+          {
+            "id": 172076,
+            "name": "7dso"
+          },
+          {
+            "id": 258303,
+            "name": "7DS Origin"
+          },
+          {
+            "id": 258304,
+            "name": "ナナオリ"
+          }
+        ],
+        "cover": {
+          "id": 536694,
+          "image_id": "cobi46"
+        },
+        "first_release_date": 1773619200,
+        "name": "The Seven Deadly Sins: Origin",
+        "total_rating_count": 23
+      },
+      {
+        "id": 134817,
+        "alternative_names": [
+          {
+            "id": 36241,
+            "name": "Morbid"
+          }
+        ],
+        "cover": {
+          "id": 105912,
+          "image_id": "co29q0"
+        },
+        "first_release_date": 1606953600,
+        "name": "Morbid: The Seven Acolytes",
+        "total_rating_count": 18
+      },
+      {
+        "id": 131768,
+        "alternative_names": [
+          {
+            "id": 32114,
+            "name": "Seven Deadly Sins: Hikari to Yami no Grand Cross"
+          },
+          {
+            "id": 32116,
+            "name": "Nanatsu no Taizai: Hikari to Yami no Gurando Kurosu"
+          }
+        ],
+        "cover": {
+          "id": 373741,
+          "image_id": "co80dp"
+        },
+        "first_release_date": 1583193600,
+        "name": "The Seven Deadly Sins: Grand Cross",
+        "total_rating_count": 17
+      },
+      {
+        "id": 18908,
+        "alternative_names": [
+          {
+            "id": 208793,
+            "name": "Seven.exe"
+          }
+        ],
+        "cover": {
+          "id": 99514,
+          "image_id": "co24sa"
+        },
+        "first_release_date": 1512086400,
+        "name": "Seven: The Days Long Gone",
+        "total_rating_count": 17
+      },
+      {
+        "id": 4701,
+        "alternative_names": [
+          {
+            "id": 113977,
+            "name": "CONCEPTIONⅡ 七星の導きとマズルの悪夢"
+          },
+          {
+            "id": 69377,
+            "name": "Conception II: Shichisei no Michibiki to Mazuru no Akumu"
+          },
+          {
+            "id": 69378,
+            "name": "Conception II: Guidance of Seven Stars and Muzzle’s Nightmare"
+          },
+          {
+            "id": 230043,
+            "name": "Conception2.exe"
+          }
+        ],
+        "cover": {
+          "id": 130393,
+          "image_id": "co2sm1"
+        },
+        "first_release_date": 1377129600,
+        "name": "Conception II: Children of the Seven Stars",
+        "total_rating_count": 13
+      },
+      {
+        "id": 306154,
+        "alternative_names": [
+          {
+            "id": 187719,
+            "name": "Romancing SaGa 2 RotS-Win64.exe"
+          }
+        ],
+        "cover": {
+          "id": 390399,
+          "image_id": "co8d8f"
+        },
+        "first_release_date": 1729728000,
+        "name": "Romancing SaGa 2: Revenge of the Seven",
+        "total_rating_count": 11
+      },
+      {
+        "id": 116146,
+        "cover": {
+          "id": 82550,
+          "image_id": "co1rp2"
+        },
+        "first_release_date": 1553558400,
+        "name": "Seven: Enhanced Edition",
+        "total_rating_count": 8
+      },
+      {
+        "id": 29201,
+        "alternative_names": [
+          {
+            "id": 294906,
+            "name": "Нэнси Дрю: Клад семи кораблей"
+          }
+        ],
+        "cover": {
+          "id": 105818,
+          "image_id": "co29ne"
+        },
+        "first_release_date": 1248134400,
+        "name": "Nancy Drew: Ransom of the Seven Ships",
+        "total_rating_count": 8
+      },
+      {
+        "id": 5844,
+        "cover": {
+          "id": 258195,
+          "image_id": "co5j83"
+        },
+        "first_release_date": 1134345600,
+        "name": "Gauntlet: Seven Sorrows",
+        "total_rating_count": 7
+      },
+      {
+        "id": 143621,
+        "alternative_names": [
+          {
+            "id": 93646,
+            "name": "Crayon Shin-Chan: Ora to Hakase no Natsuyasumi ~Owaranai Nanokakan no Tabi~"
+          },
+          {
+            "id": 93647,
+            "name": "Crayon Shin-Chan: Me and the Professor on Summer Vacation -The Endless Seven-Day Journey-"
+          },
+          {
+            "id": 93651,
+            "name": "Shin-Chan: Me and the Professor on Summer Vacation -The Endless Seven-Day Journey-"
+          },
+          {
+            "id": 93652,
+            "name": "蠟筆小新 我與博士的暑假 ～永不結束的七日之旅～"
+          },
+          {
+            "id": 93653,
+            "name": "蜡笔小新 我与博士的暑假 ～没有终点的七日之旅～"
+          },
+          {
+            "id": 300585,
+            "name": "Shin Chan: Mi verano con el Profesor -La Semana Infinita-"
+          },
+          {
+            "id": 296695,
+            "name": "Shin Chan: Summer Vacation"
+          }
+        ],
+        "cover": {
+          "id": 229643,
+          "image_id": "co4x6z"
+        },
+        "first_release_date": 1626307200,
+        "name": "Shin-chan: Me and the Professor on Summer Vacation - The Endless Seven-Day Journey",
+        "total_rating_count": 6
+      },
+      {
+        "id": 13775,
+        "alternative_names": [
+          {
+            "id": 161541,
+            "name": "Faust: De Zeven Spelen Van De Ziel"
+          },
+          {
+            "id": 161542,
+            "name": "Faust: Die sieben Spiele der Seele"
+          },
+          {
+            "id": 161543,
+            "name": "Faust: I Sette Giochi dell'Anima"
+          },
+          {
+            "id": 161545,
+            "name": "Faust: Sju spel om själen..."
+          },
+          {
+            "id": 161546,
+            "name": "Faust: The Seven Games of the Soul"
+          },
+          {
+            "id": 161547,
+            "name": "Faust: les sept jeux de l'âme"
+          },
+          {
+            "id": 161548,
+            "name": "Faust: os Sete jogos da Alma"
+          },
+          {
+            "id": 161549,
+            "name": "Fausto: los Siete misterios del Alma"
+          },
+          {
+            "id": 200684,
+            "name": "Фауст: Семь ловушек для души"
+          },
+          {
+            "id": 260314,
+            "name": "Faust: Sedm her duše"
+          }
+        ],
+        "cover": {
+          "id": 506426,
+          "image_id": "coaure"
+        },
+        "first_release_date": 938736000,
+        "name": "The Seven Games of the Soul",
+        "total_rating_count": 6
+      }
+    ]
+  },
+  "POST api.igdb.com/v4/games search \"hades\"; fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11); limit 20;": {
     "status": 200,
     "body": [
       {
@@ -722,23 +1467,39 @@
       },
       {
         "id": 113112,
+        "alternative_names": [
+          {
+            "id": 186710,
+            "name": "Hades.exe"
+          }
+        ],
         "cover": {
           "id": 525627,
           "image_id": "cob9kr"
         },
         "first_release_date": 1600300800,
         "name": "Hades",
-        "total_rating_count": 1817
+        "total_rating_count": 1823
       },
       {
         "id": 228525,
+        "alternative_names": [
+          {
+            "id": 118119,
+            "name": "Hades 2"
+          },
+          {
+            "id": 178774,
+            "name": "Hades2.exe"
+          }
+        ],
         "cover": {
           "id": 493341,
           "image_id": "coaknx"
         },
         "first_release_date": 1758758400,
         "name": "Hades II",
-        "total_rating_count": 186
+        "total_rating_count": 187
       },
       {
         "id": 134619,
@@ -751,6 +1512,12 @@
       },
       {
         "id": 30655,
+        "alternative_names": [
+          {
+            "id": 230551,
+            "name": "Hade.exe"
+          }
+        ],
         "cover": {
           "id": 484615,
           "image_id": "coadxj"
@@ -778,6 +1545,12 @@
       },
       {
         "id": 56959,
+        "alternative_names": [
+          {
+            "id": 191147,
+            "name": "hadesstar.exe"
+          }
+        ],
         "cover": {
           "id": 566234,
           "image_id": "coc4wq"
@@ -805,6 +1578,16 @@
       },
       {
         "id": 158772,
+        "alternative_names": [
+          {
+            "id": 83377,
+            "name": "Cinders Of Hades"
+          },
+          {
+            "id": 193084,
+            "name": "Cinders_Of_Hades.exe"
+          }
+        ],
         "cover": {
           "id": 169982,
           "image_id": "co3n5q"
@@ -814,6 +1597,12 @@
       },
       {
         "id": 96354,
+        "alternative_names": [
+          {
+            "id": 212957,
+            "name": "TheRoadToHades.exe"
+          }
+        ],
         "cover": {
           "id": 65151,
           "image_id": "xi0s4ebdigvsu0b7k4ip"
@@ -828,6 +1617,20 @@
       },
       {
         "id": 84434,
+        "alternative_names": [
+          {
+            "id": 157559,
+            "name": "بوحه"
+          },
+          {
+            "id": 157560,
+            "name": "Boo7a The Game"
+          },
+          {
+            "id": 157561,
+            "name": "أبو حديد"
+          }
+        ],
         "cover": {
           "id": 72394,
           "image_id": "co1juy"
@@ -841,6 +1644,12 @@
       },
       {
         "id": 23113,
+        "alternative_names": [
+          {
+            "id": 38593,
+            "name": "Saint Seiya: Meiou Hades Juunikyuu Hen"
+          }
+        ],
         "cover": {
           "id": 161199,
           "image_id": "co3gdr"
@@ -851,6 +1660,12 @@
       },
       {
         "id": 401774,
+        "alternative_names": [
+          {
+            "id": 277262,
+            "name": "TheOrpheus.exe"
+          }
+        ],
         "cover": {
           "id": 563117,
           "image_id": "coc2i5"
@@ -882,183 +1697,4908 @@
       }
     ]
   },
-  "POST api.igdb.com/v4/games search \"severance\"; fields name,first_release_date,cover.image_id,total_rating_count; where game_type = (0,8,9,10,11); limit 20;": {
+  "POST api.igdb.com/v4/games fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11) & name ~ *\"had\"*; sort total_rating_count desc; limit 20;": {
     "status": 200,
     "body": [
       {
-        "id": 374827,
+        "id": 113112,
+        "alternative_names": [
+          {
+            "id": 186710,
+            "name": "Hades.exe"
+          }
+        ],
         "cover": {
-          "id": 500647,
-          "image_id": "coaqav"
+          "id": 525627,
+          "image_id": "cob9kr"
         },
-        "first_release_date": 1761868800,
-        "name": "Severance"
+        "first_release_date": 1600300800,
+        "name": "Hades",
+        "total_rating_count": 1823
       },
       {
-        "id": 196235,
+        "id": 76882,
+        "alternative_names": [
+          {
+            "id": 37642,
+            "name": "Shadows Die Twice"
+          },
+          {
+            "id": 30758,
+            "name": "Sekiro: Schatten Sterben Zweimal"
+          },
+          {
+            "id": 79677,
+            "name": " SEKIRO: SHADOWS DIE TWICE"
+          },
+          {
+            "id": 79678,
+            "name": "隻狼"
+          },
+          {
+            "id": 79679,
+            "name": "SEKIRO"
+          },
+          {
+            "id": 102765,
+            "name": "세키로: 그림자는 두 번 죽는다"
+          },
+          {
+            "id": 130633,
+            "name": "隻狼：暗影雙死"
+          },
+          {
+            "id": 130572,
+            "name": "只狼：影逝二度"
+          },
+          {
+            "id": 135876,
+            "name": "Sekiro"
+          }
+        ],
         "cover": {
-          "id": 260404,
-          "image_id": "co5kxg"
+          "id": 106347,
+          "image_id": "co2a23"
         },
-        "first_release_date": 1650067200,
-        "name": "Severance"
+        "first_release_date": 1553212800,
+        "name": "Sekiro: Shadows Die Twice",
+        "total_rating_count": 1446
       },
       {
-        "id": 327843,
+        "id": 3025,
+        "alternative_names": [
+          {
+            "id": 39934,
+            "name": "La Terra Di Mezzo: L'Ombra Di Mordor"
+          },
+          {
+            "id": 2313,
+            "name": "Middle Earth: Shadow Of Mordor"
+          },
+          {
+            "id": 9046,
+            "name": "SoM"
+          },
+          {
+            "id": 2458,
+            "name": "Средиземье: Тени Мордора"
+          },
+          {
+            "id": 9802,
+            "name": "Mittelerde: Mordors Schatten"
+          },
+          {
+            "id": 30952,
+            "name": "La Terre du Milieu : L'Ombre du Mordor"
+          },
+          {
+            "id": 75693,
+            "name": "Shadow of Mordor"
+          },
+          {
+            "id": 153907,
+            "name": "Śródziemie: Cień Mordoru"
+          },
+          {
+            "id": 250098,
+            "name": "ShadowOfMordor.exe"
+          }
+        ],
         "cover": {
-          "id": 490720,
-          "image_id": "coain4"
+          "id": 94225,
+          "image_id": "co20pd"
         },
-        "name": "Severance"
+        "first_release_date": 1412035200,
+        "name": "Middle-earth: Shadow of Mordor",
+        "total_rating_count": 1424
       },
       {
-        "id": 401313,
+        "id": 2207,
+        "alternative_names": [
+          {
+            "id": 40218,
+            "name": "Wanda to Kyozou"
+          },
+          {
+            "id": 40219,
+            "name": "Wander and the Colossus"
+          },
+          {
+            "id": 24562,
+            "name": "SotC"
+          },
+          {
+            "id": 24563,
+            "name": "汪達與巨像"
+          },
+          {
+            "id": 41887,
+            "name": "Wanda and the Colossus"
+          }
+        ],
         "cover": {
-          "id": 562381,
-          "image_id": "coc1xp"
+          "id": 79055,
+          "image_id": "co1ozz"
         },
-        "first_release_date": 1777507200,
-        "name": "Sever"
+        "first_release_date": 1129593600,
+        "name": "Shadow of the Colossus",
+        "total_rating_count": 1354
       },
       {
-        "id": 414337,
+        "id": 37777,
+        "alternative_names": [
+          {
+            "id": 210787,
+            "name": "SOTTR.exe"
+          }
+        ],
         "cover": {
-          "id": 594232,
-          "image_id": "cocqig"
+          "id": 87287,
+          "image_id": "co1vcn"
         },
-        "name": "Astral Sever"
+        "first_release_date": 1536883200,
+        "name": "Shadow of the Tomb Raider",
+        "total_rating_count": 716
       },
       {
-        "id": 426255,
-        "name": "Severance Pain"
-      },
-      {
-        "id": 368581,
+        "id": 6,
+        "alternative_names": [
+          {
+            "id": 28476,
+            "name": "BG2"
+          },
+          {
+            "id": 56448,
+            "name": "Baldur's Gate II: Cienie Amn"
+          },
+          {
+            "id": 68627,
+            "name": "Baldurs Gate 2"
+          },
+          {
+            "id": 68628,
+            "name": "SoA"
+          },
+          {
+            "id": 135189,
+            "name": "Baldur's Gate II: Schatten von Amn"
+          }
+        ],
         "cover": {
-          "id": 492542,
-          "image_id": "coak1q"
+          "id": 329139,
+          "image_id": "co71yr"
         },
-        "name": "Project Sever"
+        "first_release_date": 969494400,
+        "name": "Baldur's Gate II: Shadows of Amn",
+        "total_rating_count": 567
       },
       {
-        "id": 49196,
+        "id": 27421,
+        "alternative_names": [
+          {
+            "id": 39935,
+            "name": "La Terra Di Mezzo: L'Ombra Della Guerra"
+          },
+          {
+            "id": 37540,
+            "name": "Средиземье: Тени Войны"
+          },
+          {
+            "id": 22222,
+            "name": "Mittelerde™ Schatten des Krieges™"
+          },
+          {
+            "id": 9047,
+            "name": "SoW"
+          },
+          {
+            "id": 37790,
+            "name": "Shadow of War"
+          },
+          {
+            "id": 30955,
+            "name": "La Terre du Milieu : L'Ombre de la Guerre"
+          },
+          {
+            "id": 153908,
+            "name": "Śródziemie: Cień wojny"
+          },
+          {
+            "id": 190633,
+            "name": "ShadowOfWar.exe"
+          }
+        ],
         "cover": {
-          "id": 327670,
-          "image_id": "co70ty"
+          "id": 94238,
+          "image_id": "co20pq"
         },
-        "first_release_date": 1009411200,
-        "name": "Ballistic: Ecks vs. Sever"
+        "first_release_date": 1507593600,
+        "name": "Middle-earth: Shadow of War",
+        "total_rating_count": 506
       },
       {
-        "id": 418128,
+        "id": 320,
+        "alternative_names": [
+          {
+            "id": 21625,
+            "name": "S.T.A.L.K.E.R.: Тень Чернобыля"
+          },
+          {
+            "id": 116000,
+            "name": "SSoC"
+          },
+          {
+            "id": 149160,
+            "name": "S.T.A.L.K.E.R.: Shadow of Chornobyl"
+          },
+          {
+            "id": 176597,
+            "name": "STALKER: Shadow of Chernobyl"
+          },
+          {
+            "id": 176598,
+            "name": "STALKER: Shadow of Chornobyl"
+          },
+          {
+            "id": 176599,
+            "name": "STALKER SoC"
+          },
+          {
+            "id": 185734,
+            "name": "Сталкер: Тень Чернобыля"
+          },
+          {
+            "id": 185735,
+            "name": "Сталкер"
+          }
+        ],
         "cover": {
-          "id": 602301,
-          "image_id": "cocwql"
+          "id": 472756,
+          "image_id": "coa4s4"
         },
-        "first_release_date": 1736035200,
-        "name": "Quarter of Severance"
+        "first_release_date": 1174608000,
+        "name": "S.T.A.L.K.E.R.: Shadow of Chernobyl",
+        "total_rating_count": 493
       },
       {
-        "id": 319081,
+        "id": 37094,
+        "alternative_names": [
+          {
+            "id": 40232,
+            "name": "Wanda to Kyozou"
+          },
+          {
+            "id": 40233,
+            "name": "Wander and the Colossus"
+          },
+          {
+            "id": 40234,
+            "name": "汪达与巨像"
+          },
+          {
+            "id": 40235,
+            "name": "Wangda yu Juxiang"
+          },
+          {
+            "id": 40236,
+            "name": "SotC PS4"
+          },
+          {
+            "id": 40238,
+            "name": "NICO"
+          },
+          {
+            "id": 8882,
+            "name": "Shadow of the Colossus Remake"
+          }
+        ],
         "cover": {
-          "id": 416755,
-          "image_id": "co8xkj"
+          "id": 542253,
+          "image_id": "cobmel"
         },
-        "name": "Severed"
+        "first_release_date": 1517875200,
+        "name": "Shadow of the Colossus",
+        "total_rating_count": 392
       },
       {
-        "id": 6066,
+        "id": 491,
+        "alternative_names": [
+          {
+            "id": 69170,
+            "name": "CSOL"
+          }
+        ],
         "cover": {
-          "id": 115454,
-          "image_id": "co2h32"
+          "id": 130387,
+          "image_id": "co2slv"
         },
-        "first_release_date": 1461628800,
-        "name": "Severed",
-        "total_rating_count": 41
+        "first_release_date": 1286236800,
+        "name": "Castlevania: Lords of Shadow",
+        "total_rating_count": 237
       },
       {
-        "id": 5623,
+        "id": 6057,
+        "alternative_names": [
+          {
+            "id": 121951,
+            "name": "Shadow Warrior DX11"
+          },
+          {
+            "id": 121953,
+            "name": "Shadow Warrior (2013)"
+          },
+          {
+            "id": 262702,
+            "name": "launcher.exe"
+          }
+        ],
         "cover": {
-          "id": 602073,
-          "image_id": "cocwk9"
+          "id": 421945,
+          "image_id": "co91kp"
         },
-        "first_release_date": 982713600,
-        "name": "Severance: Blade of Darkness",
-        "total_rating_count": 41
+        "first_release_date": 1380153600,
+        "name": "Shadow Warrior",
+        "total_rating_count": 226
       },
       {
-        "id": 93615,
-        "name": "Severity"
-      },
-      {
-        "id": 427609,
+        "id": 19085,
+        "alternative_names": [
+          {
+            "id": 191391,
+            "name": "Shadow Tactics"
+          }
+        ],
         "cover": {
-          "id": 620198,
-          "image_id": "codajq"
+          "id": 81948,
+          "image_id": "co1r8c"
         },
-        "name": "Die Severed"
+        "first_release_date": 1480982400,
+        "name": "Shadow Tactics: Blades of the Shogun",
+        "total_rating_count": 199
       },
       {
-        "id": 342754,
+        "id": 3020,
+        "alternative_names": [
+          {
+            "id": 261414,
+            "name": "Shadowrun.exe"
+          }
+        ],
         "cover": {
-          "id": 621924,
-          "image_id": "codbvo"
+          "id": 113383,
+          "image_id": "co2fhj"
         },
-        "name": "Severed Love"
+        "first_release_date": 1374710400,
+        "name": "Shadowrun Returns",
+        "total_rating_count": 198
       },
       {
-        "id": 396675,
+        "id": 228525,
+        "alternative_names": [
+          {
+            "id": 118119,
+            "name": "Hades 2"
+          },
+          {
+            "id": 178774,
+            "name": "Hades2.exe"
+          }
+        ],
         "cover": {
-          "id": 553312,
-          "image_id": "cobuxs"
+          "id": 493341,
+          "image_id": "coaknx"
         },
-        "first_release_date": 1768262400,
-        "name": "Severed Souls"
+        "first_release_date": 1758758400,
+        "name": "Hades II",
+        "total_rating_count": 187
       },
       {
-        "id": 229751,
+        "id": 1937,
+        "alternative_names": [
+          {
+            "id": 88957,
+            "name": "Killzone SF"
+          },
+          {
+            "id": 88958,
+            "name": "Killzone 4"
+          }
+        ],
         "cover": {
-          "id": 276796,
-          "image_id": "co5xks"
+          "id": 86976,
+          "image_id": "co1v40"
         },
-        "first_release_date": 1656201600,
-        "name": "Severed Ties"
+        "first_release_date": 1384473600,
+        "name": "Killzone: Shadow Fall",
+        "total_rating_count": 170
       },
       {
-        "id": 152172,
+        "id": 300976,
+        "alternative_names": [
+          {
+            "id": 152157,
+            "name": "Assassin's Creed: Codename RED"
+          },
+          {
+            "id": 178347,
+            "name": "ACShadows.exe"
+          }
+        ],
         "cover": {
-          "id": 489041,
-          "image_id": "coahch"
+          "id": 382782,
+          "image_id": "co87cu"
         },
-        "first_release_date": 1631836800,
-        "name": "Severed Steel",
-        "total_rating_count": 29
+        "first_release_date": 1742428800,
+        "name": "Assassin's Creed Shadows",
+        "total_rating_count": 160
       },
       {
-        "id": 240415,
+        "id": 1182,
+        "alternative_names": [
+          {
+            "id": 1582,
+            "name": "Castlevania: LoS 2"
+          },
+          {
+            "id": 196622,
+            "name": "CLOS2.exe"
+          }
+        ],
         "cover": {
-          "id": 290366,
-          "image_id": "co681q"
+          "id": 126575,
+          "image_id": "co2pnz"
         },
-        "name": "Severed Lands"
+        "first_release_date": 1393286400,
+        "name": "Castlevania: Lords of Shadow 2",
+        "total_rating_count": 150
       },
       {
-        "id": 6396,
+        "id": 11064,
+        "alternative_names": [
+          {
+            "id": 229650,
+            "name": "ShadowWarrior2.exe"
+          }
+        ],
         "cover": {
-          "id": 120918,
-          "image_id": "co2lau"
+          "id": 507695,
+          "image_id": "coavqn"
         },
-        "first_release_date": 1006300800,
-        "name": "Ecks vs. Sever",
-        "total_rating_count": 1
+        "first_release_date": 1476316800,
+        "name": "Shadow Warrior 2",
+        "total_rating_count": 144
+      },
+      {
+        "id": 5181,
+        "alternative_names": [
+          {
+            "id": 39900,
+            "name": "Spider-Man: Il Regno Delle Ombre"
+          },
+          {
+            "id": 8115,
+            "name": "Spider-Man: Web of Shadows - Amazing Allies Edition"
+          },
+          {
+            "id": 161247,
+            "name": "Spider-man le règne des ombres"
+          }
+        ],
+        "cover": {
+          "id": 272879,
+          "image_id": "co5ujz"
+        },
+        "first_release_date": 1224547200,
+        "name": "Spider-Man: Web of Shadows",
+        "total_rating_count": 144
+      },
+      {
+        "id": 3,
+        "alternative_names": [
+          {
+            "id": 3448,
+            "name": "Dark Project: Deadly Shadows"
+          },
+          {
+            "id": 3446,
+            "name": "Thief 3. Тень смерти"
+          },
+          {
+            "id": 3447,
+            "name": "Thief 3: Zlowieszcze Cienie"
+          },
+          {
+            "id": 82231,
+            "name": "Thief III: Deadly Shadows"
+          },
+          {
+            "id": 282932,
+            "name": "Thief III"
+          },
+          {
+            "id": 282933,
+            "name": "Thief 3"
+          },
+          {
+            "id": 282934,
+            "name": "神偷：死亡阴影"
+          },
+          {
+            "id": 282935,
+            "name": "Thief 3: Deadly Shadows"
+          }
+        ],
+        "cover": {
+          "id": 129190,
+          "image_id": "co2rom"
+        },
+        "first_release_date": 1085443200,
+        "name": "Thief: Deadly Shadows",
+        "total_rating_count": 135
       }
     ]
   },
-  "POST api.igdb.com/v4/games search \"piranesi\"; fields name,first_release_date,cover.image_id,total_rating_count; where game_type = (0,8,9,10,11); limit 20;": {
+  "POST api.igdb.com/v4/games search \"piranesi\"; fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11); limit 20;": {
     "status": 200,
     "body": []
   },
-  "POST api.igdb.com/v4/games search \"zzzzqqqqxxxx\"; fields name,first_release_date,cover.image_id,total_rating_count; where game_type = (0,8,9,10,11); limit 20;": {
+  "POST api.igdb.com/v4/games fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11) & name ~ *\"pira\"*; sort total_rating_count desc; limit 20;": {
+    "status": 200,
+    "body": [
+      {
+        "id": 542,
+        "alternative_names": [
+          {
+            "id": 3039,
+            "name": "Lego Pirates des Caraïbes: Le jeu vidéo"
+          },
+          {
+            "id": 120015,
+            "name": "LEGO Pirates of the Caribbean: The Video Game"
+          }
+        ],
+        "cover": {
+          "id": 127728,
+          "image_id": "co2qk0"
+        },
+        "first_release_date": 1304985600,
+        "name": "LEGO Pirates of the Caribbean: The Video Game",
+        "total_rating_count": 142
+      },
+      {
+        "id": 868,
+        "alternative_names": [
+          {
+            "id": 37840,
+            "name": "Sid Meier's Pirates!: Live the Life"
+          }
+        ],
+        "cover": {
+          "id": 82358,
+          "image_id": "co1rjq"
+        },
+        "first_release_date": 1101081600,
+        "name": "Sid Meier's Pirates!",
+        "total_rating_count": 125
+      },
+      {
+        "id": 8430,
+        "alternative_names": [
+          {
+            "id": 106534,
+            "name": "Shantae: Kaizoku no Noroi"
+          },
+          {
+            "id": 193096,
+            "name": "ShantaeCurse.exe"
+          }
+        ],
+        "cover": {
+          "id": 200946,
+          "image_id": "co4b1u"
+        },
+        "first_release_date": 1413936000,
+        "name": "Shantae and the Pirate's Curse",
+        "total_rating_count": 108
+      },
+      {
+        "id": 5982,
+        "alternative_names": [
+          {
+            "id": 34362,
+            "name": "POTC"
+          },
+          {
+            "id": 34359,
+            "name": "Fluch der Karibik"
+          },
+          {
+            "id": 34361,
+            "name": "La maledizione della prima luna"
+          },
+          {
+            "id": 34360,
+            "name": "Pirates des Caraïbes"
+          },
+          {
+            "id": 157105,
+            "name": "Корсары II: Пираты Карибского моря"
+          },
+          {
+            "id": 157106,
+            "name": "Pirati dei Caraibi"
+          },
+          {
+            "id": 157107,
+            "name": "Piraci z Karaibów"
+          },
+          {
+            "id": 157108,
+            "name": "Sea Dogs 2"
+          }
+        ],
+        "cover": {
+          "id": 193797,
+          "image_id": "co45j9"
+        },
+        "first_release_date": 1057017600,
+        "name": "Pirates of the Caribbean",
+        "total_rating_count": 64
+      },
+      {
+        "id": 6804,
+        "alternative_names": [
+          {
+            "id": 56252,
+            "name": "One Piece: Kaizoku Musou 3"
+          },
+          {
+            "id": 190652,
+            "name": "oppw3.exe"
+          }
+        ],
+        "cover": {
+          "id": 103231,
+          "image_id": "co27nj"
+        },
+        "first_release_date": 1427328000,
+        "name": "One Piece: Pirate Warriors 3",
+        "total_rating_count": 63
+      },
+      {
+        "id": 9231,
+        "alternative_names": [
+          {
+            "id": 157472,
+            "name": "Pirates!"
+          }
+        ],
+        "cover": {
+          "id": 324627,
+          "image_id": "co6yhf"
+        },
+        "first_release_date": 547430400,
+        "name": "Sid Meier's Pirates!",
+        "total_rating_count": 43
+      },
+      {
+        "id": 5100,
+        "alternative_names": [
+          {
+            "id": 210240,
+            "name": "At Worlds End.exe"
+          }
+        ],
+        "cover": {
+          "id": 421347,
+          "image_id": "co9143"
+        },
+        "first_release_date": 1179792000,
+        "name": "Pirates of the Caribbean: At World's End",
+        "total_rating_count": 42
+      },
+      {
+        "id": 120436,
+        "alternative_names": [
+          {
+            "id": 102886,
+            "name": "원피스 해적무쌍 4"
+          },
+          {
+            "id": 102559,
+            "name": "ONE PIECE 海賊無双4"
+          },
+          {
+            "id": 201285,
+            "name": "OPPW4.exe"
+          },
+          {
+            "id": 201294,
+            "name": "ONE PIECE: PIRATE WARRIORS 4"
+          }
+        ],
+        "cover": {
+          "id": 122174,
+          "image_id": "co2m9q"
+        },
+        "first_release_date": 1585180800,
+        "name": "One Piece: Pirate Warriors 4",
+        "total_rating_count": 39
+      },
+      {
+        "id": 5992,
+        "alternative_names": [
+          {
+            "id": 17208,
+            "name": "ESPionage"
+          },
+          {
+            "id": 6904,
+            "name": "Psi-Ops: Psychic Operation"
+          },
+          {
+            "id": 6903,
+            "name": "Psi-Ops: Врата разума"
+          }
+        ],
+        "cover": {
+          "id": 122865,
+          "image_id": "co2msx"
+        },
+        "first_release_date": 1087171200,
+        "name": "Psi-Ops: The Mindgate Conspiracy",
+        "total_rating_count": 39
+      },
+      {
+        "id": 317317,
+        "alternative_names": [
+          {
+            "id": 158341,
+            "name": "Like a Dragon 8 Gaiden: Pirates in Hawaii"
+          },
+          {
+            "id": 158342,
+            "name": "Like a Dragon Gaiden: Pirates in Hawaii"
+          },
+          {
+            "id": 171182,
+            "name": "人中之龍８外傳 Pirates in Hawaii"
+          },
+          {
+            "id": 171183,
+            "name": "人中之龙８外传 Pirates in Hawaii"
+          },
+          {
+            "id": 183561,
+            "name": "startup.exe"
+          }
+        ],
+        "cover": {
+          "id": 412440,
+          "image_id": "co8u8o"
+        },
+        "first_release_date": 1740096000,
+        "name": "Like a Dragon: Pirate Yakuza in Hawaii",
+        "total_rating_count": 33
+      },
+      {
+        "id": 9265,
+        "alternative_names": [
+          {
+            "id": 200135,
+            "name": "javaw.exe"
+          }
+        ],
+        "cover": {
+          "id": 85235,
+          "image_id": "co1trn"
+        },
+        "first_release_date": 1301875200,
+        "name": "Spiral Knights",
+        "total_rating_count": 32
+      },
+      {
+        "id": 1256,
+        "alternative_names": [
+          {
+            "id": 49468,
+            "name": "La Mémoire Dans la Peau"
+          },
+          {
+            "id": 93836,
+            "name": "The Bourne Conspiracy"
+          },
+          {
+            "id": 187509,
+            "name": "Robert Ludlum’s Das Bourne Komplott"
+          }
+        ],
+        "cover": {
+          "id": 229932,
+          "image_id": "co4xf0"
+        },
+        "first_release_date": 1212451200,
+        "name": "Robert Ludlum's The Bourne Conspiracy",
+        "total_rating_count": 29
+      },
+      {
+        "id": 3161,
+        "alternative_names": [
+          {
+            "id": 34293,
+            "name": "One Piece: Kaizoku Musou"
+          }
+        ],
+        "cover": {
+          "id": 558494,
+          "image_id": "cobyxq"
+        },
+        "first_release_date": 1330560000,
+        "name": "One Piece: Pirate Warriors",
+        "total_rating_count": 28
+      },
+      {
+        "id": 245390,
+        "alternative_names": [
+          {
+            "id": 250903,
+            "name": "trine5.exe"
+          },
+          {
+            "id": 275676,
+            "name": "狩魔師5：發條陰謀"
+          }
+        ],
+        "cover": {
+          "id": 297717,
+          "image_id": "co6dpx"
+        },
+        "first_release_date": 1693440000,
+        "name": "Trine 5: A Clockwork Conspiracy",
+        "total_rating_count": 24
+      },
+      {
+        "id": 557,
+        "cover": {
+          "id": 513083,
+          "image_id": "coazwb"
+        },
+        "first_release_date": 1269561600,
+        "name": "Prison Break: The Conspiracy",
+        "total_rating_count": 24
+      },
+      {
+        "id": 78149,
+        "alternative_names": [
+          {
+            "id": 174520,
+            "name": "Cartoon Network Adventure Time: Pirates of the Enchiridion"
+          },
+          {
+            "id": 174519,
+            "name": "Cartoon Network Adventure Time: I Pirati dell' Enchiridion"
+          },
+          {
+            "id": 226785,
+            "name": "Adventure Time Pirates of the Enchiridion.exe"
+          }
+        ],
+        "cover": {
+          "id": 182242,
+          "image_id": "co3wma"
+        },
+        "first_release_date": 1531785600,
+        "name": "Adventure Time: Pirates of the Enchiridion",
+        "total_rating_count": 21
+      },
+      {
+        "id": 3323,
+        "alternative_names": [
+          {
+            "id": 24941,
+            "name": "Tropico 2: La Baie des Pirates"
+          },
+          {
+            "id": 24940,
+            "name": "Tropico 2: Zatoka Piratów"
+          },
+          {
+            "id": 24939,
+            "name": "Тропико 2: Пиратский Остров"
+          },
+          {
+            "id": 24944,
+            "name": "Tropico 2: A Baía dos Piratas"
+          },
+          {
+            "id": 24942,
+            "name": "Tropico 2: La Bahía de los Piratas"
+          },
+          {
+            "id": 24943,
+            "name": "Tropico 2: Die Pirateninsel"
+          }
+        ],
+        "cover": {
+          "id": 435712,
+          "image_id": "co9c74"
+        },
+        "first_release_date": 1049760000,
+        "name": "Tropico 2: Pirate Cove",
+        "total_rating_count": 21
+      },
+      {
+        "id": 28125,
+        "alternative_names": [
+          {
+            "id": 12048,
+            "name": "Lady Layton: The Millionaire King's Plot"
+          },
+          {
+            "id": 84700,
+            "name": "L'aventure Layton : Katrielle et la conspiration des millionnaires"
+          },
+          {
+            "id": 84684,
+            "name": "L'AVENTURE LAYTON™ : Katrielle et la conspiration des millionnaires"
+          },
+          {
+            "id": 84685,
+            "name": "LAYTON'S MYSTERY JOURNEY™: Katrielle en het miljonairscomplot"
+          },
+          {
+            "id": 33534,
+            "name": "El misterioso viaje de Layton: Katrielle y la conspiración de los millonarios"
+          },
+          {
+            "id": 33533,
+            "name": "Redi Reiton: Fugō-ō Ariadone no Inbō"
+          },
+          {
+            "id": 99255,
+            "name": "Layton’s Mystery Journey: Katrielle und die Verschwörung der Millionäre"
+          },
+          {
+            "id": 177576,
+            "name": "Layton's Mystery Journey+"
+          },
+          {
+            "id": 290146,
+            "name": "レディレイトン 富豪王アリアドネの陰謀"
+          },
+          {
+            "id": 290147,
+            "name": "Lady Layton: The Millionaire Ariadone's Conspiracy"
+          }
+        ],
+        "cover": {
+          "id": 103661,
+          "image_id": "co27zh"
+        },
+        "first_release_date": 1500508800,
+        "name": "Layton's Mystery Journey: Katrielle and the Millionaire's Conspiracy",
+        "total_rating_count": 20
+      },
+      {
+        "id": 30,
+        "alternative_names": [
+          {
+            "id": 183143,
+            "name": "SQ3"
+          },
+          {
+            "id": 183144,
+            "name": "Space Quest 3"
+          },
+          {
+            "id": 183145,
+            "name": "Space Quest III: Die Piraten von Pestulon"
+          }
+        ],
+        "cover": {
+          "id": 232898,
+          "image_id": "co4zpe"
+        },
+        "first_release_date": 606700800,
+        "name": "Space Quest III: The Pirates Of Pestulon",
+        "total_rating_count": 20
+      },
+      {
+        "id": 20857,
+        "alternative_names": [
+          {
+            "id": 88524,
+            "name": "One Piece: Kaizoku Musou 2"
+          }
+        ],
+        "cover": {
+          "id": 128180,
+          "image_id": "co2qwk"
+        },
+        "first_release_date": 1364601600,
+        "name": "One Piece: Pirate Warriors 2",
+        "total_rating_count": 19
+      }
+    ]
+  },
+  "POST api.igdb.com/v4/games search \"zzzzqqqqxxxx\"; fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11); limit 20;": {
+    "status": 200,
+    "body": []
+  },
+  "POST api.igdb.com/v4/games fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11) & name ~ *\"zzzzqq\"*; sort total_rating_count desc; limit 20;": {
+    "status": 200,
+    "body": []
+  },
+  "POST api.igdb.com/v4/games search \"daddy daycare\"; fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11); limit 20;": {
+    "status": 200,
+    "body": []
+  },
+  "POST api.igdb.com/v4/games fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11) & name ~ *\"daddy day\"*; sort total_rating_count desc; limit 20;": {
+    "status": 200,
+    "body": []
+  },
+  "POST api.igdb.com/v4/games fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11) & name ~ *\"dad\"*; sort total_rating_count desc; limit 20;": {
+    "status": 200,
+    "body": [
+      {
+        "id": 4788,
+        "alternative_names": [
+          {
+            "id": 13470,
+            "name": "Octodad 2"
+          },
+          {
+            "id": 256241,
+            "name": "OctodadDadliestCatch.exe"
+          }
+        ],
+        "cover": {
+          "id": 84228,
+          "image_id": "co1szo"
+        },
+        "first_release_date": 1391040000,
+        "name": "Octodad: Dadliest Catch",
+        "total_rating_count": 110
+      },
+      {
+        "id": 38045,
+        "alternative_names": [
+          {
+            "id": 49303,
+            "name": "Dream Daddy"
+          },
+          {
+            "id": 194420,
+            "name": "ddadds.exe"
+          }
+        ],
+        "cover": {
+          "id": 382573,
+          "image_id": "co8771"
+        },
+        "first_release_date": 1500508800,
+        "name": "Dream Daddy: A Dad Dating Simulator",
+        "total_rating_count": 26
+      },
+      {
+        "id": 3864,
+        "alternative_names": [
+          {
+            "id": 197367,
+            "name": "Conflict Delta II: Wangan Sensou 1991"
+          },
+          {
+            "id": 197368,
+            "name": "Conflict: Desert Sabre"
+          },
+          {
+            "id": 197369,
+            "name": "Conflict: Desert Storm II: Pustynna Burza II"
+          },
+          {
+            "id": 197370,
+            "name": "コンフリクトデルタII 〜湾岸戦争1991〜"
+          },
+          {
+            "id": 197371,
+            "name": "沙漠风暴II：重返巴格达"
+          },
+          {
+            "id": 197372,
+            "name": "Конфликт: Буря в пустыне II"
+          },
+          {
+            "id": 197378,
+            "name": "Conflict: Desert Storm 2"
+          }
+        ],
+        "cover": {
+          "id": 598921,
+          "image_id": "cocu4p"
+        },
+        "first_release_date": 1063929600,
+        "name": "Conflict: Desert Storm II: Back to Baghdad",
+        "total_rating_count": 25
+      },
+      {
+        "id": 12204,
+        "alternative_names": [
+          {
+            "id": 224904,
+            "name": "showerdad.exe"
+          }
+        ],
+        "cover": {
+          "id": 281271,
+          "image_id": "co6113"
+        },
+        "first_release_date": 1441152000,
+        "name": "Shower With Your Dad Simulator 2015: Do You Still Shower With Your Dad?",
+        "total_rating_count": 20
+      },
+      {
+        "id": 8110,
+        "alternative_names": [
+          {
+            "id": 134280,
+            "name": "Octodad (Student Edition)"
+          },
+          {
+            "id": 246182,
+            "name": "Octodad.exe"
+          }
+        ],
+        "cover": {
+          "id": 306210,
+          "image_id": "co6k9u"
+        },
+        "first_release_date": 1293753600,
+        "name": "Octodad",
+        "total_rating_count": 20
+      },
+      {
+        "id": 15746,
+        "alternative_names": [
+          {
+            "id": 305095,
+            "name": "Who's Your Daddy?"
+          }
+        ],
+        "cover": {
+          "id": 616351,
+          "image_id": "cod7kv"
+        },
+        "first_release_date": 1450828800,
+        "name": "Who's Your Daddy?!",
+        "total_rating_count": 16
+      },
+      {
+        "id": 134427,
+        "alternative_names": [
+          {
+            "id": 206976,
+            "name": "Dadish PC.exe"
+          }
+        ],
+        "cover": {
+          "id": 381896,
+          "image_id": "co86o8"
+        },
+        "first_release_date": 1581465600,
+        "name": "Dadish",
+        "total_rating_count": 12
+      },
+      {
+        "id": 142986,
+        "alternative_names": [
+          {
+            "id": 258178,
+            "name": "Dadish 2 PC.exe"
+          }
+        ],
+        "cover": {
+          "id": 311938,
+          "image_id": "co6ooy"
+        },
+        "first_release_date": 1610841600,
+        "name": "Dadish 2",
+        "total_rating_count": 9
+      },
+      {
+        "id": 134300,
+        "cover": {
+          "id": 169867,
+          "image_id": "co3n2j"
+        },
+        "first_release_date": 1122422400,
+        "name": "Dad n' Me",
+        "total_rating_count": 9
+      },
+      {
+        "id": 199111,
+        "alternative_names": [
+          {
+            "id": 102800,
+            "name": "대디쉬 3"
+          },
+          {
+            "id": 235589,
+            "name": "Dadish 3.exe"
+          }
+        ],
+        "cover": {
+          "id": 311939,
+          "image_id": "co6ooz"
+        },
+        "first_release_date": 1650326400,
+        "name": "Dadish 3",
+        "total_rating_count": 6
+      },
+      {
+        "id": 27145,
+        "alternative_names": [
+          {
+            "id": 213862,
+            "name": "DadQuest.exe"
+          }
+        ],
+        "cover": {
+          "id": 98050,
+          "image_id": "co23nm"
+        },
+        "first_release_date": 1487808000,
+        "name": "Dad Quest",
+        "total_rating_count": 1
+      },
+      {
+        "id": 119806,
+        "alternative_names": [
+          {
+            "id": 210621,
+            "name": "SaveDaddyTrump.exe"
+          }
+        ],
+        "cover": {
+          "id": 187682,
+          "image_id": "co40te"
+        },
+        "first_release_date": 1562630400,
+        "name": "Save Daddy Trump",
+        "total_rating_count": 0
+      },
+      {
+        "id": 102201,
+        "alternative_names": [
+          {
+            "id": 245395,
+            "name": "Daddy.exe"
+          }
+        ],
+        "cover": {
+          "id": 534894,
+          "image_id": "cobgq6"
+        },
+        "first_release_date": 1515110400,
+        "name": "Daddy",
+        "total_rating_count": 0
+      },
+      {
+        "id": 91084,
+        "cover": {
+          "id": 64406,
+          "image_id": "ru5cd0spawdxs9lsmb7e"
+        },
+        "first_release_date": 1465948800,
+        "name": "Daddy's Little Helper",
+        "total_rating_count": 0
+      },
+      {
+        "id": 81605,
+        "cover": {
+          "id": 545921,
+          "image_id": "cobp8h"
+        },
+        "first_release_date": 1517270400,
+        "name": "Dad's co-worker",
+        "total_rating_count": 0
+      },
+      {
+        "id": 80946,
+        "cover": {
+          "id": 171502,
+          "image_id": "co3oby"
+        },
+        "first_release_date": 1512691200,
+        "name": "Delicious: Emily's Moms vs. Dads",
+        "total_rating_count": 0
+      },
+      {
+        "id": 75802,
+        "cover": {
+          "id": 59276,
+          "image_id": "qemivwqj0oyqmlsr3t7z"
+        },
+        "first_release_date": 1511481600,
+        "name": "Achievement Lurker: Dad Jokes",
+        "total_rating_count": 0
+      },
+      {
+        "id": 34847,
+        "cover": {
+          "id": 197872,
+          "image_id": "co48og"
+        },
+        "first_release_date": 1445212800,
+        "name": "Dad Beat Dads",
+        "total_rating_count": 0
+      },
+      {
+        "id": 434721,
+        "cover": {
+          "id": 650218,
+          "image_id": "codxpm"
+        },
+        "first_release_date": 1780272000,
+        "name": "Mutualistic Saudade"
+      },
+      {
+        "id": 431468,
+        "first_release_date": 1794873600,
+        "name": "Comunidad de Zombis"
+      }
+    ]
+  },
+  "POST api.igdb.com/v4/games search \"intersteller\"; fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11); limit 20;": {
+    "status": 200,
+    "body": []
+  },
+  "POST api.igdb.com/v4/games fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11) & name ~ *\"inters\"*; sort total_rating_count desc; limit 20;": {
+    "status": 200,
+    "body": [
+      {
+        "id": 760,
+        "alternative_names": [
+          {
+            "id": 3656,
+            "name": "Interestadual 76"
+          }
+        ],
+        "cover": {
+          "id": 107812,
+          "image_id": "co2b6s"
+        },
+        "first_release_date": 859507200,
+        "name": "Interstate '76",
+        "total_rating_count": 27
+      },
+      {
+        "id": 48996,
+        "alternative_names": [
+          {
+            "id": 128485,
+            "name": "Gradius II: The Return of the Hero"
+          },
+          {
+            "id": 88748,
+            "name": "Nemesis II"
+          }
+        ],
+        "cover": {
+          "id": 350122,
+          "image_id": "co7i5m"
+        },
+        "first_release_date": 681696000,
+        "name": "Gradius: The Interstellar Assault",
+        "total_rating_count": 12
+      },
+      {
+        "id": 5031,
+        "alternative_names": [
+          {
+            "id": 156191,
+            "name": "Project IM"
+          }
+        ],
+        "cover": {
+          "id": 182318,
+          "image_id": "co3woe"
+        },
+        "first_release_date": 1372723200,
+        "name": "Interstellar Marines",
+        "total_rating_count": 9
+      },
+      {
+        "id": 8788,
+        "alternative_names": [
+          {
+            "id": 15599,
+            "name": "Interstate '76: Nitro Riders"
+          }
+        ],
+        "cover": {
+          "id": 130739,
+          "image_id": "co2svn"
+        },
+        "first_release_date": 943228800,
+        "name": "Interstate '82",
+        "total_rating_count": 8
+      },
+      {
+        "id": 20345,
+        "cover": {
+          "id": 95159,
+          "image_id": "co21fb"
+        },
+        "first_release_date": 1441065600,
+        "name": "Painters Guild",
+        "total_rating_count": 7
+      },
+      {
+        "id": 34933,
+        "alternative_names": [
+          {
+            "id": 246053,
+            "name": "CatInterstellar.exe"
+          }
+        ],
+        "cover": {
+          "id": 471844,
+          "image_id": "coa42s"
+        },
+        "first_release_date": 1440720000,
+        "name": "CAT Interstellar",
+        "total_rating_count": 4
+      },
+      {
+        "id": 110011,
+        "alternative_names": [
+          {
+            "id": 197015,
+            "name": "isg.exe"
+          }
+        ],
+        "cover": {
+          "id": 596820,
+          "image_id": "cocsic"
+        },
+        "first_release_date": 1564012800,
+        "name": "Interstellar Space: Genesis",
+        "total_rating_count": 1
+      },
+      {
+        "id": 74289,
+        "alternative_names": [
+          {
+            "id": 124541,
+            "name": "INTERSTELLAR PRIME"
+          },
+          {
+            "id": 203692,
+            "name": "INTERSTELLAR PRIME.exe"
+          }
+        ],
+        "cover": {
+          "id": 84263,
+          "image_id": "co1t0n"
+        },
+        "first_release_date": 1577750400,
+        "name": "Interstellar Prime",
+        "total_rating_count": 1
+      },
+      {
+        "id": 9044,
+        "alternative_names": [
+          {
+            "id": 254176,
+            "name": "Interstellaria.exe"
+          }
+        ],
+        "cover": {
+          "id": 109455,
+          "image_id": "co2cgf"
+        },
+        "first_release_date": 1437091200,
+        "name": "Interstellaria",
+        "total_rating_count": 1
+      },
+      {
+        "id": 119457,
+        "alternative_names": [
+          {
+            "id": 234861,
+            "name": "INTERSTELLAR ROGUE.exe"
+          }
+        ],
+        "cover": {
+          "id": 191348,
+          "image_id": "co43n8"
+        },
+        "first_release_date": 1560211200,
+        "name": "Interstellar Rogue",
+        "total_rating_count": 0
+      },
+      {
+        "id": 113334,
+        "alternative_names": [
+          {
+            "id": 218041,
+            "name": "JewelMatchSolitaireWinterscapes.exe"
+          }
+        ],
+        "cover": {
+          "id": 253962,
+          "image_id": "co5fyi"
+        },
+        "first_release_date": 1545350400,
+        "name": "Jewel Match Solitaire Winterscapes",
+        "total_rating_count": 0
+      },
+      {
+        "id": 46464,
+        "alternative_names": [
+          {
+            "id": 227610,
+            "name": "Interstellar_Transport_Company_win64.exe"
+          }
+        ],
+        "cover": {
+          "id": 99643,
+          "image_id": "co24vv"
+        },
+        "first_release_date": 1502841600,
+        "name": "Interstellar Transport Company",
+        "total_rating_count": 0
+      },
+      {
+        "id": 37403,
+        "alternative_names": [
+          {
+            "id": 268304,
+            "name": "Pixel Sketch.exe"
+          }
+        ],
+        "cover": {
+          "id": 106140,
+          "image_id": "co29wc"
+        },
+        "first_release_date": 1497830400,
+        "name": "Battle of Painters",
+        "total_rating_count": 0
+      },
+      {
+        "id": 35476,
+        "alternative_names": [
+          {
+            "id": 255966,
+            "name": "IRLauncher.exe"
+          }
+        ],
+        "cover": {
+          "id": 99000,
+          "image_id": "co24e0"
+        },
+        "first_release_date": 1600905600,
+        "name": "Interstellar Rift",
+        "total_rating_count": 0
+      },
+      {
+        "id": 34172,
+        "alternative_names": [
+          {
+            "id": 265205,
+            "name": "Eekeemoo.exe"
+          }
+        ],
+        "cover": {
+          "id": 99164,
+          "image_id": "co24ik"
+        },
+        "first_release_date": 1488499200,
+        "name": "Eekeemoo - Splinters of the Dark Shard",
+        "total_rating_count": 0
+      },
+      {
+        "id": 33404,
+        "cover": {
+          "id": 72792,
+          "image_id": "co1k60"
+        },
+        "first_release_date": 1475625600,
+        "name": "Dimensional Intersection",
+        "total_rating_count": 0
+      },
+      {
+        "id": 32033,
+        "alternative_names": [
+          {
+            "id": 207725,
+            "name": "Interstellar Logistics Inc.exe"
+          }
+        ],
+        "cover": {
+          "id": 127568,
+          "image_id": "co2qfk"
+        },
+        "first_release_date": 1471219200,
+        "name": "Interstellar Logistics Inc",
+        "total_rating_count": 0
+      },
+      {
+        "id": 31499,
+        "cover": {
+          "id": 629357,
+          "image_id": "codhm5"
+        },
+        "first_release_date": 1479600000,
+        "name": "Intershelter",
+        "total_rating_count": 0
+      },
+      {
+        "id": 433616,
+        "first_release_date": 1796601600,
+        "name": "Jewel Match Solitaire Winterscapes 4: Collector's Edition"
+      },
+      {
+        "id": 426601,
+        "cover": {
+          "id": 618520,
+          "image_id": "cod994"
+        },
+        "first_release_date": 1765756800,
+        "name": "Interstellar Together"
+      }
+    ]
+  },
+  "POST api.igdb.com/v4/games search \"harry poter\"; fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11); limit 20;": {
+    "status": 200,
+    "body": []
+  },
+  "POST api.igdb.com/v4/games fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11) & name ~ *\"harry pot\"*; sort total_rating_count desc; limit 20;": {
+    "status": 200,
+    "body": [
+      {
+        "id": 341,
+        "alternative_names": [
+          {
+            "id": 4184,
+            "name": "Harry Potter und der Stein der Weisen"
+          },
+          {
+            "id": 72180,
+            "name": "Harry Potter y la Piedra Filosofal"
+          },
+          {
+            "id": 72181,
+            "name": "Harry Potter e a Pedra Filosofal"
+          },
+          {
+            "id": 72183,
+            "name": "Harry Potter to Kenja no Ishi"
+          },
+          {
+            "id": 72184,
+            "name": "Harry Potter i Kamień Filozoficzny"
+          },
+          {
+            "id": 72186,
+            "name": "Harry Potter 1"
+          },
+          {
+            "id": 72187,
+            "name": "HP"
+          },
+          {
+            "id": 72188,
+            "name": "HP1"
+          },
+          {
+            "id": 105108,
+            "name": "Harry Potter à l'École des Sorciers"
+          },
+          {
+            "id": 128355,
+            "name": "Harry Potter and the Philosopher's Stone"
+          },
+          {
+            "id": 128356,
+            "name": "Хари Потър и Философският камък"
+          },
+          {
+            "id": 133567,
+            "name": "Harry Potter och de vises sten"
+          },
+          {
+            "id": 133568,
+            "name": "Harry Potter and the Philosopher's Stone"
+          },
+          {
+            "id": 175828,
+            "name": "Harry Potter e la Pietra Filosofale"
+          }
+        ],
+        "cover": {
+          "id": 165204,
+          "image_id": "co3jh0"
+        },
+        "first_release_date": 1005868800,
+        "name": "Harry Potter and the Sorcerer's Stone",
+        "total_rating_count": 303
+      },
+      {
+        "id": 3941,
+        "alternative_names": [
+          {
+            "id": 4188,
+            "name": "Harry Potter und die Kammer des Schreckens"
+          },
+          {
+            "id": 72215,
+            "name": "哈里波特与密室"
+          },
+          {
+            "id": 72216,
+            "name": "Гарри Поттер и Тайная комната"
+          },
+          {
+            "id": 72217,
+            "name": "Harry Potter y la Cámara Secreta"
+          },
+          {
+            "id": 72218,
+            "name": "Harry Potter to Himtisu no Heya"
+          },
+          {
+            "id": 72219,
+            "name": "Harry Potter och Hemligheternas Kammare"
+          },
+          {
+            "id": 72220,
+            "name": "Harry Potter e a Câmara dos Segredos"
+          },
+          {
+            "id": 72222,
+            "name": "Harry Potter 2"
+          },
+          {
+            "id": 72223,
+            "name": "HP2"
+          },
+          {
+            "id": 51765,
+            "name": "Harry Potter i Komnata Tajemnic"
+          },
+          {
+            "id": 105118,
+            "name": "Harry Potter et la Chambre des Secrets"
+          },
+          {
+            "id": 128358,
+            "name": "Хари Потър и Стаята на тайните"
+          },
+          {
+            "id": 141339,
+            "name": "Harry Potter e la Camera dei Segreti"
+          }
+        ],
+        "cover": {
+          "id": 93801,
+          "image_id": "co20dl"
+        },
+        "first_release_date": 1036713600,
+        "name": "Harry Potter and the Chamber of Secrets",
+        "total_rating_count": 295
+      },
+      {
+        "id": 3149,
+        "alternative_names": [
+          {
+            "id": 3038,
+            "name": "Lego Harry Potter: Année 1 à 4"
+          },
+          {
+            "id": 155384,
+            "name": "LEGO Harry Potter: Anni 1-4"
+          },
+          {
+            "id": 155385,
+            "name": "Lego Harry Potter: Años 1-4"
+          },
+          {
+            "id": 155386,
+            "name": "Lego Harry Potter: Die Jahre 1-4"
+          }
+        ],
+        "cover": {
+          "id": 81349,
+          "image_id": "co1qrp"
+        },
+        "first_release_date": 1277424000,
+        "name": "LEGO Harry Potter: Years 1-4",
+        "total_rating_count": 233
+      },
+      {
+        "id": 3943,
+        "alternative_names": [
+          {
+            "id": 4189,
+            "name": "Harry Potter und der Gefangene von Askaban"
+          },
+          {
+            "id": 304743,
+            "name": "Harry Potter och fången från Azkaban"
+          },
+          {
+            "id": 72229,
+            "name": "Harry Potter y el Prisionero de Azkaban"
+          },
+          {
+            "id": 72230,
+            "name": "Harry Potter et le Prisonnier d'Azkaban"
+          },
+          {
+            "id": 72231,
+            "name": "Harry Potter e o Prisioneiro de Azkaban"
+          },
+          {
+            "id": 128357,
+            "name": "Хари Потър и Затворникът от Азкабан"
+          },
+          {
+            "id": 278962,
+            "name": "Гарри Поттер и Узник Азкабана"
+          }
+        ],
+        "cover": {
+          "id": 93805,
+          "image_id": "co20dp"
+        },
+        "first_release_date": 1085443200,
+        "name": "Harry Potter and the Prisoner of Azkaban",
+        "total_rating_count": 197
+      },
+      {
+        "id": 3942,
+        "alternative_names": [
+          {
+            "id": 4191,
+            "name": "Harry Potter und der Feuerkelch"
+          },
+          {
+            "id": 72235,
+            "name": "Harry Potter et la Coupe de Feu"
+          }
+        ],
+        "cover": {
+          "id": 93806,
+          "image_id": "co20dq"
+        },
+        "first_release_date": 1131408000,
+        "name": "Harry Potter and the Goblet of Fire",
+        "total_rating_count": 161
+      },
+      {
+        "id": 3150,
+        "alternative_names": [
+          {
+            "id": 23112,
+            "name": "LEGO Harry Potter Die Jahre 5-7"
+          },
+          {
+            "id": 13562,
+            "name": "LEGO Harry Potter 2"
+          },
+          {
+            "id": 166028,
+            "name": "Lego Harry Potter : Années 5 à 7"
+          }
+        ],
+        "cover": {
+          "id": 81348,
+          "image_id": "co1qro"
+        },
+        "first_release_date": 1320969600,
+        "name": "LEGO Harry Potter: Years 5-7",
+        "total_rating_count": 140
+      },
+      {
+        "id": 3011,
+        "alternative_names": [
+          {
+            "id": 4186,
+            "name": "Harry Potter und der Orden des Phönix"
+          },
+          {
+            "id": 72247,
+            "name": "HP5"
+          },
+          {
+            "id": 72240,
+            "name": "Гарри Поттер и Орден Феникса"
+          },
+          {
+            "id": 72241,
+            "name": "Harry Potter y la Orden del Fénix"
+          },
+          {
+            "id": 72242,
+            "name": "Harry Potter i Zakon Feniksa"
+          },
+          {
+            "id": 72243,
+            "name": "Harry Potter et l'Ordre du Phénix"
+          },
+          {
+            "id": 72244,
+            "name": "Harry Potter e l'Ordine della Fenice"
+          },
+          {
+            "id": 72246,
+            "name": "Harry Potter 5"
+          }
+        ],
+        "cover": {
+          "id": 93809,
+          "image_id": "co20dt"
+        },
+        "first_release_date": 1182729600,
+        "name": "Harry Potter and the Order of the Phoenix",
+        "total_rating_count": 130
+      },
+      {
+        "id": 4906,
+        "alternative_names": [
+          {
+            "id": 4185,
+            "name": "Harry Potter und der Halbblutprinz"
+          },
+          {
+            "id": 72256,
+            "name": "Harry Potter y el misterio del Príncipe"
+          },
+          {
+            "id": 72257,
+            "name": "Harry Potter i Książę Półkrwi"
+          },
+          {
+            "id": 72258,
+            "name": "Harry Potter et le Prince de Sang-Mêlé"
+          },
+          {
+            "id": 154690,
+            "name": "Harry Potter 6"
+          },
+          {
+            "id": 154691,
+            "name": "HP6"
+          },
+          {
+            "id": 154692,
+            "name": "Harry Potter e il Principe Mezzosangue"
+          },
+          {
+            "id": 154693,
+            "name": "Harry Potter e o Enigma do Príncipe"
+          },
+          {
+            "id": 154694,
+            "name": "Harry Potter e o Príncipe Misterioso,"
+          }
+        ],
+        "cover": {
+          "id": 93810,
+          "image_id": "co20du"
+        },
+        "first_release_date": 1246320000,
+        "name": "Harry Potter and the Half-Blood Prince",
+        "total_rating_count": 119
+      },
+      {
+        "id": 112660,
+        "alternative_names": [
+          {
+            "id": 105113,
+            "name": "Harry Potter à l'École des Sorciers"
+          },
+          {
+            "id": 133573,
+            "name": "Harry Potter and the Philosopher's Stone"
+          },
+          {
+            "id": 133574,
+            "name": "Harry Potter och de vises sten"
+          },
+          {
+            "id": 137366,
+            "name": "Harry Potter e a Pedra Filosofal"
+          },
+          {
+            "id": 278936,
+            "name": "Гарри Поттер и Философский Камень"
+          }
+        ],
+        "cover": {
+          "id": 165205,
+          "image_id": "co3jh1"
+        },
+        "first_release_date": 1005868800,
+        "name": "Harry Potter and the Sorcerer's Stone",
+        "total_rating_count": 92
+      },
+      {
+        "id": 3944,
+        "alternative_names": [
+          {
+            "id": 165789,
+            "name": "Harry Potter: Coupe du Monde de Quidditch"
+          }
+        ],
+        "cover": {
+          "id": 93803,
+          "image_id": "co20dn"
+        },
+        "first_release_date": 1067299200,
+        "name": "Harry Potter: Quidditch World Cup",
+        "total_rating_count": 77
+      },
+      {
+        "id": 4904,
+        "alternative_names": [
+          {
+            "id": 72272,
+            "name": "Harry Potter und die Heiligtümer des Todes: Teil 1"
+          },
+          {
+            "id": 72271,
+            "name": "Harry Potter y las Reliquias de la Muerte: Parte 1"
+          },
+          {
+            "id": 72273,
+            "name": "Harry Potter et les Reliques de la Mort : 1ère partie"
+          }
+        ],
+        "cover": {
+          "id": 93814,
+          "image_id": "co20dy"
+        },
+        "first_release_date": 1289865600,
+        "name": "Harry Potter and the Deathly Hallows: Part 1",
+        "total_rating_count": 67
+      },
+      {
+        "id": 4905,
+        "alternative_names": [
+          {
+            "id": 72276,
+            "name": "Harry Potter y las Reliquias de la Muerte: Parte 2"
+          },
+          {
+            "id": 72277,
+            "name": "Harry Potter und die Heiligtümer des Todes: Teil 2"
+          },
+          {
+            "id": 72278,
+            "name": "Harry Potter et les Reliques de la Mort : 2ème partie"
+          }
+        ],
+        "cover": {
+          "id": 93826,
+          "image_id": "co20ea"
+        },
+        "first_release_date": 1310428800,
+        "name": "Harry Potter and the Deathly Hallows: Part 2",
+        "total_rating_count": 47
+      },
+      {
+        "id": 96159,
+        "alternative_names": [
+          {
+            "id": 37933,
+            "name": "Harry Potter und der Gefangene von Askaban"
+          },
+          {
+            "id": 105127,
+            "name": "Harry Potter et le Prisonnier d'Azkaban"
+          }
+        ],
+        "cover": {
+          "id": 175384,
+          "image_id": "co3rbs"
+        },
+        "first_release_date": 1085788800,
+        "name": "Harry Potter and the Prisoner of Azkaban",
+        "total_rating_count": 30
+      },
+      {
+        "id": 166325,
+        "alternative_names": [
+          {
+            "id": 173207,
+            "name": "Harry Potter to Himtisu no Heya"
+          },
+          {
+            "id": 105120,
+            "name": "Harry Potter et la Chambre des Secrets"
+          }
+        ],
+        "cover": {
+          "id": 175378,
+          "image_id": "co3rbm"
+        },
+        "first_release_date": 1037318400,
+        "name": "Harry Potter and the Chamber of Secrets",
+        "total_rating_count": 29
+      },
+      {
+        "id": 166321,
+        "alternative_names": [
+          {
+            "id": 105121,
+            "name": "Harry Potter et la Chambre des Secrets"
+          }
+        ],
+        "cover": {
+          "id": 175373,
+          "image_id": "co3rbh"
+        },
+        "first_release_date": 1037318400,
+        "name": "Harry Potter and the Chamber of Secrets",
+        "total_rating_count": 29
+      },
+      {
+        "id": 77631,
+        "cover": {
+          "id": 279548,
+          "image_id": "co5zp8"
+        },
+        "first_release_date": 1524614400,
+        "name": "Harry Potter: Hogwarts Mystery",
+        "total_rating_count": 29
+      },
+      {
+        "id": 117003,
+        "alternative_names": [
+          {
+            "id": 165788,
+            "name": "Harry Potter à l'école des sorciers"
+          }
+        ],
+        "cover": {
+          "id": 165208,
+          "image_id": "co3jh4"
+        },
+        "first_release_date": 1070928000,
+        "name": "Harry Potter and the Sorcerer's Stone",
+        "total_rating_count": 26
+      },
+      {
+        "id": 246166,
+        "alternative_names": [
+          {
+            "id": 132423,
+            "name": "Quidditch Champions"
+          },
+          {
+            "id": 159896,
+            "name": "Harry Potter: Campeones de quidditch"
+          },
+          {
+            "id": 159897,
+            "name": "哈利波特：魁地奇鬥士"
+          },
+          {
+            "id": 159898,
+            "name": "哈利·波特：魁地奇锦标赛"
+          },
+          {
+            "id": 157489,
+            "name": "Harry Potter: Campeões do Quadribol"
+          },
+          {
+            "id": 157490,
+            "name": "Harry Potter: Campioni di Quidditch"
+          },
+          {
+            "id": 157491,
+            "name": "Harry Potter: Champions de Quidditch"
+          }
+        ],
+        "cover": {
+          "id": 397562,
+          "image_id": "co8ire"
+        },
+        "first_release_date": 1725321600,
+        "name": "Harry Potter: Quidditch Champions",
+        "total_rating_count": 19
+      },
+      {
+        "id": 115430,
+        "alternative_names": [
+          {
+            "id": 72198,
+            "name": "Harry Potter to Kenja no Ishi"
+          },
+          {
+            "id": 72213,
+            "name": "Harry Potter und der Stein der Weisen"
+          },
+          {
+            "id": 100455,
+            "name": "Harry Potter e a Pedra Filosofal"
+          },
+          {
+            "id": 105109,
+            "name": "Harry Potter à l'École des Sorciers"
+          },
+          {
+            "id": 133569,
+            "name": "Harry Potter och de vises sten"
+          },
+          {
+            "id": 133570,
+            "name": "Harry Potter and the Philosopher's Stone"
+          }
+        ],
+        "cover": {
+          "id": 165206,
+          "image_id": "co3jh2"
+        },
+        "first_release_date": 1005868800,
+        "name": "Harry Potter and the Sorcerer's Stone",
+        "total_rating_count": 16
+      },
+      {
+        "id": 75563,
+        "alternative_names": [
+          {
+            "id": 121144,
+            "name": "HP: Wizards Unite"
+          }
+        ],
+        "cover": {
+          "id": 75437,
+          "image_id": "co1m7h"
+        },
+        "first_release_date": 1561075200,
+        "name": "Harry Potter: Wizards Unite",
+        "total_rating_count": 16
+      }
+    ]
+  },
+  "POST api.igdb.com/v4/games fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11) & name ~ *\"har\"*; sort total_rating_count desc; limit 20;": {
+    "status": 200,
+    "body": [
+      {
+        "id": 7331,
+        "alternative_names": [
+          {
+            "id": 61291,
+            "name": "Uncharted: Kaizokuou to Saigo no Hihou"
+          },
+          {
+            "id": 98764,
+            "name": "‏Uncharted 4: نهايةُ لِص"
+          },
+          {
+            "id": 98759,
+            "name": "Uncharted 4: Kres złodzieja"
+          },
+          {
+            "id": 98760,
+            "name": "Uncharted 4"
+          },
+          {
+            "id": 98761,
+            "name": "Uncharted 4: O Fim de um Ladrão"
+          },
+          {
+            "id": 98762,
+            "name": "Uncharted 4: El Desenlace del Ladrón"
+          },
+          {
+            "id": 98763,
+            "name": "Uncharted 4: Путь вора"
+          },
+          {
+            "id": 98765,
+            "name": "Uncharted 4: Fine di un ladro"
+          }
+        ],
+        "cover": {
+          "id": 81917,
+          "image_id": "co1r7h"
+        },
+        "first_release_date": 1462838400,
+        "name": "Uncharted 4: A Thief's End",
+        "total_rating_count": 2723
+      },
+      {
+        "id": 565,
+        "alternative_names": [
+          {
+            "id": 37442,
+            "name": "Uncharted 2: El Reino de los Ladrones"
+          },
+          {
+            "id": 98770,
+            "name": "Uncharted II"
+          },
+          {
+            "id": 187362,
+            "name": "Uncharted 2: Pośród złodziei"
+          }
+        ],
+        "cover": {
+          "id": 85079,
+          "image_id": "co1tnb"
+        },
+        "first_release_date": 1255392000,
+        "name": "Uncharted 2: Among Thieves",
+        "total_rating_count": 2255
+      },
+      {
+        "id": 512,
+        "alternative_names": [
+          {
+            "id": 37443,
+            "name": "Uncharted 3: La Traición de Drake"
+          },
+          {
+            "id": 50737,
+            "name": "Uncharted III: Drakes Deception"
+          },
+          {
+            "id": 58086,
+            "name": "Uncharted 3 : L'Illusion de Drake"
+          },
+          {
+            "id": 171376,
+            "name": "Uncharted 3: Drakes Deception"
+          },
+          {
+            "id": 187361,
+            "name": "Uncharted 3: Oszustwo Drake'a"
+          }
+        ],
+        "cover": {
+          "id": 85148,
+          "image_id": "co1tp8"
+        },
+        "first_release_date": 1320105600,
+        "name": "Uncharted 3: Drake's Deception",
+        "total_rating_count": 1484
+      },
+      {
+        "id": 431,
+        "alternative_names": [
+          {
+            "id": 37444,
+            "name": "Uncharted: El Tesoro de Drake"
+          },
+          {
+            "id": 21954,
+            "name": "Uncharted Drakes Schicksal"
+          },
+          {
+            "id": 98767,
+            "name": "Uncharted I"
+          },
+          {
+            "id": 98768,
+            "name": "Uncharted 1"
+          },
+          {
+            "id": 98766,
+            "name": "Project Big"
+          },
+          {
+            "id": 98769,
+            "name": "Drake's Fortune"
+          },
+          {
+            "id": 187363,
+            "name": "Uncharted: Fortuna Drake’a"
+          }
+        ],
+        "cover": {
+          "id": 85147,
+          "image_id": "co1tp7"
+        },
+        "first_release_date": 1195171200,
+        "name": "Uncharted: Drake's Fortune",
+        "total_rating_count": 1221
+      },
+      {
+        "id": 7081,
+        "alternative_names": [
+          {
+            "id": 2305,
+            "name": "BFH"
+          }
+        ],
+        "cover": {
+          "id": 77272,
+          "image_id": "co1nmg"
+        },
+        "first_release_date": 1426550400,
+        "name": "Battlefield Hardline",
+        "total_rating_count": 337
+      },
+      {
+        "id": 341,
+        "alternative_names": [
+          {
+            "id": 4184,
+            "name": "Harry Potter und der Stein der Weisen"
+          },
+          {
+            "id": 72180,
+            "name": "Harry Potter y la Piedra Filosofal"
+          },
+          {
+            "id": 72181,
+            "name": "Harry Potter e a Pedra Filosofal"
+          },
+          {
+            "id": 72183,
+            "name": "Harry Potter to Kenja no Ishi"
+          },
+          {
+            "id": 72184,
+            "name": "Harry Potter i Kamień Filozoficzny"
+          },
+          {
+            "id": 72186,
+            "name": "Harry Potter 1"
+          },
+          {
+            "id": 72187,
+            "name": "HP"
+          },
+          {
+            "id": 72188,
+            "name": "HP1"
+          },
+          {
+            "id": 105108,
+            "name": "Harry Potter à l'École des Sorciers"
+          },
+          {
+            "id": 128355,
+            "name": "Harry Potter and the Philosopher's Stone"
+          },
+          {
+            "id": 128356,
+            "name": "Хари Потър и Философският камък"
+          },
+          {
+            "id": 133567,
+            "name": "Harry Potter och de vises sten"
+          },
+          {
+            "id": 133568,
+            "name": "Harry Potter and the Philosopher's Stone"
+          },
+          {
+            "id": 175828,
+            "name": "Harry Potter e la Pietra Filosofale"
+          }
+        ],
+        "cover": {
+          "id": 165204,
+          "image_id": "co3jh0"
+        },
+        "first_release_date": 1005868800,
+        "name": "Harry Potter and the Sorcerer's Stone",
+        "total_rating_count": 303
+      },
+      {
+        "id": 3941,
+        "alternative_names": [
+          {
+            "id": 4188,
+            "name": "Harry Potter und die Kammer des Schreckens"
+          },
+          {
+            "id": 72215,
+            "name": "哈里波特与密室"
+          },
+          {
+            "id": 72216,
+            "name": "Гарри Поттер и Тайная комната"
+          },
+          {
+            "id": 72217,
+            "name": "Harry Potter y la Cámara Secreta"
+          },
+          {
+            "id": 72218,
+            "name": "Harry Potter to Himtisu no Heya"
+          },
+          {
+            "id": 72219,
+            "name": "Harry Potter och Hemligheternas Kammare"
+          },
+          {
+            "id": 72220,
+            "name": "Harry Potter e a Câmara dos Segredos"
+          },
+          {
+            "id": 72222,
+            "name": "Harry Potter 2"
+          },
+          {
+            "id": 72223,
+            "name": "HP2"
+          },
+          {
+            "id": 51765,
+            "name": "Harry Potter i Komnata Tajemnic"
+          },
+          {
+            "id": 105118,
+            "name": "Harry Potter et la Chambre des Secrets"
+          },
+          {
+            "id": 128358,
+            "name": "Хари Потър и Стаята на тайните"
+          },
+          {
+            "id": 141339,
+            "name": "Harry Potter e la Camera dei Segreti"
+          }
+        ],
+        "cover": {
+          "id": 93801,
+          "image_id": "co20dl"
+        },
+        "first_release_date": 1036713600,
+        "name": "Harry Potter and the Chamber of Secrets",
+        "total_rating_count": 295
+      },
+      {
+        "id": 3149,
+        "alternative_names": [
+          {
+            "id": 3038,
+            "name": "Lego Harry Potter: Année 1 à 4"
+          },
+          {
+            "id": 155384,
+            "name": "LEGO Harry Potter: Anni 1-4"
+          },
+          {
+            "id": 155385,
+            "name": "Lego Harry Potter: Años 1-4"
+          },
+          {
+            "id": 155386,
+            "name": "Lego Harry Potter: Die Jahre 1-4"
+          }
+        ],
+        "cover": {
+          "id": 81349,
+          "image_id": "co1qrp"
+        },
+        "first_release_date": 1277424000,
+        "name": "LEGO Harry Potter: Years 1-4",
+        "total_rating_count": 233
+      },
+      {
+        "id": 12579,
+        "alternative_names": [
+          {
+            "id": 101027,
+            "name": "New Danganronpa V3: Minna no Koroshiai Shingakki"
+          },
+          {
+            "id": 187535,
+            "name": "Danganronpa V3"
+          }
+        ],
+        "cover": {
+          "id": 590916,
+          "image_id": "cocnyc"
+        },
+        "first_release_date": 1484179200,
+        "name": "Danganronpa V3: Killing Harmony",
+        "total_rating_count": 225
+      },
+      {
+        "id": 3943,
+        "alternative_names": [
+          {
+            "id": 4189,
+            "name": "Harry Potter und der Gefangene von Askaban"
+          },
+          {
+            "id": 304743,
+            "name": "Harry Potter och fången från Azkaban"
+          },
+          {
+            "id": 72229,
+            "name": "Harry Potter y el Prisionero de Azkaban"
+          },
+          {
+            "id": 72230,
+            "name": "Harry Potter et le Prisonnier d'Azkaban"
+          },
+          {
+            "id": 72231,
+            "name": "Harry Potter e o Prisioneiro de Azkaban"
+          },
+          {
+            "id": 128357,
+            "name": "Хари Потър и Затворникът от Азкабан"
+          },
+          {
+            "id": 278962,
+            "name": "Гарри Поттер и Узник Азкабана"
+          }
+        ],
+        "cover": {
+          "id": 93805,
+          "image_id": "co20dp"
+        },
+        "first_release_date": 1085443200,
+        "name": "Harry Potter and the Prisoner of Azkaban",
+        "total_rating_count": 197
+      },
+      {
+        "id": 41877,
+        "alternative_names": [
+          {
+            "id": 50672,
+            "name": "Uncharted 2 HD"
+          },
+          {
+            "id": 50673,
+            "name": "Uncharted II Remastered"
+          }
+        ],
+        "cover": {
+          "id": 86368,
+          "image_id": "co1un4"
+        },
+        "first_release_date": 1444176000,
+        "name": "Uncharted 2: Among Thieves Remastered",
+        "total_rating_count": 165
+      },
+      {
+        "id": 3942,
+        "alternative_names": [
+          {
+            "id": 4191,
+            "name": "Harry Potter und der Feuerkelch"
+          },
+          {
+            "id": 72235,
+            "name": "Harry Potter et la Coupe de Feu"
+          }
+        ],
+        "cover": {
+          "id": 93806,
+          "image_id": "co20dq"
+        },
+        "first_release_date": 1131408000,
+        "name": "Harry Potter and the Goblet of Fire",
+        "total_rating_count": 161
+      },
+      {
+        "id": 41878,
+        "cover": {
+          "id": 86366,
+          "image_id": "co1un2"
+        },
+        "first_release_date": 1444176000,
+        "name": "Uncharted: Drake's Fortune Remastered",
+        "total_rating_count": 152
+      },
+      {
+        "id": 3150,
+        "alternative_names": [
+          {
+            "id": 23112,
+            "name": "LEGO Harry Potter Die Jahre 5-7"
+          },
+          {
+            "id": 13562,
+            "name": "LEGO Harry Potter 2"
+          },
+          {
+            "id": 166028,
+            "name": "Lego Harry Potter : Années 5 à 7"
+          }
+        ],
+        "cover": {
+          "id": 81348,
+          "image_id": "co1qro"
+        },
+        "first_release_date": 1320969600,
+        "name": "LEGO Harry Potter: Years 5-7",
+        "total_rating_count": 140
+      },
+      {
+        "id": 41876,
+        "alternative_names": [
+          {
+            "id": 50746,
+            "name": "Drake's Deception Remastered"
+          },
+          {
+            "id": 50747,
+            "name": "Uncharted III: Drake's Deception Remastered"
+          },
+          {
+            "id": 50748,
+            "name": "U3: HD"
+          }
+        ],
+        "cover": {
+          "id": 85167,
+          "image_id": "co1tpr"
+        },
+        "first_release_date": 1444176000,
+        "name": "Uncharted 3: Drake's Deception Remastered",
+        "total_rating_count": 136
+      },
+      {
+        "id": 3011,
+        "alternative_names": [
+          {
+            "id": 4186,
+            "name": "Harry Potter und der Orden des Phönix"
+          },
+          {
+            "id": 72247,
+            "name": "HP5"
+          },
+          {
+            "id": 72240,
+            "name": "Гарри Поттер и Орден Феникса"
+          },
+          {
+            "id": 72241,
+            "name": "Harry Potter y la Orden del Fénix"
+          },
+          {
+            "id": 72242,
+            "name": "Harry Potter i Zakon Feniksa"
+          },
+          {
+            "id": 72243,
+            "name": "Harry Potter et l'Ordre du Phénix"
+          },
+          {
+            "id": 72244,
+            "name": "Harry Potter e l'Ordine della Fenice"
+          },
+          {
+            "id": 72246,
+            "name": "Harry Potter 5"
+          }
+        ],
+        "cover": {
+          "id": 93809,
+          "image_id": "co20dt"
+        },
+        "first_release_date": 1182729600,
+        "name": "Harry Potter and the Order of the Phoenix",
+        "total_rating_count": 130
+      },
+      {
+        "id": 998,
+        "alternative_names": [
+          {
+            "id": 38630,
+            "name": "Uncharted Vita"
+          },
+          {
+            "id": 187960,
+            "name": "Uncharted: Złota Otchłań"
+          },
+          {
+            "id": 188018,
+            "name": "Uncharted: Chizu Naki Bōken no Hajimari"
+          },
+          {
+            "id": 188019,
+            "name": "Uncharted: L'Abisso D'Oro"
+          },
+          {
+            "id": 188020,
+            "name": "Uncharted: O Abismo Dourado"
+          },
+          {
+            "id": 188021,
+            "name": "Uncharted: Золотая бездна"
+          }
+        ],
+        "cover": {
+          "id": 86364,
+          "image_id": "co1un0"
+        },
+        "first_release_date": 1324080000,
+        "name": "Uncharted: Golden Abyss",
+        "total_rating_count": 128
+      },
+      {
+        "id": 2713,
+        "alternative_names": [
+          {
+            "id": 33885,
+            "name": "Kirby of the Stars 64"
+          },
+          {
+            "id": 96793,
+            "name": "Hoshi no Kirby 64"
+          },
+          {
+            "id": 96794,
+            "name": "Hoshi no Kirby Rokujuuyon"
+          }
+        ],
+        "cover": {
+          "id": 88595,
+          "image_id": "co1wcz"
+        },
+        "first_release_date": 953856000,
+        "name": "Kirby 64: The Crystal Shards",
+        "total_rating_count": 123
+      },
+      {
+        "id": 1133,
+        "alternative_names": [
+          {
+            "id": 69153,
+            "name": "Castlevania: Concert of Midnight Sun"
+          },
+          {
+            "id": 69154,
+            "name": "Castlevania: Byakuya no Concert"
+          }
+        ],
+        "cover": {
+          "id": 525246,
+          "image_id": "cob9a6"
+        },
+        "first_release_date": 1023321600,
+        "name": "Castlevania: Harmony of Dissonance",
+        "total_rating_count": 122
+      },
+      {
+        "id": 4906,
+        "alternative_names": [
+          {
+            "id": 4185,
+            "name": "Harry Potter und der Halbblutprinz"
+          },
+          {
+            "id": 72256,
+            "name": "Harry Potter y el misterio del Príncipe"
+          },
+          {
+            "id": 72257,
+            "name": "Harry Potter i Książę Półkrwi"
+          },
+          {
+            "id": 72258,
+            "name": "Harry Potter et le Prince de Sang-Mêlé"
+          },
+          {
+            "id": 154690,
+            "name": "Harry Potter 6"
+          },
+          {
+            "id": 154691,
+            "name": "HP6"
+          },
+          {
+            "id": 154692,
+            "name": "Harry Potter e il Principe Mezzosangue"
+          },
+          {
+            "id": 154693,
+            "name": "Harry Potter e o Enigma do Príncipe"
+          },
+          {
+            "id": 154694,
+            "name": "Harry Potter e o Príncipe Misterioso,"
+          }
+        ],
+        "cover": {
+          "id": 93810,
+          "image_id": "co20du"
+        },
+        "first_release_date": 1246320000,
+        "name": "Harry Potter and the Half-Blood Prince",
+        "total_rating_count": 119
+      }
+    ]
+  },
+  "POST api.igdb.com/v4/games search \"spiderman\"; fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11); limit 20;": {
+    "status": 200,
+    "body": [
+      {
+        "id": 19565,
+        "alternative_names": [
+          {
+            "id": 121135,
+            "name": "Spider-Man"
+          },
+          {
+            "id": 139297,
+            "name": "Marvel's SpiderMan"
+          },
+          {
+            "id": 139298,
+            "name": "SpiderMan"
+          }
+        ],
+        "cover": {
+          "id": 81907,
+          "image_id": "co1r77"
+        },
+        "first_release_date": 1536278400,
+        "name": "Marvel's Spider-Man",
+        "total_rating_count": 2230
+      },
+      {
+        "id": 24384,
+        "alternative_names": [
+          {
+            "id": 34454,
+            "name": "Questprobe 2: Spiderman "
+          },
+          {
+            "id": 290576,
+            "name": "Questprobe Featuring Spiderman"
+          }
+        ],
+        "cover": {
+          "id": 429932,
+          "image_id": "co97qk"
+        },
+        "first_release_date": 473299200,
+        "name": "Questprobe featuring Spider-Man",
+        "total_rating_count": 5
+      },
+      {
+        "id": 247535,
+        "alternative_names": [
+          {
+            "id": 133001,
+            "name": "Spiderman 3"
+          },
+          {
+            "id": 133002,
+            "name": "Movie Version: Spider-Man 3"
+          },
+          {
+            "id": 172202,
+            "name": "蜘蛛侠 3 电影版"
+          },
+          {
+            "id": 172203,
+            "name": "蜘蛛侠 III"
+          }
+        ],
+        "cover": {
+          "id": 300001,
+          "image_id": "co6fhd"
+        },
+        "first_release_date": 1104451200,
+        "name": "Spider-Man 3"
+      },
+      {
+        "id": 218127,
+        "alternative_names": [
+          {
+            "id": 155465,
+            "name": "Spiderman 2"
+          }
+        ],
+        "cover": {
+          "id": 247489,
+          "image_id": "co5ayp"
+        },
+        "first_release_date": 1111536000,
+        "name": "Spider-Man 2",
+        "total_rating_count": 7
+      },
+      {
+        "id": 80446,
+        "alternative_names": [
+          {
+            "id": 155466,
+            "name": "Spiderman 2"
+          }
+        ],
+        "cover": {
+          "id": 224228,
+          "image_id": "co4t0k"
+        },
+        "first_release_date": 1100563200,
+        "name": "Spider-Man 2",
+        "total_rating_count": 1
+      },
+      {
+        "id": 149275,
+        "alternative_names": [
+          {
+            "id": 155470,
+            "name": "Spider-Man 2 PC"
+          },
+          {
+            "id": 155471,
+            "name": "Spiderman 2 PC"
+          },
+          {
+            "id": 278963,
+            "name": "Человек-паук 2"
+          }
+        ],
+        "cover": {
+          "id": 205782,
+          "image_id": "co4es6"
+        },
+        "first_release_date": 1088380800,
+        "name": "Spider-Man 2: The Game",
+        "total_rating_count": 34
+      }
+    ]
+  },
+  "POST api.igdb.com/v4/games fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11) & name ~ *\"spid\"*; sort total_rating_count desc; limit 20;": {
+    "status": 200,
+    "body": [
+      {
+        "id": 19565,
+        "alternative_names": [
+          {
+            "id": 121135,
+            "name": "Spider-Man"
+          },
+          {
+            "id": 139297,
+            "name": "Marvel's SpiderMan"
+          },
+          {
+            "id": 139298,
+            "name": "SpiderMan"
+          }
+        ],
+        "cover": {
+          "id": 81907,
+          "image_id": "co1r77"
+        },
+        "first_release_date": 1536278400,
+        "name": "Marvel's Spider-Man",
+        "total_rating_count": 2230
+      },
+      {
+        "id": 127044,
+        "alternative_names": [
+          {
+            "id": 173740,
+            "name": "Spider-Man 2"
+          },
+          {
+            "id": 178236,
+            "name": "Spider-Man2.exe"
+          },
+          {
+            "id": 276209,
+            "name": "Marvel Человек-Паук 2"
+          }
+        ],
+        "cover": {
+          "id": 534008,
+          "image_id": "cobg1k"
+        },
+        "first_release_date": 1697760000,
+        "name": "Marvel's Spider-Man 2",
+        "total_rating_count": 411
+      },
+      {
+        "id": 138949,
+        "alternative_names": [
+          {
+            "id": 96619,
+            "name": "마블스 스파이더맨 리마스터드"
+          },
+          {
+            "id": 181598,
+            "name": "Spider-Man.exe"
+          }
+        ],
+        "cover": {
+          "id": 534009,
+          "image_id": "cobg1l"
+        },
+        "first_release_date": 1605139200,
+        "name": "Marvel's Spider-Man Remastered",
+        "total_rating_count": 310
+      },
+      {
+        "id": 3603,
+        "alternative_names": [
+          {
+            "id": 67921,
+            "name": "Spider-Man 2000"
+          },
+          {
+            "id": 234877,
+            "name": "SuperLite 1500 シリーズ スパイダーマン"
+          },
+          {
+            "id": 234878,
+            "name": "SuperLite 1500 Series: Spider-Man"
+          }
+        ],
+        "cover": {
+          "id": 137294,
+          "image_id": "co2xxq"
+        },
+        "first_release_date": 967593600,
+        "name": "Spider-Man",
+        "total_rating_count": 308
+      },
+      {
+        "id": 6285,
+        "alternative_names": [
+          {
+            "id": 155461,
+            "name": "The Amazing Spider-Man 2"
+          },
+          {
+            "id": 155462,
+            "name": "Spider-Man 2: The Game"
+          },
+          {
+            "id": 155463,
+            "name": "蜘蛛侠2"
+          }
+        ],
+        "cover": {
+          "id": 123558,
+          "image_id": "co2nc6"
+        },
+        "first_release_date": 1088380800,
+        "name": "Spider-Man 2",
+        "total_rating_count": 276
+      },
+      {
+        "id": 4225,
+        "cover": {
+          "id": 129310,
+          "image_id": "co2rry"
+        },
+        "first_release_date": 1127347200,
+        "name": "Ultimate Spider-Man",
+        "total_rating_count": 185
+      },
+      {
+        "id": 19114,
+        "alternative_names": [
+          {
+            "id": 67923,
+            "name": "Spider-Man: The Movie"
+          },
+          {
+            "id": 291445,
+            "name": "Spider-Man - 2002 release"
+          }
+        ],
+        "cover": {
+          "id": 79099,
+          "image_id": "co1p17"
+        },
+        "first_release_date": 1018828800,
+        "name": "Spider-Man",
+        "total_rating_count": 164
+      },
+      {
+        "id": 553,
+        "cover": {
+          "id": 136759,
+          "image_id": "co2xiv"
+        },
+        "first_release_date": 1283817600,
+        "name": "Spider-Man: Shattered Dimensions",
+        "total_rating_count": 154
+      },
+      {
+        "id": 5181,
+        "alternative_names": [
+          {
+            "id": 39900,
+            "name": "Spider-Man: Il Regno Delle Ombre"
+          },
+          {
+            "id": 8115,
+            "name": "Spider-Man: Web of Shadows - Amazing Allies Edition"
+          },
+          {
+            "id": 161247,
+            "name": "Spider-man le règne des ombres"
+          }
+        ],
+        "cover": {
+          "id": 272879,
+          "image_id": "co5ujz"
+        },
+        "first_release_date": 1224547200,
+        "name": "Spider-Man: Web of Shadows",
+        "total_rating_count": 144
+      },
+      {
+        "id": 5178,
+        "alternative_names": [
+          {
+            "id": 185308,
+            "name": "Activision Spider-Man 3"
+          }
+        ],
+        "cover": {
+          "id": 123556,
+          "image_id": "co2nc4"
+        },
+        "first_release_date": 1178236800,
+        "name": "Spider-Man 3",
+        "total_rating_count": 131
+      },
+      {
+        "id": 1376,
+        "cover": {
+          "id": 120592,
+          "image_id": "co2l1s"
+        },
+        "first_release_date": 1340668800,
+        "name": "The Amazing Spider-Man",
+        "total_rating_count": 124
+      },
+      {
+        "id": 4755,
+        "alternative_names": [
+          {
+            "id": 91260,
+            "name": "The Amazing Spider-Man 2 2014"
+          }
+        ],
+        "cover": {
+          "id": 120589,
+          "image_id": "co2l1p"
+        },
+        "first_release_date": 1398729600,
+        "name": "The Amazing Spider-Man 2",
+        "total_rating_count": 121
+      },
+      {
+        "id": 4118,
+        "cover": {
+          "id": 120899,
+          "image_id": "co2lab"
+        },
+        "first_release_date": 1003363200,
+        "name": "Spider-Man 2: Enter Electro",
+        "total_rating_count": 99
+      },
+      {
+        "id": 5180,
+        "cover": {
+          "id": 110173,
+          "image_id": "co2d0d"
+        },
+        "first_release_date": 1191283200,
+        "name": "Spider-Man: Friend or Foe",
+        "total_rating_count": 47
+      },
+      {
+        "id": 18125,
+        "cover": {
+          "id": 493852,
+          "image_id": "coal24"
+        },
+        "first_release_date": 779673600,
+        "name": "Spider-Man and Venom: Maximum Carnage",
+        "total_rating_count": 39
+      },
+      {
+        "id": 5179,
+        "alternative_names": [
+          {
+            "id": 47299,
+            "name": "Fall 2011"
+          }
+        ],
+        "cover": {
+          "id": 276320,
+          "image_id": "co5x7k"
+        },
+        "first_release_date": 1317686400,
+        "name": "Spider-Man: Edge of Time",
+        "total_rating_count": 38
+      },
+      {
+        "id": 8196,
+        "alternative_names": [
+          {
+            "id": 2977,
+            "name": "MS Spider Solitaire"
+          },
+          {
+            "id": 196903,
+            "name": "Paciência spider"
+          }
+        ],
+        "cover": {
+          "id": 200414,
+          "image_id": "co4an2"
+        },
+        "first_release_date": 898732800,
+        "name": "Microsoft Spider Solitaire",
+        "total_rating_count": 35
+      },
+      {
+        "id": 149275,
+        "alternative_names": [
+          {
+            "id": 155470,
+            "name": "Spider-Man 2 PC"
+          },
+          {
+            "id": 155471,
+            "name": "Spiderman 2 PC"
+          },
+          {
+            "id": 278963,
+            "name": "Человек-паук 2"
+          }
+        ],
+        "cover": {
+          "id": 205782,
+          "image_id": "co4es6"
+        },
+        "first_release_date": 1088380800,
+        "name": "Spider-Man 2: The Game",
+        "total_rating_count": 34
+      },
+      {
+        "id": 5357,
+        "alternative_names": [
+          {
+            "id": 290886,
+            "name": "Spider-Man vs. The Kingpin"
+          },
+          {
+            "id": 290887,
+            "name": "Spider-Man"
+          }
+        ],
+        "cover": {
+          "id": 380616,
+          "image_id": "co85oo"
+        },
+        "first_release_date": 694137600,
+        "name": "The Amazing Spider-Man vs. The Kingpin",
+        "total_rating_count": 21
+      },
+      {
+        "id": 4389,
+        "alternative_names": [
+          {
+            "id": 37729,
+            "name": "Spider-Man and X-Men - Arcade's Revenge"
+          },
+          {
+            "id": 192104,
+            "name": "Homem-Aranha X-Men: a vingança de Arcade!"
+          }
+        ],
+        "cover": {
+          "id": 493849,
+          "image_id": "coal21"
+        },
+        "first_release_date": 720576000,
+        "name": "Spider-Man and the X-Men in Arcade's Revenge",
+        "total_rating_count": 21
+      }
+    ]
+  },
+  "POST api.igdb.com/v4/games search \"the wicher 3\"; fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11); limit 20;": {
+    "status": 200,
+    "body": []
+  },
+  "POST api.igdb.com/v4/games fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11) & name ~ *\"the wic\"*; sort total_rating_count desc; limit 20;": {
+    "status": 200,
+    "body": [
+      {
+        "id": 279627,
+        "alternative_names": [
+          {
+            "id": 177403,
+            "name": "恶意不息"
+          },
+          {
+            "id": 177404,
+            "name": "永無寧日"
+          }
+        ],
+        "cover": {
+          "id": 348975,
+          "image_id": "co7h9r"
+        },
+        "first_release_date": 1713398400,
+        "name": "No Rest for the Wicked",
+        "total_rating_count": 45
+      },
+      {
+        "id": 143814,
+        "alternative_names": [
+          {
+            "id": 258421,
+            "name": "ScarletHood.exe"
+          }
+        ],
+        "cover": {
+          "id": 440745,
+          "image_id": "co9g2x"
+        },
+        "first_release_date": 1617840000,
+        "name": "Scarlet Hood and the Wicked Wood",
+        "total_rating_count": 5
+      },
+      {
+        "id": 433911,
+        "first_release_date": 1791590400,
+        "name": "Brimhollow: Light the Wicks"
+      },
+      {
+        "id": 415728,
+        "alternative_names": [
+          {
+            "id": 289456,
+            "name": "house2.exe"
+          }
+        ],
+        "cover": {
+          "id": 597186,
+          "image_id": "cocssi"
+        },
+        "first_release_date": 1788134400,
+        "name": "The Wickers House"
+      },
+      {
+        "id": 415072,
+        "cover": {
+          "id": 601250,
+          "image_id": "cocvxe"
+        },
+        "name": "My Friend, the Wickhorn"
+      },
+      {
+        "id": 378255,
+        "cover": {
+          "id": 507377,
+          "image_id": "coavht"
+        },
+        "name": "Waxy: The Wick and The Witch"
+      },
+      {
+        "id": 363470,
+        "cover": {
+          "id": 509340,
+          "image_id": "coax0c"
+        },
+        "first_release_date": 1648857600,
+        "name": "Sever the Wicked!"
+      },
+      {
+        "id": 319511,
+        "first_release_date": 1725494400,
+        "name": "The Wicked Father"
+      },
+      {
+        "id": 314766,
+        "cover": {
+          "id": 407480,
+          "image_id": "co8qew"
+        },
+        "first_release_date": 1543708800,
+        "name": "The Wicked Witch of the West"
+      },
+      {
+        "id": 296465,
+        "alternative_names": [
+          {
+            "id": 272958,
+            "name": "Wicked_West.exe"
+          }
+        ],
+        "cover": {
+          "id": 394162,
+          "image_id": "co8g4y"
+        },
+        "first_release_date": 1719532800,
+        "name": "The Wicked West"
+      },
+      {
+        "id": 270038,
+        "cover": {
+          "id": 335054,
+          "image_id": "co76j2"
+        },
+        "name": "The Wicked Souls"
+      },
+      {
+        "id": 157982,
+        "alternative_names": [
+          {
+            "id": 209464,
+            "name": "Empire of the Wicked.exe"
+          }
+        ],
+        "cover": {
+          "id": 194494,
+          "image_id": "co462m"
+        },
+        "first_release_date": 1591228800,
+        "name": "Empire of the Wicked"
+      },
+      {
+        "id": 157131,
+        "alternative_names": [
+          {
+            "id": 164388,
+            "name": "The Wickie : Journey of a Lighthouse Keeper"
+          },
+          {
+            "id": 268306,
+            "name": "Wickie.exe"
+          }
+        ],
+        "cover": {
+          "id": 431278,
+          "image_id": "co98ry"
+        },
+        "first_release_date": 1738627200,
+        "name": "The Wickie"
+      },
+      {
+        "id": 154546,
+        "cover": {
+          "id": 156905,
+          "image_id": "co3d2h"
+        },
+        "name": "Scarlet Hood and the Wicked Wood: Deluxe Edition"
+      },
+      {
+        "id": 150972,
+        "alternative_names": [
+          {
+            "id": 229367,
+            "name": "The Lost And The Wicked.exe"
+          }
+        ],
+        "cover": {
+          "id": 208815,
+          "image_id": "co4h4f"
+        },
+        "first_release_date": 1648080000,
+        "name": "The Lost and The Wicked"
+      },
+      {
+        "id": 148907,
+        "alternative_names": [
+          {
+            "id": 235255,
+            "name": "TheWicked.exe"
+          }
+        ],
+        "cover": {
+          "id": 192051,
+          "image_id": "co446r"
+        },
+        "first_release_date": 1625011200,
+        "name": "The Wicked Days"
+      },
+      {
+        "id": 134755,
+        "cover": {
+          "id": 336783,
+          "image_id": "co77v3"
+        },
+        "first_release_date": 1685923200,
+        "name": "No Rest for the Wicked"
+      },
+      {
+        "id": 128673,
+        "first_release_date": 1389571200,
+        "name": "The Straw Man in the Wicker House"
+      },
+      {
+        "id": 95246,
+        "cover": {
+          "id": 533223,
+          "image_id": "cobffr"
+        },
+        "first_release_date": 1523059200,
+        "name": "Mervin and the Wicked Station"
+      },
+      {
+        "id": 65446,
+        "cover": {
+          "id": 46443,
+          "image_id": "lyimf1psj7jnghmrctvk"
+        },
+        "name": "The Mystery of the Wicked Village"
+      }
+    ]
+  },
+  "POST api.igdb.com/v4/games search \"eldenring\"; fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11); limit 20;": {
+    "status": 200,
+    "body": []
+  },
+  "POST api.igdb.com/v4/games fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11) & name ~ *\"elde\"*; sort total_rating_count desc; limit 20;": {
+    "status": 200,
+    "body": [
+      {
+        "id": 472,
+        "alternative_names": [
+          {
+            "id": 82542,
+            "name": "TES5"
+          },
+          {
+            "id": 82543,
+            "name": "The Elder Scrolls 5: Skyrim"
+          },
+          {
+            "id": 82544,
+            "name": "Skyrim"
+          },
+          {
+            "id": 82545,
+            "name": "TESV: Skyrim"
+          },
+          {
+            "id": 82546,
+            "name": "TES Skyrim"
+          },
+          {
+            "id": 303192,
+            "name": "TES5: Skyrim"
+          }
+        ],
+        "cover": {
+          "id": 596217,
+          "image_id": "cocs1l"
+        },
+        "first_release_date": 1320883200,
+        "name": "The Elder Scrolls V: Skyrim",
+        "total_rating_count": 4414
+      },
+      {
+        "id": 119133,
+        "alternative_names": [
+          {
+            "id": 24917,
+            "name": "Great Rune"
+          },
+          {
+            "id": 79656,
+            "name": "ELDEN RING"
+          },
+          {
+            "id": 83944,
+            "name": "エルデンリング"
+          },
+          {
+            "id": 123543,
+            "name": "艾爾登法環"
+          },
+          {
+            "id": 130570,
+            "name": "艾尔登法环"
+          }
+        ],
+        "cover": {
+          "id": 212094,
+          "image_id": "co4jni"
+        },
+        "first_release_date": 1645747200,
+        "name": "Elden Ring",
+        "total_rating_count": 2388
+      },
+      {
+        "id": 59,
+        "alternative_names": [
+          {
+            "id": 35680,
+            "name": "TESIV"
+          },
+          {
+            "id": 15477,
+            "name": "Elder Scrolls 4"
+          },
+          {
+            "id": 290009,
+            "name": "TES4"
+          },
+          {
+            "id": 293040,
+            "name": "TES Oblivion"
+          },
+          {
+            "id": 290907,
+            "name": "Oblivion"
+          }
+        ],
+        "cover": {
+          "id": 393623,
+          "image_id": "co8fpz"
+        },
+        "first_release_date": 1142812800,
+        "name": "The Elder Scrolls IV: Oblivion",
+        "total_rating_count": 1605
+      },
+      {
+        "id": 56,
+        "alternative_names": [
+          {
+            "id": 40357,
+            "name": "TES3"
+          },
+          {
+            "id": 44044,
+            "name": "Elder Scrolls 3"
+          },
+          {
+            "id": 35677,
+            "name": "TESIII"
+          },
+          {
+            "id": 290905,
+            "name": "Morrowind"
+          }
+        ],
+        "cover": {
+          "id": 120073,
+          "image_id": "co2knd"
+        },
+        "first_release_date": 1020211200,
+        "name": "The Elder Scrolls III: Morrowind",
+        "total_rating_count": 865
+      },
+      {
+        "id": 19457,
+        "alternative_names": [
+          {
+            "id": 8037,
+            "name": "Skyrim Special Edition"
+          },
+          {
+            "id": 27940,
+            "name": "SSE"
+          }
+        ],
+        "cover": {
+          "id": 87288,
+          "image_id": "co1vco"
+        },
+        "first_release_date": 1477526400,
+        "name": "The Elder Scrolls V: Skyrim - Special Edition",
+        "total_rating_count": 453
+      },
+      {
+        "id": 1081,
+        "alternative_names": [
+          {
+            "id": 35687,
+            "name": "上古卷轴在线"
+          },
+          {
+            "id": 13146,
+            "name": "Elder Scrolls MMO"
+          },
+          {
+            "id": 35685,
+            "name": "TESO"
+          },
+          {
+            "id": 126636,
+            "name": "The Elder Scrolls® Online"
+          },
+          {
+            "id": 178210,
+            "name": "zosSteamStarter.exe"
+          },
+          {
+            "id": 292738,
+            "name": "Elder Scrolls: Online"
+          },
+          {
+            "id": 290010,
+            "name": "ESO"
+          },
+          {
+            "id": 293041,
+            "name": "TES Online"
+          },
+          {
+            "id": 291495,
+            "name": "The Elder Scrolls Online: Tamriel Unlimited"
+          }
+        ],
+        "cover": {
+          "id": 450759,
+          "image_id": "co9nt3"
+        },
+        "first_release_date": 1396569600,
+        "name": "The Elder Scrolls Online",
+        "total_rating_count": 378
+      },
+      {
+        "id": 325591,
+        "alternative_names": [
+          {
+            "id": 167117,
+            "name": "ELDEN RING NIGHTREIGN"
+          },
+          {
+            "id": 249159,
+            "name": "Elden Ring: Nightreign"
+          },
+          {
+            "id": 280281,
+            "name": "엘든 링 밤의 통치자"
+          }
+        ],
+        "cover": {
+          "id": 426980,
+          "image_id": "co95gk"
+        },
+        "first_release_date": 1748563200,
+        "name": "Elden Ring Nightreign",
+        "total_rating_count": 113
+      },
+      {
+        "id": 267306,
+        "alternative_names": [
+          {
+            "id": 171372,
+            "name": "TES Oblivion Remastered"
+          },
+          {
+            "id": 171373,
+            "name": "Oblivion Remastered"
+          },
+          {
+            "id": 171371,
+            "name": "TES4: Oblivion Remastered"
+          },
+          {
+            "id": 177118,
+            "name": "The Elder Scrolls 4: Oblivion Remastered"
+          },
+          {
+            "id": 178284,
+            "name": "Altar\\Binaries\\Win64\\Altar-Win64-Shipping.exe"
+          },
+          {
+            "id": 177119,
+            "name": "TES4 Remastered"
+          }
+        ],
+        "cover": {
+          "id": 453405,
+          "image_id": "co9pul"
+        },
+        "first_release_date": 1745280000,
+        "name": "The Elder Scrolls IV: Oblivion Remastered",
+        "total_rating_count": 110
+      },
+      {
+        "id": 53,
+        "alternative_names": [
+          {
+            "id": 18655,
+            "name": "Elder Scrolls 2"
+          },
+          {
+            "id": 293038,
+            "name": "TES Daggerfall"
+          },
+          {
+            "id": 293039,
+            "name": "TES2 Daggerfall"
+          },
+          {
+            "id": 292987,
+            "name": "The Elder Scrolls 2"
+          },
+          {
+            "id": 290618,
+            "name": "The Elder Scrolls II Daggerfall"
+          },
+          {
+            "id": 290903,
+            "name": "Daggerfall"
+          },
+          {
+            "id": 290904,
+            "name": "The Elder Scrolls II"
+          },
+          {
+            "id": 292399,
+            "name": "The Elder Scrolls 2 Daggerfall"
+          }
+        ],
+        "cover": {
+          "id": 91103,
+          "image_id": "co1yan"
+        },
+        "first_release_date": 841449600,
+        "name": "The Elder Scrolls II: Daggerfall",
+        "total_rating_count": 105
+      },
+      {
+        "id": 165192,
+        "cover": {
+          "id": 479294,
+          "image_id": "coa9tq"
+        },
+        "first_release_date": 1636588800,
+        "name": "The Elder Scrolls V: Skyrim - Anniversary Edition",
+        "total_rating_count": 82
+      },
+      {
+        "id": 103303,
+        "cover": {
+          "id": 91145,
+          "image_id": "co1ybt"
+        },
+        "first_release_date": 1589241600,
+        "name": "The Elder Scrolls: Blades",
+        "total_rating_count": 70
+      },
+      {
+        "id": 37034,
+        "alternative_names": [
+          {
+            "id": 22721,
+            "name": "Skyrim Switch"
+          },
+          {
+            "id": 141309,
+            "name": "The Elder Scrolls V: Skyrim Switch"
+          }
+        ],
+        "cover": {
+          "id": 91140,
+          "image_id": "co1ybo"
+        },
+        "first_release_date": 1510876800,
+        "name": "The Elder Scrolls V: Skyrim",
+        "total_rating_count": 66
+      },
+      {
+        "id": 52,
+        "alternative_names": [
+          {
+            "id": 42116,
+            "name": "Elder Scrolls 1"
+          },
+          {
+            "id": 290617,
+            "name": "The Elder Scrolls Arena"
+          },
+          {
+            "id": 290902,
+            "name": "Arena"
+          },
+          {
+            "id": 292509,
+            "name": "TES Arena"
+          }
+        ],
+        "cover": {
+          "id": 120072,
+          "image_id": "co2knc"
+        },
+        "first_release_date": 764553600,
+        "name": "The Elder Scrolls: Arena",
+        "total_rating_count": 59
+      },
+      {
+        "id": 11120,
+        "alternative_names": [
+          {
+            "id": 22114,
+            "name": "Elder Scrolls Legends"
+          },
+          {
+            "id": 9002,
+            "name": "TES: Legends"
+          },
+          {
+            "id": 290908,
+            "name": "Elder Scrolls: Legends"
+          }
+        ],
+        "cover": {
+          "id": 182322,
+          "image_id": "co3woi"
+        },
+        "first_release_date": 1489017600,
+        "name": "The Elder Scrolls: Legends",
+        "total_rating_count": 48
+      },
+      {
+        "id": 37088,
+        "alternative_names": [
+          {
+            "id": 290909,
+            "name": "Skyrim VR"
+          }
+        ],
+        "cover": {
+          "id": 84690,
+          "image_id": "co1tci"
+        },
+        "first_release_date": 1510876800,
+        "name": "The Elder Scrolls V: Skyrim VR",
+        "total_rating_count": 32
+      },
+      {
+        "id": 116403,
+        "alternative_names": [
+          {
+            "id": 100297,
+            "name": "Eldest Souls(エルデストソウル)"
+          }
+        ],
+        "cover": {
+          "id": 628063,
+          "image_id": "codgm7"
+        },
+        "first_release_date": 1627430400,
+        "name": "Eldest Souls",
+        "total_rating_count": 18
+      },
+      {
+        "id": 55,
+        "alternative_names": [
+          {
+            "id": 3342,
+            "name": "Ein Elder Scroll Adventure: Redguard"
+          }
+        ],
+        "cover": {
+          "id": 238122,
+          "image_id": "co53qi"
+        },
+        "first_release_date": 909792000,
+        "name": "The Elder Scrolls Adventures: Redguard",
+        "total_rating_count": 13
+      },
+      {
+        "id": 54,
+        "alternative_names": [
+          {
+            "id": 3341,
+            "name": "Le Jeu de Rôle 3D dans l'Univers de Daggerfall : Battlespire"
+          }
+        ],
+        "cover": {
+          "id": 238121,
+          "image_id": "co53qh"
+        },
+        "first_release_date": 880848000,
+        "name": "An Elder Scrolls Legend: Battlespire",
+        "total_rating_count": 11
+      },
+      {
+        "id": 74330,
+        "alternative_names": [
+          {
+            "id": 123885,
+            "name": "ELDERBORN"
+          },
+          {
+            "id": 240447,
+            "name": "Elderborn.exe"
+          }
+        ],
+        "cover": {
+          "id": 157499,
+          "image_id": "co3diz"
+        },
+        "first_release_date": 1580342400,
+        "name": "Elderborn",
+        "total_rating_count": 10
+      },
+      {
+        "id": 347882,
+        "alternative_names": [
+          {
+            "id": 277006,
+            "name": "COTEG.exe"
+          }
+        ],
+        "cover": {
+          "id": 463555,
+          "image_id": "co9xoj"
+        },
+        "first_release_date": 1778544000,
+        "name": "Call of the Elder Gods",
+        "total_rating_count": 8
+      }
+    ]
+  },
+  "POST api.igdb.com/v4/games search \"kafka on the shore\"; fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11); limit 20;": {
+    "status": 200,
+    "body": []
+  },
+  "POST api.igdb.com/v4/games fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11) & name ~ *\"kafka on the sho\"*; sort total_rating_count desc; limit 20;": {
+    "status": 200,
+    "body": []
+  },
+  "POST api.igdb.com/v4/games fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11) & name ~ *\"kaf\"*; sort total_rating_count desc; limit 20;": {
+    "status": 200,
+    "body": [
+      {
+        "id": 26239,
+        "alternative_names": [
+          {
+            "id": 255511,
+            "name": "kafka.exe"
+          }
+        ],
+        "cover": {
+          "id": 97646,
+          "image_id": "co23ce"
+        },
+        "first_release_date": 1491436800,
+        "name": "The Franz Kafka Videogame",
+        "total_rating_count": 18
+      },
+      {
+        "id": 297978,
+        "alternative_names": [
+          {
+            "id": 266402,
+            "name": "PlayingKafka.exe"
+          }
+        ],
+        "cover": {
+          "id": 391821,
+          "image_id": "co8ebx"
+        },
+        "first_release_date": 1716249600,
+        "name": "Playing Kafka",
+        "total_rating_count": 6
+      },
+      {
+        "id": 395158,
+        "alternative_names": [
+          {
+            "id": 268415,
+            "name": "Rav Kafe"
+          },
+          {
+            "id": 268418,
+            "name": "ravkafe.exe"
+          }
+        ],
+        "cover": {
+          "id": 549815,
+          "image_id": "cobs8n"
+        },
+        "first_release_date": 1773273600,
+        "name": "Räv Kafé"
+      },
+      {
+        "id": 391496,
+        "alternative_names": [
+          {
+            "id": 273905,
+            "name": "Beta Kafe  Write Your Love Story.exe"
+          }
+        ],
+        "cover": {
+          "id": 544854,
+          "image_id": "coboeu"
+        },
+        "first_release_date": 1776384000,
+        "name": "Beta Kafe: Write Your Love Story"
+      },
+      {
+        "id": 390234,
+        "alternative_names": [
+          {
+            "id": 260644,
+            "name": "KAFAK"
+          },
+          {
+            "id": 301900,
+            "name": "kafak.exe"
+          }
+        ],
+        "cover": {
+          "id": 538626,
+          "image_id": "cobjlu"
+        },
+        "first_release_date": 1798675200,
+        "name": "Kafak"
+      },
+      {
+        "id": 372116,
+        "cover": {
+          "id": 496370,
+          "image_id": "coan02"
+        },
+        "first_release_date": 1746403200,
+        "name": "Inkafe"
+      },
+      {
+        "id": 340784,
+        "alternative_names": [
+          {
+            "id": 175087,
+            "name": "Kaf village"
+          }
+        ],
+        "cover": {
+          "id": 511746,
+          "image_id": "coayv6"
+        },
+        "first_release_date": 1723766400,
+        "name": "Kaf Village"
+      },
+      {
+        "id": 328219,
+        "cover": {
+          "id": 433004,
+          "image_id": "co9a3w"
+        },
+        "first_release_date": 1727740800,
+        "name": "Kafka's Metamorphosis"
+      },
+      {
+        "id": 311827,
+        "cover": {
+          "id": 401964,
+          "image_id": "co8m5o"
+        },
+        "first_release_date": 1744934400,
+        "name": "Kafkaesque: The Nightmare Trial"
+      },
+      {
+        "id": 181788,
+        "name": "Ninja Sukafu"
+      },
+      {
+        "id": 178606,
+        "cover": {
+          "id": 213501,
+          "image_id": "co4kql"
+        },
+        "first_release_date": 1596240000,
+        "name": "Firemakaf"
+      },
+      {
+        "id": 178137,
+        "name": "Project Kafka"
+      },
+      {
+        "id": 165133,
+        "cover": {
+          "id": 166979,
+          "image_id": "co3kub"
+        },
+        "first_release_date": 1525132800,
+        "name": "The Chikafag and Chika"
+      },
+      {
+        "id": 146350,
+        "alternative_names": [
+          {
+            "id": 233406,
+            "name": "MekaFighters.exe"
+          }
+        ],
+        "cover": {
+          "id": 138287,
+          "image_id": "co2ypb"
+        },
+        "first_release_date": 1626134400,
+        "name": "MekaFighters"
+      }
+    ]
+  },
+  "POST api.igdb.com/v4/games search \"crime and punishment\"; fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11); limit 20;": {
+    "status": 200,
+    "body": [
+      {
+        "id": 24663,
+        "cover": {
+          "id": 17795,
+          "image_id": "m8afiygu9nmoicqvuskn"
+        },
+        "first_release_date": 473299200,
+        "name": "Crime and Punishment"
+      },
+      {
+        "id": 5541,
+        "alternative_names": [
+          {
+            "id": 2454,
+            "name": "Sherlock Holmes: Crimes and Punishments"
+          },
+          {
+            "id": 2508,
+            "name": "Crimes & Punishmenst: Sherlock Holmes"
+          },
+          {
+            "id": 183548,
+            "name": "Sherlock Holmes Crimes and Punishments"
+          },
+          {
+            "id": 207804,
+            "name": "Sherlock.exe"
+          }
+        ],
+        "cover": {
+          "id": 83915,
+          "image_id": "co1sqz"
+        },
+        "first_release_date": 1411948800,
+        "name": "Sherlock Holmes: Crimes & Punishments",
+        "total_rating_count": 196
+      },
+      {
+        "id": 294001,
+        "cover": {
+          "id": 412438,
+          "image_id": "co8u8m"
+        },
+        "name": "Crime or Punishment"
+      },
+      {
+        "id": 254648,
+        "alternative_names": [
+          {
+            "id": 135459,
+            "name": "斩毒：罪与罚"
+          },
+          {
+            "id": 135460,
+            "name": "斩毒：罪与罚（Narcotics Police:Crime And Punish)"
+          },
+          {
+            "id": 225396,
+            "name": "CrimeAndPunish.exe"
+          }
+        ],
+        "cover": {
+          "id": 434040,
+          "image_id": "co9awo"
+        },
+        "name": "Narcotics Police: Crime And Punish"
+      },
+      {
+        "id": 389171,
+        "cover": {
+          "id": 536005,
+          "image_id": "cobhl1"
+        },
+        "name": "Crime and Punishment: Lost in Nightmares"
+      },
+      {
+        "id": 164780,
+        "cover": {
+          "id": 166378,
+          "image_id": "co3kdm"
+        },
+        "first_release_date": 1579046400,
+        "name": "Sherlock Holmes: Crimes and Punishments Redux"
+      }
+    ]
+  },
+  "POST api.igdb.com/v4/games fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11) & name ~ *\"crime and punis\"*; sort total_rating_count desc; limit 20;": {
+    "status": 200,
+    "body": [
+      {
+        "id": 389171,
+        "cover": {
+          "id": 536005,
+          "image_id": "cobhl1"
+        },
+        "name": "Crime and Punishment: Lost in Nightmares"
+      },
+      {
+        "id": 254648,
+        "alternative_names": [
+          {
+            "id": 135459,
+            "name": "斩毒：罪与罚"
+          },
+          {
+            "id": 135460,
+            "name": "斩毒：罪与罚（Narcotics Police:Crime And Punish)"
+          },
+          {
+            "id": 225396,
+            "name": "CrimeAndPunish.exe"
+          }
+        ],
+        "cover": {
+          "id": 434040,
+          "image_id": "co9awo"
+        },
+        "name": "Narcotics Police: Crime And Punish"
+      },
+      {
+        "id": 24663,
+        "cover": {
+          "id": 17795,
+          "image_id": "m8afiygu9nmoicqvuskn"
+        },
+        "first_release_date": 473299200,
+        "name": "Crime and Punishment"
+      }
+    ]
+  },
+  "POST api.igdb.com/v4/games fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11) & name ~ *\"cri\"*; sort total_rating_count desc; limit 20;": {
+    "status": 200,
+    "body": [
+      {
+        "id": 7603,
+        "alternative_names": [
+          {
+            "id": 52647,
+            "name": "Hellblade"
+          },
+          {
+            "id": 52648,
+            "name": "Hell Blade"
+          },
+          {
+            "id": 209681,
+            "name": "HellbladeGame.exe"
+          }
+        ],
+        "cover": {
+          "id": 120801,
+          "image_id": "co2l7l"
+        },
+        "first_release_date": 1502064000,
+        "name": "Hellblade: Senua's Sacrifice",
+        "total_rating_count": 1122
+      },
+      {
+        "id": 6942,
+        "alternative_names": [
+          {
+            "id": 6165,
+            "name": "死刑犯：罪恶起源"
+          },
+          {
+            "id": 36583,
+            "name": "Condemned"
+          }
+        ],
+        "cover": {
+          "id": 112132,
+          "image_id": "co2eis"
+        },
+        "first_release_date": 1132099200,
+        "name": "Condemned: Criminal Origins",
+        "total_rating_count": 197
+      },
+      {
+        "id": 5541,
+        "alternative_names": [
+          {
+            "id": 2454,
+            "name": "Sherlock Holmes: Crimes and Punishments"
+          },
+          {
+            "id": 2508,
+            "name": "Crimes & Punishmenst: Sherlock Holmes"
+          },
+          {
+            "id": 183548,
+            "name": "Sherlock Holmes Crimes and Punishments"
+          },
+          {
+            "id": 207804,
+            "name": "Sherlock.exe"
+          }
+        ],
+        "cover": {
+          "id": 83915,
+          "image_id": "co1sqz"
+        },
+        "first_release_date": 1411948800,
+        "name": "Sherlock Holmes: Crimes & Punishments",
+        "total_rating_count": 196
+      },
+      {
+        "id": 2407,
+        "alternative_names": [
+          {
+            "id": 25743,
+            "name": "FFVII: CC"
+          },
+          {
+            "id": 52859,
+            "name": "CC: FFVII"
+          },
+          {
+            "id": 69429,
+            "name": "FF7: Crisis Core"
+          },
+          {
+            "id": 69430,
+            "name": "Final Fantasy 7: Crisis Core"
+          },
+          {
+            "id": 254381,
+            "name": "CRISIS CORE: FINAL FANTASY VII"
+          }
+        ],
+        "cover": {
+          "id": 85223,
+          "image_id": "co1trb"
+        },
+        "first_release_date": 1189641600,
+        "name": "Crisis Core: Final Fantasy VII",
+        "total_rating_count": 176
+      },
+      {
+        "id": 3027,
+        "alternative_names": [
+          {
+            "id": 34834,
+            "name": "Dino Crisis: Нашествие тварей"
+          },
+          {
+            "id": 172345,
+            "name": "ไดโนไครซิส: ผ่าวิกฤตไดโนเสาร์"
+          },
+          {
+            "id": 172346,
+            "name": "恐龍危機"
+          },
+          {
+            "id": 172347,
+            "name": "恐龙危机"
+          }
+        ],
+        "cover": {
+          "id": 237188,
+          "image_id": "co530k"
+        },
+        "first_release_date": 930787200,
+        "name": "Dino Crisis",
+        "total_rating_count": 174
+      },
+      {
+        "id": 4132,
+        "alternative_names": [
+          {
+            "id": 34835,
+            "name": "Dino Crisis 2: Закат Человечества"
+          },
+          {
+            "id": 259665,
+            "name": "Dino Crisis II"
+          },
+          {
+            "id": 259666,
+            "name": "恐龍危機II"
+          }
+        ],
+        "cover": {
+          "id": 407370,
+          "image_id": "co8qbu"
+        },
+        "first_release_date": 968803200,
+        "name": "Dino Crisis 2",
+        "total_rating_count": 169
+      },
+      {
+        "id": 2943,
+        "cover": {
+          "id": 76395,
+          "image_id": "co1my3"
+        },
+        "first_release_date": 1352764800,
+        "name": "Scribblenauts Unlimited",
+        "total_rating_count": 144
+      },
+      {
+        "id": 125633,
+        "alternative_names": [
+          {
+            "id": 139698,
+            "name": "紅の砂漠"
+          },
+          {
+            "id": 192774,
+            "name": "赤血沙漠"
+          },
+          {
+            "id": 192775,
+            "name": "붉은사막"
+          },
+          {
+            "id": 192773,
+            "name": "红色沙漠"
+          },
+          {
+            "id": 267149,
+            "name": "Crimson Desert"
+          },
+          {
+            "id": 268465,
+            "name": "CrimsonDesert.exe"
+          }
+        ],
+        "cover": {
+          "id": 604653,
+          "image_id": "cocyjx"
+        },
+        "first_release_date": 1773878400,
+        "name": "Crimson Desert Enhanced",
+        "total_rating_count": 138
+      },
+      {
+        "id": 4216,
+        "alternative_names": [
+          {
+            "id": 290028,
+            "name": "TC"
+          }
+        ],
+        "cover": {
+          "id": 79187,
+          "image_id": "co1p3n"
+        },
+        "first_release_date": 1067817600,
+        "name": "True Crime: Streets of LA",
+        "total_rating_count": 114
+      },
+      {
+        "id": 27304,
+        "alternative_names": [
+          {
+            "id": 61376,
+            "name": "Ys 8"
+          },
+          {
+            "id": 61378,
+            "name": "Ys VIII: Lacrimosa of DANA"
+          },
+          {
+            "id": 253823,
+            "name": "ys8.exe"
+          }
+        ],
+        "cover": {
+          "id": 97364,
+          "image_id": "co234k"
+        },
+        "first_release_date": 1469059200,
+        "name": "Ys VIII: Lacrimosa of Dana",
+        "total_rating_count": 91
+      },
+      {
+        "id": 205201,
+        "alternative_names": [
+          {
+            "id": 118376,
+            "name": "CCFFVII Reunion"
+          },
+          {
+            "id": 153290,
+            "name": "CRISIS CORE: FINAL FANTASY VII - REUNION"
+          },
+          {
+            "id": 153345,
+            "name": "CRISIS CORE: FINAL FANTASY 7 - REUNION"
+          },
+          {
+            "id": 191831,
+            "name": "CRISIS CORE -FINAL FANTASY VII- REUNION"
+          },
+          {
+            "id": 187059,
+            "name": "CCFF7R.exe"
+          }
+        ],
+        "cover": {
+          "id": 538239,
+          "image_id": "cobjb3"
+        },
+        "first_release_date": 1670889600,
+        "name": "Crisis Core: Final Fantasy VII - Reunion",
+        "total_rating_count": 80
+      },
+      {
+        "id": 288,
+        "alternative_names": [
+          {
+            "id": 49343,
+            "name": "Operation Flashpoint:1985"
+          },
+          {
+            "id": 2445,
+            "name": "OFP"
+          },
+          {
+            "id": 6667,
+            "name": "Operation Flashpoint: Elite"
+          },
+          {
+            "id": 17867,
+            "name": "ArmA: Cold War Assault"
+          }
+        ],
+        "cover": {
+          "id": 572872,
+          "image_id": "coca14"
+        },
+        "first_release_date": 993168000,
+        "name": "Operation Flashpoint: Cold War Crisis",
+        "total_rating_count": 70
+      },
+      {
+        "id": 4215,
+        "cover": {
+          "id": 388426,
+          "image_id": "co8bpm"
+        },
+        "first_release_date": 1132012800,
+        "name": "True Crime: New York City",
+        "total_rating_count": 69
+      },
+      {
+        "id": 5105,
+        "alternative_names": [
+          {
+            "id": 98742,
+            "name": "Project Zero II: Crimson Butterfly"
+          }
+        ],
+        "cover": {
+          "id": 78876,
+          "image_id": "co1ov0"
+        },
+        "first_release_date": 1069891200,
+        "name": "Fatal Frame II: Crimson Butterfly",
+        "total_rating_count": 65
+      },
+      {
+        "id": 11739,
+        "cover": {
+          "id": 90993,
+          "image_id": "co1y7l"
+        },
+        "first_release_date": 817776000,
+        "name": "Time Crisis",
+        "total_rating_count": 61
+      },
+      {
+        "id": 8807,
+        "alternative_names": [
+          {
+            "id": 3637,
+            "name": "Flash Puzzle: Maxwell's Mysterious Notebook"
+          },
+          {
+            "id": 3638,
+            "name": "Hirameki Pazuru: Makkusuweru no Fushigi na Nōto"
+          }
+        ],
+        "cover": {
+          "id": 110370,
+          "image_id": "co2d5u"
+        },
+        "first_release_date": 1252972800,
+        "name": "Scribblenauts",
+        "total_rating_count": 53
+      },
+      {
+        "id": 7587,
+        "alternative_names": [
+          {
+            "id": 69428,
+            "name": "Crimson Land"
+          },
+          {
+            "id": 234067,
+            "name": "Crimsonland.exe"
+          }
+        ],
+        "cover": {
+          "id": 612876,
+          "image_id": "cod4wc"
+        },
+        "first_release_date": 1402444800,
+        "name": "Crimsonland",
+        "total_rating_count": 45
+      },
+      {
+        "id": 115830,
+        "alternative_names": [
+          {
+            "id": 178280,
+            "name": "CrimeCleaner.exe"
+          }
+        ],
+        "cover": {
+          "id": 414661,
+          "image_id": "co8vyd"
+        },
+        "first_release_date": 1723593600,
+        "name": "Crime Scene Cleaner",
+        "total_rating_count": 41
+      },
+      {
+        "id": 5033,
+        "cover": {
+          "id": 77478,
+          "image_id": "co1ns6"
+        },
+        "first_release_date": 1379980800,
+        "name": "Scribblenauts Unmasked: A DC Comics Adventure",
+        "total_rating_count": 41
+      },
+      {
+        "id": 8565,
+        "alternative_names": [
+          {
+            "id": 3528,
+            "name": "Kingpin: רחובות של פשע"
+          }
+        ],
+        "cover": {
+          "id": 90286,
+          "image_id": "co1xny"
+        },
+        "first_release_date": 930700800,
+        "name": "Kingpin: Life of Crime",
+        "total_rating_count": 40
+      }
+    ]
+  },
+  "POST api.igdb.com/v4/games search \"lana wachowski\"; fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11); limit 20;": {
+    "status": 200,
+    "body": []
+  },
+  "POST api.igdb.com/v4/games fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11) & name ~ *\"lana wach\"*; sort total_rating_count desc; limit 20;": {
     "status": 200,
     "body": []
   }

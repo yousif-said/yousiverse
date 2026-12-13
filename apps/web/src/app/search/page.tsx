@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { SearchField } from "@/components/find/search-field";
 import {
@@ -11,7 +10,7 @@ import {
   TitleResults,
   UniverseResults,
 } from "@/components/find/search-results";
-import { type LinkChoice, LinkTabs } from "@/components/ui/link-tabs";
+import { type LinkChoice, LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
 import {
   isMediaType,
   MEDIA,
@@ -19,6 +18,7 @@ import {
   type MediaType,
   type SearchView,
   searchPath,
+  userSearchPath,
 } from "@/lib/media";
 import { requireSession } from "@/lib/session";
 
@@ -30,8 +30,32 @@ export async function generateMetadata({ searchParams }: PageProps<"/search">): 
   return { title: query ? `“${query}”` : "Search" };
 }
 
+/**
+ * What is being searched for: titles, the creators who make them, or users. The three are
+ * never mixed; users are searched on their own page.
+ */
+function KindChoice({ query, creators }: { query: string; creators: boolean }) {
+  const choices: LinkChoice[] = [
+    { href: searchPath(query), label: "Titles", current: !creators },
+    {
+      href: searchPath(query, "creators"),
+      label: (
+        <>
+          Creators
+          <Suspense key={query}>
+            <CreatorCount query={query} />
+          </Suspense>
+        </>
+      ),
+      current: creators,
+    },
+    { href: userSearchPath(query), label: "Users", current: false },
+  ];
+  return <LinkSegmented label="Search for" choices={choices} />;
+}
+
 /** The media types as tabs, each with how many titles match once its source has answered. */
-function TypeTabs({ query, selected }: { query: string; selected: SearchView | undefined }) {
+function TypeTabs({ query, selected }: { query: string; selected: MediaType | undefined }) {
   const counted = (label: string, types: MediaType[]) => (
     <>
       {label}
@@ -49,21 +73,8 @@ function TypeTabs({ query, selected }: { query: string; selected: SearchView | u
       icon: MEDIA[type].icon,
       iconClassName: `c-${type}`,
     })),
-    {
-      href: searchPath(query, "creators"),
-      label: (
-        <>
-          Creators
-          <Suspense key={query}>
-            <CreatorCount query={query} />
-          </Suspense>
-        </>
-      ),
-      current: selected === "creators",
-      icon: "user",
-    },
   ];
-  return <LinkTabs label="Filter results by type" choices={choices} />;
+  return <LinkTabs label="Filter titles by type" choices={choices} className="mt-3.5" />;
 }
 
 export default async function SearchPage({ searchParams }: PageProps<"/search">) {
@@ -73,7 +84,8 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
     type === "creators" || isMediaType(type) ? type : undefined;
   await requireSession(searchPath(query, selected));
   const creatorsOnly = selected === "creators";
-  const sections = creatorsOnly ? [] : selected ? [selected] : MEDIA_TYPES;
+  const medium = creatorsOnly ? undefined : selected;
+  const sections = medium ? [medium] : MEDIA_TYPES;
 
   return (
     <div className="page">
@@ -86,34 +98,35 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
 
       {query ? (
         <>
-          <TypeTabs query={query} selected={selected} />
-          <p className="hint mt-3.5">
-            Looking for someone on Yousiverse?{" "}
-            <Link className="link" href={`/people?q=${encodeURIComponent(query.slice(0, 50))}`}>
-              Find users named “{query}”
-            </Link>
-          </p>
-          {!selected && (
-            <Suspense key={`universes-${query}`}>
-              <UniverseResults query={query} />
-            </Suspense>
-          )}
-          {(!selected || creatorsOnly) && (
+          <KindChoice query={query} creators={creatorsOnly} />
+          {creatorsOnly ? (
             <Suspense key={`creators-${query}`}>
-              <CreatorResults query={query} alone={creatorsOnly} />
+              <CreatorResults query={query} />
             </Suspense>
-          )}
-          {/* Each medium comes from a different source, so each section shows up as soon as
-              its own source answers instead of waiting for the slowest one. */}
-          {sections.map((section) => (
-            <Suspense key={`${section}-${query}`} fallback={<ResultsPlaceholder type={section} />}>
-              <TitleResults query={query} type={section} preview={!selected} />
-            </Suspense>
-          ))}
-          {!selected && (
-            <Suspense key={`nothing-${query}`}>
-              <NothingFound query={query} />
-            </Suspense>
+          ) : (
+            <>
+              <TypeTabs query={query} selected={medium} />
+              {!medium && (
+                <Suspense key={`universes-${query}`}>
+                  <UniverseResults query={query} />
+                </Suspense>
+              )}
+              {/* Each medium comes from a different source, so each section shows up as soon as
+                  its own source answers instead of waiting for the slowest one. */}
+              {sections.map((section) => (
+                <Suspense
+                  key={`${section}-${query}`}
+                  fallback={<ResultsPlaceholder type={section} />}
+                >
+                  <TitleResults query={query} type={section} preview={!medium} />
+                </Suspense>
+              ))}
+              {!medium && (
+                <Suspense key={`nothing-${query}`}>
+                  <NothingFound query={query} />
+                </Suspense>
+              )}
+            </>
           )}
         </>
       ) : (

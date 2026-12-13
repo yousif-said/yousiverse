@@ -9,7 +9,7 @@ test("shows what a followed person adds and reviews", async ({ page, browser }) 
 
   await page.getByRole("link", { name: "People", exact: true }).click();
   await expect(page).toHaveURL("/people");
-  await expect(page.getByText("Follow people to see their activity")).toBeVisible();
+  await expect(page.getByText("Follow users to see their activity")).toBeVisible();
 
   const other = await browser.newPage();
   await signIn(other);

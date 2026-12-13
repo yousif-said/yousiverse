@@ -81,3 +81,9 @@ export function searchPath(query: string, type?: SearchView): string {
   if (type) params.set("type", type);
   return params.size > 0 ? `/search?${params}` : "/search";
 }
+
+/** Where users are searched by name: the People page. A name there is 50 characters at most. */
+export function userSearchPath(query: string): string {
+  const text = query.trim().slice(0, 50);
+  return text ? `/people?q=${encodeURIComponent(text)}` : "/people";
+}

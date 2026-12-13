@@ -2,14 +2,15 @@
  * Records real provider responses into src/fixtures for tests to replay.
  * Run `bun run --cwd packages/integrations record` after adding a request below. Name providers
  * to record only those (`record watchmode`), which leaves the other fixture files untouched.
- * Add `--missing` to keep every response already recorded and fetch only the new requests, so
- * existing tests do not shift when a provider's data has changed.
+ * Add `--missing` to keep every response already recorded that is still asked for and fetch
+ * only the new requests, so existing tests do not shift when a provider's data has changed.
  */
 import { readFile, writeFile } from "node:fs/promises";
 import { fixtureKey } from "../src/fixtures/fixture-fetch";
 import {
   gameQuery,
   gamesBySlugQuery,
+  namesHoldingQuery,
   searchQuery,
   similarGamesQuery,
   slugQuery,
@@ -17,11 +18,13 @@ import {
 } from "../src/igdb/queries";
 import {
   AUTHOR_FIELDS,
+  ENGLISH,
   FOUND_FIELDS,
   SEARCH_FIELDS,
   WORK_FIELDS,
 } from "../src/open-library/fields";
 import { relatedTitlesUrl, type WikidataTitle } from "../src/wikidata";
+import { shortened } from "../src/words";
 
 type Recording = { url: string; init?: RequestInit; headers?: Record<string, string> };
 
@@ -64,7 +67,7 @@ function openLibrary(path: string, params: Record<string, string> = {}): Recordi
 }
 
 const openLibrarySearch = (query: string) =>
-  openLibrary("/search.json", { q: query, fields: FOUND_FIELDS, limit: "20" });
+  openLibrary("/search.json", { q: query, fields: FOUND_FIELDS, limit: "20", ...ENGLISH });
 const openLibraryIsbn = (isbn: string) =>
   openLibrary("/search.json", { q: `isbn:${isbn}`, fields: SEARCH_FIELDS, limit: "1" });
 const openLibraryTitle = (title: string, author?: string) =>
@@ -75,10 +78,21 @@ const openLibraryTitle = (title: string, author?: string) =>
     limit: "5",
   });
 const openLibraryAuthor = (author: string) =>
-  openLibrary("/search.json", { author, fields: AUTHOR_FIELDS, sort: "editions", limit: "20" });
+  openLibrary("/search.json", {
+    author,
+    fields: AUTHOR_FIELDS,
+    sort: "editions",
+    limit: "20",
+    ...ENGLISH,
+  });
 const openLibraryWork = (workId: string) => [
   openLibrary(`/works/${workId}.json`),
-  openLibrary("/search.json", { q: `key:/works/${workId}`, fields: WORK_FIELDS, limit: "1" }),
+  openLibrary("/search.json", {
+    q: `key:/works/${workId}`,
+    fields: WORK_FIELDS,
+    limit: "1",
+    ...ENGLISH,
+  }),
 ];
 
 function watchmode(path: string, params: Record<string, string> = {}): Recording {
@@ -212,14 +226,55 @@ const MATRIX_GAME_SLUGS = [
   "the-matrix-path-of-neo",
 ];
 
+/**
+ * What people type into the search, as tests replay it. The first four are plain searches. The
+ * rest are the fixed set that search quality is judged by (`search-quality.test.ts`): words run
+ * together, slips of the keys, and books filed under a name in another script.
+ */
+const SEARCHES = [
+  "severance",
+  "hades",
+  "piranesi",
+  "zzzzqqqqxxxx",
+  "daddy daycare",
+  "intersteller",
+  "harry poter",
+  "spiderman",
+  "the wicher 3",
+  "eldenring",
+  "kafka on the shore",
+  "crime and punishment",
+];
+// A director, found by name: Lana Wachowski, whose credits lead to The Matrix below.
+const PEOPLE_SEARCHES = ["lana wachowski"];
+
+/**
+ * A search that finds nothing close is asked again with a word cut short, each provider in its
+ * own way (`searchProviders` in the API). Those second questions are recorded for every search,
+ * asked or not, so a test never meets one that is missing.
+ */
+const cutShort = (query: string) =>
+  shortened(query).map(({ before, start, after }) => ({
+    upToCut: [...before, start].join(" "),
+    withStar: [...before, `${start}*`, ...after].join(" "),
+  }));
+const tmdbSearch = (query: string) => tmdb("/search/multi", { query, include_adult: "false" });
+const tmdbSearches = (query: string) => [
+  tmdbSearch(query),
+  ...cutShort(query).map(({ upToCut }) => tmdbSearch(upToCut)),
+];
+const igdbSearches = (query: string) => [
+  igdb(searchQuery(query)),
+  ...cutShort(query).map(({ upToCut }) => igdb(namesHoldingQuery(upToCut))),
+];
+const openLibrarySearches = (query: string) => [
+  openLibrarySearch(query),
+  ...cutShort(query).map(({ withStar }) => openLibrarySearch(withStar)),
+];
+
 const recordings: Record<string, Recording[]> = {
   tmdb: [
-    tmdb("/search/multi", { query: "severance", include_adult: "false" }),
-    tmdb("/search/multi", { query: "hades", include_adult: "false" }),
-    tmdb("/search/multi", { query: "piranesi", include_adult: "false" }),
-    tmdb("/search/multi", { query: "zzzzqqqqxxxx", include_adult: "false" }),
-    // A director, found by name: Lana Wachowski, whose credits lead to The Matrix above.
-    tmdb("/search/multi", { query: "lana wachowski", include_adult: "false" }),
+    ...[...SEARCHES, ...PEOPLE_SEARCHES].flatMap(tmdbSearches),
     tmdb("/person/9340", { append_to_response: "combined_credits" }),
     tmdb("/person/999999999", { append_to_response: "combined_credits" }),
     tmdb("/movie/603", { append_to_response: "release_dates" }),
@@ -242,10 +297,7 @@ const recordings: Record<string, Recording[]> = {
     tmdb("/find/tt99999999", { external_source: "imdb_id" }),
   ],
   igdb: [
-    igdb(searchQuery("hades")),
-    igdb(searchQuery("severance")),
-    igdb(searchQuery("piranesi")),
-    igdb(searchQuery("zzzzqqqqxxxx")),
+    ...[...SEARCHES, ...PEOPLE_SEARCHES].flatMap(igdbSearches),
     igdb(gameQuery("113112")),
     igdb(gameQuery("999999999")),
     // Hades, Portal 2, and an id no game has: the Steam library used in tests.
@@ -259,10 +311,7 @@ const recordings: Record<string, Recording[]> = {
     igdb(gamesBySlugQuery(MATRIX_GAME_SLUGS)),
   ],
   "open-library": [
-    openLibrarySearch("piranesi"),
-    openLibrarySearch("hades"),
-    openLibrarySearch("severance"),
-    openLibrarySearch("zzzzqqqqxxxx"),
+    ...[...SEARCHES, ...PEOPLE_SEARCHES].flatMap(openLibrarySearches),
     ...openLibraryWork("OL20893680W"),
     // A work that was merged into another: it answers with a redirect record.
     ...openLibraryWork("OL893415W"),
@@ -341,16 +390,21 @@ if (unknownProviders.length > 0) {
 for (const [provider, requests] of Object.entries(recordings)) {
   if (onlyProviders.length > 0 && !onlyProviders.includes(provider)) continue;
   const file = new URL(`../src/fixtures/${provider}.json`, import.meta.url);
-  const recorded: Record<string, { status: number; body: unknown }> = onlyMissing
+  // A response recorded for a request that is no longer made is dropped, not kept for ever.
+  const asked = new Set(requests.map(({ url, init }) => fixtureKey(new URL(url), init)));
+  const before: Record<string, { status: number; body: unknown }> = onlyMissing
     ? JSON.parse(await readFile(file, "utf8"))
     : {};
+  const recorded = Object.fromEntries(Object.entries(before).filter(([key]) => asked.has(key)));
   const fixtures = { ...recorded, ...handWritten[provider] };
   for (const { url, init, headers } of requests) {
     const key = fixtureKey(new URL(url), init);
     if (key in fixtures) continue;
     const response = await fetch(url, { ...init, headers: { ...init?.headers, ...headers } });
-    fixtures[key] = { status: response.status, body: await response.json() };
     console.info(response.status, key);
+    // A provider having a bad moment is not an answer worth replaying: run again with --missing.
+    if (response.status >= 500) continue;
+    fixtures[key] = { status: response.status, body: await response.json() };
   }
   await writeFile(file, `${JSON.stringify(fixtures, forFixture, 2)}\n`);
 }

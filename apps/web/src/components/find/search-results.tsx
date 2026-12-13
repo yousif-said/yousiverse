@@ -5,7 +5,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { SectionHead } from "@/components/ui/section-head";
 import { UniverseTile } from "@/components/universe/universe-tile";
-import { authorPath, personPath, tradeOf } from "@/lib/creators";
+import { authorPath, creatorLine, personPath } from "@/lib/creators";
 import { universeProgress } from "@/lib/links";
 import { MEDIA, MEDIA_TYPES, type MediaType, searchPath } from "@/lib/media";
 import { getMarksOfAll } from "@/lib/universes";
@@ -199,25 +199,18 @@ export async function CreatorCount({ query }: { query: string }) {
   );
 }
 
-type CreatorsProps = {
-  query: string;
-  /** Say so when nobody matches: for the view that holds only creators. */
-  alone?: boolean;
-};
-
 /**
- * Directors, actors, writers, and authors whose name matches. Each leads to a page of what
- * they made.
+ * Directors, actors, writers, and authors whose name matches, each with their picture where
+ * there is one and what they do. Each leads to a page of what they made.
  */
-export async function CreatorResults({ query, alone = false }: CreatorsProps) {
+export async function CreatorResults({ query }: { query: string }) {
   const { people, authors } = await searchCreators(query);
   if (people.length === 0 && authors.length === 0) {
-    if (!alone) return null;
     return (
       <div className="empty section--tight">
         <p>No creators match “{query}”</p>
         <Link className="btn btn--soft btn--sm" href={searchPath(query)}>
-          Search everything
+          Search titles
         </Link>
       </div>
     );
@@ -230,14 +223,16 @@ export async function CreatorResults({ query, alone = false }: CreatorsProps) {
         {people.map((person) => (
           <li key={`person:${person.id}`}>
             <Link className="row" href={personPath(person.id)}>
-              <Avatar username={person.name} name={person.name} size={40} />
+              <Avatar
+                username={person.name}
+                name={person.name}
+                picture={person.photoUrl}
+                title={person.name}
+                size={40}
+              />
               <span className="min-w-0">
                 <span className="row__title">{person.name}</span>
-                <span className="row__sub block">
-                  {[tradeOf(person.knownFor), person.titles.slice(0, 2).join(", ")]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
+                <span className="row__sub block">{creatorLine(person)}</span>
               </span>
             </Link>
           </li>
@@ -245,7 +240,7 @@ export async function CreatorResults({ query, alone = false }: CreatorsProps) {
         {authors.map((author) => (
           <li key={`author:${author}`}>
             <Link className="row" href={authorPath(author)}>
-              <Avatar username={author} name={author} size={40} />
+              <Avatar username={author} name={author} title={author} size={40} />
               <span className="min-w-0">
                 <span className="row__title">{author}</span>
                 <span className="row__sub block">Author</span>

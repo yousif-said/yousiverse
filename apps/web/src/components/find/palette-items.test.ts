@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type PaletteSources, paletteGroups } from "./palette-items";
+import { type PaletteSources, paletteGroups, titlesTogether } from "./palette-items";
 
 const TODAY = "2026-11-26";
 
@@ -79,7 +79,7 @@ describe("paletteGroups with nothing typed", () => {
 });
 
 describe("paletteGroups with text typed", () => {
-  it("groups what matches, and ends with the way to the search page", () => {
+  it("groups what matches, and lists none of the ways to search elsewhere", () => {
     const groups = paletteGroups(
       "dune",
       {
@@ -98,8 +98,10 @@ describe("paletteGroups with text typed", () => {
                 id: "137427",
                 name: "Denis Villeneuve",
                 knownFor: "Directing",
+                photoUrl: "https://image.tmdb.org/t/p/w185/denis.jpg",
                 titles: ["Dune", "Arrival", "Sicario"],
               },
+              { id: "9", name: "Dune Extra", knownFor: "Costume & Make-Up", titles: [] },
             ],
             authors: ["Frank Herbert"],
           },
@@ -137,19 +139,24 @@ describe("paletteGroups with text typed", () => {
 
     expect(outline(groups)).toEqual([
       ["Titles", ["Dune", "Dune", "Dune: Prophecy", "Dune II"]],
-      ["Creators", ["Denis Villeneuve", "Frank Herbert"]],
+      ["Creators", ["Denis Villeneuve", "Dune Extra", "Frank Herbert"]],
       ["Users", ["Dana Dune"]],
       ["Lists", ["Desert planets, Dune first", "Dune adaptations"]],
       ["Clubs", ["Dune readers"]],
       ["Youniverses", ["Dune"]],
-      [null, ["Titles and creators for “dune”", "Users named “dune”"]],
     ]);
     const rows = (label: string) =>
       groups.find((group) => group.label === label)?.items.map((item) => [item.href, item.sub]);
     expect(rows("Creators")).toEqual([
       ["/creators/person/137427", "Director · Dune, Arrival"],
+      // Every creator's row says what they do, even a trade the app has no word for.
+      ["/creators/person/9", "Creator"],
       ["/creators/author/Frank%20Herbert", "Author"],
     ]);
+    expect(groups[1]?.items[0]?.lead).toMatchObject({
+      kind: "person",
+      picture: "https://image.tmdb.org/t/p/w185/denis.jpg",
+    });
     expect(rows("Users")).toEqual([["/u/dunefan", "@dunefan"]]);
     expect(rows("Lists")).toEqual([
       ["/lists/l1", "Your list"],
@@ -163,10 +170,6 @@ describe("paletteGroups with text typed", () => {
       ["/games/7", "Game · TBA"],
     ]);
     expect(rows("Youniverses")).toEqual([["/youniverses/u1", "Youniverse · 3 titles"]]);
-    expect(groups.at(-1)?.items.map((item) => item.href)).toEqual([
-      "/search?q=dune",
-      "/people?q=dune",
-    ]);
   });
 
   it("matches youniverses whatever the capitals, and shows seven titles at most", () => {
@@ -181,16 +184,11 @@ describe("paletteGroups with text typed", () => {
     const groups = paletteGroups("WITCH", { ...mine, titles: { results, unavailable: [] } }, TODAY);
 
     expect(groups[0]?.items).toHaveLength(7);
-    expect(outline(groups).slice(1)).toEqual([
-      ["Youniverses", ["The Witcher"]],
-      [null, ["Titles and creators for “WITCH”", "Users named “WITCH”"]],
-    ]);
+    expect(outline(groups).slice(1)).toEqual([["Youniverses", ["The Witcher"]]]);
   });
 
-  it("always ends with the search rows, even when nothing matches", () => {
-    expect(outline(paletteGroups("zzzz", mine, TODAY))).toEqual([
-      [null, ["Titles and creators for “zzzz”", "Users named “zzzz”"]],
-    ]);
+  it("lists nothing when nothing matches", () => {
+    expect(paletteGroups("zzzz", mine, TODAY)).toEqual([]);
   });
 
   it("says which sources did not answer, in place of their titles", () => {
@@ -199,13 +197,57 @@ describe("paletteGroups with text typed", () => {
       { titles: { results: [], unavailable: ["movie", "tv"] } },
       TODAY,
     );
-    const failed = paletteGroups("dune", { titlesFailed: true }, TODAY);
 
     expect(partly[0]).toEqual({
       label: "Titles",
       items: [],
       note: "Movies and TV could not be searched right now.",
     });
-    expect(failed[0]?.note).toBe("Titles could not be searched right now. Try again in a minute.");
+  });
+});
+
+describe("titlesTogether", () => {
+  const found = (type: "movie" | "game" | "book", title: string, score: number) => ({
+    type,
+    providerId: title,
+    title,
+    ...art,
+    status: null,
+    score,
+  });
+
+  it("puts what each source found into one order, the best matches first", () => {
+    const together = titlesTogether([
+      {
+        results: [found("movie", "Hades", 0.8), found("movie", "Hades Rising", 0.5)],
+        unavailable: [],
+        creators: {
+          people: [{ id: "1", name: "Hades Smith", knownFor: null, titles: [] }],
+          authors: [],
+        },
+      },
+      { results: [found("game", "Hades", 0.95), found("game", "Hades II", 0.85)], unavailable: [] },
+      { results: [], unavailable: ["book"], creators: { people: [], authors: ["H. Ades"] } },
+    ]);
+
+    expect(together.results.map((title) => `${title.type} ${title.title}`)).toEqual([
+      "game Hades",
+      "game Hades II",
+      "movie Hades",
+      "movie Hades Rising",
+    ]);
+    expect(together.unavailable).toEqual(["book"]);
+    expect(together.creators).toEqual({
+      people: [{ id: "1", name: "Hades Smith", knownFor: null, titles: [] }],
+      authors: ["H. Ades"],
+    });
+  });
+
+  it("is empty while no source has answered", () => {
+    expect(titlesTogether([])).toEqual({
+      results: [],
+      unavailable: [],
+      creators: { people: [], authors: [] },
+    });
   });
 });

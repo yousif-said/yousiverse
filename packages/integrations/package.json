@@ -6,6 +6,7 @@
   "exports": {
     "./catalog": "./src/catalog.ts",
     "./images": "./src/images.ts",
+    "./words": "./src/words.ts",
     "./artwork": "./src/artwork/index.ts",
     "./artwork/color": "./src/artwork/color.ts",
     "./tmdb": "./src/tmdb/index.ts",

@@ -10,7 +10,14 @@ import * as openLibrary from "@yousiverse/integrations/open-library";
 import * as tmdb from "@yousiverse/integrations/tmdb";
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { z } from "zod";
-import { authorsNamed, ranked, searchOnce, searchProviders } from "../catalog/search";
+import {
+  authorsNamed,
+  folded,
+  ranked,
+  searchProviders,
+  searchThoroughly,
+  storedTitlesLike,
+} from "../catalog/search";
 import { remembered } from "../shared-cache";
 import { type Context, protectedProcedure, publicProcedure, router } from "../trpc";
 
@@ -85,7 +92,10 @@ export const catalogRouter = router({
    * Searches the providers for the requested media types (all of them by default) at once.
    * A provider that fails does not fail the search: its media types are listed in
    * `unavailable` so the page can say what is missing. Results from every medium are in one
-   * order: how closely their names match, then how well known they are. Each result carries the signed-in person's library status, or null.
+   * order, by one `score`: mostly how closely their names answer what was typed, partly how
+   * well known they are. A provider that finds nothing close is asked again with a word cut
+   * short, and the titles the app already holds are looked through for a misspelled name.
+   * Each result carries the signed-in person's library status, or null.
    *
    * `creators` are the people the search may have been about: those who make films and shows,
    * when movies or TV were searched, and authors, when books were.
@@ -102,9 +112,10 @@ export const catalogRouter = router({
       const providers = searchProviders.filter((provider) =>
         provider.types.some((type) => wanted.has(type)),
       );
-      const outcomes = await Promise.allSettled(
-        providers.map((provider) => searchOnce(provider, input.query)),
-      );
+      const [stored, outcomes] = await Promise.all([
+        storedTitlesLike(ctx.db, input.query, [...wanted]),
+        Promise.allSettled(providers.map((provider) => searchThoroughly(provider, input.query))),
+      ]);
 
       const titles: CatalogSearchResult[] = [];
       const people: CatalogPerson[] = [];
@@ -120,14 +131,15 @@ export const catalogRouter = router({
         }
       });
       const books = titles.filter((title) => title.type === "book");
+      // A provider's own copy of a title comes first, so it is the one kept when the app holds
+      // the title too: only the provider says how well known it is.
+      const found = folded([...titles, ...stored]).filter((title) => wanted.has(title.type));
 
       return {
+        // The other names a title goes by have done their work in the ranking.
         results: await withStatus(
           ctx,
-          ranked(
-            input.query,
-            titles.filter((title) => wanted.has(title.type)),
-          ),
+          ranked(input.query, found).map(({ otherNames: _names, ...title }) => title),
         ),
         unavailable,
         creators: {

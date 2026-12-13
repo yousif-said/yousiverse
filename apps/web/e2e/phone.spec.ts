@@ -123,3 +123,27 @@ test("keeps a tall dialog's parts whole on a short screen, and scrolls it", asyn
   ]);
   expect(button?.y).toBeGreaterThanOrEqual((choices?.y ?? 0) + (choices?.height ?? 0));
 });
+
+test("keeps the search palette's rows above a phone's keyboard", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("button", { name: "Search" }).first().click();
+  const palette = page.getByRole("dialog", { name: "Search" });
+  await palette.getByRole("combobox", { name: "Search" }).fill("hades");
+  await expect(palette.getByRole("option").nth(6)).toBeAttached();
+
+  // A keyboard leaves about this much of the screen to see.
+  const seen = 340;
+  await page.setViewportSize({ width: page.viewportSize()?.width ?? 390, height: seen });
+  await expect
+    .poll(async () => {
+      const box = await palette.boundingBox();
+      return (box?.y ?? 0) + (box?.height ?? 0);
+    })
+    .toBeLessThanOrEqual(seen);
+
+  // Every row can still be reached, by scrolling the list inside what can be seen.
+  const last = palette.getByRole("option").last();
+  await last.scrollIntoViewIfNeeded();
+  const row = await last.boundingBox();
+  expect((row?.y ?? 0) + (row?.height ?? 0)).toBeLessThanOrEqual(seen);
+});

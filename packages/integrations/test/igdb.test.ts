@@ -14,6 +14,7 @@ describe("igdb.search", () => {
       backdropUrl: null,
       // How many ratings it has, which is what puts it above a namesake nobody knows.
       popularity: expect.any(Number),
+      otherNames: expect.any(Array),
     });
   });
 

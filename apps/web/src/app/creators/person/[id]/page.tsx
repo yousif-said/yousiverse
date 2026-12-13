@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { TitleCard, Wall, YearMeta } from "@/components/media/title-card";
+import { Avatar } from "@/components/ui/avatar";
 import { Crumb, PageHeader } from "@/components/ui/page-header";
 import { personPath, tradeOf } from "@/lib/creators";
 import { pluralize } from "@/lib/format";
@@ -31,7 +32,16 @@ export default async function PersonPage({ params }: Props) {
       <PageHeader
         size="item"
         title={person.name}
-        lede={`${trade ? `${trade}. ` : ""}${pluralize(person.credits.length, "title")}, from TMDB.`}
+        eyebrow={
+          <Avatar
+            username={person.name}
+            name={person.name}
+            picture={person.photoUrl}
+            title={person.name}
+            size={72}
+          />
+        }
+        lede={`${trade ?? "Creator"}. ${pluralize(person.credits.length, "title")}, from TMDB.`}
       />
       {person.credits.length === 0 ? (
         <div className="empty">

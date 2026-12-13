@@ -267,6 +267,20 @@
       "when": 1797116487069,
       "tag": "0037_melted_scorpion",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797118191687,
+      "tag": "0038_trigrams",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797118197825,
+      "tag": "0039_acoustic_rockslide",
+      "breakpoints": true
     }
   ]
 }

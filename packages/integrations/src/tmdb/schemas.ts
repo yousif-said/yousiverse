@@ -19,6 +19,9 @@ export const searchResponse = z.object({
       media_type: z.string(),
       title: text,
       name: text,
+      // The name in the language it was made in.
+      original_title: text,
+      original_name: text,
       release_date: isoDate,
       first_air_date: isoDate,
       poster_path: imagePath,
