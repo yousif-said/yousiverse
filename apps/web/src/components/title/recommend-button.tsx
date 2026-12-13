@@ -147,7 +147,7 @@ export function RecommendButton({ mediaId, title }: Props) {
                   );
                 })}
               </ul>
-              {shown.length === 0 && <p className="dim">No friend by that name.</p>}
+              {shown.length === 0 && <p className="dim">No friends found</p>}
               <div className="field">
                 <label htmlFor={noteId}>Add a note (optional)</label>
                 <Textarea id={noteId} name="note" maxLength={MAX_NOTE_LENGTH} rows={2} />

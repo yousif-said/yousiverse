@@ -66,14 +66,14 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: "youniverses",
     title: "Youniverses",
-    text: "One map for every movie, show, game, and book in a franchise. Track your progress. Creators have one too.",
+    text: "One map for every movie, show, game, and book in a franchise or by a creator. Track your progress.",
     figure: <UniverseFigure />,
     tryIt: { href: "/youniverses", label: "Explore Youniverses" },
   },
   {
     id: "suggestions",
     title: "For you, and for us",
-    text: "Get suggestions just for you, or for you and your friends. Discover shows what is popular now.",
+    text: "Get suggestions just for you, or for you and your friends. See what's popular in Discover.",
     figure: <SuggestFigure />,
     tryIt: { href: "/recommendations", label: "Open For you" },
   },

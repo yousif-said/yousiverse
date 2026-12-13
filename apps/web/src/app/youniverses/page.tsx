@@ -62,7 +62,7 @@ async function Creators() {
     return (
       <div className="empty">
         <h2 className="d3">No creators yet.</h2>
-        <p>Anyone behind three titles in your library shows here.</p>
+        <p>Creators with three or more titles in your library appear here.</p>
         <Link className="btn btn--primary" href="/search">
           Find a title
         </Link>

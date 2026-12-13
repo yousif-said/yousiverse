@@ -116,7 +116,7 @@ test("recommends a title to a friend, who adds it to their want list", async ({
     /recommend\.dismiss/,
     recommended.getByRole("button", { name: "Dismiss Hades" }).click(),
   );
-  await expect(other.getByText("Nothing recommended yet")).toBeVisible();
+  await expect(other.getByText("No recommendations yet")).toBeVisible();
   await other.close();
 });
 

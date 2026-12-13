@@ -18,10 +18,10 @@ export default async function HiddenPage() {
   return (
     <div className="page page--narrow">
       <Crumb href="/recommendations">For you</Crumb>
-      <PageHeader title="Hidden titles" lede="Titles you chose not to be suggested." />
+      <PageHeader title="Hidden titles" lede="Titles you've hidden from your suggestions." />
       {hidden.length === 0 ? (
         <div className="empty">
-          <p>Nothing hidden.</p>
+          <p>No hidden titles yet</p>
         </div>
       ) : (
         <ul>

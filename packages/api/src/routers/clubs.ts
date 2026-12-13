@@ -501,7 +501,7 @@ export const clubsRouter = router({
       ) {
         throw new TRPCError({
           code: "FORBIDDEN",
-          message: "You can invite people who follow you and whom you follow.",
+          message: "You can only invite friends.",
         });
       }
       if (await isMember(ctx.db, club.id, friend.userId)) return;

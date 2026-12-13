@@ -84,7 +84,7 @@ export const recommendRouter = router({
       if (chosen.length < named.length) {
         throw new TRPCError({
           code: "FORBIDDEN",
-          message: "You can recommend a title only to your friends.",
+          message: "You can only recommend titles to friends.",
         });
       }
       const sent = await ctx.db

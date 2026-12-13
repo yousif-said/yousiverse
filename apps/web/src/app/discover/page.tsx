@@ -46,7 +46,7 @@ async function DiscoverShelf({ kind, title, type, genre }: ShelfProps) {
       {incomplete && (
         <p role="status" className="note">
           <Icon name="info" size="sm" />
-          <span>Some of these could not be loaded right now. Try again in a little while.</span>
+          <span>Some titles could not be loaded right now. Try again in a little while.</span>
         </p>
       )}
       <Shelf>
@@ -96,7 +96,7 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
 
   return (
     <div className="page">
-      <PageHeader title="Discover" lede="Popular now. The same for everyone." />
+      <PageHeader title="Discover" lede="See what's popular right now." />
       <LinkTabs
         label="Medium"
         choices={[

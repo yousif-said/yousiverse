@@ -204,7 +204,7 @@ async function Together({
             {incomplete
               ? "Suggestions could not be loaded right now. Try again in a little while."
               : filters.genre
-                ? "Nothing with this genre."
+                ? "Nothing here matches these filters."
                 : `Nothing yet for ${namesOf(group.map((username) => whose(username, me)))}.`}
           </p>
         </div>

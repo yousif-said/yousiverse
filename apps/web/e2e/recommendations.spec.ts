@@ -50,7 +50,7 @@ test("hides a suggestion, and puts it back from the list of hidden titles", asyn
   await andStore(
     page,
     /recommendations\.hide/,
-    row.getByRole("button", { name: "Don't suggest Jonathan Strange and Mr. Norrell" }).click(),
+    row.getByRole("button", { name: "Hide Jonathan Strange and Mr. Norrell" }).click(),
   );
   await expect(row.getByRole("article")).toHaveCount(2);
   await expect(row.getByRole("article").filter({ hasText: "Jonathan Strange" })).toHaveCount(0);
@@ -65,7 +65,7 @@ test("hides a suggestion, and puts it back from the list of hidden titles", asyn
     /recommendations\.restore/,
     hidden.getByRole("button", { name: /Restore/ }).click(),
   );
-  await expect(page.getByText("Nothing hidden.")).toBeVisible();
+  await expect(page.getByText("No hidden titles yet")).toBeVisible();
 
   await page.goto("/recommendations");
   await expect(row.getByRole("article")).toHaveCount(3);

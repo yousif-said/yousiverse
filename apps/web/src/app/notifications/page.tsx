@@ -252,7 +252,7 @@ async function Notifications({ tab }: { tab: Tab }) {
                       </Link>
                       <div className="row__sub">
                         <span>
-                          Now on <cite>{pick.title}</cite>
+                          Current pick: <cite>{pick.title}</cite>
                         </span>
                         {pick.setAt && (
                           <span>{midSentence(agoLabel(dayOf(new Date(pick.setAt))))}</span>
@@ -314,7 +314,7 @@ async function Notifications({ tab }: { tab: Tab }) {
         <section className="section--tight" aria-label="Recommended by friends">
           {recommended.length === 0 ? (
             <div className="empty">
-              <p>Nothing recommended yet</p>
+              <p>No recommendations yet</p>
             </div>
           ) : (
             <ul>

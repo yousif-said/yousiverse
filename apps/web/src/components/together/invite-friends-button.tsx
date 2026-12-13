@@ -64,9 +64,7 @@ export function InviteFriendsButton({ clubId }: { clubId: string }) {
             Your friends could not be loaded. Check your connection and try again.
           </p>
         )}
-        {friends.data?.length === 0 && (
-          <p className="dim">Users who follow you and whom you follow can be invited.</p>
-        )}
+        {friends.data?.length === 0 && <p className="dim">Only friends can be invited.</p>}
         {friends.data && friends.data.length > 0 && (
           <ul>
             {friends.data.map((friend) => (

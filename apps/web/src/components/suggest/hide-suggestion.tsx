@@ -57,7 +57,7 @@ export function HideSuggestion({ title }: { title: Suggested }) {
       return;
     }
     router.refresh();
-    toast(<>{name} will not be suggested again</>, {
+    toast(<>{name} hidden from suggestions</>, {
       action: { label: "Undo", run: putBack },
     });
   }
@@ -66,8 +66,8 @@ export function HideSuggestion({ title }: { title: Suggested }) {
     <button
       type="button"
       className="card__menu"
-      aria-label={`Don't suggest ${title.title}`}
-      title="Don't suggest this"
+      aria-label={`Hide ${title.title}`}
+      title="Hide suggestion"
       disabled={hide.isPending}
       onClick={hideIt}
     >

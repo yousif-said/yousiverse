@@ -184,7 +184,7 @@ export default function Notifications() {
               accessibilityRole="link"
               onPress={onTheWeb(`/clubs/${pick.club.id}`)}
             >
-              <Row name={pick.title} sub={`${pick.club.name}: current pick`} />
+              <Row name={pick.title} sub={`Current pick in ${pick.club.name}`} />
             </Pressable>
           ))}
           {discussions.data.map((thread) => (

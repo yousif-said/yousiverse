@@ -31,7 +31,7 @@ export function CurrentPickButton({ clubId, mediaId, title }: Props) {
           <cite>{title}</cite> is the current pick
         </>
       ) : (
-        "No current pick"
+        "Current pick cleared"
       ),
     );
     router.refresh();

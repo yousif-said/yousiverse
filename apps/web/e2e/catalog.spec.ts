@@ -209,7 +209,7 @@ test("finds a director by name and opens what they made", async ({ page }) => {
   // Her Youniverse: how far through it the viewer is, and everything she made.
   await expect(page.getByText(/^0 of \d+$/)).toBeVisible();
   await page
-    .getByRole("navigation", { name: "Line of work" })
+    .getByRole("navigation", { name: "Role" })
     .getByRole("link", { name: "Directing" })
     .click();
   await expect(page).toHaveURL("/creators/person/9340?role=directing");

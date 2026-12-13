@@ -109,7 +109,7 @@ export async function BecauseRows({ type, genre: genreAsked }: Props) {
         <div className="empty section">
           {filtered ? (
             <>
-              <p>Nothing to suggest with these filters.</p>
+              <p>Nothing here matches these filters.</p>
               <Link className="btn btn--soft btn--sm" href="/recommendations">
                 Show everything
               </Link>

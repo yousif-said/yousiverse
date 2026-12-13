@@ -72,7 +72,7 @@ function FromFollowing({ summary }: { summary: HomeSummary }) {
         <div className="empty">
           <p>
             {followingCount > 0
-              ? "The users you follow have not added or reviewed anything you can see yet."
+              ? "Nothing from the users you follow yet."
               : "Follow users to see what they are watching, playing, and reading."}
           </p>
           <Link className="btn btn--soft btn--sm" href="/people">
@@ -249,7 +249,7 @@ export function Together({ summary }: { summary: HomeSummary }) {
                   <NewsRow
                     key={pick.club.id}
                     href={clubPath(pick.club.id)}
-                    sub={`${pick.club.name}: current pick`}
+                    sub={`Current pick in ${pick.club.name}`}
                   >
                     <cite>{pick.title}</cite>
                   </NewsRow>

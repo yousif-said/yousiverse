@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui/icon";
 import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
 import { Crumb, PageHeader } from "@/components/ui/page-header";
 import { creatorPath, lineOfWork, ROLES, type Role, tradeOf } from "@/lib/creators";
+import { pluralize } from "@/lib/format";
 import { STATUS_ICONS, statusLabel } from "@/lib/library";
 import { MEDIA, MEDIA_TYPES, type MediaType } from "@/lib/media";
 
@@ -19,8 +20,6 @@ type Props = {
   type?: string;
   role?: string;
 };
-
-const SOURCES = { person: "TMDB", author: "Open Library" };
 
 /** How far the viewer is through everything a creator made. */
 function Progress({ credits }: { credits: Creator["credits"] }) {
@@ -85,11 +84,11 @@ export function CreatorPage({ creator, type, role }: Props) {
             size={72}
           />
         }
-        lede={`${tradeOf(creator.knownFor) ?? "Creator"}. From ${SOURCES[creator.kind]}.`}
+        lede={`${tradeOf(creator.knownFor) ?? "Creator"} · ${pluralize(credits.length, "title")}`}
       />
       {credits.length === 0 ? (
         <div className="empty">
-          <p>Nothing is listed for {creator.name}.</p>
+          <p>No titles yet</p>
         </div>
       ) : (
         <>
@@ -122,7 +121,7 @@ export function CreatorPage({ creator, type, role }: Props) {
               {roles.length > 1 && (
                 <LinkSegmented
                   small
-                  label="Line of work"
+                  label="Role"
                   choices={[
                     { href: href(chosenType, undefined), label: "All", current: !chosenRole },
                     ...roles.map(({ slug, label }) => ({

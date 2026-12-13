@@ -59,7 +59,7 @@ export function ClubTile({ club, joined }: Props) {
         <div className="tile__foot">
           {club.currentPick ? (
             <span className="min-w-0 truncate">
-              Now on <cite>{club.currentPick}</cite>
+              Current pick: <cite>{club.currentPick}</cite>
             </span>
           ) : joined ? (
             latest ? (
