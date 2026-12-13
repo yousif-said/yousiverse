@@ -160,7 +160,7 @@ function Stats({ type, comingOn, average, ratingCount, followed, universe }: Sta
       )}
       {followed.length > 0 && (
         <div className="stat">
-          <span className="label">People you follow</span>
+          <span className="label">Following</span>
           <b>
             <span className="avs">
               {followed.slice(0, 4).map(({ username, name, picture }) => (

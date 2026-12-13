@@ -108,3 +108,25 @@ test("shows a shared title's name and artwork to a link preview, and nothing mor
   expect(await unknown.text()).not.toMatch(/property="og:image" content="https:\/\/image\.tmdb/);
   await stranger.close();
 });
+
+test("tells a link preview what kind of page a shared club, profile, or list is, and no more", async ({
+  browser,
+}) => {
+  const stranger = await browser.newContext();
+  const kinds = [
+    ["/clubs/00000000-0000-4000-8000-000000000000?invite=abc", "Join this club on Yousiverse"],
+    ["/u/somebody", "A profile on Yousiverse"],
+    ["/lists/00000000-0000-4000-8000-000000000000", "A list on Yousiverse"],
+  ] as const;
+  for (const [path, words] of kinds) {
+    const shared = await stranger.request.get(path);
+    expect(new URL(shared.url()).pathname).toBe("/sign-in");
+    const html = await shared.text();
+    expect(html).toContain(`<meta property="og:title" content="${words}"`);
+    expect(html).toMatch(/<meta property="og:image" content="[^"]*\/preview"/);
+  }
+  // The pages that list them are not something anyone shares.
+  const all = await stranger.request.get("/clubs");
+  expect(await all.text()).not.toContain("Join this club");
+  await stranger.close();
+});

@@ -96,41 +96,48 @@ function FromFollowing({ summary }: { summary: HomeSummary }) {
 function ClubDiscussions({ summary }: { summary: HomeSummary }) {
   const { discussions, today } = summary;
   return (
-    <>
-      <SectionHead title="In your clubs" more={{ href: "/clubs", label: "Clubs" }} />
-      <ul>
-        {discussions.map((thread) => (
-          <li key={thread.id}>
-            <Link className="thread thread--plain" href={discussionPath(thread.club.id, thread.id)}>
-              <div>
-                <div className="thread__t">{thread.title}</div>
-                <div className="thread__s">
-                  <span className="thread__club">
-                    <Icon name="clubs" size="sm" />
-                    <span className="sr-only">In the club </span>
-                    {thread.club.name}
-                  </span>
-                  {thread.replyCount > 0 ? "last reply" : "started"}{" "}
-                  {midSentence(agoLabel(dayOf(new Date(thread.activeAt)), today))}
-                </div>
+    <ul>
+      {discussions.map((thread) => (
+        <li key={thread.id}>
+          <Link className="thread thread--plain" href={discussionPath(thread.club.id, thread.id)}>
+            <div>
+              <div className="thread__t">{thread.title}</div>
+              <div className="thread__s">
+                <span className="thread__club">
+                  <Icon name="clubs" size="sm" />
+                  <span className="sr-only">In the club </span>
+                  {thread.club.name}
+                </span>
+                {thread.replyCount > 0 ? "last reply" : "started"}{" "}
+                {midSentence(agoLabel(dayOf(new Date(thread.activeAt)), today))}
               </div>
-              <span className="thread__n">
-                <Icon name="msg" size="sm" />
-                {thread.replyCount}
-                <span className="sr-only">{thread.replyCount === 1 ? " reply" : " replies"}</span>
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </>
+            </div>
+            <span className="thread__n">
+              <Icon name="msg" size="sm" />
+              {thread.replyCount}
+              <span className="sr-only">{thread.replyCount === 1 ? " reply" : " replies"}</span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** One kind of notification on Home, under its own small heading. */
+function Kind({ name, children }: { name: string; children: React.ReactNode }) {
+  return (
+    <section className="notes__kind" aria-label={name}>
+      <h3 className="label">{name}</h3>
+      {children}
+    </section>
   );
 }
 
 /**
  * The part of Home that is about other people: what those the viewer follows did, beside the
- * viewer's new followers, their alerts that came through, and their clubs' latest discussions. With nothing for
- * the second column, the first stands alone.
+ * viewer's notifications (new followers, alerts that came through, their clubs' latest
+ * discussions). With no notifications, the first stands alone.
  */
 export function Together({ summary }: { summary: HomeSummary }) {
   const { cameThrough, discussions, newFollowers } = summary;
@@ -148,22 +155,15 @@ export function Together({ summary }: { summary: HomeSummary }) {
   return (
     <section className="section duo">
       <FromFollowing summary={summary} />
-      <div>
+      <div className="notes">
+        <SectionHead title="Notifications" more={{ href: "/notifications", label: "See all" }} />
         {hasFollowers && (
-          <div>
-            <SectionHead
-              title="New followers"
-              more={{ href: "/notifications?show=followers", label: "All notifications" }}
-            />
+          <Kind name="New followers">
             <NewFollowers followers={newFollowers} />
-          </div>
+          </Kind>
         )}
         {hasAlerts && (
-          <div className={hasFollowers ? "section" : undefined}>
-            <SectionHead
-              title="Available now"
-              more={{ href: "/notifications?show=alerts", label: "All alerts" }}
-            />
+          <Kind name="Available now">
             {cameThrough.map((alert) => (
               <CameCard
                 key={alert.id}
@@ -173,12 +173,12 @@ export function Together({ summary }: { summary: HomeSummary }) {
                 }}
               />
             ))}
-          </div>
+          </Kind>
         )}
         {hasDiscussions && (
-          <div className={hasFollowers || hasAlerts ? "section" : undefined}>
+          <Kind name="In your clubs">
             <ClubDiscussions summary={summary} />
-          </div>
+          </Kind>
         )}
       </div>
     </section>

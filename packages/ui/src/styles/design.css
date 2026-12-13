@@ -324,14 +324,14 @@
   .nav__label {
     margin-top: 12px;
     padding: 14px 11px 7px;
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--line-mid);
     color: var(--fg-2);
   }
   /* The same rule with no name under it, above the places at the foot. */
   .nav__rule {
     margin: 0 0 7px;
     border: 0;
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--line-mid);
   }
   .nav__dot {
     width: 18px;
@@ -381,8 +381,13 @@
     text-align: left;
     transition: background 0.15s;
   }
-  .me:hover {
+  .me:hover,
+  .me[data-state="open"] {
     background: var(--surface-2);
+  }
+  /* Open, the button and its menu share a firmer edge, so the menu reads as apart from the sidebar. */
+  .me[data-state="open"] {
+    border-color: var(--line-strong);
   }
   .me__name {
     font-weight: 600;
@@ -1251,7 +1256,6 @@
   a.art:hover,
   .card:hover .art,
   .row:hover .art,
-  .prog:hover .art,
   .post__media:hover .art,
   .thread:hover .art,
   .rank:hover .art,
@@ -1424,7 +1428,7 @@
   }
   /* A show is wide: at a poster's height it would be three times the poster beside it, so
      where media mix it stands two thirds as tall and reads about as large. */
-  :is(.prog, .post__media, .came, .rank, .act) .thumb.art--tv {
+  :is(.post__media, .came, .rank, .act) .thumb.art--tv {
     height: calc(var(--art-h) * 2 / 3);
     width: calc(var(--art-h) * 2 / 3 * var(--ratio));
   }
@@ -2432,11 +2436,6 @@
     gap: 14px;
     margin-bottom: 34px;
   }
-  .resume {
-    display: grid;
-    grid-template-columns: minmax(0, 1.9fr) minmax(280px, 1fr);
-    gap: 18px;
-  }
   .resume__main {
     position: relative;
     display: flex;
@@ -2512,60 +2511,6 @@
     gap: 12px;
     width: 100%;
     max-width: 520px;
-  }
-  .resume__side {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  /* Beside the lead a card is as tall as what it holds, not a share of the lead's height. */
-  .resume__side .prog {
-    flex: none;
-  }
-  /* Solid, and lit from the artwork's side in the title's own color. How far through it the
-     person is runs along the card's bottom edge. */
-  .prog {
-    position: relative;
-    overflow: hidden;
-    display: grid;
-    grid-template-columns: 100px minmax(0, 1fr);
-    gap: 16px;
-    align-items: center;
-    flex: 1;
-    padding: 14px 16px;
-    border: 1px solid color-mix(in srgb, var(--tone) 22%, var(--line));
-    border-radius: var(--r-lg);
-    background: linear-gradient(
-      100deg,
-      color-mix(in srgb, var(--tone) 24%, var(--bg-raised)),
-      var(--bg-raised) 70%
-    );
-    transition: border-color 0.15s;
-  }
-  .prog:hover {
-    border-color: color-mix(in srgb, var(--tone) 55%, var(--line-strong));
-  }
-  .prog .bar {
-    position: absolute;
-    inset: auto 0 0;
-    border-radius: 0;
-  }
-  .prog .thumb {
-    --art-h: 84px;
-    justify-self: center;
-  }
-  .prog__t {
-    font-weight: 600;
-    font-size: 15px;
-    line-height: 1.25;
-  }
-  .prog__s {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin: 3px 0 0;
-    font-size: 12.5px;
-    color: var(--fg-2);
   }
 
   .duo {
@@ -2668,63 +2613,6 @@
   }
   .lgroup[data-status="in_progress"] .card {
     --art-h: 216px;
-  }
-  .board {
-    position: relative;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(250px, 1fr));
-    gap: 16px;
-    align-items: start;
-    overflow-x: auto;
-    padding-bottom: 8px;
-  }
-  .board__col {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    min-height: 240px;
-    padding: 10px;
-    border: 1px solid var(--line);
-    border-radius: var(--r-lg);
-    background: var(--surface);
-    transition:
-      border-color 0.15s,
-      background 0.15s;
-  }
-  .board__col.over {
-    border-color: var(--fg);
-    background: var(--surface-2);
-  }
-  .board__head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 8px 8px 10px;
-    font-weight: 600;
-  }
-  .board__head .mono {
-    color: var(--fg-3);
-    font-size: 12.5px;
-    font-weight: 500;
-  }
-  .board .row {
-    cursor: grab;
-    padding: 8px;
-    grid-template-columns: 80px minmax(0, 1fr) auto;
-    gap: 12px;
-  }
-  .board .thumb {
-    --art-h: 44px;
-    justify-self: center;
-  }
-  .board .row.dragging {
-    opacity: 0.4;
-  }
-  .board .row__title {
-    white-space: normal;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
   }
 
   /* ---------- calendar ---------- */
@@ -3747,6 +3635,7 @@
     min-width: 232px;
     padding: 6px;
     border-radius: var(--r-md);
+    border: 1px solid var(--line-strong);
     background: var(--bg-raised);
     box-shadow: var(--shadow-pop);
     animation: pop 0.18s var(--ease) both;
@@ -4284,17 +4173,6 @@
       order: -1;
       margin-bottom: 40px;
     }
-    .resume {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .resume__side {
-      position: relative;
-      flex-direction: row;
-      overflow-x: auto;
-    }
-    .resume__side .prog {
-      min-width: 280px;
-    }
     .taste {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -4330,6 +4208,15 @@
       min-height: 0;
       padding-top: 180px;
       padding-bottom: 28px;
+    }
+    /* The hero is as tall as what it holds here, and that changes (a status adds a row of
+       buttons). The picture keeps one height whatever the hero's, so it never rescales; under
+       it is the dark its fade already ends in. */
+    .hero:not(.hero--plain) .hero__bg {
+      background: var(--ink-dark);
+    }
+    .hero:not(.hero--plain) .hero__bg img {
+      height: 560px;
     }
     .hero__bg::after {
       background: linear-gradient(
@@ -4406,8 +4293,8 @@
       grid-row: 2;
     }
     .rank {
-      grid-template-columns: 30px 104px minmax(0, 1fr);
-      gap: 12px;
+      grid-template-columns: 30px 104px minmax(0, 1fr) auto;
+      gap: 4px 12px;
     }
     .rank .thumb {
       --art-h: 58px;
@@ -4425,10 +4312,23 @@
     .rank__n {
       font-size: 26px;
     }
-    /* The score and the owner's remove button drop under the title, where there is room. */
-    .rank > :last-child {
+    /* The score drops under the title, where there is room; the owner's remove button stays
+       at the row's far end, level with its middle. */
+    .rank > .rank__n,
+    .rank > .thumb {
+      grid-row: 1 / span 2;
+    }
+    .rank > .row__end {
+      display: contents;
+    }
+    .rank > .row__end > .score {
       grid-column: 3;
+      grid-row: 2;
       justify-self: start;
+    }
+    .rank > .row__end > .iconbtn {
+      grid-column: 4;
+      grid-row: 1 / span 2;
     }
     .pair {
       grid-template-columns: minmax(0, 1fr);
@@ -4473,9 +4373,6 @@
     .palette {
       padding-top: 16px;
     }
-    .board {
-      grid-template-columns: repeat(4, 260px);
-    }
   }
 }
 
@@ -4499,7 +4396,6 @@
       font-size: 16px;
     }
     /* Small controls grow to a size a thumb can hit. */
-    .board__menu,
     .iconbtn--sm {
       min-width: 44px;
       min-height: 44px;
@@ -4508,10 +4404,12 @@
       min-height: 40px;
     }
     /* The mark stays its size; the area that takes the tap grows around it. */
-    .tick {
+    .tick,
+    .card__menu {
       position: relative;
     }
-    .tick::after {
+    .tick::after,
+    .card__menu::after {
       content: "";
       position: absolute;
       inset: -9px;

@@ -92,17 +92,6 @@ async function reviewsShown(db: Database, viewerId: string, userId: string, asOt
   );
 }
 
-/** Two people's taste is compared only once they have both rated this many of the same titles. */
-export const MIN_SHARED_RATINGS = 3;
-/**
- * How fast agreement falls as two people's ratings drift apart. Rating everything the same is
- * 100%; sitting one point out of ten apart on average is 74%; nearly four points apart is 0%.
- */
-const MATCH_FALLOFF = 260;
-/** Both people loved a title when each gave it at least 8.5. */
-const LOVED_FROM = 34;
-const BOTH_LOVED_SHOWN = 5;
-
 /** 3 to 20 lowercase letters, digits, or underscores. Capitals are lowered, not rejected. */
 const username = z
   .string()
@@ -356,55 +345,6 @@ export const profilesRouter = router({
         lists: listCount,
         clubs: clubCount[0]?.count ?? 0,
       },
-    };
-  }),
-
-  /**
-   * How closely the signed-in person's ratings agree with this person's, as a percentage, over
-   * the titles both have rated. This person's rating of a title counts only where their library
-   * entry for it is visible to the viewer. Null for a visitor, for one's own profile, and until
-   * the two share `MIN_SHARED_RATINGS` rated titles, because fewer say nothing about taste.
-   */
-  match: protectedProcedure.input(profileOf).query(async ({ ctx, input }) => {
-    const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
-    const viewerId = ctx.session.user.id;
-    if (!viewerId || viewerId === userId) return null;
-
-    const theirs = alias(ratings, "theirs");
-    const mine = alias(ratings, "mine");
-    const shared = await ctx.db
-      .select({ ...titleSummary, theirs: theirs.value, mine: mine.value })
-      .from(libraryEntries)
-      .innerJoin(media, eq(media.id, libraryEntries.mediaId))
-      .innerJoin(theirs, ratingOfEntry(theirs))
-      .innerJoin(
-        mine,
-        and(
-          eq(mine.userId, viewerId),
-          eq(mine.mediaId, libraryEntries.mediaId),
-          isNull(mine.episodeId),
-        ),
-      )
-      .where(
-        and(
-          eq(libraryEntries.userId, userId),
-          await visibleFrom(ctx.db, viewerId, userId, libraryEntries.visibility),
-        ),
-      )
-      .orderBy(sql`${theirs.value} + ${mine.value} desc`, media.title);
-    if (shared.length < MIN_SHARED_RATINGS) return null;
-
-    const apart =
-      shared.reduce((sum, title) => sum + Math.abs(title.theirs - title.mine), 0) / shared.length;
-    const bothLoved = shared
-      .filter((title) => title.theirs >= LOVED_FROM && title.mine >= LOVED_FROM)
-      .slice(0, BOTH_LOVED_SHOWN)
-      .map(({ theirs: _theirs, mine: _mine, ...title }) => title);
-    return {
-      percent: Math.max(0, Math.round(100 - (apart / MAX_RATING) * MATCH_FALLOFF)),
-      shared: shared.length,
-      /** A few titles both people rated 8.5 or more, the ones they rated highest first. */
-      bothLoved: withPages(bothLoved),
     };
   }),
 

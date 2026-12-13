@@ -5,7 +5,6 @@ import { PersonMenu } from "@/components/safety/person-menu";
 import { CopyLinkButton } from "@/components/together/copy-link-button";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
-import { mediaPath } from "@/lib/media";
 import { type ProfilePeopleSide, profilePath } from "@/lib/profile";
 import { RelationChip, relationOf } from "./person-row";
 import { ProfilePeopleCount } from "./profile-people";
@@ -42,14 +41,6 @@ export function ProfileHeader({ profile, viewer, open }: Props) {
         <p className="dim" style={{ marginTop: 6 }}>
           @{username} · joined {joinedFormat.format(new Date(profile.joinedAt))}
         </p>
-        {pictureFrom && (
-          <p className="hint" style={{ marginTop: 4 }}>
-            Picture: the poster of{" "}
-            <Link className="link" href={mediaPath(pictureFrom.type, pictureFrom.providerId)}>
-              <cite>{pictureFrom.title}</cite>
-            </Link>
-          </p>
-        )}
         <div className="prof__counts">
           <ProfilePeopleCount
             username={username}

@@ -1,9 +1,7 @@
 import type { RouterOutputs } from "@yousiverse/api";
-import { cn } from "cn";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ServiceMark } from "@/components/media/service-mark";
-import { Icon } from "@/components/ui/icon";
 import { agoLabel, dayOf, midSentence, usToday } from "@/lib/days";
 import { formatPrice } from "@/lib/format";
 import { getQueryClient, trpc } from "@/trpc/server";
@@ -27,7 +25,7 @@ const namesOf = (offers: Offer[]) => listed.format(offers.map((offer) => offer.s
 
 function Tile({ offer }: { offer: Offer }) {
   return (
-    <a className={cn("svc", offer.included && "svc--mine")} href={offer.url} {...OUTBOUND}>
+    <a className="svc" href={offer.url} {...OUTBOUND}>
       <ServiceMark name={offer.service} logoUrl={offer.logoUrl} />
       {offer.service}
       {offer.priceCents !== null && <span className="mono">{formatPrice(offer.priceCents)}</span>}
@@ -82,14 +80,16 @@ async function Offers({ title }: Props) {
 
   const { offers } = availability;
   const ofKind = (kind: Offer["kind"]) => offers.filter((offer) => offer.kind === kind);
-  const [lead, ...alsoMine] = offers.filter((offer) => offer.included);
+  // Each of the viewer's own services that has it is a way to watch now; the rows under that
+  // list everywhere else.
+  const mine = offers.filter((offer) => offer.included);
   const elsewhere = ofKind("subscription").filter((offer) => !offer.included);
   const hasSubscriptions = availability.subscriptionCount > 0;
   const canBeStreamed = offers.some(
     (offer) => offer.kind === "subscription" || offer.kind === "free",
   );
   const rows = [
-    { label: "Subscription", offers: [...alsoMine, ...elsewhere] },
+    { label: mine.length > 0 ? "Other subscriptions" : "Subscription", offers: elsewhere },
     { label: "Free with ads", offers: ofKind("free") },
     { label: "With a TV provider", offers: ofKind("tv_provider") },
     { label: isShow ? "Rent an episode" : "Rent", offers: ofKind("rent") },
@@ -107,7 +107,7 @@ async function Offers({ title }: Props) {
   );
   // The lead holds one action. When that is the alert about the viewer's own services and
   // nothing streams the title at all, the wider alert goes in the footer.
-  const alsoStreamable = hasSubscriptions && !lead && !canBeStreamed;
+  const alsoStreamable = hasSubscriptions && mine.length === 0 && !canBeStreamed;
   // "Select your subscriptions" in the lead already goes to Settings.
   const accountLinked = hasSubscriptions || !canBeStreamed;
   const accountLink = (
@@ -119,17 +119,18 @@ async function Offers({ title }: Props) {
 
   return (
     <div className="offers">
-      {lead ? (
-        <div className="offers__now">
-          <div>
-            <span className="label">Included with your subscriptions</span>
-            <div className="d3">{namesOf([lead, ...alsoMine])}</div>
+      {mine.length > 0 ? (
+        <div className="offers__now offers__now--mine">
+          <span className="label">Included with your subscriptions</span>
+          <div className="offers__watch">
+            {mine.map((offer) => (
+              <a key={offer.id} className="btn btn--tone btn--lg" href={offer.url} {...OUTBOUND}>
+                <ServiceMark name={offer.service} logoUrl={offer.logoUrl} />
+                Watch on {offer.service}
+                <NewTab />
+              </a>
+            ))}
           </div>
-          <a className="btn btn--tone btn--lg" href={lead.url} {...OUTBOUND}>
-            <Icon name="play" />
-            Watch on {lead.service}
-            <NewTab />
-          </a>
         </div>
       ) : (
         <div className="offers__now offers__now--plain">
@@ -142,7 +143,7 @@ async function Offers({ title }: Props) {
                 ? "Not available to stream, rent, or buy in the US right now."
                 : elsewhere.length > 0
                   ? `Streaming on ${namesOf(elsewhere)}.`
-                  : "Not streaming on a subscription right now."}
+                  : "Not on any subscription."}
             </p>
           </div>
           {leadAction}
@@ -176,7 +177,7 @@ async function Offers({ title }: Props) {
         </span>
         {alsoStreamable ? (
           <div className="offers__more">
-            {alertToggle("streamable", "Alert set for streaming anywhere")}
+            {alertToggle("streamable", "Alert on for streaming anywhere")}
             {accountLink}
           </div>
         ) : (

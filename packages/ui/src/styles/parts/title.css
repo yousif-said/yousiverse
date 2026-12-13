@@ -5,6 +5,17 @@
   .offers__now .d3 {
     margin-top: 6px;
   }
+  /* On the person's own services: one button to watch on each, under the label. */
+  .offers__now--mine {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .offers__watch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
   /* With nothing on the person's own services, the lead line takes no highlight. */
   .offers__now--plain {
     background: none;

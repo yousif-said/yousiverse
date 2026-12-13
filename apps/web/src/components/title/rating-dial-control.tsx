@@ -255,7 +255,8 @@ export function RatingDialControl({
         )}
         {following.length > 0 && (
           <span>
-            People you follow <b>{outOfTen(followingAverage)}</b> from {following.length}
+            Following <b>{outOfTen(followingAverage)}</b> from{" "}
+            {pluralize(following.length, "rating")}
           </span>
         )}
         <span className="dimmer" style={{ marginLeft: "auto" }}>

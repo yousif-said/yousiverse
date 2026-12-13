@@ -177,9 +177,9 @@ describe("home.summary", () => {
       expect(inProgress.others).toMatchObject([{ title: "Slow Horses" }]);
     });
 
-    it("shows three beside the lead, and counts the rest", async () => {
+    it("shows eight under the lead, and counts the rest", async () => {
       const ada = await signedInAs("Ada");
-      for (let index = 0; index < 6; index++) {
+      for (let index = 0; index < 11; index++) {
         const id = await addTitle({
           type: "game",
           title: `Game ${index}`,
@@ -194,9 +194,11 @@ describe("home.summary", () => {
 
       const { inProgress } = await ada.caller.home.summary();
 
-      expect(inProgress.total).toBe(6);
+      expect(inProgress.total).toBe(11);
       expect(inProgress.lead?.title).toBe("Game 0");
-      expect(inProgress.others.map((entry) => entry.title)).toEqual(["Game 1", "Game 2", "Game 3"]);
+      expect(inProgress.others.map((entry) => entry.title)).toEqual(
+        [1, 2, 3, 4, 5, 6, 7, 8].map((index) => `Game ${index}`),
+      );
     });
   });
 
@@ -723,6 +725,23 @@ describe("home.shell", () => {
     ]);
 
     expect((await ada.caller.home.shell()).alertsCameThrough).toBe(1);
+    expect((await grace.caller.home.shell()).alertsCameThrough).toBe(1);
+  });
+
+  it("stops counting an alert once its owner has been shown it, until it is set again", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    const matrix = await addTitle(MATRIX);
+    await db.insert(alerts).values([
+      { userId: ada.user.id, mediaId: matrix, kind: "streamable", triggeredAt: minutesAgo(5) },
+      { userId: grace.user.id, mediaId: matrix, kind: "streamable", triggeredAt: minutesAgo(1) },
+    ]);
+    expect((await ada.caller.alerts.mine()).alerts).toMatchObject([{ isNew: true }]);
+
+    await ada.caller.alerts.markSeen();
+
+    expect((await ada.caller.home.shell()).alertsCameThrough).toBe(0);
+    expect((await ada.caller.alerts.mine()).alerts).toMatchObject([{ isNew: false }]);
     expect((await grace.caller.home.shell()).alertsCameThrough).toBe(1);
   });
 });

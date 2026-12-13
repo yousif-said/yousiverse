@@ -46,6 +46,8 @@ export const alerts = pgTable(
     outcome: text(),
     // When the person was emailed about it, or it was settled that they would not be.
     notifiedAt: timestamp({ withTimezone: true }),
+    // When the person was first shown that it came through, which clears it from their count.
+    seenAt: timestamp({ withTimezone: true }),
   },
   (table) => [
     unique().on(table.userId, table.mediaId, table.kind),

@@ -75,7 +75,6 @@ test("fits every main page on a phone without scrolling sideways", async ({ page
   const pages = [
     "/",
     "/library",
-    "/library?view=board",
     "/lists",
     "/youniverses",
     "/recommendations",

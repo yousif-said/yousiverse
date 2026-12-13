@@ -88,3 +88,35 @@ test("adds titles to the library, filters it, changes a status, and removes a ti
   await expect(titles).toHaveCount(1);
   await expect(titles).toContainText("Hades");
 });
+
+test("moves a title to another status, and removes it, from its menu on the shelf", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/movies/603");
+  await andSave(page, page.getByRole("button", { name: "Want to watch" }).click());
+
+  await page.goto("/library");
+  const matrixIn = (shelf: string) =>
+    page
+      .getByRole("region", { name: shelf })
+      .getByRole("article")
+      .filter({ hasText: "The Matrix" });
+  await expect(matrixIn("Want")).toHaveCount(1);
+
+  await page.getByRole("button", { name: "Move The Matrix" }).click();
+  await andSave(page, page.getByRole("menuitemradio", { name: "Watching" }).click());
+  await expect(matrixIn("In progress")).toHaveCount(1);
+  await expect(matrixIn("Want")).toHaveCount(0);
+
+  // Finishing still asks for the rating that finishes it.
+  await page.getByRole("button", { name: "Move The Matrix" }).click();
+  await page.getByRole("menuitemradio", { name: "Watched" }).click();
+  await expect(page.getByRole("dialog")).toContainText("The Matrix");
+  await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+  await expect(matrixIn("In progress")).toHaveCount(1);
+
+  await page.getByRole("button", { name: "Move The Matrix" }).click();
+  await andSave(page, page.getByRole("menuitem", { name: "Remove from library" }).click());
+  await expect(page.getByRole("heading", { name: "Your library is empty." })).toBeVisible();
+});

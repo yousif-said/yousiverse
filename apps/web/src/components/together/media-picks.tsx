@@ -2,7 +2,7 @@ import { Icon } from "@/components/ui/icon";
 import { MEDIA, MEDIA_TYPES, type MediaType } from "@/lib/media";
 
 type Props = {
-  /** The id of the text that says what is being chosen: "What it covers". */
+  /** The id of the text that says what is being chosen: "Media types". */
   labelledBy: string;
   value: MediaType[];
   onChange: (value: MediaType[]) => void;

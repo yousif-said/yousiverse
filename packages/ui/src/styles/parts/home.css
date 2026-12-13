@@ -2,9 +2,13 @@
 
 @layer components {
   /* ---------- home ---------- */
-  /* A lead with nothing else under way beside it takes the whole row. */
-  .resume--alone {
-    grid-template-columns: minmax(0, 1fr);
+  /* Home's notifications: each kind under a small heading of its own. */
+  .notes__kind + .notes__kind {
+    margin-top: 26px;
+  }
+  .notes__kind > .label {
+    display: block;
+    margin-bottom: 10px;
   }
   /* A lead whose title has no artwork still needs a ground for the type set over it. */
   .resume__main--blank {
@@ -100,30 +104,22 @@
   }
 
   /* ---------- library ---------- */
-  /* A row ends with the person's score and, under it, the row's menu. */
-  .board .row__end {
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 4px;
-  }
-  /* The menu on a board row: the way to move a title without dragging it. */
-  .board__menu {
+  /* The menu at the end of a shelf card's second line: move the title, or take it out. */
+  .card__menu {
     display: grid;
     place-items: center;
     width: 26px;
     height: 22px;
+    margin-left: auto;
     border-radius: var(--r-sm);
     color: var(--fg-3);
     transition:
       background 0.15s,
       color 0.15s;
   }
-  .board__menu:hover,
-  .board__menu[data-state="open"] {
+  .card__menu:hover,
+  .card__menu[data-state="open"] {
     background: var(--surface-3);
     color: var(--fg);
-  }
-  .board__col:focus-visible {
-    outline-offset: -2px;
   }
 }

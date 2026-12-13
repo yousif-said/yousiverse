@@ -1,15 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  applyMoves,
-  type BoardMoves,
-  isLibrarySort,
-  isLibraryView,
-  libraryViewPath,
-  movesStillWaiting,
-  progressLine,
-  withMove,
-  withoutMove,
-} from "./library-view";
+import { isLibrarySort, libraryViewPath, progressLine } from "./library-view";
 
 const TODAY = "2026-11-26";
 
@@ -23,19 +13,15 @@ describe("libraryViewPath", () => {
     );
   });
 
-  it("adds the order and the view only when they are not the defaults", () => {
-    expect(libraryViewPath({ sort: "recent", view: "grid" })).toBe("/library");
+  it("adds the order only when it is not the default", () => {
+    expect(libraryViewPath({ sort: "recent" })).toBe("/library");
     expect(libraryViewPath({ sort: "rating" })).toBe("/library?sort=rating");
-    expect(libraryViewPath({ type: "book", sort: "title", view: "board" })).toBe(
-      "/library?type=book&sort=title&view=board",
-    );
+    expect(libraryViewPath({ type: "book", sort: "title" })).toBe("/library?type=book&sort=title");
   });
 
-  it("recognizes only the orders and views the library offers", () => {
+  it("recognizes only the orders the library offers", () => {
     expect(isLibrarySort("rating")).toBe(true);
     expect(isLibrarySort("year")).toBe(false);
-    expect(isLibraryView("board")).toBe(true);
-    expect(isLibraryView(["board"])).toBe(false);
   });
 });
 
@@ -78,63 +64,5 @@ describe("progressLine", () => {
 
   it("says a show with nothing left to watch is caught up", () => {
     expect(progressLine(show(null), TODAY)).toEqual({ text: "All caught up", percent: 100 });
-  });
-});
-
-describe("the board's moves", () => {
-  const entries = [
-    { mediaId: "a", status: "want" },
-    { mediaId: "b", status: "want" },
-    { mediaId: "c", status: "finished" },
-  ] as const;
-  const none: BoardMoves = new Map();
-  const list = () => entries.map((entry) => ({ ...entry }));
-
-  it("shows a moved title in its new column and a removed one nowhere", () => {
-    const moves = withMove(withMove(none, "b", "finished"), "a", null);
-
-    expect(applyMoves(list(), moves, "title")).toEqual([
-      { mediaId: "b", status: "finished" },
-      { mediaId: "c", status: "finished" },
-    ]);
-  });
-
-  it("puts the title moved last first when the order is most recent", () => {
-    const moves = withMove(withMove(none, "c", "want"), "b", "finished");
-
-    expect(applyMoves(list(), moves, "recent").map((entry) => entry.mediaId)).toEqual([
-      "b",
-      "c",
-      "a",
-    ]);
-    // Moving a title again makes it the latest.
-    const again = withMove(moves, "c", "dropped");
-    expect(applyMoves(list(), again, "recent").map((entry) => entry.mediaId)).toEqual([
-      "c",
-      "b",
-      "a",
-    ]);
-  });
-
-  it("takes a move back when saving it failed", () => {
-    const moves = withoutMove(withMove(none, "a", "finished"), "a");
-
-    expect(applyMoves(list(), moves, "recent")).toEqual(list());
-  });
-
-  it("drops a move once the list from the server shows it, and keeps one it does not", () => {
-    const moves = withMove(withMove(withMove(none, "a", "finished"), "b", null), "c", "dropped");
-    const fromServer = [
-      { mediaId: "a", status: "finished" },
-      { mediaId: "c", status: "finished" },
-    ] as const;
-
-    expect([...movesStillWaiting(moves, [...fromServer])]).toEqual([["c", "dropped"]]);
-  });
-
-  it("keeps the same moves when none of them has been stored yet", () => {
-    const moves = withMove(none, "a", "finished");
-
-    expect(movesStillWaiting(moves, list())).toBe(moves);
   });
 });

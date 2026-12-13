@@ -33,3 +33,32 @@ export function titleInPath(path: string): { type: MediaType; providerId: string
   const type = MEDIA_TYPES.find((candidate) => MEDIA[candidate].path === `/${section}`);
   return type && providerId ? { type, providerId: decodeURIComponent(providerId) } : null;
 }
+
+/**
+ * What a shared link to something a person made shows to someone who has not signed in: the
+ * kind of page it is and nothing more, so no name, picture, or title leaves the app.
+ */
+const SHARED_PAGES: Record<string, { title: string; description: string }> = {
+  clubs: {
+    title: "Join this club on Yousiverse",
+    description: "Pick and discuss movies, shows, games, and books together.",
+  },
+  u: {
+    title: "A profile on Yousiverse",
+    description: "A library, ratings, reviews, and lists.",
+  },
+  lists: {
+    title: "A list on Yousiverse",
+    description: "Movies, shows, games, and books in one list.",
+  },
+  youniverses: {
+    title: "A Youniverse on Yousiverse",
+    description: "One story across movies, shows, games, and books.",
+  },
+};
+
+/** The words for a shared link to one club, profile, list, or Youniverse; null for any other address. */
+export function sharedPageInPath(path: string): { title: string; description: string } | null {
+  const [, section, id] = path.split(/[/?#]/);
+  return (section && id && SHARED_PAGES[section]) || null;
+}

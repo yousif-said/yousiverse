@@ -1,7 +1,6 @@
 import { db } from "@yousiverse/db";
 import { episodes, media, seasons, users } from "@yousiverse/db/schema";
 import { beforeEach, describe, expect, it } from "vitest";
-import { MIN_SHARED_RATINGS } from "../src/routers/profiles";
 import { signedIn, signedInAs } from "./helpers";
 
 type Person = Awaited<ReturnType<typeof signedInAs>>;
@@ -461,120 +460,6 @@ describe("public profiles", () => {
       await expect(signedIn.profiles.stats({ username: "nobody" })).rejects.toMatchObject({
         code: "NOT_FOUND",
       });
-      await expect(signedIn.profiles.match({ username: "nobody" })).rejects.toMatchObject({
-        code: "NOT_FOUND",
-      });
-    });
-  });
-
-  describe("how closely two people's ratings agree", () => {
-    it("is 100% for the same ratings and falls as they drift apart", async () => {
-      const ada = await signedInAs("Ada");
-      const grace = await signedInAs("Grace");
-      const linus = await signedInAs("Linus");
-      for (const [mediaId, value] of [
-        [ids.matrix, 36],
-        [ids.hades, 30],
-        [ids.show, 20],
-      ] as const) {
-        await finishAndRate(ada, mediaId, value);
-        await grace.caller.ratings.save({ target: { mediaId }, value });
-        // One point out of ten away from Ada on every title.
-        await linus.caller.ratings.save({ target: { mediaId }, value: value - 4 });
-      }
-
-      expect(await grace.caller.profiles.match({ username: "ada" })).toMatchObject({
-        percent: 100,
-        shared: 3,
-      });
-      expect(await linus.caller.profiles.match({ username: "ada" })).toMatchObject({
-        percent: 74,
-        shared: 3,
-      });
-    });
-
-    it("never goes below zero, however far apart two people are", async () => {
-      const ada = await signedInAs("Ada");
-      const grace = await signedInAs("Grace");
-      for (const mediaId of [ids.matrix, ids.hades, ids.show]) {
-        await finishAndRate(ada, mediaId, 40);
-        await grace.caller.ratings.save({ target: { mediaId }, value: 0 });
-      }
-
-      expect(await grace.caller.profiles.match({ username: "ada" })).toMatchObject({ percent: 0 });
-    });
-
-    it("names the titles both rated 8.5 or more, the highest first", async () => {
-      const ada = await signedInAs("Ada");
-      const grace = await signedInAs("Grace");
-      await finishAndRate(ada, ids.matrix, 36);
-      await finishAndRate(ada, ids.hades, 40);
-      await finishAndRate(ada, ids.show, 38);
-      await grace.caller.ratings.save({ target: { mediaId: ids.matrix }, value: 34 });
-      await grace.caller.ratings.save({ target: { mediaId: ids.hades }, value: 38 });
-      await grace.caller.ratings.save({ target: { mediaId: ids.show }, value: 33 });
-
-      const match = await grace.caller.profiles.match({ username: "ada" });
-
-      expect(match?.bothLoved).toEqual([
-        expect.objectContaining({ mediaId: ids.hades, title: "Hades", providerId: "113112" }),
-        expect.objectContaining({ title: "The Matrix", artHue: 140 }),
-      ]);
-      expect(match?.bothLoved[0]).not.toHaveProperty("theirs");
-      expect(match?.bothLoved[0]).not.toHaveProperty("mine");
-    });
-
-    it("says nothing for a stranger with no ratings, for one's own profile, or with too few shared ratings", async () => {
-      const ada = await signedInAs("Ada");
-      const grace = await signedInAs("Grace");
-      const shared = [ids.matrix, ids.hades, ids.show].slice(0, MIN_SHARED_RATINGS - 1);
-      for (const mediaId of [ids.matrix, ids.hades, ids.show]) {
-        await finishAndRate(ada, mediaId, 36);
-      }
-      for (const mediaId of shared) {
-        await grace.caller.ratings.save({ target: { mediaId }, value: 36 });
-      }
-
-      expect(await signedIn.profiles.match({ username: "ada" })).toBeNull();
-      expect(await ada.caller.profiles.match({ username: "ada" })).toBeNull();
-      expect(await grace.caller.profiles.match({ username: "ada" })).toBeNull();
-    });
-
-    it("counts a rating only where its library entry is visible to the viewer", async () => {
-      const ada = await signedInAs("Ada");
-      const grace = await signedInAs("Grace");
-      const linus = await signedInAs("Linus");
-      await befriend(ada, grace);
-      await finishAndRate(ada, ids.matrix, 36);
-      await finishAndRate(ada, ids.hades, 36);
-      await finishAndRate(ada, ids.show, 36, "friends");
-      await finishAndRate(ada, ids.dune, 0, "private");
-      for (const viewer of [grace, linus]) {
-        for (const mediaId of [ids.matrix, ids.hades, ids.show, ids.dune]) {
-          await viewer.caller.ratings.save({ target: { mediaId }, value: 36 });
-        }
-      }
-
-      // The friend shares three visible titles; the private one, rated far apart, never counts.
-      expect(await grace.caller.profiles.match({ username: "ada" })).toMatchObject({
-        percent: 100,
-        shared: 3,
-      });
-      // A stranger sees two, which is too few to compare.
-      expect(await linus.caller.profiles.match({ username: "ada" })).toBeNull();
-    });
-
-    it("counts the viewer's own ratings whatever the visibility of their own library", async () => {
-      const ada = await signedInAs("Ada");
-      const grace = await signedInAs("Grace");
-      for (const mediaId of [ids.matrix, ids.hades, ids.show]) {
-        await finishAndRate(ada, mediaId, 36);
-        await finishAndRate(grace, mediaId, 36, "private");
-      }
-
-      expect(await grace.caller.profiles.match({ username: "ada" })).toMatchObject({ shared: 3 });
-      // Ada cannot see Grace's private entries, so from her side there is nothing to compare.
-      expect(await ada.caller.profiles.match({ username: "grace" })).toBeNull();
     });
   });
 

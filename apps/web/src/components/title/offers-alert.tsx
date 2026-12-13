@@ -75,7 +75,7 @@ type ToggleProps = {
   /** What the button offers while no alert is set: "Tell me when it's on my services". */
   label: string;
   /**
-   * What it says once set, where "Alert set" alone would not say which alert: beside another
+   * What it says once set, where "Alert on" alone would not say which alert: beside another
    * alert's button.
    */
   setLabel?: string;
@@ -89,7 +89,7 @@ export function AlertToggle({ mediaId, kind, label, setLabel, alertId }: ToggleP
   const on = alertId !== null;
   const whenSet = setLabel ?? (
     <>
-      Alert set<span className="sr-only">: {label}</span>
+      Alert on<span className="sr-only">: {label}</span>
     </>
   );
   return (
@@ -103,7 +103,7 @@ export function AlertToggle({ mediaId, kind, label, setLabel, alertId }: ToggleP
           on ? alerts.remove(alertId, "Alert removed") : alerts.set({ mediaId, kind }, ALERT_SET)
         }
       >
-        <Icon name="bell" size="sm" />
+        <Icon name={on ? "check" : "bell"} size="sm" />
         {on ? whenSet : label}
       </button>
       <Problem>{alerts.problem}</Problem>
@@ -194,8 +194,8 @@ export function PriceAlert({ mediaId, alert, suggestedCents }: PriceProps) {
               aria-disabled={alerts.busy || undefined}
               onClick={() => alerts.remove(alert.id, "Price alert removed")}
             >
-              <Icon name="bell" size="sm" />
-              Alert at {formatPrice(alert.targetCents)}
+              <Icon name="check" size="sm" />
+              Alert on at {formatPrice(alert.targetCents)}
             </button>
           ) : (
             suggestedCents !== null && (

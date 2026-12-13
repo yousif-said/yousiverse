@@ -27,14 +27,6 @@
   .prof__counts button:hover {
     color: var(--fg);
   }
-  /* What two people both loved, at the far end of the "in tune" panel. */
-  .match__loved {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    margin-left: auto;
-    min-width: 0;
-  }
 
   /* ---------- account ---------- */
   /* The services past the first few, opened on request. */
@@ -98,17 +90,5 @@
   .pricebar__pt--end {
     transform: translateX(calc(-100% + 2px));
     align-items: flex-end;
-  }
-
-  @media (max-width: 760px) {
-    .match {
-      flex-wrap: wrap;
-    }
-    .match__loved {
-      position: relative;
-      width: 100%;
-      margin-left: 0;
-      overflow-x: auto;
-    }
   }
 }
