@@ -4,6 +4,7 @@ import { Medium } from "@/components/media/medium";
 import { TitleCard, Wall } from "@/components/media/title-card";
 import { ClubTile } from "@/components/together/club-tile";
 import { ListTile } from "@/components/together/list-tile";
+import { GenreFilter } from "@/components/ui/genre-filter";
 import { LinkSegmented } from "@/components/ui/link-tabs";
 import { ShowMore } from "@/components/ui/show-more";
 import { agoLabel, dayOf } from "@/lib/days";
@@ -22,7 +23,12 @@ type Owner = {
   asOthers?: true;
 };
 
-type LibraryProps = Owner & { type?: MediaType; status?: LibraryStatus; show?: number };
+type LibraryProps = Owner & {
+  type?: MediaType;
+  status?: LibraryStatus;
+  genre?: string;
+  show?: number;
+};
 
 type TabAsked = {
   username: string;
@@ -30,6 +36,7 @@ type TabAsked = {
   type?: MediaType;
   status?: LibraryStatus;
   show?: number;
+  genre?: string;
 };
 
 // One more than is shown says whether there is more to show.
@@ -37,12 +44,13 @@ const limitFor = (show?: number) => (show ?? PROFILE_STEP) + 1;
 
 /** What each tab asks the API for. */
 const tabQueries = {
-  library: ({ username, asOthers, type, status, show }: TabAsked) =>
+  library: ({ username, asOthers, type, status, show, genre }: TabAsked) =>
     trpc.profiles.library.queryOptions({
       username,
       asOthers,
       type,
       status,
+      genre,
       limit: limitFor(show),
     }),
   reviews: ({ username, asOthers, show }: TabAsked) =>
@@ -82,17 +90,19 @@ export async function ProfileLibrary({
   asOthers,
   type,
   status,
+  genre,
   show,
 }: LibraryProps) {
   const shown = show ?? PROFILE_STEP;
   const queryClient = getQueryClient();
   // The profile has already asked for its stats, which count the titles of each medium shown.
-  const [found, stats] = await Promise.all([
-    queryClient.fetchQuery(tabQueries.library({ username, asOthers, type, status, show })),
+  const [found, stats, genres] = await Promise.all([
+    queryClient.fetchQuery(tabQueries.library({ username, asOthers, type, status, show, genre })),
     queryClient.fetchQuery(trpc.profiles.stats.queryOptions({ username, asOthers })),
+    queryClient.fetchQuery(trpc.profiles.libraryGenres.queryOptions({ username, asOthers, type })),
   ]);
   const entries = found.slice(0, shown);
-  const filtered = Boolean(type || status);
+  const filtered = Boolean(type || status || genre);
 
   return (
     <>
@@ -103,12 +113,12 @@ export async function ProfileLibrary({
           label="Filter library by type"
           choices={[
             {
-              href: profilePath(username, undefined, status, undefined, asOthers),
+              href: profilePath(username, undefined, status, undefined, asOthers, genre),
               label: "Everything",
               current: !type,
             },
             ...stats.media.map((medium) => ({
-              href: profilePath(username, medium.type, status, undefined, asOthers),
+              href: profilePath(username, medium.type, status, undefined, asOthers, genre),
               label: MEDIA[medium.type].label,
               count: medium.titles,
               current: medium.type === type,
@@ -122,16 +132,21 @@ export async function ProfileLibrary({
           label="Filter library by status"
           choices={[
             {
-              href: profilePath(username, type, undefined, undefined, asOthers),
+              href: profilePath(username, type, undefined, undefined, asOthers, genre),
               label: "Any status",
               current: !status,
             },
             ...LIBRARY_STATUSES.map((option) => ({
-              href: profilePath(username, type, option, undefined, asOthers),
+              href: profilePath(username, type, option, undefined, asOthers, genre),
               label: STATUS_LABELS[option],
               current: option === status,
             })),
           ]}
+        />
+        <GenreFilter
+          genres={genres}
+          chosen={genre}
+          hrefFor={(to) => profilePath(username, type, status, undefined, asOthers, to)}
         />
       </div>
       {entries.length === 0 ? (
@@ -175,7 +190,9 @@ export async function ProfileLibrary({
         </Wall>
       )}
       {found.length > shown && (
-        <ShowMore href={profilePath(username, type, status, shown + PROFILE_STEP, asOthers)} />
+        <ShowMore
+          href={profilePath(username, type, status, shown + PROFILE_STEP, asOthers, genre)}
+        />
       )}
     </>
   );

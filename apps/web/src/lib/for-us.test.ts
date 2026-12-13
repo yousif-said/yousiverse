@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chosenFrom, forUsPath, wantedByLabel, withMeFrom, withToggled } from "./for-us";
+import { chosenFrom, forUsPath, seenFrom, wantedByLabel, withMeFrom, withToggled } from "./for-us";
 
 describe("chosenFrom", () => {
   it("reads the friends named in the address, each once, in lowercase", () => {
@@ -31,6 +31,17 @@ describe("forUsPath and withToggled", () => {
     expect(withToggled(["ada"], "grace", false)).toBe("/for-us?with=ada,grace&me=0");
     expect(withMeFrom(undefined)).toBe(true);
     expect(withMeFrom("0")).toBe(false);
+  });
+
+  it("keeps the genre and what they have seen while the group changes", () => {
+    const filters = { genre: "science-fiction", seen: true };
+    expect(forUsPath(["ada"], true, filters)).toBe("/for-us?with=ada&genre=science-fiction&seen=1");
+    expect(forUsPath(["ada"], true, { seen: false })).toBe("/for-us?with=ada");
+    expect(withToggled(["ada"], "grace", false, filters)).toBe(
+      "/for-us?with=ada,grace&me=0&genre=science-fiction&seen=1",
+    );
+    expect(seenFrom("1")).toBe(true);
+    expect(seenFrom(undefined)).toBe(false);
   });
 });
 

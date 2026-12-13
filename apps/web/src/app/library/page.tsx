@@ -5,6 +5,7 @@ import { EmptyLibrary, NothingMatches } from "@/components/library/empty";
 import { PhoneFilters } from "@/components/library/phone-filters";
 import { LibraryShelves } from "@/components/library/shelves";
 import { LibrarySkeleton } from "@/components/states/page-skeletons";
+import { GenreFilter, genreNamed } from "@/components/ui/genre-filter";
 import { Icon } from "@/components/ui/icon";
 import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
 import { PageHeader } from "@/components/ui/page-header";
@@ -33,6 +34,7 @@ export default async function LibraryPage({ searchParams }: PageProps<"/library"
     type: isMediaType(params.type) ? params.type : undefined,
     status: isLibraryStatus(params.status) ? params.status : undefined,
     sort: isLibrarySort(params.sort) ? params.sort : "recent",
+    genre: typeof params.genre === "string" ? params.genre : undefined,
   } satisfies LibraryChoices;
   const show = choices.status ? shownFrom(params.show) : undefined;
   await requireSession(libraryViewPath({ ...choices, show }));
@@ -47,10 +49,14 @@ type Choices = LibraryChoices & Required<Pick<LibraryChoices, "sort">>;
 
 async function Library({ choices, show }: { choices: Choices; show: number | undefined }) {
   const { type, sort, status } = choices;
+  const queryClient = getQueryClient();
+  // A genre the library does not hold (an old link, a mistyped address) is no filter at all.
+  const genres = await queryClient.fetchQuery(trpc.library.genres.queryOptions({ type }));
+  const genre = genreNamed(genres, choices.genre) ? choices.genre : undefined;
   // One status on its own page grows by "Show more"; side by side, each status shows its first few.
   const perStatus = status ? (show ?? SHOW_STEP) : SHELF_LENGTH;
-  const { entries, counts, more } = await getQueryClient().fetchQuery(
-    trpc.library.list.queryOptions({ type, status, sort, perStatus }),
+  const { entries, counts, more } = await queryClient.fetchQuery(
+    trpc.library.list.queryOptions({ type, status, sort, perStatus, genre }),
   );
   /** How many titles each status holds under the chosen medium, shown or not. */
   const totals = Object.fromEntries(
@@ -65,12 +71,12 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
   const countOf = (ofType: (typeof MEDIA_TYPES)[number]) =>
     counts.filter((row) => row.type === ofType).reduce((sum, row) => sum + row.count, 0);
   const total = counts.reduce((sum, row) => sum + row.count, 0);
-  const pathWith = (change: LibraryChoices) => libraryViewPath({ ...choices, ...change });
+  const pathWith = (change: LibraryChoices) => libraryViewPath({ ...choices, genre, ...change });
   const seeAll = Object.fromEntries(
     LIBRARY_STATUSES.map((each) => [each, pathWith({ status: each })]),
   ) as Record<(typeof LIBRARY_STATUSES)[number], string>;
 
-  if (total === 0) {
+  if (total === 0 && !genre) {
     return (
       <div className="page">
         <PageHeader title="Your library" />
@@ -112,6 +118,7 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
       <PhoneFilters
         chosen={[
           ...(status ? [STATUS_LABELS[status]] : []),
+          ...[genreNamed(genres, genre) ?? []].flat(),
           ...(sort === "recent" ? [] : [SORT_LABELS[sort]]),
         ]}
       >
@@ -130,6 +137,11 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
               ]}
             />
           </div>
+          <GenreFilter
+            genres={genres}
+            chosen={genre}
+            hrefFor={(to) => pathWith({ genre: to, show: undefined })}
+          />
           <div className="toolbar__group max-w-full min-w-0">
             <span className="hint">Sort</span>
             <LinkSegmented

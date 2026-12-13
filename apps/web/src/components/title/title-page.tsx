@@ -14,6 +14,7 @@ import { Episodes } from "./episodes";
 import { type Fact, Facts } from "./facts";
 import { FriendsPanel } from "./friends-panel";
 import { Hero } from "./hero";
+import { MoreLikeThis } from "./more-like-this";
 import { RatingDial } from "./rating-dial";
 import { RatingDraft } from "./rating-draft";
 import { Reviews } from "./reviews";
@@ -100,6 +101,7 @@ export function TitlePage({ title, meta, by, tagline, facts, season }: Props) {
             <SectionHead title="About" id="about-h" />
             <p className="prose whitespace-pre-line">{title.overview ?? "No description yet."}</p>
           </section>
+          <MoreLikeThis mediaId={mediaId} />
         </div>
         <aside className="taside" aria-label="More about this title">
           <Facts type={type} facts={facts} />

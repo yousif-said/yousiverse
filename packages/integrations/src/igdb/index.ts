@@ -1,12 +1,16 @@
-import type { CatalogGame, CatalogSearchResult } from "../catalog";
+import type { CatalogGame, CatalogSearchResult, ShelfKind } from "../catalog";
 import { env } from "../env";
 import { ProviderError } from "../errors";
 import { requestJson } from "../http";
 import {
   gameQuery,
   gamesBySlugQuery,
+  mostRatedQuery,
+  mostVisitedQuery,
   namesHoldingQuery,
   searchQuery,
+  shelfGamesQuery,
+  shelfQuery,
   similarGamesQuery,
   slugQuery,
   steamGamesQuery,
@@ -15,7 +19,9 @@ import {
   type GameReleaseDate,
   gamesBySlugResponse,
   gamesResponse,
+  mostVisitedResponse,
   searchResponse,
+  shelfResponse,
   similarGamesResponse,
   slugResponse,
   steamGamesResponse,
@@ -25,6 +31,7 @@ import {
 const TOKEN_URL = "https://id.twitch.tv/oauth2/token";
 const GAMES_URL = "https://api.igdb.com/v4/games";
 const EXTERNAL_GAMES_URL = "https://api.igdb.com/v4/external_games";
+const POPULARITY_URL = "https://api.igdb.com/v4/popularity_primitives";
 const MAIN_GAME = 0;
 const IMAGE_URL = "https://images.igdb.com/igdb/image/upload";
 const TOKEN_EXPIRY_MARGIN_MS = 60_000;
@@ -144,9 +151,53 @@ export async function getSimilar(providerId: string): Promise<CatalogSearchResul
           releaseYear: yearOf(isoDate(similar.first_release_date)),
           posterUrl: imageUrl(similar.cover, "cover_big"),
           backdropUrl: null,
+          genres: similar.genres.map((genre) => genre.name),
         }
       : [],
   );
+}
+
+/**
+ * One of Discover's shelves of games, perhaps of one genre (in IGDB's own word for it).
+ * "Trending" is what IGDB's own pages are visited for most, which takes two requests: the
+ * ranking, then the games; within a genre the most rated stand in for it.
+ */
+export async function getShelf(
+  kind: ShelfKind,
+  { now, genre }: { now: Date; genre?: string },
+): Promise<CatalogSearchResult[]> {
+  const games =
+    kind !== "trending"
+      ? await queryGames(shelfQuery(kind, Math.floor(now.getTime() / 1000), genre), shelfResponse)
+      : genre !== undefined
+        ? await queryGames(mostRatedQuery(genre), shelfResponse)
+        : await mostVisited();
+
+  return games.map((game) => {
+    const releaseDate = isoDate(game.first_release_date);
+    return {
+      type: "game",
+      providerId: String(game.id),
+      title: game.name,
+      releaseYear: yearOf(releaseDate),
+      releaseDate,
+      posterUrl: imageUrl(game.cover, "cover_big"),
+      backdropUrl: null,
+      genres: game.genres.map((genre) => genre.name),
+      popularity: game.total_rating_count ?? 0,
+    };
+  });
+}
+
+async function mostVisited() {
+  const ranking = await queryGames(mostVisitedQuery(), mostVisitedResponse, POPULARITY_URL);
+  if (ranking.length === 0) return [];
+  const ids = ranking.map((entry) => entry.game_id);
+  const games = await queryGames(shelfGamesQuery(ids), shelfResponse);
+  // The games come back in no order; the ranking's is the one wanted. A DLC or a bundle in
+  // the ranking is not among the games and drops out.
+  const placeOf = new Map(ids.map((id, place) => [id, place]));
+  return games.sort((a, b) => (placeOf.get(a.id) ?? 0) - (placeOf.get(b.id) ?? 0)).slice(0, 20);
 }
 
 /** The name IGDB uses for a game in its own addresses. Null when there is no such game. */

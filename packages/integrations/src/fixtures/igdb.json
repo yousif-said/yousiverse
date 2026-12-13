@@ -595,118 +595,6 @@
       }
     ]
   },
-  "POST api.igdb.com/v4/games fields similar_games.name,similar_games.first_release_date,similar_games.cover.image_id; where id = 113112;": {
-    "status": 200,
-    "body": [
-      {
-        "id": 113112,
-        "similar_games": [
-          {
-            "id": 228525,
-            "cover": {
-              "id": 493341,
-              "image_id": "coaknx"
-            },
-            "first_release_date": 1758758400,
-            "name": "Hades II"
-          },
-          {
-            "id": 208417,
-            "cover": {
-              "id": 596315,
-              "image_id": "cocs4b"
-            },
-            "first_release_date": 1727308800,
-            "name": "Ravenswatch"
-          },
-          {
-            "id": 125373,
-            "cover": {
-              "id": 93139,
-              "image_id": "co1zv7"
-            },
-            "first_release_date": 1614038400,
-            "name": "Curse of the Dead Gods"
-          },
-          {
-            "id": 274368,
-            "cover": {
-              "id": 557724,
-              "image_id": "cobycc"
-            },
-            "first_release_date": 1779753600,
-            "name": "Realm of Ink"
-          },
-          {
-            "id": 136879,
-            "cover": {
-              "id": 395422,
-              "image_id": "co8h3y"
-            },
-            "first_release_date": 1724112000,
-            "name": "Black Myth: Wukong"
-          },
-          {
-            "id": 141490,
-            "cover": {
-              "id": 326366,
-              "image_id": "co6ztq"
-            },
-            "first_release_date": 1728950400,
-            "name": "Drova: Forsaken Kin"
-          },
-          {
-            "id": 145099,
-            "cover": {
-              "id": 194304,
-              "image_id": "co45xc"
-            },
-            "first_release_date": 1626739200,
-            "name": "Death's Door"
-          },
-          {
-            "id": 145089,
-            "cover": {
-              "id": 135251,
-              "image_id": "co2wcz"
-            },
-            "first_release_date": 1642464000,
-            "name": "Nobody Saves the World"
-          },
-          {
-            "id": 76253,
-            "cover": {
-              "id": 82048,
-              "image_id": "co1rb4"
-            },
-            "first_release_date": 1552003200,
-            "name": "Devil May Cry 5"
-          },
-          {
-            "id": 110474,
-            "cover": {
-              "id": 97335,
-              "image_id": "co233r"
-            },
-            "first_release_date": 1590451200,
-            "name": "Minecraft Dungeons"
-          }
-        ]
-      }
-    ]
-  },
-  "POST api.igdb.com/v4/games fields similar_games.name,similar_games.first_release_date,similar_games.cover.image_id; where id = 999999999;": {
-    "status": 200,
-    "body": []
-  },
-  "POST id.twitch.tv/oauth2/token": {
-    "status": 200,
-    "body": {
-      "access_token": "fixture-token",
-      "expires_in": 5000000,
-      "token_type": "bearer"
-    }
-  },
   "POST api.igdb.com/v4/games search \"severance\"; fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11); limit 20;": {
     "status": 200,
     "body": [
@@ -6599,6 +6487,286 @@
     "body": []
   },
   "POST api.igdb.com/v4/games fields name,first_release_date,cover.image_id,total_rating_count,alternative_names.name; where game_type = (0,8,9,10,11) & name ~ *\"lana wach\"*; sort total_rating_count desc; limit 20;": {
+    "status": 200,
+    "body": []
+  },
+  "POST id.twitch.tv/oauth2/token": {
+    "status": 200,
+    "body": {
+      "access_token": "fixture-token",
+      "expires_in": 5000000,
+      "token_type": "bearer"
+    }
+  },
+  "POST api.igdb.com/v4/games fields similar_games.name,similar_games.first_release_date,similar_games.cover.image_id,similar_games.genres.name; where id = 113112;": {
+    "status": 200,
+    "body": [
+      {
+        "id": 113112,
+        "similar_games": [
+          {
+            "id": 228525,
+            "cover": {
+              "id": 493341,
+              "image_id": "coaknx"
+            },
+            "first_release_date": 1758758400,
+            "genres": [
+              {
+                "id": 12,
+                "name": "Role-playing (RPG)"
+              },
+              {
+                "id": 25,
+                "name": "Hack and slash/Beat 'em up"
+              },
+              {
+                "id": 31,
+                "name": "Adventure"
+              },
+              {
+                "id": 32,
+                "name": "Indie"
+              }
+            ],
+            "name": "Hades II"
+          },
+          {
+            "id": 208417,
+            "cover": {
+              "id": 646269,
+              "image_id": "codunx"
+            },
+            "first_release_date": 1727308800,
+            "genres": [
+              {
+                "id": 12,
+                "name": "Role-playing (RPG)"
+              },
+              {
+                "id": 25,
+                "name": "Hack and slash/Beat 'em up"
+              },
+              {
+                "id": 31,
+                "name": "Adventure"
+              }
+            ],
+            "name": "Ravenswatch"
+          },
+          {
+            "id": 125373,
+            "cover": {
+              "id": 93139,
+              "image_id": "co1zv7"
+            },
+            "first_release_date": 1614038400,
+            "genres": [
+              {
+                "id": 12,
+                "name": "Role-playing (RPG)"
+              },
+              {
+                "id": 13,
+                "name": "Simulator"
+              },
+              {
+                "id": 31,
+                "name": "Adventure"
+              },
+              {
+                "id": 32,
+                "name": "Indie"
+              }
+            ],
+            "name": "Curse of the Dead Gods"
+          },
+          {
+            "id": 274368,
+            "cover": {
+              "id": 557724,
+              "image_id": "cobycc"
+            },
+            "first_release_date": 1779753600,
+            "genres": [
+              {
+                "id": 12,
+                "name": "Role-playing (RPG)"
+              },
+              {
+                "id": 15,
+                "name": "Strategy"
+              },
+              {
+                "id": 25,
+                "name": "Hack and slash/Beat 'em up"
+              },
+              {
+                "id": 31,
+                "name": "Adventure"
+              },
+              {
+                "id": 32,
+                "name": "Indie"
+              }
+            ],
+            "name": "Realm of Ink"
+          },
+          {
+            "id": 136879,
+            "cover": {
+              "id": 395422,
+              "image_id": "co8h3y"
+            },
+            "first_release_date": 1724112000,
+            "genres": [
+              {
+                "id": 12,
+                "name": "Role-playing (RPG)"
+              },
+              {
+                "id": 25,
+                "name": "Hack and slash/Beat 'em up"
+              },
+              {
+                "id": 31,
+                "name": "Adventure"
+              }
+            ],
+            "name": "Black Myth: Wukong"
+          },
+          {
+            "id": 141490,
+            "cover": {
+              "id": 326366,
+              "image_id": "co6ztq"
+            },
+            "first_release_date": 1728950400,
+            "genres": [
+              {
+                "id": 12,
+                "name": "Role-playing (RPG)"
+              },
+              {
+                "id": 31,
+                "name": "Adventure"
+              },
+              {
+                "id": 32,
+                "name": "Indie"
+              }
+            ],
+            "name": "Drova: Forsaken Kin"
+          },
+          {
+            "id": 145099,
+            "cover": {
+              "id": 194304,
+              "image_id": "co45xc"
+            },
+            "first_release_date": 1626739200,
+            "genres": [
+              {
+                "id": 12,
+                "name": "Role-playing (RPG)"
+              },
+              {
+                "id": 25,
+                "name": "Hack and slash/Beat 'em up"
+              },
+              {
+                "id": 31,
+                "name": "Adventure"
+              },
+              {
+                "id": 32,
+                "name": "Indie"
+              }
+            ],
+            "name": "Death's Door"
+          },
+          {
+            "id": 145089,
+            "cover": {
+              "id": 135251,
+              "image_id": "co2wcz"
+            },
+            "first_release_date": 1642464000,
+            "genres": [
+              {
+                "id": 12,
+                "name": "Role-playing (RPG)"
+              },
+              {
+                "id": 25,
+                "name": "Hack and slash/Beat 'em up"
+              },
+              {
+                "id": 31,
+                "name": "Adventure"
+              },
+              {
+                "id": 32,
+                "name": "Indie"
+              }
+            ],
+            "name": "Nobody Saves the World"
+          },
+          {
+            "id": 110474,
+            "cover": {
+              "id": 97335,
+              "image_id": "co233r"
+            },
+            "first_release_date": 1590451200,
+            "genres": [
+              {
+                "id": 12,
+                "name": "Role-playing (RPG)"
+              },
+              {
+                "id": 25,
+                "name": "Hack and slash/Beat 'em up"
+              },
+              {
+                "id": 31,
+                "name": "Adventure"
+              }
+            ],
+            "name": "Minecraft Dungeons"
+          },
+          {
+            "id": 245805,
+            "cover": {
+              "id": 307758,
+              "image_id": "co6lgu"
+            },
+            "first_release_date": 1692057600,
+            "genres": [
+              {
+                "id": 12,
+                "name": "Role-playing (RPG)"
+              },
+              {
+                "id": 25,
+                "name": "Hack and slash/Beat 'em up"
+              },
+              {
+                "id": 31,
+                "name": "Adventure"
+              },
+              {
+                "id": 32,
+                "name": "Indie"
+              }
+            ],
+            "name": "Hammerwatch II"
+          }
+        ]
+      }
+    ]
+  },
+  "POST api.igdb.com/v4/games fields similar_games.name,similar_games.first_release_date,similar_games.cover.image_id,similar_games.genres.name; where id = 999999999;": {
     "status": 200,
     "body": []
   }

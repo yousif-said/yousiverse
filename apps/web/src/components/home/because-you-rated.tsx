@@ -1,5 +1,6 @@
-import { Shelf, TitleCard } from "@/components/media/title-card";
+import { Shelf, TitleCard, YearMeta } from "@/components/media/title-card";
 import { TitleNames } from "@/components/media/title-names";
+import { HideSuggestion } from "@/components/suggest/hide-suggestion";
 import { SectionHead } from "@/components/ui/section-head";
 import { formatRating } from "@/lib/format";
 import { getQueryClient, trpc } from "@/trpc/server";
@@ -26,6 +27,12 @@ export async function BecauseYouRated() {
             <TitleCard
               key={`${title.type}:${title.providerId}`}
               title={title}
+              meta={
+                <>
+                  <YearMeta title={title} />
+                  <HideSuggestion title={title} />
+                </>
+              }
               why={
                 <>
                   Like <TitleNames names={title.because.slice(0, 2)} />
@@ -53,7 +60,16 @@ export async function BecauseYouRated() {
       />
       <Shelf>
         {row.titles.map((title) => (
-          <TitleCard key={`${title.type}:${title.providerId}`} title={title} />
+          <TitleCard
+            key={`${title.type}:${title.providerId}`}
+            title={title}
+            meta={
+              <>
+                <YearMeta title={title} />
+                <HideSuggestion title={title} />
+              </>
+            }
+          />
         ))}
       </Shelf>
     </section>

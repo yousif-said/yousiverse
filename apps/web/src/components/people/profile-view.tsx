@@ -64,6 +64,7 @@ type Props = {
   /** Filters for the library tab. */
   type?: MediaType;
   status?: LibraryStatus;
+  genre?: string;
   /** One of the two lists of people, to open over the profile from the start. */
   people?: ProfilePeopleSide;
   /** How many rows of the library or reviews to show, once "Show more" has been used. */
@@ -82,6 +83,7 @@ export async function ProfileView({
   tab,
   type,
   status,
+  genre,
   people,
   show,
   asOthers: askedAsOthers = false,
@@ -94,7 +96,7 @@ export async function ProfileView({
   // saves waiting for it first. Their answers are read below, once the profile is found.
   const named = decodeURIComponent(asked).toLowerCase();
   void queryClient.prefetchQuery(trpc.profiles.stats.queryOptions({ username: named, asOthers }));
-  prefetchTab(tab, { username: named, asOthers, type, status, show });
+  prefetchTab(tab, { username: named, asOthers, type, status, show, genre });
 
   const profile = await getProfile(asked, people);
   const { username, isOwner } = profile;
@@ -185,6 +187,7 @@ export async function ProfileView({
               asOthers={asOthers}
               type={type}
               status={status}
+              genre={genre}
               show={show}
             />
           )}

@@ -116,6 +116,7 @@ describe("lists", () => {
         artHue: 140,
         artSaturation: 60,
         posterAspect: null,
+        genres: [],
       },
       expect.objectContaining({ title: "Hades" }),
     ]);

@@ -3,8 +3,10 @@ import { useLocalSearchParams } from "expo-router";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Artwork } from "@/components/artwork";
 import { LibraryActions } from "@/components/library-actions";
+import { Section } from "@/components/section";
 import { Empty, Failed, Loading } from "@/components/states";
 import { Text } from "@/components/text";
+import { TitleRow } from "@/components/title-row";
 import { useTRPC } from "@/lib/api";
 import { GUTTER } from "@/lib/theme";
 import { isMediaType, MEDIUM_LABELS, type MediaType } from "@/lib/titles";
@@ -66,7 +68,26 @@ function Title({ type, providerId }: { type: MediaType; providerId: string }) {
       </View>
       <LibraryActions mediaId={title.id} type={type} />
       {title.overview && <Text tone="fg2">{title.overview}</Text>}
+      <MoreLikeThis mediaId={title.id} />
     </ScrollView>
+  );
+}
+
+/** How many similar titles the screen lists: a few to try next, not a page of them. */
+const ALIKE_SHOWN = 6;
+
+/** Titles like this one. Asked for after the screen shows; nothing is drawn until there are some. */
+function MoreLikeThis({ mediaId }: { mediaId: string }) {
+  const trpc = useTRPC();
+  const alike = useQuery(trpc.recommendations.like.queryOptions({ mediaId }));
+  const titles = alike.data?.titles.slice(0, ALIKE_SHOWN) ?? [];
+  if (titles.length === 0) return null;
+  return (
+    <Section title="More like this">
+      {titles.map((title) => (
+        <TitleRow key={`${title.type}:${title.providerId}`} title={title} />
+      ))}
+    </Section>
   );
 }
 

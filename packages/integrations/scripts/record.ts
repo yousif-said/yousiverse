@@ -7,6 +7,7 @@
  */
 import { readFile, writeFile } from "node:fs/promises";
 import { fixtureKey } from "../src/fixtures/fixture-fetch";
+import { SHELVES_RECORDED_ON } from "../src/fixtures/recorded";
 import {
   gameQuery,
   gamesBySlugQuery,
@@ -380,9 +381,61 @@ const forFixture = (_key: string, value: unknown) => {
     : value;
 };
 
+/**
+ * Discover's shelves are recorded by running the clients themselves and keeping what they
+ * ask: one shelf takes a second request made from the first one's answer, and the rest are
+ * built from a date. They go in a file of their own, recorded whole each time, by naming
+ * `shelves` (or naming nothing); `--missing` alone leaves it as it is.
+ */
+async function recordShelves() {
+  const [tmdbClient, igdbClient, openLibraryClient] = await Promise.all([
+    import("../src/tmdb"),
+    import("../src/igdb"),
+    import("../src/open-library"),
+  ]);
+  const today = SHELVES_RECORDED_ON;
+  const now = new Date(`${today}T12:00:00Z`);
+  const kinds = ["trending", "new", "soon", "acclaimed"] as const;
+  const fixtures: Record<string, { status: number; body: unknown }> = {};
+  const real = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const response = await real(input, init);
+    const url = new URL(input instanceof Request ? input.url : input);
+    // The request for IGDB's token carries the secret, and tests have a made-up answer to it.
+    if (url.host !== "id.twitch.tv") {
+      const key = fixtureKey(url, init);
+      console.info(response.status, key);
+      if (response.status < 500) {
+        fixtures[key] = { status: response.status, body: await response.clone().json() };
+      }
+    }
+    return response;
+  };
+  try {
+    for (const kind of kinds) {
+      await tmdbClient.getShelf("movie", kind, { today });
+      await tmdbClient.getShelf("tv", kind, { today });
+      await igdbClient.getShelf(kind, { now });
+      if (kind !== "soon") await openLibraryClient.getShelf(kind, { today });
+      // One genre of movies, for the shelves of a genre.
+      await tmdbClient.getShelf("movie", kind, { today, genre: "Science Fiction" });
+    }
+    await igdbClient.getShelf("trending", { now, genre: "Shooter" });
+    await igdbClient.getShelf("acclaimed", { now, genre: "Shooter" });
+    await openLibraryClient.getShelf("trending", { today, subject: "science fiction" });
+  } finally {
+    globalThis.fetch = real;
+  }
+  const file = new URL("../src/fixtures/shelves.json", import.meta.url);
+  await writeFile(file, `${JSON.stringify(fixtures, forFixture, 2)}\n`);
+}
+
+const SHELVES = "shelves";
 const onlyMissing = process.argv.includes("--missing");
 const onlyProviders = process.argv.slice(2).filter((argument) => !argument.startsWith("--"));
-const unknownProviders = onlyProviders.filter((provider) => !(provider in recordings));
+const unknownProviders = onlyProviders.filter(
+  (provider) => !(provider in recordings) && provider !== SHELVES,
+);
 if (unknownProviders.length > 0) {
   throw new Error(`No recordings for: ${unknownProviders.join(", ")}`);
 }
@@ -407,4 +460,8 @@ for (const [provider, requests] of Object.entries(recordings)) {
     fixtures[key] = { status: response.status, body: await response.json() };
   }
   await writeFile(file, `${JSON.stringify(fixtures, forFixture, 2)}\n`);
+}
+
+if (onlyProviders.includes(SHELVES) || (onlyProviders.length === 0 && !onlyMissing)) {
+  await recordShelves();
 }

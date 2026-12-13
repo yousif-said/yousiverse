@@ -14,6 +14,7 @@ import {
 import { and, asc, count, desc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { usToday } from "../calendar/dates";
+import { eachWord, genreInput, genreOfSlug, genresOf, holdsGenre } from "../genres";
 import { progressFor } from "../progress";
 import {
   MAX_REVIEW_LENGTH,
@@ -399,6 +400,24 @@ export const libraryRouter = router({
    * person's own rating of each title and how far through it they are. `counts` covers the
    * whole library whatever the filters, for labeling the choices.
    */
+  /** The genres the signed-in person's library holds, of one medium or of any: what a filter can offer. */
+  genres: protectedProcedure
+    .input(z.object({ type: z.enum(mediaTypes).optional() }).optional())
+    .query(async ({ ctx, input }) => {
+      const words = await ctx.db
+        .selectDistinct({ word: eachWord(media.genres) })
+        .from(libraryEntries)
+        .innerJoin(media, eq(media.id, libraryEntries.mediaId))
+        .where(
+          and(
+            eq(libraryEntries.userId, ctx.session.user.id),
+            hasPage,
+            input?.type && eq(media.type, input.type),
+          ),
+        );
+      return genresOf(words.map(({ word }) => word));
+    }),
+
   list: protectedProcedure
     .input(
       z
@@ -406,6 +425,8 @@ export const libraryRouter = router({
           type: z.enum(mediaTypes).optional(),
           status: z.enum(libraryStatuses).optional(),
           sort: z.enum(librarySorts).optional(),
+          /** Only titles of this genre; the counts keep to it too. */
+          genre: genreInput,
           /** How many entries of each status to return. `counts` says how many there are. */
           perStatus: z.number().int().min(1).max(MAX_PER_STATUS).optional(),
         })
@@ -422,6 +443,8 @@ export const libraryRouter = router({
       }[input?.sort ?? "recent"];
 
       const perStatus = input?.perStatus ?? PER_STATUS;
+      const genre = genreOfSlug(input?.genre);
+      const ofGenre = genre && holdsGenre(media.genres, genre);
       // A library can hold thousands of titles, so each status is cut off after its first few
       // in the chosen order, and the page asks for more of one status at a time.
       const ranked = ctx.db
@@ -456,6 +479,7 @@ export const libraryRouter = router({
             hasPage,
             input?.type && eq(media.type, input.type),
             input?.status && eq(libraryEntries.status, input.status),
+            ofGenre,
           ),
         )
         .as("ranked");
@@ -470,7 +494,7 @@ export const libraryRouter = router({
           .select({ type: media.type, status: libraryEntries.status, count: count() })
           .from(libraryEntries)
           .innerJoin(media, eq(media.id, libraryEntries.mediaId))
-          .where(and(eq(libraryEntries.userId, userId), hasPage))
+          .where(and(eq(libraryEntries.userId, userId), hasPage, ofGenre))
           .groupBy(media.type, libraryEntries.status),
       ]);
 

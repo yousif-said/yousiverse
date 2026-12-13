@@ -133,6 +133,12 @@ const SHAPES = {
       <path d="M7.9 8.900h.2" strokeWidth="2.4" />
     </>
   ),
+  compass: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="m15.4 8.6-1.9 4.9-4.9 1.9 1.9-4.9z" />
+    </>
+  ),
   orbit: (
     <>
       <circle cx="12" cy="12" r="2.6" />

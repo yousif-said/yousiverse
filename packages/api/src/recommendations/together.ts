@@ -2,6 +2,7 @@ import type { Database } from "@yousiverse/db";
 import {
   books,
   follows,
+  hiddenSuggestions,
   libraryEntries,
   type MediaType,
   media,
@@ -10,6 +11,7 @@ import {
 } from "@yousiverse/db/schema";
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { type Genre, genresAmong, genresOf } from "../genres";
 import { shownName, shownPicture } from "../people";
 import { titleSummary, withPages } from "../titles";
 import { notBlocked, visibleToOthers } from "../visibility";
@@ -70,9 +72,12 @@ export async function friendsOf(db: Database, userId: string) {
  * disliked more than like what the group liked (`groupScore`). Titles they want are listed too,
  * the ones more of them want first. A title any of them finished or dropped is never among
  * those: when two or more of the others want it, it comes back in `behind`, with who finished or
- * dropped it, so the page can say where it went. `types`, when given, keeps every list to those
- * media. `withoutFavourites` names whoever has rated nothing of those media highly, so the page
- * can say whose taste the suggestions miss.
+ * dropped it, so the page can say where it went. With `seen`, what some of them finished stays
+ * in both lists, each title saying who (`finishedBy`); what all of them finished is still left
+ * out. `types` and `genre`, when given, keep every list to those media and that genre, and
+ * `genres` says which genres there are to choose from. A suggestion the asker hid is never
+ * among them. `withoutFavourites` names whoever has rated nothing of those media highly, so
+ * the page can say whose taste the suggestions miss.
  * Everything known about the others comes from the library entries the asker may see.
  * With `withMe` false the asker is left out of the group: their taste and their library count
  * for nothing, and it is still only what they may see of the others that is used.
@@ -81,8 +86,12 @@ export async function titlesForUs(
   db: Database,
   viewerId: string,
   otherIds: string[],
-  types: MediaType[] = [],
-  withMe = true,
+  {
+    types = [],
+    withMe = true,
+    genre,
+    seen = false,
+  }: { types?: MediaType[]; withMe?: boolean; genre?: Genre; seen?: boolean } = {},
 ) {
   const group = withMe ? [viewerId, ...otherIds] : otherIds;
   const mayRead = or(
@@ -90,7 +99,7 @@ export async function titlesForUs(
     visibleToOthers(viewerId, libraryEntries.userId, libraryEntries.visibility),
   );
   const ofTypes = types.length > 0 ? inArray(media.type, types) : undefined;
-  const [people, entries, liked] = await Promise.all([
+  const [people, entries, liked, hidden] = await Promise.all([
     db
       .select({ userId: profiles.userId, username: profiles.username })
       .from(profiles)
@@ -104,6 +113,7 @@ export async function titlesForUs(
         type: media.type,
         providerId: media.providerId,
         title: media.title,
+        genres: media.genres,
       })
       .from(libraryEntries)
       .innerJoin(media, eq(media.id, libraryEntries.mediaId))
@@ -135,6 +145,10 @@ export async function titlesForUs(
         ),
       )
       .orderBy(desc(ratings.value), desc(ratings.updatedAt), asc(media.id)),
+    db
+      .select({ type: hiddenSuggestions.type, providerId: hiddenSuggestions.providerId })
+      .from(hiddenSuggestions)
+      .where(eq(hiddenSuggestions.userId, viewerId)),
   ]);
 
   // How much each of them goes for each medium, from everything of theirs the asker may see.
@@ -147,13 +161,22 @@ export async function titlesForUs(
   });
   const leaningsFor = (type: MediaType) => leaningsOf.map((leaning) => leaning(type));
   const wantedType = (type: MediaType) => types.length === 0 || types.includes(type);
+  const ofGenre = (title: { genres: string[] }) =>
+    genre === undefined || genresOf(title.genres).includes(genre);
 
   /** Where the group stands with each title one of them wants. */
   const standings = new Map<
     string,
-    { wantedBy: string[]; finishedBy: string[]; droppedBy: string[]; keen: number; name: string }
+    {
+      wantedBy: string[];
+      finishedBy: string[];
+      droppedBy: string[];
+      keen: number;
+      name: string;
+      genres: string[];
+    }
   >();
-  for (const { mediaId, providerId, type, title, status, username } of entries) {
+  for (const { mediaId, providerId, type, title, status, username, genres } of entries) {
     if (!providerId || !wantedType(type)) continue;
     const standing = standings.get(mediaId) ?? {
       wantedBy: [],
@@ -161,6 +184,7 @@ export async function titlesForUs(
       droppedBy: [],
       keen: Math.min(...leaningsFor(type)),
       name: title,
+      genres,
     };
     if (status === "want") standing.wantedBy.push(username);
     if (status === "finished") standing.finishedBy.push(username);
@@ -168,14 +192,16 @@ export async function titlesForUs(
     standings.set(mediaId, standing);
   }
   // More of them first; then what the least keen of them is keenest on.
-  const mostWanted = [...standings]
-    .filter(([, { wantedBy }]) => wantedBy.length > 0)
+  const allWanted = [...standings].filter(([, { wantedBy }]) => wantedBy.length > 0);
+  const mostWanted = allWanted
+    .filter(([, standing]) => ofGenre(standing))
     .sort(
       ([, a], [, b]) =>
         b.wantedBy.length - a.wantedBy.length || b.keen - a.keen || a.name.localeCompare(b.name),
     );
+  // With `seen`, a title someone finished is still open; one someone gave up on never is.
   const isOver = ([, { finishedBy, droppedBy }]: (typeof mostWanted)[number]) =>
-    finishedBy.length + droppedBy.length > 0;
+    (seen ? 0 : finishedBy.length) + droppedBy.length > 0;
   const open = mostWanted.filter((entry) => !isOver(entry)).slice(0, MAX_WANTED);
   const past = mostWanted
     .filter((entry) => isOver(entry) && entry[1].wantedBy.length > 1)
@@ -238,9 +264,24 @@ export async function titlesForUs(
   const authorOf = new Map(written.map((book) => [book.mediaId, book.authors[0] ?? null]));
 
   // Anything any of them already has, in any status, is either over or listed above.
-  const taken = new Set(entries.map(keyOf));
-  const candidates = listed
-    .filter((title) => !taken.has(keyOf(title)) && wantedType(title.type))
+  // Who finished each title, as far as the asker may see.
+  const finishedBy = new Map<string, string[]>();
+  for (const entry of entries) {
+    if (entry.status !== "finished") continue;
+    finishedBy.set(keyOf(entry), [...(finishedBy.get(keyOf(entry)) ?? []), entry.username]);
+  }
+  const seenByAll = (key: string) => (finishedBy.get(key)?.length ?? 0) === group.length;
+  // What is in anyone's library is not suggested: they want it, are in it, or are done with
+  // it. With `seen`, what some but not all of them finished may be suggested again.
+  const taken = new Set([
+    ...entries
+      .filter((entry) => !(seen && entry.status === "finished" && !seenByAll(keyOf(entry))))
+      .map(keyOf),
+    ...hidden.map(keyOf),
+  ]);
+  const unseen = listed.filter((title) => !taken.has(keyOf(title)) && wantedType(title.type));
+  const candidates = unseen
+    .filter(ofGenre)
     .map(({ seedId, position, ...title }) => ({ seedId, position, title }));
   const scoredFor = seedsOf.map((seeds) =>
     scoreSimilar(
@@ -290,11 +331,21 @@ export async function titlesForUs(
     .filter((entry) => entry !== null)
     .sort((a, b) => b.score - a.score || keyOf(a.title).localeCompare(keyOf(b.title)))
     .slice(0, MAX_SUGGESTED)
-    .map(({ title, because }) => ({
+    .map(({ title: { genres: _genres, ...title }, because }) => ({
       ...title,
       /** The liked titles this is like, strongest first: who liked each, and their rating. */
       because,
+      /** Who of the group has finished it already: only ever named when `seen` is asked for. */
+      finishedBy: (finishedBy.get(keyOf(title)) ?? []).sort(),
     }));
 
-  return { wanted, behind, suggested, withoutFavourites, incomplete: !complete };
+  return {
+    wanted,
+    behind,
+    suggested,
+    /** The genres there are to narrow these to, whatever they are narrowed to now. */
+    genres: genresAmong([...allWanted.map(([, standing]) => standing), ...unseen]),
+    withoutFavourites,
+    incomplete: !complete,
+  };
 }

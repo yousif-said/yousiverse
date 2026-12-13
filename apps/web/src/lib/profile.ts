@@ -22,8 +22,10 @@ export function profilePath(
   status?: LibraryStatus,
   show?: number,
   asOthers?: boolean,
+  /** A genre, as an address names it: "science-fiction". */
+  genre?: string,
 ): string {
-  return profileAddress(username, { type, status, show, asOthers });
+  return profileAddress(username, { type, status, show, asOthers, genre });
 }
 
 type ProfileParams = {
@@ -32,6 +34,7 @@ type ProfileParams = {
   status?: LibraryStatus;
   show?: number;
   asOthers?: boolean;
+  genre?: string;
 };
 
 function profileAddress(username: string, asked: ProfileParams): string {
@@ -39,6 +42,7 @@ function profileAddress(username: string, asked: ProfileParams): string {
   if (asked.tab && asked.tab !== "library") params.set("tab", asked.tab);
   if (asked.type) params.set("type", asked.type);
   if (asked.status) params.set("status", asked.status);
+  if (asked.genre) params.set("genre", asked.genre);
   if (asked.show) params.set("show", String(asked.show));
   if (asked.asOthers) params.set("view", "others");
   const path = `/u/${encodeURIComponent(username)}`;

@@ -64,3 +64,6 @@ export function formatRating(quarterPoints: number): string {
 
 /** The highest rating, in quarter points: 10. */
 export const MAX_RATING = 40;
+
+/** A genre's name as it is written in an address: "Science fiction" is "science-fiction". */
+export const genreSlug = (genre: string) => genre.toLowerCase().replaceAll(" ", "-");

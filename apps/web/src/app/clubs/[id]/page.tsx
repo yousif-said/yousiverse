@@ -1,4 +1,5 @@
 import type { RouterOutputs } from "@yousiverse/api";
+import { genreSlug } from "@yousiverse/api/words";
 import { cn } from "cn";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
@@ -23,6 +24,7 @@ import { RemovePickButton } from "@/components/together/remove-pick-button";
 import { StartDiscussionButton } from "@/components/together/start-discussion-button";
 import { Ambient } from "@/components/ui/ambient";
 import { Avatar } from "@/components/ui/avatar";
+import { GenreFilter, genreNamed, genresIn } from "@/components/ui/genre-filter";
 import { Icon } from "@/components/ui/icon";
 import { LinkSegmented } from "@/components/ui/link-tabs";
 import { Crumb, PageHeader } from "@/components/ui/page-header";
@@ -43,14 +45,19 @@ type Discussion = RouterOutputs["discussions"]["list"][number];
 const MEMBERS_IN_HEAD = 6;
 
 async function getClub({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
-  const [{ id }, { invite, type }] = await Promise.all([params, searchParams]);
+  const [{ id }, { invite, type, genre }] = await Promise.all([params, searchParams]);
   const code = typeof invite === "string" ? invite : undefined;
   const club = await orNotFound(
     getQueryClient().fetchQuery(trpc.clubs.get.queryOptions({ id, invite: code })),
     // Someone opening an invitation comes back to it, code and all, once they have signed in.
     code ? `/clubs/${id}?invite=${encodeURIComponent(code)}` : `/clubs/${id}`,
   );
-  return { club, invite: code, type: isMediaType(type) ? type : undefined };
+  return {
+    club,
+    invite: code,
+    type: isMediaType(type) ? type : undefined,
+    genre: typeof genre === "string" ? genre : undefined,
+  };
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -134,7 +141,10 @@ export default async function ClubPage(props: Props) {
   const { id } = await props.params;
   void getQueryClient().prefetchQuery(trpc.clubs.picks.queryOptions({ id }));
   void getQueryClient().prefetchQuery(trpc.discussions.list.queryOptions({ clubId: id }));
-  const [{ club, invite, type }, viewer] = await Promise.all([getClub(props), getViewer()]);
+  const [{ club, invite, type, genre: genreAsked }, viewer] = await Promise.all([
+    getClub(props),
+    getViewer(),
+  ]);
   const inside = club.isMember || club.access === "public";
   // Someone only holding an invite is not shown the club's picks or discussions.
   const [picks, discussions] = inside
@@ -147,9 +157,18 @@ export default async function ClubPage(props: Props) {
   const lead = picks[0];
   // The filter is one of the club's own media; anything else in the address shows every pick.
   const only = type && club.mediaTypes.includes(type) ? type : undefined;
-  const shown = only ? picks.filter((pick) => pick.type === only) : picks;
-  const picksOf = (medium?: MediaType) =>
-    medium ? `${clubPath(club.id)}?type=${medium}` : clubPath(club.id);
+  const genres = genresIn(picks);
+  const genre = genreNamed(genres, genreAsked);
+  const shown = picks.filter(
+    (pick) =>
+      (!only || pick.type === only) && (!genre || pick.genres.some((each) => each === genre)),
+  );
+  const picksOf = (medium?: MediaType, ofGenre = genre && genreSlug(genre)) => {
+    const asked = new URLSearchParams();
+    if (medium) asked.set("type", medium);
+    if (ofGenre) asked.set("genre", ofGenre);
+    return asked.size > 0 ? `${clubPath(club.id)}?${asked}` : clubPath(club.id);
+  };
 
   const pickedBy = (pick: ClubPick) => {
     if (!pick.addedBy) return "a former member";
@@ -253,31 +272,43 @@ export default async function ClubPage(props: Props) {
                   ) : undefined
                 }
               />
-              {club.mediaTypes.length > 1 && picks.length > 0 && (
-                <LinkSegmented
-                  small
-                  label="Filter picks by medium"
-                  className="mb-4"
-                  choices={[
-                    { href: picksOf(), label: "Everything", current: !only },
-                    ...club.mediaTypes.map((medium) => ({
-                      href: picksOf(medium),
-                      label: MEDIA[medium].label,
-                      current: medium === only,
-                      icon: MEDIA[medium].icon,
-                      iconClassName: `c-${medium}`,
-                    })),
-                  ]}
-                />
+              {picks.length > 0 && (club.mediaTypes.length > 1 || genres.length > 1) && (
+                <div className="toolbar toolbar--first">
+                  {club.mediaTypes.length > 1 && (
+                    <LinkSegmented
+                      small
+                      label="Filter picks by medium"
+                      choices={[
+                        { href: picksOf(), label: "Everything", current: !only },
+                        ...club.mediaTypes.map((medium) => ({
+                          href: picksOf(medium),
+                          label: MEDIA[medium].label,
+                          current: medium === only,
+                          icon: MEDIA[medium].icon,
+                          iconClassName: `c-${medium}`,
+                        })),
+                      ]}
+                    />
+                  )}
+                  <GenreFilter
+                    genres={genres}
+                    chosen={genre && genreSlug(genre)}
+                    hrefFor={(to) => picksOf(only, to ?? "")}
+                  />
+                </div>
               )}
               {picks.length === 0 ? (
                 <div className="empty">
                   <p>No picks yet</p>
                 </div>
-              ) : shown.length === 0 && only ? (
+              ) : shown.length === 0 ? (
                 <div className="empty">
-                  <p>No {MEDIA[only].plural} picked yet.</p>
-                  <Link className="btn btn--soft btn--sm" href={picksOf()}>
+                  <p>
+                    {only && !genre
+                      ? `No ${MEDIA[only].plural} picked yet.`
+                      : "No picks match these filters."}
+                  </p>
+                  <Link className="btn btn--soft btn--sm" href={clubPath(club.id)}>
                     Show every pick
                   </Link>
                 </div>

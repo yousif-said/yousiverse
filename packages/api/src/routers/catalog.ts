@@ -28,7 +28,7 @@ const CREATOR_KEPT_SECONDS = 24 * 60 * 60;
 type SignedIn = Context & { session: NonNullable<Context["session"]> };
 
 /** Adds the signed-in person's library status to each title, or null where they have none. */
-async function withStatus<Title extends { type: MediaType; providerId: string }>(
+export async function withStatus<Title extends { type: MediaType; providerId: string }>(
   ctx: SignedIn,
   found: Title[],
 ) {

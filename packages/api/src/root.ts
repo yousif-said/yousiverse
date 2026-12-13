@@ -3,6 +3,7 @@ import { availabilityRouter } from "./routers/availability";
 import { calendarRouter } from "./routers/calendar";
 import { catalogRouter } from "./routers/catalog";
 import { clubsRouter } from "./routers/clubs";
+import { discoverRouter } from "./routers/discover";
 import { discussionsRouter } from "./routers/discussions";
 import { feedRouter } from "./routers/feed";
 import { followsRouter } from "./routers/follows";
@@ -26,6 +27,7 @@ export const appRouter = router({
   calendar: calendarRouter,
   catalog: catalogRouter,
   clubs: clubsRouter,
+  discover: discoverRouter,
   discussions: discussionsRouter,
   feed: feedRouter,
   follows: followsRouter,

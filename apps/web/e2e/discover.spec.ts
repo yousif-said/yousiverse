@@ -1,0 +1,41 @@
+import { signIn } from "./session";
+import { expect, test } from "./test";
+
+test("shows what is trending and acclaimed, narrowed by medium and genre", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/library");
+  await page.getByRole("navigation").getByRole("link", { name: "Discover" }).click();
+  await expect(page).toHaveURL("/discover");
+  await expect(page.getByRole("heading", { level: 1, name: "Discover" })).toBeVisible();
+
+  // The shelves that depend on today's date have no recorded answer; these two always do.
+  const trending = page.getByRole("region", { name: "Trending" });
+  await expect(trending.getByRole("article").first()).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Acclaimed" }).getByRole("article").first(),
+  ).toBeVisible();
+
+  await page
+    .getByRole("navigation", { name: "Medium" })
+    .getByRole("link", { name: "Movies" })
+    .click();
+  await expect(page).toHaveURL("/discover?type=movie");
+  await expect(trending.getByRole("article").first()).toBeVisible();
+
+  await page.getByRole("button", { name: "Filter by genre" }).click();
+  await page.getByRole("menuitem", { name: "Science fiction" }).click();
+  await expect(page).toHaveURL("/discover?type=movie&genre=science-fiction");
+  await expect(page.getByRole("button", { name: "Filter by genre" })).toContainText(
+    "Science fiction",
+  );
+  await expect(trending.getByRole("article").first()).toBeVisible();
+});
+
+test("a title's page lists more like it", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/movies/603");
+  const alike = page.getByRole("region", { name: "More like this" });
+  await expect(alike.getByRole("article").first()).toBeVisible();
+  // The movie itself is not among them.
+  await expect(alike.getByRole("link", { name: "The Matrix", exact: true })).toHaveCount(0);
+});

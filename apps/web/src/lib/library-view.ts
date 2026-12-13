@@ -23,6 +23,8 @@ export type LibraryChoices = {
   sort?: LibrarySort;
   /** How many titles of the one chosen status to show, once "Show more" has been used. */
   show?: number;
+  /** A genre, as an address names it: "science-fiction". */
+  genre?: string;
 };
 
 /** How many titles each shelf shows before "See all", and each "Show more" adds. */
@@ -41,10 +43,11 @@ export function shownFrom(value: unknown): number | undefined {
  * The library's address with these choices made. The default order (most recent first) is
  * left out, so the plain library stays at `/library` and older links keep their meaning.
  */
-export function libraryViewPath({ type, status, sort, show }: LibraryChoices = {}): string {
+export function libraryViewPath({ type, status, sort, show, genre }: LibraryChoices = {}): string {
   const params = new URLSearchParams();
   if (type) params.set("type", type);
   if (status) params.set("status", status);
+  if (genre) params.set("genre", genre);
   if (sort && sort !== "recent") params.set("sort", sort);
   if (show) params.set("show", String(show));
   return params.size > 0 ? `/library?${params}` : "/library";

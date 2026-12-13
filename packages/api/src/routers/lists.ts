@@ -14,6 +14,7 @@ import { and, desc, eq, ilike, inArray, isNotNull, lte, notInArray, or, sql } fr
 import { z } from "zod";
 import { ensureImported } from "../catalog/import";
 import { containing } from "../containing";
+import { genresOf } from "../genres";
 import { shownName, shownPicture } from "../people";
 import { usualVisibility } from "../saving";
 import { titleSummary, withPages } from "../titles";
@@ -246,14 +247,19 @@ export const listsRouter = router({
     if (!allowed) throw new TRPCError({ code: "NOT_FOUND" });
 
     const items = await ctx.db
-      .select(titleSummary)
+      .select({ ...titleSummary, genres: media.genres })
       .from(listItems)
       .innerJoin(media, eq(media.id, listItems.mediaId))
       .where(eq(listItems.listId, list.id))
       .orderBy(listItems.createdAt, media.title);
 
     const { userId: _userId, ...publicFields } = list;
-    return { ...publicFields, isOwner, items: withPages(items) };
+    return {
+      ...publicFields,
+      isOwner,
+      // Each title's genres in the app's own words, for the page to filter by.
+      items: withPages(items).map((item) => ({ ...item, genres: genresOf(item.genres) })),
+    };
   }),
 
   create: protectedProcedure.input(z.object(details)).mutation(async ({ ctx, input }) => {

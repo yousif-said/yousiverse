@@ -4,23 +4,80 @@ import { Average } from "@/components/media/score";
 import { Shelf, TitleCard, YearMeta } from "@/components/media/title-card";
 import { TitleNames } from "@/components/media/title-names";
 import { HeadBones, ShelfBones } from "@/components/states/skeleton";
+import { HideSuggestion, type Suggested } from "@/components/suggest/hide-suggestion";
+import { GenreFilter, genreNamed } from "@/components/ui/genre-filter";
 import { Icon } from "@/components/ui/icon";
+import { LinkTabs } from "@/components/ui/link-tabs";
 import { SectionHead } from "@/components/ui/section-head";
 import { formatRating } from "@/lib/format";
-import { mediaPath } from "@/lib/media";
+import { MEDIA, type MediaType, mediaPath } from "@/lib/media";
 import { getQueryClient, trpc } from "@/trpc/server";
 
-/**
- * A row of suggestions for each title the person rated highly. The first time, similar titles
- * are fetched from a provider, so this is rendered inside a `Suspense` boundary.
- */
-export async function BecauseRows() {
-  const { picks, rows, hasLikedTitles, incomplete } = await getQueryClient().fetchQuery(
-    trpc.recommendations.forYou.queryOptions(),
+type Suggestion = Suggested & { average: number | null };
+
+/** What goes under a suggestion's name: its medium and year, everyone's average, and the × that hides it. */
+function SuggestionMeta({ title }: { title: Suggestion }) {
+  return (
+    <>
+      <YearMeta title={title} />
+      <Average value={title.average} />
+      <HideSuggestion title={title} />
+    </>
   );
+}
+
+export function forYouPath(type?: MediaType, genre?: string): string {
+  const params = new URLSearchParams();
+  if (type) params.set("type", type);
+  if (genre) params.set("genre", genre);
+  return params.size > 0 ? `/recommendations?${params}` : "/recommendations";
+}
+
+type Props = {
+  /** Only this medium's suggestions. */
+  type?: MediaType;
+  /** Only this genre's, as the address names it. */
+  genre?: string;
+};
+
+/**
+ * For you: the best suggestions of all, a row for each title the person rated highly, and the
+ * other media of the franchises they love, under the filters that narrow them. The first time,
+ * similar titles are fetched from a provider, so this is rendered inside a `Suspense` boundary.
+ */
+export async function BecauseRows({ type, genre: genreAsked }: Props) {
+  const queryClient = getQueryClient();
+  // Any genre the app knows may be asked for; any other text in the address is no filter.
+  const known = await queryClient.fetchQuery(trpc.discover.genres.queryOptions({}));
+  const genre = genreNamed([...known], genreAsked) ? genreAsked : undefined;
+  const { picks, rows, linked, genres, types, hasLikedTitles, incomplete } =
+    await queryClient.fetchQuery(
+      trpc.recommendations.forYou.queryOptions({ types: type ? [type] : [], genre }),
+    );
+  const nothing = rows.length === 0 && picks.length === 0 && linked.length === 0;
+  const filtered = Boolean(type || genre);
 
   return (
     <>
+      {(types.length > 1 || filtered) && (
+        <LinkTabs
+          label="Medium"
+          choices={[
+            { href: forYouPath(undefined, genre), label: "Everything", current: !type },
+            ...types.map((medium) => ({
+              href: forYouPath(medium, genre),
+              label: MEDIA[medium].label,
+              current: medium === type,
+              icon: MEDIA[medium].icon,
+              iconClassName: `c-${medium}`,
+            })),
+          ]}
+        />
+      )}
+      <div className="toolbar toolbar--first mt-4">
+        <GenreFilter genres={genres} chosen={genre} hrefFor={(to) => forYouPath(type, to)} />
+      </div>
+
       {incomplete && (
         <p role="status" className="note section">
           <Icon name="info" size="sm" />
@@ -36,12 +93,7 @@ export async function BecauseRows() {
               <TitleCard
                 key={`${title.type}:${title.providerId}`}
                 title={title}
-                meta={
-                  <>
-                    <YearMeta title={title} />
-                    <Average value={title.average} />
-                  </>
-                }
+                meta={<SuggestionMeta title={title} />}
                 why={
                   <>
                     Like <TitleNames names={title.because.slice(0, 2)} />
@@ -53,9 +105,16 @@ export async function BecauseRows() {
         </section>
       )}
 
-      {rows.length === 0 && picks.length === 0 && !incomplete && (
+      {nothing && !incomplete && (
         <div className="empty section">
-          {hasLikedTitles ? (
+          {filtered ? (
+            <>
+              <p>Nothing to suggest with these filters.</p>
+              <Link className="btn btn--soft btn--sm" href="/recommendations">
+                Show everything
+              </Link>
+            </>
+          ) : hasLikedTitles ? (
             <p>Nothing new to suggest yet. Rate a few more titles and check back.</p>
           ) : (
             <>
@@ -68,6 +127,31 @@ export async function BecauseRows() {
             </>
           )}
         </div>
+      )}
+
+      {linked.length > 0 && (
+        <section className="section" aria-labelledby="linked-h">
+          <SectionHead id="linked-h" title="In other media" />
+          <Shelf>
+            {linked.map((title) => (
+              <TitleCard
+                key={`${title.type}:${title.providerId}`}
+                title={title}
+                meta={
+                  <>
+                    <YearMeta title={title} />
+                    <HideSuggestion title={title} />
+                  </>
+                }
+                why={
+                  <>
+                    From <TitleNames names={[title.because]} />
+                  </>
+                }
+              />
+            ))}
+          </Shelf>
+        </section>
       )}
 
       {rows.map(({ seed, titles }) => {
@@ -95,12 +179,7 @@ export async function BecauseRows() {
                 <TitleCard
                   key={`${title.type}:${title.providerId}`}
                   title={title}
-                  meta={
-                    <>
-                      <YearMeta title={title} />
-                      <Average value={title.average} />
-                    </>
-                  }
+                  meta={<SuggestionMeta title={title} />}
                 />
               ))}
             </Shelf>

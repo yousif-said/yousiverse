@@ -39,6 +39,38 @@ test("suggests titles like one rated highly, and none before anything is rated",
   await expect(page).toHaveURL("/books/OL5703422W");
 });
 
+test("hides a suggestion, and puts it back from the list of hidden titles", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/books/OL20893680W");
+  await rate(page, 6);
+
+  await page.goto("/recommendations");
+  const row = page.getByRole("region", { name: "More by Susanna Clarke Piranesi 8.5" });
+  await expect(row.getByRole("article")).toHaveCount(3);
+  await andStore(
+    page,
+    /recommendations\.hide/,
+    row.getByRole("button", { name: "Don't suggest Jonathan Strange and Mr. Norrell" }).click(),
+  );
+  await expect(row.getByRole("article")).toHaveCount(2);
+  await expect(row.getByRole("article").filter({ hasText: "Jonathan Strange" })).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Hidden titles" }).click();
+  await expect(page).toHaveURL("/recommendations/hidden");
+  const hidden = page.getByRole("main").getByRole("listitem");
+  await expect(hidden).toHaveCount(1);
+  await expect(hidden).toContainText("Jonathan Strange and Mr. Norrell");
+  await andStore(
+    page,
+    /recommendations\.restore/,
+    hidden.getByRole("button", { name: /Restore/ }).click(),
+  );
+  await expect(page.getByText("Nothing hidden.")).toBeVisible();
+
+  await page.goto("/recommendations");
+  await expect(row.getByRole("article")).toHaveCount(3);
+});
+
 test("finds something for a group of friends: what they all want, then what they might like", async ({
   page,
   browser,
@@ -91,7 +123,7 @@ test("finds something for a group of friends: what they all want, then what they
 
   // Nothing is shown until someone is chosen.
   await page.goto("/for-us");
-  await expect(page.getByText("Select friends above")).toBeVisible();
+  await expect(page.getByText("Add a friend above")).toBeVisible();
   await expect(page.getByRole("article")).toHaveCount(0);
   await page
     .getByRole("navigation", { name: "Who it is for" })
@@ -114,5 +146,5 @@ test("finds something for a group of friends: what they all want, then what they
     .getByRole("link", { name: /Second Friend/ })
     .click();
   await expect(page).toHaveURL("/for-us");
-  await expect(page.getByText("Select friends above")).toBeVisible();
+  await expect(page.getByText("Add a friend above")).toBeVisible();
 });

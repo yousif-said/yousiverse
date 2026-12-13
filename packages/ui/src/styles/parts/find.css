@@ -145,6 +145,31 @@
   .choose__one[aria-disabled] {
     opacity: 0.45;
   }
+  /* The box that finds a friend to add, and the friends it offers, on a line of their own. */
+  .choose__add {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    flex-basis: 100%;
+  }
+  .choose__add .input {
+    width: 220px;
+    max-width: 100%;
+    min-height: 40px;
+    border-radius: 999px;
+    padding-inline: 16px;
+  }
+  .choose__note {
+    align-self: center;
+    font-size: 13.5px;
+    color: var(--fg-3);
+  }
+  /* A menu with more choices than fit, like the genres: it scrolls inside itself. */
+  .menu--tall {
+    max-height: min(420px, var(--radix-dropdown-menu-content-available-height, 60vh));
+    overflow-y: auto;
+  }
   /* Without an avatar at its start, a media type's choice is evenly padded. */
   .choose__one--type {
     min-height: 36px;

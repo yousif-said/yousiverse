@@ -1,5 +1,5 @@
 import type { Database } from "@yousiverse/db";
-import { books, type MediaType, similarChecks, similarTitles } from "@yousiverse/db/schema";
+import { books, type MediaType, media, similarChecks, similarTitles } from "@yousiverse/db/schema";
 import type { CatalogSearchResult } from "@yousiverse/integrations/catalog";
 import { ProviderError } from "@yousiverse/integrations/errors";
 import * as igdb from "@yousiverse/integrations/igdb";
@@ -10,9 +10,9 @@ import { ensureImported } from "../catalog/import";
 
 // What a provider calls similar changes slowly, so it is kept longer than catalog data.
 const REFRESH_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
-// Lists stored before this were made another way (TMDB's recommendations alone, unfiltered),
-// so they are fetched again once.
-const MADE_THIS_WAY_SINCE = new Date("2026-11-30T21:40:00Z");
+// Lists stored before this were made another way (without each title's genres), so they are
+// fetched again once.
+const MADE_THIS_WAY_SINCE = new Date("2026-12-13T00:00:00Z");
 const MAX_SIMILAR_TITLES = 20;
 
 export type SimilarSource = { id: string; type: MediaType; providerId: string };
@@ -29,11 +29,16 @@ async function fetchSimilar(db: Database, title: SimilarSource): Promise<Catalog
       // known only once the book's details have loaded.
       const bookId = await ensureImported(db, title);
       const [book] = await db
-        .select({ authors: books.authors })
+        .select({ authors: books.authors, genres: media.genres })
         .from(books)
+        .innerJoin(media, eq(media.id, books.mediaId))
         .where(eq(books.mediaId, bookId));
       const [author] = book?.authors ?? [];
-      return author ? openLibrary.getByAuthor(author) : [];
+      if (!author) return [];
+      // Open Library does not say what each of them is about; an author's books are mostly of
+      // a kind, so they take this one's genres.
+      const genres = book?.genres ?? [];
+      return (await openLibrary.getByAuthor(author)).map((other) => ({ ...other, genres }));
     }
   }
 }
@@ -53,6 +58,7 @@ async function saveSimilar(db: Database, title: SimilarSource, found: CatalogSea
     releaseYear: other.releaseYear,
     posterUrl: other.posterUrl,
     backdropUrl: other.backdropUrl,
+    genres: other.genres ?? [],
   }));
 
   await db.transaction(async (tx) => {
@@ -152,6 +158,7 @@ export function readSimilar(db: Database, mediaIds: string[]) {
       releaseYear: similarTitles.releaseYear,
       posterUrl: similarTitles.posterUrl,
       backdropUrl: similarTitles.backdropUrl,
+      genres: similarTitles.genres,
     })
     .from(similarTitles)
     .where(inArray(similarTitles.mediaId, mediaIds))

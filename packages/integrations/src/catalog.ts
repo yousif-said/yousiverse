@@ -1,5 +1,8 @@
 /** Shapes every catalog provider normalizes its data into. */
 
+/** What a Discover shelf holds: what many are into now, what is just out, what is coming, the best rated. */
+export type ShelfKind = "trending" | "new" | "soon" | "acclaimed";
+
 export type CatalogSearchResult = {
   type: "movie" | "tv" | "game" | "book";
   providerId: string;
@@ -13,6 +16,10 @@ export type CatalogSearchResult = {
    * English edition. Only a search gives them, and they only help a search find the title.
    */
   otherNames?: string[];
+  /** The provider's own genre words, where a list gives them. */
+  genres?: string[];
+  /** The day it came or comes out, where a list gives it: for what is coming soon. */
+  releaseDate?: string | null;
   /** Who wrote it. Only books found by a search say. */
   authors?: string[];
   /**

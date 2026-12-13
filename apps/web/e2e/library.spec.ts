@@ -49,6 +49,14 @@ test("adds titles to the library, filters it, changes a status, and removes a ti
       .filter({ hasText: "Hades" }),
   ).toHaveCount(1);
 
+  // Only the movie is science fiction.
+  await page.getByRole("button", { name: "Filter by genre" }).click();
+  await page.getByRole("menuitem", { name: "Science fiction" }).click();
+  await expect(page).toHaveURL("/library?genre=science-fiction");
+  await expect(titles).toHaveCount(1);
+  await expect(titles).toContainText("The Matrix");
+  await page.goto("/library");
+
   await page
     .getByRole("navigation", { name: "Medium" })
     .getByRole("link", { name: /^Games\s*,\s*1$/ })

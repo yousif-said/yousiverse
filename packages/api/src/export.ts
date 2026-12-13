@@ -4,6 +4,7 @@ import {
   episodes,
   episodeWatches,
   follows,
+  hiddenSuggestions,
   libraryEntries,
   listItems,
   lists,
@@ -30,8 +31,8 @@ const episodeFields = { season: seasons.seasonNumber, episode: episodes.episodeN
 
 /**
  * Everything a person has put into the app, as plain data for them to keep: their profile,
- * library, ratings, watched episodes, reviews, lists, follows, and alerts. Ratings are in
- * points out of ten.
+ * library, ratings, watched episodes, reviews, lists, follows, alerts, and the titles they
+ * chose not to be suggested. Ratings are in points out of ten.
  */
 export async function exportOf(db: Database, userId: string) {
   const outOfTen = (quarterPoints: number | null) =>
@@ -47,6 +48,7 @@ export async function exportOf(db: Database, userId: string) {
     following,
     followers,
     set,
+    hidden,
   ] = await Promise.all([
     db
       .select({
@@ -155,6 +157,17 @@ export async function exportOf(db: Database, userId: string) {
       .innerJoin(media, eq(media.id, alerts.mediaId))
       .where(eq(alerts.userId, userId))
       .orderBy(asc(alerts.createdAt)),
+    db
+      .select({
+        type: hiddenSuggestions.type,
+        title: hiddenSuggestions.title,
+        year: hiddenSuggestions.releaseYear,
+        providerId: hiddenSuggestions.providerId,
+        hiddenAt: hiddenSuggestions.hiddenAt,
+      })
+      .from(hiddenSuggestions)
+      .where(eq(hiddenSuggestions.userId, userId))
+      .orderBy(asc(hiddenSuggestions.hiddenAt)),
   ]);
 
   const listsById = new Map<
@@ -178,5 +191,6 @@ export async function exportOf(db: Database, userId: string) {
     following: following.map((person) => person.username),
     followers: followers.map((person) => person.username),
     alerts: set,
+    hiddenSuggestions: hidden,
   };
 }

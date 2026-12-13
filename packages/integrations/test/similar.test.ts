@@ -19,6 +19,9 @@ describe("tmdb.getSimilar", () => {
       releaseYear: 2003,
       posterUrl: expect.stringMatching(/^https:\/\/image\.tmdb\.org\/t\/p\/w342\/.+/),
       backdropUrl: expect.stringMatching(/^https:\/\/image\.tmdb\.org\/t\/p\/w1280\/.+/),
+      releaseDate: "2003-05-15",
+      // By name, though TMDB's lists give genres only by number.
+      genres: ["Action", "Thriller", "Science Fiction"],
     });
   });
 
@@ -51,6 +54,7 @@ describe("igdb.getSimilar", () => {
       releaseYear: 2025,
       posterUrl: expect.stringMatching(/t_cover_big\/.+\.jpg$/),
       backdropUrl: null,
+      genres: expect.arrayContaining(["Role-playing (RPG)"]),
     });
   });
 
