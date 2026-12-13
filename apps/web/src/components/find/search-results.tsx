@@ -238,11 +238,11 @@ export async function CreatorResults({ query }: { query: string }) {
           </li>
         ))}
         {authors.map((author) => (
-          <li key={`author:${author}`}>
-            <Link className="row" href={authorPath(author)}>
-              <Avatar username={author} name={author} title={author} size={40} />
+          <li key={`author:${author.name}`}>
+            <Link className="row" href={authorPath(author.key ?? author.name)}>
+              <Avatar username={author.name} name={author.name} title={author.name} size={40} />
               <span className="min-w-0">
-                <span className="row__title">{author}</span>
+                <span className="row__title">{author.name}</span>
                 <span className="row__sub block">Author</span>
               </span>
             </Link>

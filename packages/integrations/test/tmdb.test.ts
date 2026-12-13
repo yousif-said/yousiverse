@@ -69,6 +69,8 @@ describe("tmdb.searchAll and getPerson", () => {
   });
 });
 
+const JOB_ORDER = ["creator", "director", "writer", "producer", "cast", "author"];
+
 describe("tmdb.getMovie", () => {
   it("normalizes a movie", async () => {
     expect(await getMovie("603")).toMatchObject({
@@ -80,6 +82,35 @@ describe("tmdb.getMovie", () => {
       genres: expect.arrayContaining(["Science Fiction"]),
       posterUrl: expect.stringContaining("/w500/"),
     });
+  });
+
+  it("names who made it: directors, writers, a few producers, then the leading cast", async () => {
+    const { makers } = await getMovie("603");
+    const named = (job: string) => makers.filter((maker) => maker.job === job);
+
+    expect(named("director").map((maker) => maker.name)).toEqual([
+      "Lana Wachowski",
+      "Lilly Wachowski",
+    ]);
+    // Credited for the screenplay and the story alike, a writer is still named once.
+    expect(named("writer").map((maker) => maker.name)).toEqual([
+      "Lana Wachowski",
+      "Lilly Wachowski",
+    ]);
+    expect(named("producer").length).toBeLessThanOrEqual(3);
+    expect(named("cast")).toHaveLength(12);
+    expect(named("cast")[0]).toMatchObject({
+      id: "6384",
+      name: "Keanu Reeves",
+      character: "Neo",
+      knownFor: "Acting",
+      photoUrl: expect.stringContaining("/w185/"),
+    });
+    expect(makers.map((maker) => maker.job)).toEqual(
+      [...makers.map((maker) => maker.job)].sort(
+        (a, b) => JOB_ORDER.indexOf(a) - JOB_ORDER.indexOf(b),
+      ),
+    );
   });
 
   it("reports an unknown movie as not found", async () => {
@@ -141,6 +172,15 @@ describe("tmdb.getTvShow", () => {
       name: "Good News About Hell",
       airDate: "2022-02-17",
     });
+  });
+
+  it("names whoever created it, then its cast, from the same request", async () => {
+    const { makers } = await getTvShow("95396");
+
+    expect(makers[0]).toMatchObject({ job: "creator", name: "Dan Erickson" });
+    expect(makers.filter((maker) => maker.job === "cast").map((maker) => maker.name)).toContain(
+      "Adam Scott",
+    );
   });
 });
 

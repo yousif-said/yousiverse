@@ -340,17 +340,26 @@ const MAX_AUTHORS = 3;
  * The authors a search by name was most likely about: those among the results' authors whose
  * name holds every word typed, the ones with the most books found first.
  */
-export function authorsNamed(query: string, results: CatalogSearchResult[]): string[] {
+export function authorsNamed(
+  query: string,
+  results: CatalogSearchResult[],
+): { name: string; key: string | null }[] {
   const parts = comparable(query).split(" ").filter(Boolean);
   if (parts.length === 0) return [];
-  const counts = new Map<string, number>();
-  for (const author of results.flatMap((result) => result.authors ?? [])) {
-    const words = comparable(author).split(" ");
-    if (!parts.every((part) => words.some((word) => word.startsWith(part)))) continue;
-    counts.set(author, (counts.get(author) ?? 0) + 1);
+  const counts = new Map<string, { books: number; key: string | null }>();
+  for (const result of results) {
+    (result.authors ?? []).forEach((author, position) => {
+      const words = comparable(author).split(" ");
+      if (!parts.every((part) => words.some((word) => word.startsWith(part)))) return;
+      const known = counts.get(author);
+      counts.set(author, {
+        books: (known?.books ?? 0) + 1,
+        key: known?.key ?? result.authorKeys?.[position] ?? null,
+      });
+    });
   }
   return [...counts]
-    .sort(([, a], [, b]) => b - a)
+    .sort(([, a], [, b]) => b.books - a.books)
     .slice(0, MAX_AUTHORS)
-    .map(([author]) => author);
+    .map(([name, { key }]) => ({ name, key }));
 }

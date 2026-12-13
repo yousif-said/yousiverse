@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProviderError } from "../src/errors";
-import { findBook, getBook, search } from "../src/open-library";
+import { findAuthor, findBook, getAuthor, getBook, search } from "../src/open-library";
 import { inEnglish, latinName, plainDescription, readableSubjects } from "../src/open-library/text";
 
 describe("openLibrary.search", () => {
@@ -13,6 +13,7 @@ describe("openLibrary.search", () => {
       posterUrl: expect.stringMatching(/^https:\/\/covers\.openlibrary\.org\/b\/id\/\d+-M\.jpg$/),
       backdropUrl: null,
       authors: ["Susanna Clarke"],
+      authorKeys: ["OL1387961A"],
       popularity: expect.any(Number),
       otherNames: [],
     });
@@ -126,6 +127,9 @@ describe("openLibrary.getBook", () => {
     expect(book.overview).not.toContain("**");
     expect(book.genres).toContain("Labyrinths");
     expect(book.genres.some((genre) => genre.includes(":"))).toBe(false);
+    expect(book.makers).toEqual([
+      expect.objectContaining({ id: "OL1387961A", name: "Susanna Clarke", job: "author" }),
+    ]);
   });
 
   it("follows a work that was merged into another", async () => {
@@ -148,6 +152,42 @@ describe("openLibrary.getBook", () => {
 
   it("reports an id that is not a work id as not found without calling the provider", async () => {
     await expect(getBook("../authors/OL1A")).rejects.toMatchObject({ kind: "not_found" });
+  });
+});
+
+describe("openLibrary.getAuthor and findAuthor", () => {
+  it("gives an author by their key, with their picture and their books in English", async () => {
+    const author = await getAuthor("OL1387961A");
+
+    expect(author).toMatchObject({ id: "OL1387961A", name: "Susanna Clarke", knownFor: "Author" });
+    expect(author.photoUrl).toMatch(/^https:\/\/covers\.openlibrary\.org\/a\/id\/\d+-M\.jpg$/);
+    expect(author.credits).toContainEqual(
+      expect.objectContaining({ providerId: "OL20893680W", title: "Piranesi", roles: ["Author"] }),
+    );
+    // One of each book, and none that has no English edition.
+    const titles = author.credits.map((book) => book.title);
+    expect(new Set(titles).size).toBe(titles.length);
+    expect(titles.some((title) => title.includes("Bay Norrell"))).toBe(false);
+  });
+
+  it("names an author whose record is in another script by the Latin spelling", async () => {
+    // Open Library's record is "村上春樹", and most of his works are filed in Japanese.
+    const author = await getAuthor("OL382524A");
+
+    expect(author.name).toBe("Haruki Murakami");
+    expect(author.credits.map((book) => book.title)).toEqual(
+      expect.arrayContaining(["Kafka on the Shore", "Norwegian Wood", "1Q84"]),
+    );
+  });
+
+  it("reports an unknown author as not found, and a key that is not one without asking", async () => {
+    await expect(getAuthor("OL99999999999A")).rejects.toMatchObject({ kind: "not_found" });
+    await expect(getAuthor("Susanna Clarke")).rejects.toMatchObject({ kind: "not_found" });
+  });
+
+  it("finds the key of the author a name means, or nobody", async () => {
+    expect(await findAuthor("Susanna Clarke")).toBe("OL1387961A");
+    expect(await findAuthor("Zzzzqqqqxxxx Nobody")).toBeNull();
   });
 });
 

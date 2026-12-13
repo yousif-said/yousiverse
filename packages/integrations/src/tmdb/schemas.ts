@@ -76,6 +76,21 @@ const releaseDates = z.object({
 });
 export type MovieReleaseDates = z.infer<typeof releaseDates>;
 
+const maker = z.object({
+  id: z.number(),
+  name: z.string(),
+  known_for_department: text,
+  profile_path: imagePath,
+});
+/** Who made a movie or a show: its cast in billing order, and its crew by job. */
+const titleCredits = z
+  .object({
+    cast: z.array(maker.extend({ character: text })).default([]),
+    crew: z.array(maker.extend({ job: text })).default([]),
+  })
+  .default({ cast: [], crew: [] });
+export type TitleCredits = z.infer<typeof titleCredits>;
+
 export const movieResponse = z.object({
   id: z.number(),
   title: z.string(),
@@ -83,6 +98,7 @@ export const movieResponse = z.object({
   tagline: text,
   release_date: isoDate,
   release_dates: releaseDates.default({ results: [] }),
+  credits: titleCredits,
   runtime: z.number().nullish(),
   poster_path: imagePath,
   backdrop_path: imagePath,
@@ -108,6 +124,10 @@ export const tvShowResponse = z.object({
   backdrop_path: imagePath,
   genres,
   seasons: z.array(seasonSummary).default([]),
+  created_by: z
+    .array(z.object({ id: z.number(), name: z.string(), profile_path: imagePath }))
+    .default([]),
+  credits: titleCredits,
 });
 
 const episode = z.object({

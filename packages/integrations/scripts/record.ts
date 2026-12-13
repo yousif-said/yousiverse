@@ -20,7 +20,7 @@ import {
 import {
   AUTHOR_FIELDS,
   ENGLISH,
-  FOUND_FIELDS,
+  NAMED_FIELDS,
   SEARCH_FIELDS,
   WORK_FIELDS,
 } from "../src/open-library/fields";
@@ -68,7 +68,7 @@ function openLibrary(path: string, params: Record<string, string> = {}): Recordi
 }
 
 const openLibrarySearch = (query: string) =>
-  openLibrary("/search.json", { q: query, fields: FOUND_FIELDS, limit: "20", ...ENGLISH });
+  openLibrary("/search.json", { q: query, fields: NAMED_FIELDS, limit: "20", ...ENGLISH });
 const openLibraryIsbn = (isbn: string) =>
   openLibrary("/search.json", { q: `isbn:${isbn}`, fields: SEARCH_FIELDS, limit: "1" });
 const openLibraryTitle = (title: string, author?: string) =>
@@ -86,6 +86,19 @@ const openLibraryAuthor = (author: string) =>
     limit: "20",
     ...ENGLISH,
   });
+/** An author's page: their own record, then their books. */
+const openLibraryAuthorByKey = (key: string) => [
+  openLibrary(`/authors/${key}.json`),
+  openLibrary("/search.json", {
+    q: `author_key:${key}`,
+    fields: AUTHOR_FIELDS,
+    sort: "editions",
+    limit: "60",
+    ...ENGLISH,
+  }),
+];
+const openLibraryAuthorNamed = (name: string) =>
+  openLibrary("/search/authors.json", { q: name, fields: "key,name", limit: "1" });
 const openLibraryWork = (workId: string) => [
   openLibrary(`/works/${workId}.json`),
   openLibrary("/search.json", {
@@ -278,8 +291,8 @@ const recordings: Record<string, Recording[]> = {
     ...[...SEARCHES, ...PEOPLE_SEARCHES].flatMap(tmdbSearches),
     tmdb("/person/9340", { append_to_response: "combined_credits" }),
     tmdb("/person/999999999", { append_to_response: "combined_credits" }),
-    tmdb("/movie/603", { append_to_response: "release_dates" }),
-    tmdb("/movie/999999999", { append_to_response: "release_dates" }),
+    tmdb("/movie/603", { append_to_response: "release_dates,credits" }),
+    tmdb("/movie/999999999", { append_to_response: "release_dates,credits" }),
     tmdb("/movie/603/recommendations"),
     tmdb("/movie/603/similar"),
     tmdb("/tv/95396/recommendations"),
@@ -287,8 +300,8 @@ const recordings: Record<string, Recording[]> = {
     tmdb("/movie/999999999/recommendations"),
     tmdb("/movie/999999999/similar"),
     // The Matrix Reloaded: the sequel Wikidata suggests for The Matrix.
-    tmdb("/movie/604", { append_to_response: "release_dates" }),
-    tmdb("/tv/95396"),
+    tmdb("/movie/604", { append_to_response: "release_dates,credits" }),
+    tmdb("/tv/95396", { append_to_response: "credits" }),
     tmdb("/tv/95396", { append_to_response: "season/0,season/1,season/2,season/3" }),
     tmdb("/search/movie", { query: "The Matrix", include_adult: "false", year: "1999" }),
     tmdb("/search/movie", { query: "the matrix", include_adult: "false" }),
@@ -322,6 +335,12 @@ const recordings: Record<string, Recording[]> = {
     ...openLibraryWork("OL99999999999W"),
     openLibraryAuthor("Susanna Clarke"),
     openLibraryAuthor("Zzzzqqqqxxxx Nobody"),
+    // Susanna Clarke, then Haruki Murakami, whose record is under his name in Japanese.
+    ...openLibraryAuthorByKey("OL1387961A"),
+    ...openLibraryAuthorByKey("OL382524A"),
+    openLibrary("/authors/OL99999999999A.json"),
+    openLibraryAuthorNamed("Susanna Clarke"),
+    openLibraryAuthorNamed("Zzzzqqqqxxxx Nobody"),
     openLibraryIsbn("9781635575637"),
     openLibraryIsbn("9780000000002"),
     openLibraryTitle("Piranesi", "Susanna Clarke"),
@@ -374,8 +393,13 @@ const withoutAppId = (text: string) => text.replace(/([?&]app=)\w+/, "$1fixture"
 // A person's credits are the one place the crew is the point: there it sits beside the cast.
 const isOmitted = (key: string, parent: object) =>
   OMITTED_KEYS.has(key) && !(key === "crew" && "cast" in parent);
-const forFixture = (_key: string, value: unknown) => {
+// A film's crew runs to hundreds of people; these are the jobs a title's page names.
+const NAMED_JOBS = new Set(["Director", "Writer", "Screenplay", "Story", "Novel", "Producer"]);
+const isTitleCrew = (key: string, value: unknown): value is { job?: string }[] =>
+  key === "crew" && Array.isArray(value) && value.every((member) => !("media_type" in member));
+const forFixture = (key: string, value: unknown) => {
   if (typeof value === "string") return withoutAppId(value);
+  if (isTitleCrew(key, value)) return value.filter((member) => NAMED_JOBS.has(member.job ?? ""));
   return value && typeof value === "object" && !Array.isArray(value)
     ? Object.fromEntries(Object.entries(value).filter(([key]) => !isOmitted(key, value)))
     : value;

@@ -1,5 +1,7 @@
 import type {
+  CatalogCreator,
   CatalogCredit,
+  CatalogMaker,
   CatalogMovie,
   CatalogPerson,
   CatalogSearchResult,
@@ -18,6 +20,7 @@ import {
   movieSearchResponse,
   personResponse,
   searchResponse,
+  type TitleCredits,
   tvListResponse,
   tvShowResponse,
 } from "./schemas";
@@ -131,19 +134,14 @@ const JOBS_OF: Record<string, string[]> = {
   Production: ["Producer", "Executive Producer"],
   Creator: ["Creator"],
 };
-const MAX_CREDITS = 60;
+const MAX_CREDITS = 150;
 
 /**
  * A person and the movies and shows they made or were in, with what they did on each. Titles
  * in the line of work they are known for come first, the most widely seen first among those.
  * Appearances as themselves (talk shows, documentaries about the making of) are left out.
  */
-export async function getPerson(id: string): Promise<{
-  name: string;
-  knownFor: string | null;
-  photoUrl: string | null;
-  credits: CatalogCredit[];
-}> {
+export async function getPerson(id: string): Promise<CatalogCreator> {
   if (!/^\d{1,12}$/.test(id)) throw new Error(`Not a TMDB person id: ${id}`);
   const person = await request(`/person/${id}`, personResponse, {
     append_to_response: "combined_credits",
@@ -181,6 +179,7 @@ export async function getPerson(id: string): Promise<{
       providerId: String(credit.id),
       title,
       releaseYear: yearOf(isMovie ? credit.release_date : credit.first_air_date),
+      releaseDate: isMovie ? credit.release_date : credit.first_air_date,
       posterUrl: imageUrl(credit.poster_path, "w342"),
       backdropUrl: imageUrl(credit.backdrop_path, "w1280"),
       popularity: credit.vote_count ?? 0,
@@ -194,6 +193,7 @@ export async function getPerson(id: string): Promise<{
     .slice(0, MAX_CREDITS)
     .map(({ main: _main, ...credit }) => credit);
   return {
+    id: String(person.id),
     name: person.name,
     knownFor: person.known_for_department,
     photoUrl: imageUrl(person.profile_path, "w185"),
@@ -442,10 +442,50 @@ export function usReleaseDate(primary: string | null, releases: MovieReleaseDate
   );
 }
 
+/** How many of the cast, in billing order, and how many producers, a title's page names. */
+const LEADING_CAST = 12;
+const MOST_PRODUCERS = 3;
+const WRITING_JOBS = new Set(["Writer", "Screenplay", "Story", "Novel"]);
+
+/**
+ * Who made a movie or a show, in the order its page names them: whoever created it, its
+ * directors, writers, a few producers, then its leading cast. One person can hold several jobs.
+ */
+function makersOf(
+  credits: TitleCredits,
+  createdBy: { id: number; name: string; profile_path?: string | null }[] = [],
+): CatalogMaker[] {
+  type Named = Pick<TitleCredits["crew"][number], "id" | "name" | "profile_path"> & {
+    known_for_department?: string | null;
+  };
+  const maker = (person: Named, job: CatalogMaker["job"], character: string | null = null) => ({
+    id: String(person.id),
+    name: person.name,
+    knownFor: person.known_for_department ?? null,
+    photoUrl: imageUrl(person.profile_path, "w185"),
+    job,
+    character,
+  });
+  const crewWith = (job: CatalogMaker["job"], wanted: (job: string) => boolean) =>
+    credits.crew.filter((person) => person.job && wanted(person.job)).map((p) => maker(p, job));
+  const makers = [
+    ...createdBy.map((person) => maker(person, "creator")),
+    ...crewWith("director", (job) => job === "Director"),
+    ...crewWith("writer", (job) => WRITING_JOBS.has(job)),
+    ...crewWith("producer", (job) => job === "Producer").slice(0, MOST_PRODUCERS),
+    ...credits.cast.slice(0, LEADING_CAST).map((p) => maker(p, "cast", p.character)),
+  ];
+  // Someone credited twice for one job ("Screenplay" and "Story") is named once.
+  return makers.filter(
+    (one, index) =>
+      makers.findIndex((other) => other.id === one.id && other.job === one.job) === index,
+  );
+}
+
 export async function getMovie(providerId: string): Promise<CatalogMovie> {
-  // The release dates come in the same answer, so the US date costs no extra request.
+  // The release dates and the credits come in the same answer, so neither costs a request.
   const movie = await request(`/movie/${encodeURIComponent(providerId)}`, movieResponse, {
-    append_to_response: "release_dates",
+    append_to_response: "release_dates,credits",
   });
 
   return {
@@ -460,13 +500,14 @@ export async function getMovie(providerId: string): Promise<CatalogMovie> {
     posterUrl: imageUrl(movie.poster_path, "w500"),
     backdropUrl: imageUrl(movie.backdrop_path, "w1280"),
     genres: movie.genres.map((genre) => genre.name),
+    makers: makersOf(movie.credits),
   };
 }
 
 /** Fetches a show with every season and episode. */
 export async function getTvShow(providerId: string): Promise<CatalogTvShow> {
   const path = `/tv/${encodeURIComponent(providerId)}`;
-  const show = await request(path, tvShowResponse);
+  const show = await request(path, tvShowResponse, { append_to_response: "credits" });
 
   const seasonNumbers = show.seasons.map((season) => season.season_number);
   const batches: number[][] = [];
@@ -512,5 +553,6 @@ export async function getTvShow(providerId: string): Promise<CatalogTvShow> {
     backdropUrl: imageUrl(show.backdrop_path, "w1280"),
     genres: show.genres.map((genre) => genre.name),
     seasons,
+    makers: makersOf(show.credits, show.created_by),
   };
 }

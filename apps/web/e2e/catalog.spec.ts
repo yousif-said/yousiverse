@@ -206,21 +206,56 @@ test("finds a director by name and opens what they made", async ({ page }) => {
   await expect(page).toHaveURL("/creators/person/9340");
   await expect(page.getByRole("heading", { level: 1, name: "Lana Wachowski" })).toBeVisible();
 
+  // Her Youniverse: how far through it the viewer is, and everything she made.
+  await expect(page.getByText(/^0 of \d+$/)).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Line of work" })
+    .getByRole("link", { name: "Directing" })
+    .click();
+  await expect(page).toHaveURL("/creators/person/9340?role=directing");
   const matrix = page
-    .getByRole("article")
-    .filter({ hasText: /^The Matrix/ })
-    .first();
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("link", { name: "The Matrix", exact: true }) });
   await expect(matrix).toContainText("Director");
-  await matrix.getByRole("link", { name: "The Matrix", exact: true }).first().click();
+
+  // A title is wanted from here, one at a time, and only then stored.
+  await matrix.getByRole("button", { name: "Want to watch: The Matrix" }).click();
+  await expect(matrix.getByText("Want to watch", { exact: true })).toBeVisible();
+
+  await matrix.getByRole("link", { name: "The Matrix", exact: true }).click();
   await expect(page).toHaveURL("/movies/603");
   await expect(page.getByRole("heading", { level: 1, name: "The Matrix" })).toBeVisible();
+
+  // The film names who made it, each leading to their own page.
+  const makers = page.getByRole("region", { name: "Cast and crew" });
+  await expect(
+    makers.getByRole("link", { name: /Lana Wachowski.*Director, Writer/ }),
+  ).toHaveAttribute("href", "/creators/person/9340");
+  await expect(makers.getByRole("link", { name: /Keanu Reeves.*Neo/ })).toBeVisible();
 });
 
-test("lists an author's books", async ({ page }) => {
+test("opens an author from their book, and from an address that names them", async ({ page }) => {
   await signIn(page);
-  await page.goto("/creators/author/Susanna%20Clarke");
+  await page.goto("/books/OL20893680W");
+  await page.getByRole("link", { name: "Susanna Clarke", exact: true }).click();
 
+  await expect(page).toHaveURL("/creators/author/OL1387961A");
   await expect(page.getByRole("heading", { level: 1, name: "Susanna Clarke" })).toBeVisible();
-  await page.getByRole("link", { name: "Piranesi", exact: true }).first().click();
-  await expect(page).toHaveURL("/books/OL20893680W");
+  await expect(page.getByRole("link", { name: "Piranesi", exact: true })).toBeVisible();
+
+  // An older address names the author; it leads to the same page.
+  await page.goto("/creators/author/Susanna%20Clarke");
+  await expect(page).toHaveURL("/creators/author/OL1387961A");
+});
+
+test("lists creators apart from stories among the Youniverses", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/youniverses");
+  await page
+    .getByRole("navigation", { name: "Kind of Youniverse" })
+    .getByRole("link", { name: "Creators" })
+    .click();
+
+  await expect(page).toHaveURL("/youniverses?tab=creators");
+  await expect(page.getByRole("heading", { name: "No creators yet." })).toBeVisible();
 });

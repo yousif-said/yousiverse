@@ -1,14 +1,30 @@
 import type { z } from "zod";
-import type { CatalogBook, CatalogSearchResult, ShelfKind } from "../catalog";
+import type { CatalogBook, CatalogCreator, CatalogSearchResult, ShelfKind } from "../catalog";
 import { ProviderError } from "../errors";
 import { requestJson } from "../http";
-import { AUTHOR_FIELDS, ENGLISH, FOUND_FIELDS, SEARCH_FIELDS, WORK_FIELDS } from "./fields";
-import { searchResponse, trendingResponse, workResponse } from "./schemas";
-import { inEnglish, plainDescription, readableSubjects } from "./text";
+import { isLatin } from "../words";
+import {
+  AUTHOR_FIELDS,
+  ENGLISH,
+  FOUND_FIELDS,
+  NAMED_FIELDS,
+  SEARCH_FIELDS,
+  WORK_FIELDS,
+} from "./fields";
+import {
+  authorResponse,
+  authorSearchResponse,
+  searchResponse,
+  trendingResponse,
+  workResponse,
+} from "./schemas";
+import { inEnglish, latinName, plainDescription, readableSubjects } from "./text";
 
 const API_URL = "https://openlibrary.org";
 const COVER_URL = "https://covers.openlibrary.org/b/id";
+const AUTHOR_PHOTO_URL = "https://covers.openlibrary.org/a/id";
 const WORK_ID = /^OL\d+W$/;
+const AUTHOR_KEY = /^OL\d+A$/;
 
 type CoverSize = "M" | "L";
 
@@ -43,7 +59,7 @@ export async function search(query: string): Promise<CatalogSearchResult[]> {
   const { docs } = await request(
     "/search.json",
     searchResponse,
-    { q: query, fields: FOUND_FIELDS, limit: "20", ...ENGLISH },
+    { q: query, fields: NAMED_FIELDS, limit: "20", ...ENGLISH },
     SEARCH_TIMEOUT_MS,
   );
 
@@ -61,6 +77,8 @@ function found(doc: z.infer<typeof searchResponse>["docs"][number]): CatalogSear
     posterUrl: coverUrl(coverId, "M"),
     backdropUrl: null,
     authors,
+    // Only a search that asked for the keys has one for every name.
+    ...(doc.author_key.length === authors.length ? { authorKeys: doc.author_key } : {}),
     otherNames,
     popularity: doc.readinglog_count ?? 0,
   };
@@ -161,6 +179,78 @@ export async function getByAuthor(author: string): Promise<CatalogSearchResult[]
   );
 }
 
+/** How many merges in a row are followed before a record is taken as it is. */
+const MAX_MERGES_FOLLOWED = 3;
+/** How many of an author's books their page lists. */
+const MOST_BOOKS = "60";
+
+/**
+ * An author by their Open Library key, and their books that have an English edition, the most
+ * widely published first. Going by the key finds an author whose books are filed under a name
+ * in another script, which asking by name does not. The name is the Latin spelling where the
+ * record's own is in another script. An author merged into another answers as that one, so
+ * the returned `id` can differ from the key asked for.
+ */
+export async function getAuthor(key: string, mergesFollowed = 0): Promise<CatalogCreator> {
+  if (!AUTHOR_KEY.test(key)) {
+    throw new ProviderError("open_library", "not_found", `not an author key: ${key}`);
+  }
+  const author = await request(`/authors/${key}.json`, authorResponse);
+  const movedTo = author.location ? workIdOf(author.location) : null;
+  if (movedTo && movedTo !== key && mergesFollowed < MAX_MERGES_FOLLOWED) {
+    return getAuthor(movedTo, mergesFollowed + 1);
+  }
+  if (!author.name) throw new ProviderError("open_library", "not_found", "author has no name");
+
+  const { docs } = await request("/search.json", searchResponse, {
+    q: `author_key:${key}`,
+    fields: AUTHOR_FIELDS,
+    sort: "editions",
+    limit: MOST_BOOKS,
+    ...ENGLISH,
+  });
+  const books = docs
+    .filter(
+      (doc) => doc.language.includes("eng") && doc.author_name.length <= MAX_AUTHORS_FOR_OWN_WORK,
+    )
+    .map((doc) => {
+      const { title, coverId } = inEnglish(doc);
+      return {
+        type: "book" as const,
+        providerId: workIdOf(doc.key),
+        title,
+        releaseYear: doc.first_publish_year ?? null,
+        posterUrl: coverUrl(coverId, "M"),
+        backdropUrl: null,
+        roles: ["Author"],
+      };
+    })
+    // An edition never joined to its work is listed as a book of its own: the first is the work.
+    .filter(
+      (book, index, all) =>
+        all.findIndex((other) => comparable(other.title) === comparable(book.title)) === index,
+    );
+  const photo = author.photos.find((id) => id !== null && id > 0);
+  return {
+    id: key,
+    name: isLatin(author.name) ? author.name : (latinName(author.alternate_names) ?? author.name),
+    knownFor: "Author",
+    photoUrl: photo ? `${AUTHOR_PHOTO_URL}/${photo}-M.jpg` : null,
+    credits: books,
+  };
+}
+
+/** The key of the author best known by a name, or null: for an address that still names one. */
+export async function findAuthor(name: string): Promise<string | null> {
+  const { docs } = await request("/search/authors.json", authorSearchResponse, {
+    q: name.trim(),
+    fields: "key,name",
+    limit: "1",
+  });
+  const key = docs[0]?.key;
+  return key && AUTHOR_KEY.test(key) ? key : null;
+}
+
 /** Lowercase letters and digits only, so punctuation and capitals do not stop titles matching. */
 function comparable(title: string): string {
   return title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
@@ -227,9 +317,6 @@ export async function findBook(book: {
  * Fetches a work. Open Library merges duplicate works, so the returned `providerId` can differ
  * from the one asked for; callers should treat the returned id as the real one.
  */
-/** How many merges in a row are followed before a work is taken as it is. */
-const MAX_MERGES_FOLLOWED = 3;
-
 export async function getBook(providerId: string, mergesFollowed = 0): Promise<CatalogBook> {
   if (!WORK_ID.test(providerId)) {
     throw new ProviderError("open_library", "not_found", `not a work id: ${providerId}`);
@@ -270,5 +357,20 @@ export async function getBook(providerId: string, mergesFollowed = 0): Promise<C
     genres: readableSubjects(work.subjects),
     authors: english?.authors ?? [],
     pageCount: indexed?.number_of_pages_median ?? null,
+    makers: (english?.authors ?? []).flatMap((name, position) => {
+      const key = indexed?.author_key[position];
+      return key && AUTHOR_KEY.test(key)
+        ? [
+            {
+              id: key,
+              name,
+              knownFor: "Author",
+              photoUrl: null,
+              job: "author" as const,
+              character: null,
+            },
+          ]
+        : [];
+    }),
   };
 }

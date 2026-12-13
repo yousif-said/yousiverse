@@ -25,7 +25,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "record": "bun --env-file=../../.env run scripts/record.ts"
+    "record": "bun --env-file=../../.env run scripts/record.ts",
+    "logos": "bun --env-file=../../.env run scripts/service-logos.ts"
   },
   "dependencies": {
     "sharp": "^0.35.6",

@@ -9,6 +9,7 @@ import { statusLabel } from "@/lib/library";
 import { ambientOf, type TitleArt, tonedClass, toneStyle } from "@/lib/titles";
 import { getUniverseOf } from "@/lib/universes";
 import { getQueryClient, trpc } from "@/trpc/server";
+import { CastAndCrew } from "./cast-and-crew";
 import { CollectPanel } from "./collect-panel";
 import { Episodes } from "./episodes";
 import { type Fact, Facts } from "./facts";
@@ -34,7 +35,7 @@ type Props = {
   /** What follows the medium in the hero's first line. Anything empty is left out. */
   meta: (string | number | null | undefined | false)[];
   /** Who made it, for a book or a game: shown under the name as "by ...". */
-  by?: string | null;
+  by?: React.ReactNode;
   tagline?: string | null;
   facts: Fact[];
   /** For a show: the season picked in the address, if any. */
@@ -101,6 +102,7 @@ export function TitlePage({ title, meta, by, tagline, facts, season }: Props) {
             <SectionHead title="About" id="about-h" />
             <p className="prose whitespace-pre-line">{title.overview ?? "No description yet."}</p>
           </section>
+          {(type === "movie" || type === "tv") && <CastAndCrew mediaId={mediaId} />}
           <MoreLikeThis mediaId={mediaId} />
         </div>
         <aside className="taside" aria-label="More about this title">

@@ -185,4 +185,8 @@
   .creators .row {
     grid-template-columns: auto minmax(0, 1fr);
   }
+  /* A creator's works: a long name wraps, as the button beside it leaves a phone little room. */
+  .works .row__title {
+    white-space: normal;
+  }
 }

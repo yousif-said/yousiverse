@@ -22,6 +22,8 @@ export type CatalogSearchResult = {
   releaseDate?: string | null;
   /** Who wrote it. Only books found by a search say. */
   authors?: string[];
+  /** Open Library's key for each of `authors`, in the same order, where the search gave them. */
+  authorKeys?: string[];
   /**
    * How widely known it is, in whatever its provider counts (votes, ratings, editions). Only a
    * search gives one, and it compares titles from the same provider only.
@@ -43,6 +45,31 @@ export type CatalogPerson = {
 /** A title someone worked on, with what they did on it: "Director", "as Neo". */
 export type CatalogCredit = CatalogSearchResult & { roles: string[] };
 
+/** What someone did on a title, as the app names it. */
+export type MakerJob = "director" | "writer" | "producer" | "creator" | "cast" | "author";
+
+/** Someone who made a title: its director, a writer, one of its leading cast, a book's author. */
+export type CatalogMaker = {
+  /** The provider's id for the person: a TMDB person id, an Open Library author key. */
+  id: string;
+  name: string;
+  /** What they are mostly known for doing, in the provider's word: "Directing", "Acting". */
+  knownFor: string | null;
+  photoUrl: string | null;
+  job: MakerJob;
+  /** For the cast: who they play. */
+  character: string | null;
+};
+
+/** A creator and what they made, as their own page shows them. */
+export type CatalogCreator = {
+  id: string;
+  name: string;
+  knownFor: string | null;
+  photoUrl: string | null;
+  credits: CatalogCredit[];
+};
+
 export type CatalogItem = {
   providerId: string;
   title: string;
@@ -58,6 +85,7 @@ export type CatalogItem = {
 export type CatalogMovie = CatalogItem & {
   tagline: string | null;
   runtimeMinutes: number | null;
+  makers: CatalogMaker[];
 };
 
 export type CatalogGame = CatalogItem & {
@@ -71,6 +99,7 @@ export type CatalogGame = CatalogItem & {
 export type CatalogBook = CatalogItem & {
   authors: string[];
   pageCount: number | null;
+  makers: CatalogMaker[];
 };
 
 export type CatalogEpisode = {
@@ -95,4 +124,5 @@ export type CatalogTvShow = CatalogItem & {
   tagline: string | null;
   status: string | null;
   seasons: CatalogSeason[];
+  makers: CatalogMaker[];
 };

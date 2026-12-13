@@ -54,3 +54,39 @@ export async function measureArtwork(
     });
   }
 }
+
+/** The widest a kept cover is. A book's page draws its cover about this wide on a sharp screen. */
+const COVER_WIDTH = 500;
+const COVER_TIMEOUT_MS = 8000;
+
+/**
+ * Reads a book's cover from Open Library and shrinks it to a JPEG the app can keep as its own
+ * copy. Null when provider calls are answered from recorded responses, which hold no images.
+ */
+export async function fetchCover(url: string): Promise<Buffer | null> {
+  if (process.env.PROVIDER_FIXTURES === "true") return null;
+  const { pathname } = new URL(url);
+
+  let response: Response;
+  try {
+    response = await fetch(url, { signal: AbortSignal.timeout(COVER_TIMEOUT_MS) });
+  } catch (cause) {
+    throw new ProviderError("open_library", "unavailable", `request to ${pathname} failed`, {
+      cause,
+    });
+  }
+  if (!response.ok) {
+    const kind = response.status === 404 ? "not_found" : "unavailable";
+    throw new ProviderError("open_library", kind, `${pathname} responded ${response.status}`);
+  }
+  try {
+    return await sharp(Buffer.from(await response.arrayBuffer()))
+      .resize({ width: COVER_WIDTH, withoutEnlargement: true })
+      .jpeg({ quality: 82 })
+      .toBuffer();
+  } catch (cause) {
+    throw new ProviderError("open_library", "invalid_response", `${pathname} is not an image`, {
+      cause,
+    });
+  }
+}

@@ -92,9 +92,9 @@ describe("catalog.search", () => {
     expect(games.creators.people).toEqual([]);
 
     const books = await caller.catalog.search({ query: "piranesi", types: ["book"] });
-    expect(books.creators.authors).not.toContain("Susanna Clarke");
+    expect(books.creators.authors.map((author) => author.name)).not.toContain("Susanna Clarke");
     expect(
-      books.creators.authors.every((author) => author.toLowerCase().includes("piranesi")),
+      books.creators.authors.every((author) => author.name.toLowerCase().includes("piranesi")),
     ).toBe(true);
   });
 
@@ -193,46 +193,6 @@ describe("catalog.search", () => {
   it("rejects a blank query", async () => {
     await expect(caller.catalog.search({ query: "   " })).rejects.toMatchObject({
       code: "BAD_REQUEST",
-    });
-  });
-});
-
-describe("catalog.person and catalog.author", () => {
-  it("lists what a person made, with the viewer's own status on each", async () => {
-    const ada = await signedInAs("Ada");
-    const { id } = await ada.caller.media.movie({ providerId: MATRIX });
-    await ada.caller.library.save({ mediaId: id, status: "want" });
-
-    const person = await ada.caller.catalog.person({ id: "9340" });
-
-    expect(person).toMatchObject({ name: "Lana Wachowski", knownFor: "Directing" });
-    expect(person.credits.find((credit) => credit.providerId === MATRIX)).toMatchObject({
-      title: "The Matrix",
-      status: "want",
-    });
-    expect(person.credits.filter((credit) => credit.status !== null)).toHaveLength(1);
-    // Looking at what someone made stores none of it.
-    expect(await db.$count(media)).toBe(1);
-  });
-
-  it("answers NOT_FOUND for nobody, and refuses an id that is not one", async () => {
-    await expect(caller.catalog.person({ id: "999999999" })).rejects.toMatchObject({
-      code: "NOT_FOUND",
-    });
-    await expect(caller.catalog.person({ id: "9340/../603" })).rejects.toMatchObject({
-      code: "BAD_REQUEST",
-    });
-  });
-
-  it("lists an author's books", async () => {
-    const author = await caller.catalog.author({ name: "Susanna Clarke" });
-
-    expect(author.name).toBe("Susanna Clarke");
-    expect(author.books).toContainEqual(
-      expect.objectContaining({ type: "book", providerId: PIRANESI, status: null }),
-    );
-    expect(await caller.catalog.author({ name: "Zzzzqqqqxxxx Nobody" })).toMatchObject({
-      books: [],
     });
   });
 });

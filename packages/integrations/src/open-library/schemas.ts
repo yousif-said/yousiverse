@@ -4,6 +4,8 @@ const work = z.object({
   key: z.string(),
   title: z.string(),
   author_name: z.array(z.string()).default([]),
+  // Each author's key ("OL23919A"), in the order of their names.
+  author_key: z.array(z.string()).default([]),
   first_publish_year: z.number().optional(),
   cover_i: z.number().optional(),
   number_of_pages_median: z.number().optional(),
@@ -41,4 +43,18 @@ export const workResponse = z.object({
     .optional(),
   covers: z.array(z.number().nullable()).default([]),
   subjects: z.array(z.string()).default([]),
+});
+
+/** An author's own record. One merged into another answers with where it went. */
+export const authorResponse = z.object({
+  key: z.string(),
+  location: z.string().optional(),
+  name: z.string().optional(),
+  alternate_names: z.array(z.string()).default([]),
+  // Picture ids; -1 stands for one that was taken down.
+  photos: z.array(z.number().nullable()).default([]),
+});
+
+export const authorSearchResponse = z.object({
+  docs: z.array(z.object({ key: z.string(), name: z.string() })),
 });
