@@ -19,7 +19,7 @@ export default async function ListsPage() {
         title="Lists"
         lede={
           <>
-            Your personal lists to organize titles. To choose titles with other people,{" "}
+            Your personal lists to organize titles. To choose titles with other users,{" "}
             <Link className="link" href="/clubs">
               join a club
             </Link>
@@ -61,7 +61,7 @@ async function Lists() {
       </section>
       {fromFollowing.length > 0 && (
         <section className="section" aria-labelledby="followed-lists-h">
-          <SectionHead title="From people you follow" id="followed-lists-h" />
+          <SectionHead title="From users you follow" id="followed-lists-h" />
           <div className="tiles">
             {fromFollowing.map((list) => (
               <ListTile key={list.id} list={list} />

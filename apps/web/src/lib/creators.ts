@@ -12,6 +12,13 @@ export function tradeOf(knownFor: string | null): string | null {
   return knownFor ? (TRADES[knownFor] ?? null) : null;
 }
 
+/** A creator's trade and what they are known for, for the line under their name: "Director · Dune, Arrival". */
+export function creatorLine(person: { knownFor: string | null; titles: string[] }): string {
+  return [tradeOf(person.knownFor) ?? "Creator", person.titles.slice(0, 2).join(", ")]
+    .filter(Boolean)
+    .join(" · ");
+}
+
 export function personPath(id: string): string {
   return `/creators/person/${encodeURIComponent(id)}`;
 }

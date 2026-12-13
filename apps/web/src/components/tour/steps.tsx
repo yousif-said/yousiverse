@@ -82,7 +82,7 @@ export const TOUR_STEPS: TourStep[] = [
     title: "Friends and clubs",
     text: "Follow users to see their activity. Join a club to pick titles and discuss them.",
     figure: <TogetherFigure />,
-    tryIt: { href: "/people", label: "Find people" },
+    tryIt: { href: "/people", label: "Find users" },
   },
   {
     id: "who-sees",

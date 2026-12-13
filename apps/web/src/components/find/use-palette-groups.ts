@@ -1,10 +1,16 @@
 "use client";
 
-import { keepPreviousData, skipToken, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, skipToken, useQueries, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { usToday } from "@/lib/days";
-import { useTRPC } from "@/trpc/client";
-import { type PaletteGroup, paletteGroups } from "./palette-items";
+import type { MediaType } from "@/lib/media";
+import { ALONE, useTRPC } from "@/trpc/client";
+import {
+  type PaletteGroup,
+  paletteGroups,
+  type TitlesFound,
+  titlesTogether,
+} from "./palette-items";
 
 /** Titles are searched from this many characters on. */
 export const MIN_SEARCH_LENGTH = 2;
@@ -20,11 +26,15 @@ export function useSettled<Value>(value: Value, delayMs: number): Value {
   return settled;
 }
 
+/** The title sources, each asked on its own so the quick ones never wait for the slow one. */
+const TITLE_SOURCES: MediaType[][] = [["movie", "tv"], ["game"], ["book"]];
+
 /**
- * What the palette lists for the text typed so far. Titles, people, lists, and clubs are asked
- * of the API once typing pauses; youniverses are matched by name as each letter is typed.
+ * What the palette lists for the text typed so far, and whether more is still on its way.
+ * Titles, users, lists, and clubs are asked of the API once typing pauses; youniverses are
+ * matched by name as each letter is typed.
  */
-export function usePaletteGroups(typed: string): PaletteGroup[] {
+export function usePaletteGroups(typed: string): { groups: PaletteGroup[]; pending: boolean } {
   const trpc = useTRPC();
   const query = typed.trim();
   const settled = useSettled(query, DEBOUNCE_MS);
@@ -34,7 +44,14 @@ export function usePaletteGroups(typed: string): PaletteGroup[] {
   const whileTyping = { placeholderData: keepPreviousData, trpc: { abortOnUnmount: true } };
 
   const asked = searching ? { query: settled } : skipToken;
-  const titles = useQuery(trpc.catalog.search.queryOptions(asked, whileTyping));
+  const titleSources = useQueries({
+    queries: (searching ? TITLE_SOURCES : []).map((types) =>
+      trpc.catalog.search.queryOptions(
+        { query: settled, types },
+        { placeholderData: keepPreviousData, trpc: { abortOnUnmount: true, context: ALONE } },
+      ),
+    ),
+  });
   const people = useQuery(
     trpc.profiles.search.queryOptions(
       searching ? { query: settled.slice(0, 50) } : skipToken,
@@ -50,12 +67,20 @@ export function usePaletteGroups(typed: string): PaletteGroup[] {
     trpc.library.list.queryOptions(query ? skipToken : { status: "in_progress" }),
   );
 
-  return paletteGroups(
+  // Once any source has answered this search, only answers to it are shown: an answer to the
+  // search before stays up only until then, and never beside one for different text.
+  const answered = titleSources.some((source) => source.isSuccess && !source.isPlaceholderData);
+  const titles = titleSources.flatMap((source, index): TitlesFound[] => {
+    // A source that could not be asked at all is one more that did not answer.
+    if (source.isError) return [{ results: [], unavailable: TITLE_SOURCES[index] ?? [] }];
+    return source.data && !(answered && source.isPlaceholderData) ? [source.data] : [];
+  });
+
+  const groups = paletteGroups(
     query,
     {
       // What a search found is only shown for a search: not once the text is cleared or cut short.
-      titles: searching ? titles.data : undefined,
-      titlesFailed: searching && titles.isError,
+      titles: searching ? titlesTogether(titles) : undefined,
       people: searching ? people.data : undefined,
       foundLists: searching ? foundLists.data : undefined,
       foundClubs: searching ? foundClubs.data : undefined,
@@ -66,4 +91,11 @@ export function usePaletteGroups(typed: string): PaletteGroup[] {
     },
     usToday(),
   );
+  const waiting = [...titleSources, people, foundLists, foundClubs].some(
+    (source) => source.isFetching,
+  );
+  return {
+    groups,
+    pending: query.length >= MIN_SEARCH_LENGTH && (query !== settled || waiting),
+  };
 }

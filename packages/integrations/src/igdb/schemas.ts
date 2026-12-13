@@ -22,6 +22,8 @@ export const searchResponse = z.array(
     cover: image.optional(),
     // How many people and critics rated it: the best sign IGDB gives of how well known it is.
     total_rating_count: z.number().optional(),
+    // Nicknames and names in other languages: "BotW", "Witcher III".
+    alternative_names: z.array(z.object({ name: z.string() })).default([]),
   }),
 );
 

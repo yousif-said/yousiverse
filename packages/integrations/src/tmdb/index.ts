@@ -78,6 +78,7 @@ export async function searchAll(
     const isMovie = result.media_type === "movie";
     const title = isMovie ? result.title : result.name;
     if (!title) return [];
+    const original = isMovie ? result.original_title : result.original_name;
     return [
       {
         type: result.media_type,
@@ -86,6 +87,7 @@ export async function searchAll(
         releaseYear: yearOf(isMovie ? result.release_date : result.first_air_date),
         posterUrl: imageUrl(result.poster_path, "w342"),
         backdropUrl: imageUrl(result.backdrop_path, "w1280"),
+        otherNames: original && original !== title ? [original] : [],
         popularity: popularityOf(result),
       },
     ];

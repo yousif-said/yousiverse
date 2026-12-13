@@ -130,7 +130,7 @@ async function Circle({ side, all, me, before }: CircleProps) {
       <aside className="flex flex-col gap-4.5">
         <section className="panel" aria-label={SIDE_LABELS[side]}>
           <LinkTabs
-            label="Your people"
+            label="Users you know"
             className="mb-2"
             choices={SIDES.map((option) => ({
               href: sidePath(option),
@@ -156,7 +156,7 @@ async function Circle({ side, all, me, before }: CircleProps) {
           <section className="panel" aria-labelledby="people-suggested">
             <div className="panel__head">
               <h2 className="panel__title" id="people-suggested">
-                People you may know
+                Users you may know
               </h2>
             </div>
             <People people={suggestions} relations={relations} me={me} />

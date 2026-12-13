@@ -8,7 +8,7 @@ async function searchFromPalette(page: Page, query: string) {
     .getByRole("dialog", { name: "Search" })
     .getByRole("combobox", { name: "Search" })
     .fill(query);
-  await page.getByRole("option", { name: `Titles and creators for “${query}”` }).click();
+  await page.keyboard.press("Enter");
   await expect(page).toHaveURL(`/search?q=${query}`);
 }
 
@@ -160,9 +160,8 @@ test("sends a merged book to the page of the book it was merged into", async ({ 
 test("narrows a search to one media type and keeps the filter while typing", async ({ page }) => {
   await signIn(page);
   await page.goto("/search?q=hades");
-  // The people who share the name come first, then each medium.
+  // Titles only, each medium in turn: creators and users are searched apart.
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([
-    "Creators",
     "Movies",
     "TV",
     "Games",
@@ -170,7 +169,7 @@ test("narrows a search to one media type and keeps the filter while typing", asy
   ]);
 
   await page
-    .getByRole("navigation", { name: "Filter results by type" })
+    .getByRole("navigation", { name: "Filter titles by type" })
     .getByRole("link", { name: "Games" })
     .click();
 
@@ -190,10 +189,20 @@ test("narrows a search to one media type and keeps the filter while typing", asy
 test("finds a director by name and opens what they made", async ({ page }) => {
   await signIn(page);
   await page.goto("/search?q=lana+wachowski");
+  await expect(page.getByRole("region", { name: "Creators" })).toHaveCount(0);
+  await page
+    .getByRole("navigation", { name: "Search for" })
+    .getByRole("link", { name: /^Creators/ })
+    .click();
+  await expect(page).toHaveURL("/search?q=lana+wachowski&type=creators");
 
   const creators = page.getByRole("region", { name: "Creators" });
-  await expect(creators.getByRole("link", { name: /Lana Wachowski/ })).toContainText("Director");
-  await creators.getByRole("link", { name: /Lana Wachowski/ }).click();
+  // Her picture, as TMDB has it.
+  await expect(creators.locator('img[src*="image.tmdb.org"]').first()).toBeVisible();
+  // She is listed as an author too: Open Library has her comics.
+  const director = creators.getByRole("link", { name: /Lana Wachowski Director/ });
+  await expect(director).toContainText("The Matrix");
+  await director.click();
   await expect(page).toHaveURL("/creators/person/9340");
   await expect(page.getByRole("heading", { level: 1, name: "Lana Wachowski" })).toBeVisible();
 

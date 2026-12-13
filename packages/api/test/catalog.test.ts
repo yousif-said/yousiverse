@@ -48,6 +48,8 @@ describe("catalog.search", () => {
       posterUrl: expect.stringContaining("/w342/"),
       backdropUrl: expect.stringContaining("/w1280/"),
       popularity: expect.any(Number),
+      // How well it answers the search, so answers that arrive apart can be put in one order.
+      score: expect.any(Number),
       status: null,
     });
   });
@@ -67,8 +69,11 @@ describe("catalog.search", () => {
 
     // IGDB itself lists an unknown game called "Hades" before the one everybody means.
     expect(results[0]).toMatchObject({ providerId: HADES, title: "Hades" });
-    expect(results[1]?.title).toBe("Hades");
-    expect(results.findIndex((game) => game.title === "Hades II")).toBeGreaterThan(1);
+    // Its well-known sequel comes before the namesakes nobody has heard of.
+    expect(results[1]?.title).toBe("Hades II");
+    expect(results[2]?.title).toBe("Hades");
+    const scores = results.map((result) => result.score);
+    expect(scores).toEqual([...scores].sort((a, b) => b - a));
 
     const shows = await caller.catalog.search({ query: "severance", types: ["tv"] });
     expect(shows.results[0]).toMatchObject({ providerId: SEVERANCE });

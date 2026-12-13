@@ -10,6 +10,7 @@ import { usePaletteGroups } from "@/components/find/use-palette-groups";
 import { Thumb } from "@/components/media/artwork";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
+import { searchPath, userSearchPath } from "@/lib/media";
 
 let isOpen = false;
 /** What had focus when the palette opened, so focus can go back there when it closes. */
@@ -59,12 +60,41 @@ function useShortcuts() {
   }, []);
 }
 
+const visualViewportOf = () => (typeof window === "undefined" ? null : window.visualViewport);
+
+function subscribeToViewport(listener: () => void) {
+  const viewport = visualViewportOf();
+  viewport?.addEventListener("resize", listener);
+  return () => viewport?.removeEventListener("resize", listener);
+}
+
+/**
+ * How much of the window can be seen, in pixels: less than the window while a phone's keyboard
+ * is up, which no CSS unit accounts for. The palette keeps inside it, so its rows scroll above
+ * the keyboard instead of under it.
+ */
+function useVisibleHeight(): number | null {
+  return useSyncExternalStore(
+    subscribeToViewport,
+    () => Math.round(visualViewportOf()?.height ?? 0) || null,
+    () => null,
+  );
+}
+
 function Lead({ lead }: { lead: PaletteLead }) {
   switch (lead.kind) {
     case "title":
       return <Thumb title={lead.title} link={false} />;
     case "person":
-      return <Avatar username={lead.username} name={lead.name} picture={lead.picture} size={34} />;
+      return (
+        <Avatar
+          username={lead.username}
+          name={lead.name}
+          picture={lead.picture}
+          title={lead.name}
+          size={34}
+        />
+      );
     case "icon":
       return (
         <span className="pal__ico">
@@ -76,17 +106,22 @@ function Lead({ lead }: { lead: PaletteLead }) {
 
 type ResultsProps = { onClose: () => void };
 
+/** No row is selected until an arrow key or the pointer chooses one. */
+const NONE = -1;
+
 /**
  * The palette's field and its results, as a combobox: focus stays in the field while the arrow
- * keys move through the list, Enter opens what is selected, and pointing at a row selects it.
+ * keys move through the list, and pointing at a row selects it. Enter opens the selected row;
+ * with none selected it takes the text to the search page, as Enter in a search box does.
  */
 function Results({ onClose }: ResultsProps) {
   const router = useRouter();
   const id = useId();
   const listRef = useRef<HTMLDivElement>(null);
   const [typed, setTyped] = useState("");
-  const [selected, setSelected] = useState(0);
-  const groups = usePaletteGroups(typed);
+  const [selected, setSelected] = useState(NONE);
+  const { groups, pending } = usePaletteGroups(typed);
+  const query = typed.trim();
   const items = groups.flatMap((group) => group.items);
   const active = Math.min(selected, items.length - 1);
   const positionOf = new Map(items.map((item, position) => [item.key, position]));
@@ -94,16 +129,17 @@ function Results({ onClose }: ResultsProps) {
 
   function move(step: 1 | -1) {
     if (items.length === 0) return;
-    const next = (active + step + items.length) % items.length;
+    const from = active === NONE && step === -1 ? 0 : active;
+    const next = (from + step + items.length) % items.length;
     setSelected(next);
     listRef.current
       ?.querySelector(`#${CSS.escape(optionId(next))}`)
       ?.scrollIntoView({ block: "nearest" });
   }
 
-  function open(item: PaletteItem) {
+  function open(href: string) {
     onClose();
-    router.push(item.href);
+    router.push(href);
   }
 
   function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
@@ -113,8 +149,9 @@ function Results({ onClose }: ResultsProps) {
       move(event.key === "ArrowDown" ? 1 : -1);
     } else if (event.key === "Enter") {
       event.preventDefault();
-      const item = items[active];
-      if (item) open(item);
+      const item: PaletteItem | undefined = items[active];
+      if (item) open(item.href);
+      else if (query) open(searchPath(query));
     }
   }
 
@@ -140,7 +177,7 @@ function Results({ onClose }: ResultsProps) {
           value={typed}
           onChange={(event) => {
             setTyped(event.currentTarget.value);
-            setSelected(0);
+            setSelected(NONE);
           }}
           onKeyDown={onKeyDown}
         />
@@ -148,6 +185,22 @@ function Results({ onClose }: ResultsProps) {
           esc
         </span>
       </div>
+      {query && (
+        <nav className="pal__scope" aria-label={`Search for “${query}”`}>
+          <span>See all</span>
+          <div className="seg seg--sm">
+            <Link href={searchPath(query)} prefetch={false} onClick={onClose}>
+              Titles
+            </Link>
+            <Link href={searchPath(query, "creators")} prefetch={false} onClick={onClose}>
+              Creators
+            </Link>
+            <Link href={userSearchPath(query)} prefetch={false} onClick={onClose}>
+              Users
+            </Link>
+          </div>
+        </nav>
+      )}
       <div
         ref={listRef}
         className="pal__list"
@@ -157,21 +210,12 @@ function Results({ onClose }: ResultsProps) {
       >
         {groups.map((group, groupIndex) => {
           const labelId = `${id}-group-${groupIndex}`;
-          const isActions = group.label === null;
           return (
             // biome-ignore lint/a11y/useSemanticElements: a group of options in a listbox, not a form's fieldset.
-            <div
-              key={group.label ?? "search"}
-              role="group"
-              aria-labelledby={group.label ? labelId : undefined}
-              aria-label={isActions ? "Search elsewhere" : undefined}
-              className={cn(isActions && "pal__actions")}
-            >
-              {group.label && (
-                <div className="label pal__group" id={labelId}>
-                  {group.label}
-                </div>
-              )}
+            <div key={group.label} role="group" aria-labelledby={labelId}>
+              <div className="label pal__group" id={labelId}>
+                {group.label}
+              </div>
               {group.note && <p className="pal__note">{group.note}</p>}
               {group.items.map((item) => {
                 const position = positionOf.get(item.key) ?? 0;
@@ -186,11 +230,7 @@ function Results({ onClose }: ResultsProps) {
                     role="option"
                     aria-selected={position === active}
                     tabIndex={-1}
-                    className={cn(
-                      "pal__item",
-                      isActions && "pal__item--action",
-                      position === active && "sel",
-                    )}
+                    className={cn("pal__item", position === active && "sel")}
                     onClick={onClose}
                     onPointerMove={() => setSelected(position)}
                   >
@@ -208,6 +248,11 @@ function Results({ onClose }: ResultsProps) {
             </div>
           );
         })}
+        {query && groups.length === 0 && (
+          <p className="pal__note" role="status">
+            {pending ? "Searching…" : `Nothing matches “${query}”.`}
+          </p>
+        )}
       </div>
       <div className="pal__foot" aria-hidden="true">
         <span>
@@ -215,7 +260,7 @@ function Results({ onClose }: ResultsProps) {
           <span className="kbd">↓</span> move
         </span>
         <span>
-          <span className="kbd">↵</span> open
+          <span className="kbd">↵</span> {active === NONE && query ? "all results" : "open"}
         </span>
         <span>
           <span className="kbd">esc</span> close
@@ -226,7 +271,7 @@ function Results({ onClose }: ResultsProps) {
 }
 
 /**
- * Search from anywhere: titles, the creators who made them, people, lists, clubs, and
+ * Search from anywhere: titles, the creators who made them, users, lists, clubs, and
  * youniverses. Rendered once, by the app shell.
  */
 export function CommandPalette() {
@@ -236,11 +281,13 @@ export function CommandPalette() {
     () => false,
   );
   useShortcuts();
+  const room = useVisibleHeight();
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogContent
         className="pal"
+        style={room ? ({ "--room": `${room}px` } as React.CSSProperties) : undefined}
         onCloseAutoFocus={(event) => {
           // There is no trigger for the dialog to return to: it opens from several places.
           event.preventDefault();

@@ -28,9 +28,9 @@ export async function Activity({ before }: { before: string | undefined }) {
           {before ? (
             <p>Nothing older than this.</p>
           ) : feed.followedCount === 0 ? (
-            <p>Follow people to see their activity</p>
+            <p>Follow users to see their activity</p>
           ) : (
-            <p>Nothing from the people you follow yet.</p>
+            <p>Nothing from the users you follow yet.</p>
           )}
         </div>
       )}

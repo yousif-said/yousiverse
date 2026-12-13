@@ -25,6 +25,7 @@ describe("tmdb.search", () => {
       posterUrl: expect.stringMatching(/^https:\/\/image\.tmdb\.org\/t\/p\/w342\/.+/),
       backdropUrl: expect.stringMatching(/^https:\/\/image\.tmdb\.org\/t\/p\/w1280\/.+/),
       popularity: expect.any(Number),
+      otherNames: [],
     });
   });
 

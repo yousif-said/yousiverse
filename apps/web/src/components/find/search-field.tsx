@@ -45,7 +45,7 @@ export function SearchField({ initialQuery, type, people = false }: Props) {
       >
         {type && <input type="hidden" name="type" value={type} />}
         <label htmlFor="search-q" className="sr-only">
-          {people ? "Search for people" : "Search the catalog"}
+          {people ? "Search for users" : "Search the catalog"}
         </label>
         <div className="pal__in searchbar">
           <Icon name="search" size="lg" />
@@ -54,7 +54,9 @@ export function SearchField({ initialQuery, type, people = false }: Props) {
             name="q"
             type="search"
             defaultValue={initialQuery}
-            placeholder={people ? "Search users" : "Search titles"}
+            placeholder={
+              people ? "Search users" : type === "creators" ? "Search creators" : "Search titles"
+            }
             autoComplete="off"
             // biome-ignore lint/a11y/noAutofocus: the catalog's search page is for one thing, typing a search.
             autoFocus={!people || initialQuery !== ""}

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ProviderError } from "../src/errors";
 import { findBook, getBook, search } from "../src/open-library";
-import { plainDescription, readableSubjects } from "../src/open-library/text";
+import { inEnglish, latinName, plainDescription, readableSubjects } from "../src/open-library/text";
 
 describe("openLibrary.search", () => {
   it("returns books", async () => {
@@ -14,11 +14,98 @@ describe("openLibrary.search", () => {
       backdropUrl: null,
       authors: ["Susanna Clarke"],
       popularity: expect.any(Number),
+      otherNames: [],
     });
   });
 
   it("returns nothing when no title matches", async () => {
     expect(await search("zzzzqqqqxxxx")).toEqual([]);
+  });
+
+  it("names a work filed in another script as its English edition does", async () => {
+    // Open Library files this one as "海辺のカフカ" by "村上春樹".
+    const [kafka] = await search("kafka on the shore");
+
+    expect(kafka).toMatchObject({
+      title: "Kafka on the Shore",
+      authors: ["Haruki Murakami"],
+      otherNames: ["海辺のカフカ"],
+      posterUrl: expect.stringContaining("covers.openlibrary.org"),
+    });
+  });
+});
+
+describe("latinName", () => {
+  it("chooses the spelling whose words are most often where it has them", () => {
+    expect(
+      latinName([
+        "Ftodor Dostoevsky",
+        "F. M. Dostoyevsky",
+        "Fyodor Dostoevsky",
+        "Dostoevsky, Fyodor",
+        "Fedor Dostoevsky",
+        "Fyodor Dostoyevsky",
+        "Fyodor Mikhailovich Dostoevsky",
+        "FYODOR DOSTOEVSKY",
+        "Федор Михайлович Достоевский",
+      ]),
+    ).toBe("Fyodor Dostoevsky");
+  });
+
+  it("ends with the family name where a spelling marks it in capitals", () => {
+    expect(
+      latinName(["Murakami Haruki", "Murakami Kharuki", "MURAKAMI Haruki", "Haruki Murakami"]),
+    ).toBe("Haruki Murakami");
+  });
+
+  it("has no answer when no spelling is in the Latin alphabet", () => {
+    expect(latinName(["村上春樹", "무라카미 하루키"])).toBeNull();
+    expect(latinName([])).toBeNull();
+  });
+});
+
+describe("inEnglish", () => {
+  const work = {
+    title: "Преступление и наказание",
+    author_name: ["Фёдор Достоевский"],
+    author_alternative_name: ["Fyodor Dostoevsky", "Fyodor Dostoyevsky", "Fedor Dostoevsky"],
+    editions: { docs: [{ title: "Crime and Punishment", language: ["eng"], cover_i: 7 }] },
+  };
+
+  it("takes the English edition's title and the Latin spelling of the author", () => {
+    expect(inEnglish(work)).toEqual({
+      title: "Crime and Punishment",
+      authors: ["Fyodor Dostoevsky"],
+      otherNames: ["Преступление и наказание"],
+      coverId: 7,
+    });
+  });
+
+  it("leaves a work already in the Latin alphabet as it is, keeping its edition's name to search by", () => {
+    expect(
+      inEnglish({
+        title: "Cien años de soledad",
+        author_name: ["Gabriel García Márquez"],
+        author_alternative_name: ["Gabriel Garcia Marquez"],
+        cover_i: 3,
+        editions: { docs: [{ title: "One Hundred Years of Solitude", language: ["eng"] }] },
+      }),
+    ).toEqual({
+      title: "Cien años de soledad",
+      authors: ["Gabriel García Márquez"],
+      otherNames: ["One Hundred Years of Solitude"],
+      coverId: 3,
+    });
+  });
+
+  it("keeps the name it has when no edition is in English and no spelling is Latin", () => {
+    expect(
+      inEnglish({
+        ...work,
+        author_alternative_name: [],
+        editions: { docs: [{ title: "Schuld und Sühne", language: ["ger"] }] },
+      }),
+    ).toMatchObject({ title: work.title, authors: work.author_name });
   });
 });
 

@@ -140,7 +140,7 @@ export async function writeReview(page: Page, body: string, quartersUnderTen = 8
 
 /** Opens everyone else's reviews, which are closed to begin with. */
 export async function openReviews(page: Page): Promise<void> {
-  await page.getByText(/^\d+ reviews? from other people$/).click();
+  await page.getByText(/^\d+ reviews? from other users$/).click();
 }
 
 /**

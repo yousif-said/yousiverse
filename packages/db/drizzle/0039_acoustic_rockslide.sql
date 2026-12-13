@@ -1,0 +1,1 @@
+CREATE INDEX "media_title_trgm_idx" ON "media" USING gin ("title" gin_trgm_ops);

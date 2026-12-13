@@ -3,9 +3,22 @@
 // Main games, remakes, remasters, expanded games, and ports. Leaves out DLC, bundles, and mods.
 const SEARCHABLE_GAME_TYPES = "(0,8,9,10,11)";
 
+const FOUND_FIELDS =
+  "name,first_release_date,cover.image_id,total_rating_count,alternative_names.name";
+
+/** IGDB's own text is quoted; a quote or a backslash typed into it is escaped. */
+const quoted = (text: string) => `"${text.replace(/[\\"]/g, "\\$&")}"`;
+
 export function searchQuery(query: string): string {
-  const escaped = query.replace(/[\\"]/g, "\\$&");
-  return `search "${escaped}"; fields name,first_release_date,cover.image_id,total_rating_count; where game_type = ${SEARCHABLE_GAME_TYPES}; limit 20;`;
+  return `search ${quoted(query)}; fields ${FOUND_FIELDS}; where game_type = ${SEARCHABLE_GAME_TYPES}; limit 20;`;
+}
+
+/**
+ * Asks for the games whose name holds this text, the best known first. IGDB's search matches
+ * whole words only, so this is how the start of a word, or of a name, is looked for.
+ */
+export function namesHoldingQuery(text: string): string {
+  return `fields ${FOUND_FIELDS}; where game_type = ${SEARCHABLE_GAME_TYPES} & name ~ *${quoted(text)}*; sort total_rating_count desc; limit 20;`;
 }
 
 export function gameQuery(providerId: string): string {

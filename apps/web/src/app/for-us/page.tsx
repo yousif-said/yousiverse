@@ -53,7 +53,7 @@ export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) 
           <h2 className="d3">No friends here yet.</h2>
           <Link className="btn btn--primary" href="/people">
             <Icon name="search" />
-            Find people
+            Find users
           </Link>
         </div>
       ) : (

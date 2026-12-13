@@ -63,16 +63,16 @@ function FromFollowing({ summary }: { summary: HomeSummary }) {
   if (activity.length === 0) {
     return (
       <div>
-        <SectionHead title="From people you follow" />
+        <SectionHead title="From users you follow" />
         <div className="empty">
           <p>
             {followingCount > 0
-              ? "The people you follow have not added or reviewed anything you can see yet."
-              : "Follow people to see what they are watching, playing, and reading."}
+              ? "The users you follow have not added or reviewed anything you can see yet."
+              : "Follow users to see what they are watching, playing, and reading."}
           </p>
           <Link className="btn btn--soft btn--sm" href="/people">
             <Icon name="feed" size="sm" />
-            {followingCount > 0 ? "Find more people" : "Find people to follow"}
+            {followingCount > 0 ? "Find more users" : "Find users to follow"}
           </Link>
         </div>
       </div>
@@ -81,7 +81,7 @@ function FromFollowing({ summary }: { summary: HomeSummary }) {
   return (
     <div>
       <SectionHead
-        title="From people you follow"
+        title="From users you follow"
         more={{ href: "/people", label: "All activity" }}
       />
       <ul>

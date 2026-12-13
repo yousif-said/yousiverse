@@ -8,6 +8,11 @@ export type CatalogSearchResult = {
   posterUrl: string | null;
   /** A wide image of the title. Only TMDB gives one with a search result. */
   backdropUrl: string | null;
+  /**
+   * Other names the title goes by: its name where it was made, a nickname, the name of its
+   * English edition. Only a search gives them, and they only help a search find the title.
+   */
+  otherNames?: string[];
   /** Who wrote it. Only books found by a search say. */
   authors?: string[];
   /**

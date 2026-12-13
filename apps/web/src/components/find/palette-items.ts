@@ -1,10 +1,10 @@
 import type { IconName } from "@/components/ui/icon";
-import { authorPath, personPath, tradeOf } from "@/lib/creators";
+import { authorPath, creatorLine, personPath } from "@/lib/creators";
 import { pluralize } from "@/lib/format";
 import { type LibraryEntry, type LibraryStatus, statusLabel } from "@/lib/library";
 import { progressLine } from "@/lib/library-view";
 import { universePath } from "@/lib/links";
-import { MEDIA, type MediaType, mediaPath, searchPath } from "@/lib/media";
+import { MEDIA, type MediaType, mediaPath } from "@/lib/media";
 import { profilePath } from "@/lib/profile";
 import type { TitleArt } from "@/lib/titles";
 
@@ -24,15 +24,49 @@ export type PaletteItem = {
 };
 
 export type PaletteGroup = {
-  /**
-   * Null for the actions at the end, which take the text somewhere else to search: they stand
-   * apart from the results and are drawn differently.
-   */
-  label: string | null;
+  label: string;
   items: PaletteItem[];
   /** Something this group could not show, said in its place. */
   note?: string;
 };
+
+/** What a search of titles answers: one source's answer, or several put together. */
+export type TitlesFound = {
+  results: (TitleArt & {
+    authors?: string[];
+    status: LibraryStatus | null;
+    /** How well it answers the search, on one scale for every medium. */
+    score?: number;
+  })[];
+  unavailable: MediaType[];
+  creators?: {
+    people: {
+      id: string;
+      name: string;
+      knownFor: string | null;
+      photoUrl?: string | null;
+      titles: string[];
+    }[];
+    authors: string[];
+  };
+};
+
+/**
+ * One answer out of those the title sources gave apart: the best matches first, whichever
+ * source they came from, so the list reads the same however the answers arrived.
+ */
+export function titlesTogether(answers: TitlesFound[]): TitlesFound {
+  return {
+    results: answers
+      .flatMap((answer) => answer.results)
+      .sort((a, b) => (b.score ?? 0) - (a.score ?? 0)),
+    unavailable: answers.flatMap((answer) => answer.unavailable),
+    creators: {
+      people: answers.flatMap((answer) => answer.creators?.people ?? []),
+      authors: answers.flatMap((answer) => answer.creators?.authors ?? []),
+    },
+  };
+}
 
 /** What the palette has to draw on. A part that has not loaded, or was not asked for, is left out. */
 export type PaletteSources = {
@@ -40,16 +74,7 @@ export type PaletteSources = {
    * Titles the catalog found for the text, the media types whose source did not answer, and the
    * creators the text may have named.
    */
-  titles?: {
-    results: (TitleArt & { authors?: string[]; status: LibraryStatus | null })[];
-    unavailable: MediaType[];
-    creators?: {
-      people: { id: string; name: string; knownFor: string | null; titles: string[] }[];
-      authors: string[];
-    };
-  };
-  /** The title search itself failed. */
-  titlesFailed?: boolean;
+  titles?: TitlesFound;
   /** Members whose name or username contains the text. */
   people?: { username: string; name: string; picture?: string | null }[];
   universes?: { id: string; name: string; titles: unknown[] }[];
@@ -79,9 +104,8 @@ function namesOf(types: MediaType[]): string {
 
 /**
  * What the palette lists for the text typed so far. With nothing typed: what the person has
- * under way, and their lists and clubs. With text: matching titles, creators, people, lists,
- * clubs, and youniverses, and last the rows that take the text to the full search for titles or
- * for people. A group with nothing in it is left out.
+ * under way, and their lists and clubs. With text: matching titles, creators, users, lists,
+ * clubs, and youniverses. A group with nothing in it is left out.
  */
 export function paletteGroups(
   query: string,
@@ -133,11 +157,14 @@ export function paletteGroups(
       (person): PaletteItem => ({
         key: `creator:${person.id}`,
         href: personPath(person.id),
-        lead: { kind: "person", username: person.name, name: person.name },
+        lead: {
+          kind: "person",
+          username: person.name,
+          name: person.name,
+          picture: person.photoUrl,
+        },
         name: person.name,
-        sub: [tradeOf(person.knownFor), person.titles.slice(0, 2).join(", ")]
-          .filter(Boolean)
-          .join(" · "),
+        sub: creatorLine(person),
       }),
     ),
     ...authors.map(
@@ -151,11 +178,8 @@ export function paletteGroups(
     ),
   ];
   const unavailable = sources.titles?.unavailable ?? [];
-  const titlesNote = sources.titlesFailed
-    ? "Titles could not be searched right now. Try again in a minute."
-    : unavailable.length > 0
-      ? `${namesOf(unavailable)} could not be searched right now.`
-      : undefined;
+  const titlesNote =
+    unavailable.length > 0 ? `${namesOf(unavailable)} could not be searched right now.` : undefined;
 
   return [
     {
@@ -228,25 +252,6 @@ export function paletteGroups(
             sub: `Youniverse · ${pluralize(universe.titles.length, "title")}`,
           }),
         ),
-    },
-    {
-      label: null,
-      items: [
-        {
-          key: "search",
-          href: searchPath(query),
-          lead: { kind: "icon" as const, icon: "search" as const },
-          name: `Titles and creators for “${query}”`,
-          sub: "Movies, shows, games, books, and creators",
-        },
-        {
-          key: "people",
-          href: `/people?q=${encodeURIComponent(query.slice(0, 50))}`,
-          lead: { kind: "icon" as const, icon: "user" as const },
-          name: `Users named “${query}”`,
-          sub: "By name or username",
-        },
-      ],
     },
   ].filter(shown);
 }

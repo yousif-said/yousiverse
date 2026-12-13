@@ -1,9 +1,9 @@
 import type { CatalogBook, CatalogSearchResult } from "../catalog";
 import { ProviderError } from "../errors";
 import { requestJson } from "../http";
-import { AUTHOR_FIELDS, FOUND_FIELDS, SEARCH_FIELDS, WORK_FIELDS } from "./fields";
+import { AUTHOR_FIELDS, ENGLISH, FOUND_FIELDS, SEARCH_FIELDS, WORK_FIELDS } from "./fields";
 import { searchResponse, workResponse } from "./schemas";
-import { plainDescription, readableSubjects } from "./text";
+import { inEnglish, plainDescription, readableSubjects } from "./text";
 
 const API_URL = "https://openlibrary.org";
 const COVER_URL = "https://covers.openlibrary.org/b/id";
@@ -24,29 +24,42 @@ function request<Schema extends Parameters<typeof requestJson>[2]>(
   path: string,
   schema: Schema,
   params: Record<string, string> = {},
+  timeoutMs?: number,
 ) {
   const url = new URL(`${API_URL}${path}`);
   url.search = new URLSearchParams(params).toString();
-  return requestJson("open_library", url, schema);
+  return requestJson("open_library", url, schema, undefined, { timeoutMs });
 }
 
-export async function search(query: string): Promise<CatalogSearchResult[]> {
-  const { docs } = await request("/search.json", searchResponse, {
-    q: query,
-    fields: FOUND_FIELDS,
-    limit: "20",
-  });
+/** Open Library is the slowest source; a search gives up on it sooner than other requests do. */
+const SEARCH_TIMEOUT_MS = 5_000;
 
-  return docs.map((doc) => ({
-    type: "book",
-    providerId: workIdOf(doc.key),
-    title: doc.title,
-    releaseYear: doc.first_publish_year ?? null,
-    posterUrl: coverUrl(doc.cover_i, "M"),
-    backdropUrl: null,
-    authors: doc.author_name,
-    popularity: doc.readinglog_count ?? 0,
-  }));
+/**
+ * Works that answer what was typed, each named as an English reader knows it. The text is
+ * Open Library's own search language, so a word may end in `*` to match however it goes on.
+ */
+export async function search(query: string): Promise<CatalogSearchResult[]> {
+  const { docs } = await request(
+    "/search.json",
+    searchResponse,
+    { q: query, fields: FOUND_FIELDS, limit: "20", ...ENGLISH },
+    SEARCH_TIMEOUT_MS,
+  );
+
+  return docs.map((doc) => {
+    const { title, authors, otherNames, coverId } = inEnglish(doc);
+    return {
+      type: "book",
+      providerId: workIdOf(doc.key),
+      title,
+      releaseYear: doc.first_publish_year ?? null,
+      posterUrl: coverUrl(coverId, "M"),
+      backdropUrl: null,
+      authors,
+      otherNames,
+      popularity: doc.readinglog_count ?? 0,
+    };
+  });
 }
 
 // A book with more credited authors than this is an anthology, not the author's own work.
@@ -65,23 +78,37 @@ export async function getByAuthor(author: string): Promise<CatalogSearchResult[]
     fields: AUTHOR_FIELDS,
     sort: "editions",
     limit: "20",
+    ...ENGLISH,
   });
 
-  return docs
-    .filter(
-      (doc) =>
-        doc.language.includes("eng") &&
-        doc.author_name.length <= MAX_AUTHORS_FOR_OWN_WORK &&
-        doc.author_name.some((credited) => comparable(credited) === comparable(name)),
-    )
-    .map((doc) => ({
-      type: "book" as const,
-      providerId: workIdOf(doc.key),
-      title: doc.title,
-      releaseYear: doc.first_publish_year ?? null,
-      posterUrl: coverUrl(doc.cover_i, "M"),
-      backdropUrl: null,
-    }));
+  return (
+    docs
+      .filter(
+        (doc) =>
+          doc.language.includes("eng") &&
+          doc.author_name.length <= MAX_AUTHORS_FOR_OWN_WORK &&
+          // An author filed under another script is asked for by the Latin spelling of their name.
+          [...doc.author_name, ...doc.author_alternative_name].some(
+            (credited) => comparable(credited) === comparable(name),
+          ),
+      )
+      .map((doc) => {
+        const { title, coverId } = inEnglish(doc);
+        return {
+          type: "book" as const,
+          providerId: workIdOf(doc.key),
+          title,
+          releaseYear: doc.first_publish_year ?? null,
+          posterUrl: coverUrl(coverId, "M"),
+          backdropUrl: null,
+        };
+      })
+      // An edition never joined to its work is listed as a book of its own: the first is the work.
+      .filter(
+        (book, index, books) =>
+          books.findIndex((other) => comparable(other.title) === comparable(book.title)) === index,
+      )
+  );
 }
 
 /** Lowercase letters and digits only, so punctuation and capitals do not stop titles matching. */
@@ -165,6 +192,7 @@ export async function getBook(providerId: string, mergesFollowed = 0): Promise<C
       q: `key:/works/${providerId}`,
       fields: WORK_FIELDS,
       limit: "1",
+      ...ENGLISH,
     }),
   ]);
   // Some works name themselves as where they moved to; only a different work is followed.
@@ -174,7 +202,10 @@ export async function getBook(providerId: string, mergesFollowed = 0): Promise<C
   }
 
   const indexed = index.docs[0];
-  const title = work.title ?? indexed?.title;
+  // The index says what an English reader calls the work; the work record alone names it as
+  // it was first published.
+  const english = indexed && inEnglish(indexed);
+  const title = english?.title ?? work.title;
   if (!title) throw new ProviderError("open_library", "invalid_response", "work has no title");
 
   return {
@@ -187,7 +218,7 @@ export async function getBook(providerId: string, mergesFollowed = 0): Promise<C
     posterUrl: coverUrl(work.covers[0] ?? indexed?.cover_i, "L"),
     backdropUrl: null,
     genres: readableSubjects(work.subjects),
-    authors: indexed?.author_name ?? [],
+    authors: english?.authors ?? [],
     pageCount: indexed?.number_of_pages_median ?? null,
   };
 }

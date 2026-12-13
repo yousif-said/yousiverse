@@ -14,7 +14,10 @@ test("finds a person on the People page, follows them, and is followed back from
   // People are not mixed in with titles: the title search only points the way.
   await page.goto(`/search?q=${grace}`);
   await expect(page.getByRole("region", { name: "Users" })).toHaveCount(0);
-  await page.getByRole("link", { name: `Find users named “${grace}”` }).click();
+  await page
+    .getByRole("navigation", { name: "Search for" })
+    .getByRole("link", { name: "Users" })
+    .click();
   await expect(page).toHaveURL(`/people?q=${grace}`);
 
   // Ada finds Grace and follows her from her profile.
