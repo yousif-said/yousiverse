@@ -12,6 +12,7 @@ import {
   libraryEntries,
   lists,
   media,
+  mediaTypes,
   profiles,
   ratings,
   reports,
@@ -35,15 +36,18 @@ import {
   isNotNull,
   isNull,
   ne,
+  or,
   sql,
 } from "drizzle-orm";
 import { addDays, usToday } from "../calendar/dates";
+import { PROVIDER_FOR } from "../catalog/import";
 import { countClubNews, findCurrentPickNews } from "../club-news";
 import { shownName, shownPicture } from "../people";
 import { progressFor } from "../progress";
+import { remembered } from "../shared-cache";
 import { spoilerKeptFrom } from "../spoilers";
 import { hasPage, titleSummary, withPages } from "../titles";
-import { canReview, isOwner, protectedProcedure, publicProcedure, router } from "../trpc";
+import { isOwner, protectedProcedure, publicProcedure, router } from "../trpc";
 import { notBlocked, visibleToOthers } from "../visibility";
 import { WALL_TITLES } from "../wall";
 import { SAME_ACT_MS } from "./feed";
@@ -51,26 +55,21 @@ import { findLatestFollowers } from "./follows";
 import { findRecommended } from "./recommend";
 import { findReplyNews } from "./reviews";
 
-/** How far ahead "coming up" looks: the calendar's own window, which is where it leads. */
 const DAYS_AHEAD = 90;
 const COMING_UP_SHOWN = 8;
-/** The lead is chosen from this many of the most recently touched titles in progress. */
+
 const IN_PROGRESS_CONSIDERED = 12;
 const UNDER_THE_LEAD = 8;
 const READY_SHOWN = 12;
 const ACTIVITY_SHOWN = 3;
-/** Read twice as many of each kind, since a review can stand in for a library change. */
+
 const ACTIVITY_READ = ACTIVITY_SHOWN * 2;
 const CAME_THROUGH_SHOWN = 3;
 const DISCUSSIONS_SHOWN = 3;
 const NEW_FOLLOWERS_SHOWN = 3;
-/** How many new current picks, recommendations, and replies Home names, of each. */
+
 const NEWS_SHOWN = 3;
 
-/**
- * The color a club is marked with where it is only named: that of its newest pick's artwork,
- * as its tile has it. Only picks of a kind the club still covers, with a page, count.
- */
 const newestPickHue = sql<number | null>`(
   select ${media.artHue} from ${clubPicks}
   inner join ${media} on ${media.id} = ${clubPicks.mediaId}
@@ -81,7 +80,6 @@ const newestPickHue = sql<number | null>`(
   limit 1
 )`;
 
-/** Keeps the rows whose title has a page, as `withPages` does for rows that are titles. */
 function withTitlePages<Row extends { title: { providerId: string | null } }>(rows: Row[]) {
   return rows.flatMap((row) => {
     const [title] = withPages([row.title]);
@@ -89,11 +87,6 @@ function withTitlePages<Row extends { title: { providerId: string | null } }>(ro
   });
 }
 
-/**
- * What the person is partway through, most recently touched first. The lead is a show with an
- * episode out and waiting when there is one, because that is the one thing on Home that takes a
- * single click; otherwise it is whatever they touched last.
- */
 async function findInProgress(db: Database, userId: string, today: string) {
   const underWay = and(eq(libraryEntries.userId, userId), eq(libraryEntries.status, "in_progress"));
   const [[inAll], recent] = await Promise.all([
@@ -132,7 +125,6 @@ async function findInProgress(db: Database, userId: string, today: string) {
   const lead = entries.find(hasEpisodeOut) ?? entries[0];
   if (!lead) return { total, lead: null, others: [] };
 
-  // Marking the next episode watched needs its id, which the progress does not carry.
   const next = nextEpisodeOf(lead);
   const [nextEpisode] = next
     ? await db
@@ -154,10 +146,6 @@ async function findInProgress(db: Database, userId: string, today: string) {
   };
 }
 
-/**
- * The next dated thing for each title in the library that is not dropped: a movie's or game's
- * release, or a show's next episode. Soonest first, within the calendar's 90 days.
- */
 async function findComingUp(db: Database, userId: string, today: string) {
   const until = addDays(today, DAYS_AHEAD);
   const inLibrary = and(
@@ -211,11 +199,6 @@ async function findComingUp(db: Database, userId: string, today: string) {
   return entries.slice(0, COMING_UP_SHOWN);
 }
 
-/**
- * Movies and shows on the want list that one of the person's subscriptions carries, going only
- * by the offers already stored. Nothing is fetched here: availability requests are rationed, so
- * a title whose offers were never looked up is simply left out.
- */
 async function findReadyToWatch(db: Database, userId: string) {
   const rows = await db
     .select({
@@ -250,7 +233,6 @@ async function findReadyToWatch(db: Database, userId: string) {
       asc(streamingServices.name),
     );
 
-  // A title on several of the person's services is shown once, with the most widely used.
   const titles = new Map<string, (typeof rows)[number]>();
   for (const row of rows) {
     if (!titles.has(row.mediaId)) titles.set(row.mediaId, row);
@@ -258,11 +240,6 @@ async function findReadyToWatch(db: Database, userId: string) {
   return withPages([...titles.values()]).slice(0, READY_SHOWN);
 }
 
-/**
- * The latest things the people the viewer follows did with a title: library changes and
- * reviews, newest first, under the feed's own rules for who may see what. Someone who finishes
- * a title and then reviews it is shown once, by the review, which says more.
- */
 async function findFollowedActivity(db: Database, viewerId: string) {
   const followed = db
     .select({ id: follows.followedId })
@@ -278,7 +255,7 @@ async function findFollowedActivity(db: Database, viewerId: string) {
         personName: shownName,
         personPicture: shownPicture,
         status: libraryEntries.status,
-        // The person's rating of the title, in quarter points.
+
         rating: ratings.value,
         title: titleSummary,
       })
@@ -344,7 +321,7 @@ async function findFollowedActivity(db: Database, viewerId: string) {
   const reviewed = withTitlePages(newReviews).map(({ seasonNumber, episodeNumber, ...review }) => ({
     kind: "review" as const,
     ...review,
-    /** Set only for a review of one episode. */
+
     episode:
       seasonNumber !== null && episodeNumber !== null ? { seasonNumber, episodeNumber } : null,
   }));
@@ -367,7 +344,6 @@ async function findFollowedActivity(db: Database, viewerId: string) {
   return items.slice(0, ACTIVITY_SHOWN);
 }
 
-/** The person's alerts that have come through, the latest first. */
 async function findCameThrough(db: Database, userId: string) {
   const fired = await db
     .select({
@@ -387,10 +363,6 @@ async function findCameThrough(db: Database, userId: string) {
   return withTitlePages(fired);
 }
 
-/**
- * The most recently active discussions in the clubs the person belongs to. A member may read
- * everything in their club, so being one is the whole check; no other club's discussions show.
- */
 function findClubDiscussions(db: Database, userId: string) {
   return db
     .select({
@@ -408,38 +380,23 @@ function findClubDiscussions(db: Database, userId: string) {
 }
 
 export const homeRouter = router({
-  /**
-   * Everything the signed-in person's Home shows, in one answer: what to pick up, what is coming
-   * up, what on their want list is already on their services, what the people they follow did
-   * lately, the alerts that came through, and their clubs' latest discussions. `librarySize` and
-   * `followingCount` say whether there is anything to draw on yet: both are zero for someone
-   * new. Dates are US calendar days.
-   */
-  /**
-   * What the frame around every page shows about the signed-in person: their name, the clubs
-   * they are in, and how many of their alerts have come through. It runs on every page, so it
-   * reads nothing else.
-   */
   shell: protectedProcedure.query(async ({ ctx }) => {
     const userId = ctx.session.user.id;
-    const [
-      [me],
-      joined,
-      own,
-      alertsCameThrough,
-      newFollowers,
-      isReviewer,
-      clubInvitations,
-      newRecommendations,
-      newReplies,
-    ] = await Promise.all([
+    const [[me], joined, own] = await Promise.all([
       ctx.db
         .select({
           name: users.name,
           username: profiles.username,
           firstName: profiles.firstName,
           defaultVisibility: profiles.defaultVisibility,
+          role: profiles.role,
+          clubPostsSeenAt: profiles.clubPostsSeenAt,
           picture: shownPicture,
+          alertsCameThrough: sql<number>`(select count(*)::int from ${alerts} where ${alerts.userId} = ${userId} and ${alerts.triggeredAt} is not null and ${alerts.seenAt} is null and exists (select 1 from ${media} where ${media.id} = ${alerts.mediaId} and ${media.providerId} is not null))`,
+          newFollowers: sql<number>`(select count(*)::int from ${follows} where ${follows.followedId} = ${userId} and ${follows.seenAt} is null)`,
+          clubInvitations: sql<number>`(select count(*)::int from ${clubInvites} where ${clubInvites.userId} = ${userId})`,
+          newRecommendations: sql<number>`(select count(*)::int from ${titleRecommendations} where ${titleRecommendations.toId} = ${userId} and ${titleRecommendations.seenAt} is null and ${titleRecommendations.dismissedAt} is null and ${notBlocked(userId, titleRecommendations.fromId)})`,
+          newReplies: sql<number>`(select count(*)::int from ${reviewReplies} inner join ${reviews} on ${reviews.id} = ${reviewReplies.reviewId} where ${reviews.userId} = ${userId} and ${reviewReplies.seenAt} is null and ${reviewReplies.userId} <> ${userId} and ${notBlocked(userId, reviewReplies.userId)})`,
         })
         .from(users)
         .leftJoin(profiles, eq(profiles.userId, users.id))
@@ -455,74 +412,30 @@ export const homeRouter = router({
         .from(lists)
         .where(eq(lists.userId, userId))
         .orderBy(asc(lists.name)),
-      // Alerts that came through and have not been shown yet. The alerts page lists only
-      // alerts whose title has a page, so only those are counted.
-      ctx.db.$count(
-        alerts,
-        and(
-          eq(alerts.userId, userId),
-          isNotNull(alerts.triggeredAt),
-          isNull(alerts.seenAt),
-          sql`exists (select 1 from ${media} where ${media.id} = ${alerts.mediaId} and ${media.providerId} is not null)`,
-        ),
-      ),
-      ctx.db.$count(follows, and(eq(follows.followedId, userId), isNull(follows.seenAt))),
-      canReview(ctx),
-      ctx.db.$count(clubInvites, eq(clubInvites.userId, userId)),
-      ctx.db.$count(
-        titleRecommendations,
-        and(
-          eq(titleRecommendations.toId, userId),
-          isNull(titleRecommendations.seenAt),
-          isNull(titleRecommendations.dismissedAt),
-          notBlocked(userId, titleRecommendations.fromId),
-        ),
-      ),
-      ctx.db.$count(
-        reviewReplies,
-        and(
-          isNull(reviewReplies.seenAt),
-          ne(reviewReplies.userId, userId),
-          notBlocked(userId, reviewReplies.userId),
-          sql`exists (select 1 from ${reviews} where ${reviews.id} = ${reviewReplies.reviewId} and ${reviews.userId} = ${userId})`,
-        ),
-      ),
     ]);
+    const owner = isOwner(ctx.session);
+    const isReviewer = owner || me?.role === "reviewer";
     const [openReports, newClubPosts] = await Promise.all([
       isReviewer ? ctx.db.$count(reports, isNull(reports.resolvedAt)) : 0,
-      // Nobody outside a club has club news, and most pages are shown to people in none.
-      joined.length > 0 ? countClubNews(ctx.db, userId) : 0,
+      joined.length > 0 ? countClubNews(ctx.db, userId, me?.clubPostsSeenAt ?? null) : 0,
     ]);
     return {
       name: me?.name ?? "",
-      /** Null until the person chooses one. */
       username: me?.username ?? null,
-      /** Their picture, for `Avatar`. Null for initials. */
       picture: me?.picture ?? null,
-      /** True until the person has given a first name and chosen a username. */
       needsSetup: !me?.username || !me.firstName,
-      /** Who sees what they add unless they say otherwise. Null until their first save asks. */
       defaultVisibility: me?.defaultVisibility ?? null,
-      /** May review links and reports: the owner, or someone the owner made a reviewer. */
       isReviewer,
-      /** May also choose the reviewers. */
-      isOwner: isOwner(ctx.session),
-      /** Reports waiting to be read. Zero for anyone who is not a reviewer. */
+      isOwner: owner,
       openReports,
       clubs: joined,
-      /** The person's own lists, by name. */
       lists: own,
-      alertsCameThrough,
-      /** People who followed them since they last looked at their alerts. */
-      newFollowers,
-      /** Clubs a friend has invited them to, waiting for an answer. */
-      clubInvitations,
-      /** Discussions in their clubs with posts by others, and picks their clubs moved on to, since they last looked. */
+      alertsCameThrough: me?.alertsCameThrough ?? 0,
+      newFollowers: me?.newFollowers ?? 0,
+      clubInvitations: me?.clubInvitations ?? 0,
       newClubPosts,
-      /** Titles friends recommended to them that they have not been shown. */
-      newRecommendations,
-      /** Replies under their reviews that they have not been shown. */
-      newReplies,
+      newRecommendations: me?.newRecommendations ?? 0,
+      newReplies: me?.newReplies ?? 0,
     };
   }),
 
@@ -566,38 +479,45 @@ export const homeRouter = router({
       activity,
       cameThrough,
       discussions,
-      /** People who followed the person since they last looked at their alerts. */
+
       newFollowers: latestFollowers
         .filter((follower) => follower.isNew)
         .slice(0, NEW_FOLLOWERS_SHOWN),
-      /** What is new since the person last looked at their notifications, a few of each. */
+
       newCurrentPicks: currentPicks.filter((pick) => pick.isNew).slice(0, NEWS_SHOWN),
       newRecommendations: recommended.filter((each) => each.isNew).slice(0, NEWS_SHOWN),
       newReplies: replies.filter((reply) => reply.isNew).slice(0, NEWS_SHOWN),
     };
   }),
 
-  /**
-   * Artwork for the front door's wall: the same well-known titles for everybody (`WALL_TITLES`),
-   * leaving out any that are not stored or have no poster.
-   */
-  wall: publicProcedure.query(async ({ ctx }) => {
-    const stored = await ctx.db
-      .select(titleSummary)
-      .from(media)
-      .where(
-        and(
-          inArray(
-            media.providerId,
-            WALL_TITLES.map((title) => title.providerId),
+  wall: publicProcedure.query(({ ctx }) =>
+    remembered("home:wall", 3600, async () => {
+      const stored = await ctx.db
+        .select(titleSummary)
+        .from(media)
+        .where(
+          and(
+            or(
+              ...mediaTypes.map((type) =>
+                and(
+                  eq(media.provider, PROVIDER_FOR[type]),
+                  eq(media.type, type),
+                  inArray(
+                    media.providerId,
+                    WALL_TITLES.filter((title) => title.type === type).map(
+                      (title) => title.providerId,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            isNotNull(media.posterUrl),
           ),
-          isNotNull(media.posterUrl),
-        ),
+        );
+      const found = new Map(stored.map((title) => [`${title.type}:${title.providerId}`, title]));
+      return withPages(
+        WALL_TITLES.flatMap((title) => found.get(`${title.type}:${title.providerId}`) ?? []),
       );
-    // A movie and a game can share an id, so a title is found by its type as well.
-    const found = new Map(stored.map((title) => [`${title.type}:${title.providerId}`, title]));
-    return withPages(
-      WALL_TITLES.flatMap((title) => found.get(`${title.type}:${title.providerId}`) ?? []),
-    );
-  }),
+    }),
+  ),
 });

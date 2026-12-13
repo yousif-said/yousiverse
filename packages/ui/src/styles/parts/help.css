@@ -1,10 +1,4 @@
-/* Help: each step of the tour beside a small drawing of the part it explains. Keep to the tokens in globals.css. */
-
 @layer components {
-  /*
-   * A drawing of part of the app. It looks like the real thing but does nothing, so it ignores
-   * the pointer and stays out of the way of the keyboard and screen readers.
-   */
   .fig {
     position: relative;
     display: flex;
@@ -67,7 +61,6 @@
     height: 13px;
   }
 
-  /* The rating scale: everyone's spread behind, the needle at the rating. */
   .fig__dial {
     width: 100%;
     display: flex;
@@ -115,8 +108,6 @@
     gap: 10px;
   }
 
-  /* Rows: who can see something, a service, an alert. */
-  /* Two things side by side, each under its own name: For you and For us. */
   .fig__halves {
     display: flex;
     align-items: stretch;
@@ -143,7 +134,7 @@
     align-items: center;
     gap: 6px;
   }
-  /* The subscriptions a person ticks, a few of them, as the tiles Settings shows. */
+
   .fig__subs {
     display: flex;
     flex-wrap: wrap;
@@ -193,7 +184,6 @@
     color: var(--fg-2);
   }
 
-  /* A month with something on some days. */
   .fig__month {
     display: grid;
     grid-template-columns: repeat(7, 22px);
@@ -222,7 +212,6 @@
     background: currentColor;
   }
 
-  /* A universe: titles in different media joined by what they are to each other. */
   .fig__map {
     display: flex;
     align-items: center;
@@ -257,7 +246,6 @@
     background: var(--line-strong);
   }
 
-  /* Services handing their history over: names flowing into one library. */
   .fig__sources {
     display: flex;
     flex-wrap: wrap;
@@ -282,7 +270,6 @@
     font-weight: 600;
   }
 
-  /* The search palette, small. */
   .fig__pal {
     width: 100%;
     border-radius: var(--r-md);
@@ -316,10 +303,6 @@
   }
 }
 
-/*
- * The tour, which is Help: one step at a time in a dialog or on the Help page, and the pill that
- * leads back into it after trying a step out.
- */
 @layer components {
   .dialog.tour {
     position: relative;
@@ -334,7 +317,7 @@
     background: var(--bg-raised);
     border: 1px solid var(--line);
   }
-  /* The drawing and the words side by side, both large enough to take in at a glance. */
+
   .tour__step {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
@@ -385,7 +368,7 @@
     display: flex;
     flex-wrap: wrap;
   }
-  /* A wide hit area around a small mark; the step you are on is longer, not only darker. */
+
   .tour__dot {
     height: 28px;
     padding: 0 3px;
@@ -445,7 +428,6 @@
     }
   }
 
-  /* Centered under the page, clear of the toasts (bottom left) and the corners. */
   .tour-return {
     position: fixed;
     left: calc(var(--side-w) + (100vw - var(--side-w)) / 2);
@@ -471,6 +453,14 @@
     font-size: 13.5px;
     font-weight: 600;
   }
+  .tour-return__x {
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--fg-3);
+  }
   .tour-return__go:hover,
   .tour-return__x:hover {
     background: var(--surface-2);
@@ -480,14 +470,6 @@
     font-weight: 500;
     color: var(--fg-3);
   }
-  .tour-return__x {
-    width: 32px;
-    height: 32px;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    color: var(--fg-3);
-  }
   @media (max-width: 1080px) {
     .tour-return {
       left: 50%;
@@ -495,7 +477,6 @@
     }
   }
 
-  /* Home for an empty library: its ways to start, the tour among them. */
   .hello__actions {
     display: flex;
     flex-wrap: wrap;
@@ -503,7 +484,6 @@
     margin-top: 6px;
   }
 
-  /* The list drawn for the tour. */
   .fig__list {
     display: flex;
     align-items: center;

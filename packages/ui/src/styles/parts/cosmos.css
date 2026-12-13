@@ -1,11 +1,4 @@
-/* The universe in Yousiverse, kept quiet: a sky behind everything, and a few details that are
-   deliberately a little irregular, so the app reads as made by a person. Nothing here carries
-   meaning; it can all be removed without losing a word or a control. */
-
 @layer components {
-  /* ---------- the sky ---------- */
-  /* Night only. Faint stars drift a few dozen pixels over three minutes and back, behind two
-     washes of color far too soft to be called a gradient. The grain over it is in design.css. */
   .ambient--sky {
     background:
       radial-gradient(62vw 54vh at 88% -12%, hsl(262 70% 62% / 0.075), transparent 70%),
@@ -18,7 +11,7 @@
     content: "";
     position: absolute;
     inset: -80px;
-    /* Few, and on tiles of unrelated sizes, so no rows or columns ever line up. */
+
     background-image:
       radial-gradient(1.2px 1.2px at 61px 113px, var(--star) 99%, transparent),
       radial-gradient(0.8px 0.8px at 293px 37px, var(--star-far) 99%, transparent),
@@ -37,8 +30,7 @@
       613px 613px,
       743px 743px,
       743px 743px;
-    /* The sky is overhead: stars thin out down the window and are gone before its foot, so the
-       panels a person reads in the middle of the screen stay clean. */
+
     -webkit-mask-image: linear-gradient(#000, rgb(0 0 0 / 0.45) 38%, transparent 72%);
     mask-image: linear-gradient(#000, rgb(0 0 0 / 0.45) 38%, transparent 72%);
     animation: sky-drift 190s ease-in-out infinite alternate;
@@ -57,9 +49,6 @@
     display: none;
   }
 
-  /* ---------- placed by hand ---------- */
-  /* Artwork lifts with a little spring and settles a hair off level, a different way for
-     neighbours, as things do when a person sets them down. */
   .card:nth-child(4n + 1) {
     --tilt: -0.7deg;
   }
@@ -78,12 +67,11 @@
       rotate 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.35),
       box-shadow 0.3s var(--ease);
   }
-  /* The lift itself is design.css's; this only adds the tilt. */
+
   .card:hover .art {
     rotate: var(--tilt, 0deg);
   }
 
-  /* Where you are in the sidebar: a small star at the end of the line. */
   .nav a[aria-current="page"]:not(:has(.badge))::after {
     content: "";
     width: 5px;
@@ -93,14 +81,11 @@
     background: var(--fg);
     box-shadow: 0 0 10px 2px color-mix(in srgb, var(--fg) 40%, transparent);
   }
-  .nav--sub a[aria-current="page"]::after {
+  .nav.nav--sub a[aria-current="page"]:not(:has(.badge))::after {
     width: 4px;
     height: 4px;
   }
 
-  /* An empty place gets a small constellation over its words in place of nothing at all: four
-     stars, one in each medium's color. The line between them is a fixed mid-gray, which reads on
-     night and day alike; a picture in a stylesheet cannot take a token. */
   .empty::before {
     content: "";
     display: block;
@@ -116,7 +101,6 @@
       center / contain no-repeat;
   }
 
-  /* The serif's italic, for the one word in a headline that is about you. */
   .d1 em,
   .d2 em {
     font-style: italic;

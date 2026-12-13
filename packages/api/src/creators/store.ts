@@ -15,10 +15,8 @@ import { type Later, laterOnce } from "../later";
 
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
-/** What a creator made changes slowly: a film or a book now and then. */
 const REFRESH_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 
-/** The two kinds of creator, as their addresses name them, and where each comes from. */
 export const CREATOR_KINDS = { person: "tmdb", author: "open_library" } as const satisfies Record<
   string,
   Provider
@@ -28,11 +26,6 @@ export type CreatorKind = keyof typeof CREATOR_KINDS;
 export const kindOf = (provider: Provider): CreatorKind =>
   provider === "open_library" ? "author" : "person";
 
-/**
- * Stores who made a title, in place of whoever was stored before. Each of them gets a row in
- * `creators` with their name and picture; a detail the provider left out this time (a picture,
- * a line of work) keeps what was known.
- */
 export async function saveMakers(
   tx: Transaction,
   mediaId: string,
@@ -43,7 +36,6 @@ export async function saveMakers(
   await tx.update(media).set({ creditedAt: new Date() }).where(eq(media.id, mediaId));
   if (makers.length === 0) return;
 
-  // One statement cannot write the same row twice, and a director who also wrote comes twice.
   const people = [...new Map(makers.map((maker) => [maker.id, maker])).values()];
   const saved = await tx
     .insert(creators)
@@ -89,7 +81,6 @@ async function refresh(db: Database, provider: Provider, providerId: string): Pr
     syncedAt: new Date(),
   };
   return db.transaction(async (tx) => {
-    // An author merged into another is stored under the key they answer to now.
     const [saved] = await tx
       .insert(creators)
       .values({ provider, providerId: found.id, ...details })
@@ -116,12 +107,6 @@ async function refresh(db: Database, provider: Provider, providerId: string): Pr
   });
 }
 
-/**
- * Returns the id of a creator's row, fetching what they made the first time their page is
- * opened and again once the stored copy is a month old. Given `later`, an out-of-date copy is
- * returned at once and refreshed after the response; a creator never fetched waits for the
- * provider. If the provider is down, the stored copy is kept.
- */
 export async function ensureCreator(
   db: Database,
   kind: CreatorKind,

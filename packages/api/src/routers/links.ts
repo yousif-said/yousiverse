@@ -17,15 +17,12 @@ import { checkNextTitles, countDueForCheck } from "../links/suggest";
 import { findUniverse, listUniverses, nameUniverse } from "../links/universes";
 import { adminProcedure, canReview, protectedProcedure, router } from "../trpc";
 
-// Wikidata can take many seconds over one title, so each request looks up only one.
-// A suggestion names its other title by provider id; this finds that title when it is stored.
 const targetMedia = alias(media, "target_media");
 const TITLES_PER_CHECK = 1;
 const REVIEW_PAGE_SIZE = 50;
 const MAX_NAME_LENGTH = 80;
 const MAX_DESCRIPTION_LENGTH = 300;
 
-/** Stores a verified link. Answers CONFLICT when the two titles are already linked. */
 async function saveLink(
   db: Database,
   link: { fromMediaId: string; toMediaId: string; kind: LinkKind; source: LinkSource },
@@ -46,7 +43,6 @@ async function saveLink(
 }
 
 export const linksRouter = router({
-  /** Every universe, largest first and then by name, each with its titles in release order. */
   universes: protectedProcedure.query(async ({ ctx }) => {
     const universes = await listUniverses(ctx.db);
     return universes.map(({ id, name, description, titles }) => ({
@@ -57,14 +53,12 @@ export const linksRouter = router({
     }));
   }),
 
-  /** One universe with its titles and the links between them. Any member's media id finds it. */
   universe: protectedProcedure.input(z.object({ id: z.uuid() })).query(async ({ ctx, input }) => {
     const universe = await findUniverse(ctx.db, input.id);
     if (!universe) throw new TRPCError({ code: "NOT_FOUND" });
     return universe;
   }),
 
-  /** Which universe a title belongs to, for linking to it. Null for a title that stands alone. */
   universeOf: protectedProcedure
     .input(z.object({ mediaId: z.uuid() }))
     .query(async ({ ctx, input }) => {
@@ -72,7 +66,6 @@ export const linksRouter = router({
       return universe && { id: universe.id, name: universe.name };
     }),
 
-  /** Gives the universe a title belongs to its name and a line of description. */
   nameUniverse: adminProcedure
     .input(
       z.object({
@@ -89,10 +82,8 @@ export const linksRouter = router({
       return { id: universe.id, ...naming };
     }),
 
-  /** Whether the visitor is one of the people who review suggested links. */
   canReview: protectedProcedure.query(({ ctx }) => canReview(ctx)),
 
-  /** The suggestions waiting for a decision, grouped by title, and how much work is left. */
   suggestions: adminProcedure.query(async ({ ctx }) => {
     const [pending, [waiting], uncheckedTitles, universes] = await Promise.all([
       ctx.db
@@ -114,7 +105,7 @@ export const linksRouter = router({
             artSaturation: media.artSaturation,
             posterAspect: media.posterAspect,
           },
-          // The other title may not be in the catalog yet; its artwork is there only if it is.
+
           target: {
             type: linkSuggestions.targetType,
             providerId: linkSuggestions.targetProviderId,
@@ -164,9 +155,9 @@ export const linksRouter = router({
         return {
           ...suggestion,
           title: { ...title, providerId: title.providerId },
-          /** The Youniverses its two titles are in already, each once: none, one, or two. */
+
           joins: joins.filter((one, at) => joins.findIndex((other) => other.id === one.id) === at),
-          /** The one of the two that approving would bring into the Youniverse the other is in. */
+
           adds:
             joins.length === 1
               ? universeOf.has(mediaId)
@@ -180,17 +171,12 @@ export const linksRouter = router({
     };
   }),
 
-  /**
-   * Looks up the next title that is due for suggestions. Call it again until `checked` is 0.
-   * `skip` passes over that many due titles, for when the first ones keep failing.
-   */
   check: adminProcedure
     .input(z.object({ skip: z.number().int().min(0).max(10_000).default(0) }).optional())
     .mutation(({ ctx, input }) =>
       checkNextTitles(ctx.db, { limit: TITLES_PER_CHECK, skip: input?.skip ?? 0 }),
     ),
 
-  /** Turns a suggestion into a link everyone can see. */
   approve: adminProcedure.input(z.object({ id: z.uuid() })).mutation(async ({ ctx, input }) => {
     const [suggestion] = await ctx.db
       .select()
@@ -212,7 +198,6 @@ export const linksRouter = router({
         ctx.session.user.id,
       );
     } catch (error) {
-      // Already linked some other way: the suggestion is settled either way.
       if (!(error instanceof TRPCError && error.code === "CONFLICT")) throw error;
     }
     await ctx.db
@@ -221,7 +206,6 @@ export const linksRouter = router({
       .where(eq(linkSuggestions.id, suggestion.id));
   }),
 
-  /** Turns a suggestion down. It is kept so the same one is not suggested again. */
   reject: adminProcedure.input(z.object({ id: z.uuid() })).mutation(async ({ ctx, input }) => {
     const rejected = await ctx.db
       .update(linkSuggestions)
@@ -231,10 +215,6 @@ export const linksRouter = router({
     if (rejected.length === 0) throw new TRPCError({ code: "NOT_FOUND" });
   }),
 
-  /**
-   * Links two titles by hand, each named by its page address. The link reads "from is an
-   * adaptation of to" or "from is a sequel of to".
-   */
   add: adminProcedure
     .input(
       z.object({
@@ -252,8 +232,10 @@ export const linksRouter = router({
           message: "Enter the address of each title's page, like /movies/603.",
         });
       }
-      const fromMediaId = await ensureImported(ctx.db, from);
-      const toMediaId = await ensureImported(ctx.db, to);
+      const [fromMediaId, toMediaId] = await Promise.all([
+        ensureImported(ctx.db, from),
+        ensureImported(ctx.db, to),
+      ]);
       return saveLink(
         ctx.db,
         { fromMediaId, toMediaId, kind: input.kind, source: "manual" },
@@ -261,7 +243,6 @@ export const linksRouter = router({
       );
     }),
 
-  /** The links most recently verified, for a reviewer to look over or undo. */
   verified: adminProcedure.query(async ({ ctx }) => {
     const from = alias(media, "from_media");
     const to = alias(media, "to_media");
@@ -289,7 +270,6 @@ export const linksRouter = router({
     );
   }),
 
-  /** Removes a verified link. */
   remove: adminProcedure.input(z.object({ id: z.uuid() })).mutation(async ({ ctx, input }) => {
     const removed = await ctx.db
       .delete(mediaLinks)

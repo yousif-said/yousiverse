@@ -13,21 +13,13 @@ import {
 } from "@/components/help/figures";
 
 export type TourStep = {
-  /** Also the step's address on the Help page (`/help#<id>`). */
   id: string;
   title: string;
-  /** One or two short sentences. */
-  text: string;
+  text?: string;
   figure: React.ReactNode;
-  /** The page where the step can be tried out, when one page is the place for it. */
   tryIt?: { href: string; label: string };
 };
 
-/**
- * Help, as one tour of the app: the same steps open over Home the first time, from Help in the
- * profile menu, and as the Help page. Keep them static and true: nothing here may ask the API or
- * name a person.
- */
 export const TOUR_STEPS: TourStep[] = [
   {
     id: "find",
@@ -46,7 +38,6 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: "rate",
     title: "Rate what you finish",
-    text: "Rate from 0 to 10.",
     figure: <RatingFigure />,
   },
   {

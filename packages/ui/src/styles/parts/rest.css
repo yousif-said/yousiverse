@@ -1,7 +1,4 @@
-/* Styles that only import, link review, reports, and the empty, loading, error, and not-found states need, beyond design.css. Keep to the tokens in globals.css. */
-
 @layer components {
-  /* ---------- import ---------- */
   .drop {
     position: relative;
     cursor: pointer;
@@ -10,11 +7,11 @@
     border-color: var(--fg);
     background: var(--surface);
   }
-  /* While files are dragged over it, the zone is one target: its text must not end the drag. */
+
   .drop[data-over] > * {
     pointer-events: none;
   }
-  /* The file input is hidden inside the zone, so the zone shows where the keyboard is. */
+
   .drop:has(input:focus-visible) {
     outline: 2px solid var(--fg);
     outline-offset: 3px;
@@ -48,7 +45,7 @@
     background: var(--surface-3);
     color: var(--fg);
   }
-  /* The row under a form's steps: the button that sends it, and what it says back. */
+
   .startbar {
     display: flex;
     align-items: center;
@@ -62,7 +59,7 @@
     flex: 1;
     min-width: min(100%, 24ch);
   }
-  /* A whole line of a list as one link: its name at one end, a measurement at the other. */
+
   .kv__link {
     flex: 1;
     display: flex;
@@ -73,12 +70,10 @@
     border-radius: var(--r-xs);
   }
 
-  /* ---------- link review ---------- */
-  /* What a suggestion says back when settling it fails, under its two titles. */
   .pair__note {
     grid-column: 1 / -1;
   }
-  /* A few named choices, one of which is picked: native radios in the interface's ink. */
+
   .choices {
     display: flex;
     flex-direction: column;
@@ -105,7 +100,6 @@
     accent-color: var(--fg);
   }
 
-  /* ---------- reports ---------- */
   .report + .report {
     margin-top: 14px;
   }
@@ -132,7 +126,6 @@
     margin-top: 16px;
   }
 
-  /* ---------- nothing to show ---------- */
   .notice__actions {
     display: flex;
     justify-content: center;
@@ -141,8 +134,6 @@
     margin-top: 20px;
   }
 
-  /* ---------- loading ---------- */
-  /* Sizes for `.skel` blocks, named after what they stand in for. */
   .skel--d1 {
     width: 560px;
     max-width: 100%;
@@ -192,7 +183,7 @@
     width: calc(var(--art-h, 54px) * var(--ratio, 0.667));
     border-radius: 3px;
   }
-  /* A tab is as tall as its text and padding: the placeholder keeps the row from moving. */
+
   .tabs .skel {
     flex: none;
     margin: 17px 0;
@@ -204,7 +195,7 @@
   .wait .skel--thumb {
     --art-h: 64px;
   }
-  /* A placeholder is there at once. Only the page that takes its place rises in. */
+
   .main > .page[aria-busy="true"] {
     animation: none;
   }

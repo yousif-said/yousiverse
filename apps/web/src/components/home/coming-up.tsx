@@ -17,7 +17,6 @@ function EntryCard({ entry, today }: { entry: ComingUpEntry; today: string }) {
   return <TitleCard title={entry.title} meta={meta} why={when} />;
 }
 
-/** The next dated thing for each title in the library, soonest first, each with its countdown. */
 export function ComingUp({ entries, today }: { entries: ComingUpEntry[]; today: string }) {
   return (
     <section className="section" aria-labelledby="soon-h">

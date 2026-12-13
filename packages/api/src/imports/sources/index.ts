@@ -6,7 +6,6 @@ import { parseLetterboxd } from "./letterboxd";
 
 export type UploadedFile = { name: string; text: string };
 
-/** The services whose exported files can be uploaded. */
 export const fileSources = [
   "letterboxd",
   "imdb",

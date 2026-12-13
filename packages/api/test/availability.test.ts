@@ -80,7 +80,6 @@ describe("availability.streaming", () => {
   });
 
   it("says the answer is unknown when the provider cannot be reached and nothing is stored", async () => {
-    // No response is recorded for this title, so the request fails like an outage would.
     const mediaId = await addTitle({
       type: "movie",
       title: "Offline",
@@ -264,7 +263,6 @@ describe("availability.gamePrices", () => {
   });
 
   it("says the prices are unknown when the provider cannot be reached and nothing is stored", async () => {
-    // No response is recorded for this Steam id, so the request fails like an outage would.
     const mediaId = await addGame("424242");
 
     expect(await signedIn.availability.gamePrices({ mediaId })).toEqual({ deals: null });

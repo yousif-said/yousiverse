@@ -8,17 +8,12 @@ import { useTRPC } from "@/trpc/client";
 
 type Props = { uncheckedTitles: number };
 
-/** Wikidata is slow or briefly unavailable now and then, so a failure is tried again. */
 const RETRY_DELAY_MS = 3000;
-/** A title that fails twice is passed over; after this many failures in a row the run stops. */
+
 const MAX_FAILURES_IN_A_ROW = 4;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/**
- * Looks titles up on Wikidata one request at a time for as long as the reviewer lets it run, so
- * no single request takes long.
- */
 export function SuggestionFinder({ uncheckedTitles }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
@@ -55,7 +50,7 @@ export function SuggestionFinder({ uncheckedTitles }: Props) {
           );
           break;
         }
-        // The same title failing twice is left for another day, so it cannot hold up the rest.
+
         if (failures % 2 === 0) skip += 1;
         await wait(RETRY_DELAY_MS);
       }

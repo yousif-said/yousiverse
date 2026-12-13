@@ -9,6 +9,7 @@ import type { MediaType } from "@/lib/media";
 import {
   PROFILE_TABS,
   type ProfilePeopleSide,
+  type ProfileSort,
   type ProfileTab,
   profilePath,
   profileTabPath,
@@ -32,22 +33,20 @@ const TAB_LABELS: Record<ProfileTab, string> = {
   clubs: "Clubs",
 };
 
-/** What a profile says when its owner does not usually share with everyone. */
 const KEEPS_TO = {
   public: null,
   friends: {
     icon: "clubs",
     title: "Mostly for friends.",
-    what: "shares with friends first, so some of what is here may be hidden from you.",
+    what: "mostly shares with friends, so some items may be hidden",
   },
   private: {
     icon: "lock",
     title: "Private profile.",
-    what: "keeps things private, so you only see what was chosen to be shown.",
+    what: "keeps most items private",
   },
 } as const;
 
-/** The profile a username in an address names, or the not-found page when nobody has it. */
 export function getProfile(username: string, people?: ProfilePeopleSide) {
   return orNotFound(
     getQueryClient().fetchQuery(
@@ -58,45 +57,31 @@ export function getProfile(username: string, people?: ProfilePeopleSide) {
 }
 
 type Props = {
-  /** The username as the address has it. */
   username: string;
   tab: ProfileTab;
-  /** Filters for the library tab. */
   type?: MediaType;
   status?: LibraryStatus;
-  genre?: string;
-  /** One of the two lists of people, to open over the profile from the start. */
+  sort?: ProfileSort;
   people?: ProfilePeopleSide;
-  /** How many rows of the library or reviews to show, once "Show more" has been used. */
   show?: number;
-  /** For the profile's owner: show it as everyone else sees it. */
   asOthers?: boolean;
 };
 
-/**
- * A person's profile: who they are, their taste in numbers, and what they share, one tab at a
- * time. The viewer sees only what they are allowed to. Its owner sees all of it, or switches
- * to what everyone else sees.
- */
 export async function ProfileView({
   username: asked,
   tab,
   type,
   status,
-  genre,
+  sort = "rating",
   people,
   show,
   asOthers: askedAsOthers = false,
 }: Props) {
-  // Only the owner's view changes with this; the API ignores it from anyone else.
   const asOthers = askedAsOthers || undefined;
   const queryClient = getQueryClient();
-  // Usernames are stored in lower case, so this is the name the profile will come back with.
-  // Each of these checks for itself what the viewer may see; asking for them beside the profile
-  // saves waiting for it first. Their answers are read below, once the profile is found.
   const named = decodeURIComponent(asked).toLowerCase();
   void queryClient.prefetchQuery(trpc.profiles.stats.queryOptions({ username: named, asOthers }));
-  prefetchTab(tab, { username: named, asOthers, type, status, show, genre });
+  prefetchTab(tab, { username: named, asOthers, type, status, show, sort });
 
   const profile = await getProfile(asked, people);
   const { username, isOwner } = profile;
@@ -133,8 +118,8 @@ export async function ProfileView({
           />
           <span className="hint">
             {asOthers
-              ? "How your profile appears to everybody."
-              : "Includes your private and friends-only items."}
+              ? "How others see your profile"
+              : "Includes your private and friends-only items"}
           </span>
         </div>
       )}
@@ -146,7 +131,12 @@ export async function ProfileView({
           </span>
         </div>
       )}
-      <TasteStrip stats={stats} rater={isOwner ? "you rate" : `${firstName} rates`} />
+      <TasteStrip
+        stats={stats}
+        rater={isOwner ? "you rate" : `${firstName} rates`}
+        username={username}
+        asOthers={asOthers}
+      />
 
       {stats.highestRated.length > 0 && (
         <section className="section" aria-labelledby="highest-rated-heading">
@@ -187,7 +177,7 @@ export async function ProfileView({
               asOthers={asOthers}
               type={type}
               status={status}
-              genre={genre}
+              sort={sort}
               show={show}
             />
           )}

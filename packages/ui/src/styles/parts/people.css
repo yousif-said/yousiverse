@@ -1,12 +1,8 @@
-/* Styles that only profiles, the account page, and alerts need, beyond design.css. Keep to the tokens in globals.css. */
-
 @layer components {
-  /* A person's name where they are credited: it leads to their profile. */
   .who {
     font-weight: 600;
   }
 
-  /* A control with the message shown under it when what it does could not be saved. */
   .control {
     display: inline-flex;
     flex-direction: column;
@@ -18,7 +14,6 @@
     text-align: right;
   }
 
-  /* ---------- profile ---------- */
   .prof__counts {
     flex-wrap: wrap;
     align-items: center;
@@ -28,8 +23,6 @@
     color: var(--fg);
   }
 
-  /* ---------- account ---------- */
-  /* The services past the first few, opened on request. */
   .disclose > summary {
     display: inline-flex;
     align-items: center;
@@ -58,8 +51,6 @@
     margin-top: 12px;
   }
 
-  /* ---------- alerts ---------- */
-  /* Alerts that came through, side by side where there is room. */
   .camegrid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
@@ -68,7 +59,7 @@
   .camegrid .came {
     margin-top: 0;
   }
-  /* What to do about an alert that came through, with removing it at the far end. */
+
   .came__acts {
     display: flex;
     align-items: center;
@@ -78,8 +69,7 @@
   .came__acts .control {
     margin-left: auto;
   }
-  /* A price bar in a row is narrow: room above it for the label that sits over the line, and
-     a label near either end hangs inward from its mark instead of centering on it. */
+
   .wait .pricebar {
     margin-top: 20px;
   }

@@ -12,14 +12,10 @@ import { useTRPC } from "@/trpc/client";
 type Props = {
   episodeId: string;
   episodeNumber: number;
-  /** The episode's own page, for rating it. */
+
   episodeHref: string;
 };
 
-/**
- * What to do with the episode Home leads with: mark it watched, which moves Home on to the next
- * one, or open it to rate it.
- */
 export function LeadActions({ episodeId, episodeNumber, episodeHref }: Props) {
   const trpc = useTRPC();
   const router = useRouter();

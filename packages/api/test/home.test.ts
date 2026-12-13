@@ -40,7 +40,6 @@ const PIRANESI = {
   providerId: "OL20893680W",
 } as const;
 
-/** A show with one season. Each episode airs on the day given, or has no date. */
 async function addShow(title: string, providerId: string, airDates: (string | null)[]) {
   const show = await addTitle({ type: "tv", title, provider: "tmdb", providerId });
   const [season] = await db
@@ -63,14 +62,12 @@ async function addShow(title: string, providerId: string, airDates: (string | nu
   return { id: show, episodes: created.map((episode) => episode.id) };
 }
 
-/** Sets when a library entry was last touched, which is what Home orders by. */
 const touched = (person: Person, mediaId: string, at: Date) =>
   db
     .update(libraryEntries)
     .set({ updatedAt: at })
     .where(and(eq(libraryEntries.userId, person.user.id), eq(libraryEntries.mediaId, mediaId)));
 
-/** Stores an offer of a title on a service, as an availability check would. */
 async function offerOn(
   mediaId: string,
   name: string,
@@ -155,7 +152,7 @@ describe("home.summary", () => {
         },
         nextEpisode: { id: secondEpisode, runtimeMinutes: 51 },
       });
-      // The rest follow, most recently touched first.
+
       expect(inProgress.others).toMatchObject([
         { title: "Hades", progress: null },
         { title: "Piranesi", progress: null },
@@ -278,7 +275,6 @@ describe("home.summary", () => {
 
       const { ready } = await ada.caller.home.summary();
 
-      // Each title once, with the most widely used of the person's services that has it.
       expect(ready).toMatchObject([
         { title: "The Matrix", providerId: "603", service: { name: "Netflix", logoUrl: null } },
         { title: "Severance", type: "tv", service: { name: "Apple TV+" } },
@@ -306,7 +302,7 @@ describe("home.summary", () => {
 
     it("never looks availability up: a wanted title with no stored offers is left out", async () => {
       const ada = await signedInAs("Ada");
-      // The recorded answers have The Matrix on a subscription service, so a lookup would find it.
+
       const matrix = await addTitle(MATRIX);
       const other = await addTitle({ ...MATRIX, title: "Other", providerId: "604" });
       await subscribe(ada, await offerOn(other, "YouTube TV"));
@@ -319,10 +315,6 @@ describe("home.summary", () => {
   });
 
   describe("activity from people the viewer follows", () => {
-    /**
-     * Ada and Grace follow each other, so they are friends. Linus follows Grace without being
-     * followed back. Marie follows nobody.
-     */
     async function setUp() {
       const ada = await signedInAs("Ada");
       const grace = await signedInAs("Grace");
@@ -362,12 +354,11 @@ describe("home.summary", () => {
         });
       }
 
-      // A friend sees what is public and what is for friends. Nobody sees what is private.
       expect(await seen(ada)).toEqual(["grace finished Hades", "grace finished The Matrix"]);
-      // A follower who is not followed back is not a friend.
+
       expect(await seen(linus)).toEqual(["grace finished The Matrix"]);
       expect((await linus.caller.home.summary()).followingCount).toBe(1);
-      // Someone who does not follow Grace sees nothing of hers, and nor does Grace herself.
+
       expect(await seen(marie)).toEqual([]);
       expect(await seen(grace)).toEqual([]);
     });
@@ -404,10 +395,9 @@ describe("home.summary", () => {
       await db.update(reviews).set({ createdAt: minutesAgo(5) });
 
       expect(await seen(ada)).toEqual(["grace reviewed The Matrix: Still holds up."]);
-      // Linus may not read the review, so the library change is what he is shown.
+
       expect(await seen(linus)).toEqual(["grace finished The Matrix"]);
 
-      // A change made after the review is news of its own.
       await grace.caller.library.save({ mediaId: titles.public, status: "dropped" });
       expect(await seen(ada)).toEqual([
         "grace dropped The Matrix",
@@ -431,7 +421,7 @@ describe("home.summary", () => {
       await touched(grace, piranesi, minutesAgo(40));
       await touched(grace, hades, minutesAgo(30));
       await touched(grace, matrix, minutesAgo(20));
-      // Watching already, so reviewing an episode is not how she starts it.
+
       await grace.caller.library.save({ mediaId: show.id, status: "in_progress" });
       await touched(grace, show.id, minutesAgo(50));
       await grace.caller.reviews.save({
@@ -623,7 +613,7 @@ describe("home.wall", () => {
         posterUrl: poster("opened"),
         artSaturation: 90,
       },
-      // Hades's id, on a movie: not the title the wall names.
+
       {
         type: "movie",
         title: "Same id, another medium",

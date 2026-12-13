@@ -1,14 +1,11 @@
-/* Styles that only search, the command palette, For you, and the calendar need, beyond design.css. Keep to the tokens in globals.css. */
-
 @layer components {
-  /* The search page's head is its search bar, the width of the page. */
   .ph--search {
     margin-bottom: 20px;
   }
   .ph--search .ph__text {
     width: 100%;
   }
-  /* The search page's field: the palette's input row standing on its own, with a visible focus. */
+
   .searchbar {
     height: 64px;
     border: 1px solid var(--line-strong);
@@ -30,33 +27,29 @@
     font-size: 19px;
   }
 
-  /* The palette opens through the shared dialog, so it arrives as `.modal > .dialog.pal`. These
-     put it where `.palette > .pal` sits: near the top of the window, in the palette's own box. */
   .modal:has(> .pal) {
     align-items: start;
     padding-top: 11vh;
   }
   .dialog.pal {
     width: min(680px, 100%);
-    /* `--room` is the height that can be seen, set by the palette: on a phone the keyboard
-       covers part of the window, and the list must end above it. */
+
     max-height: min(72vh, var(--room, 100vh) - 28px);
     padding: 0;
     gap: 0;
     border-radius: var(--r-xl);
     overflow: hidden;
   }
-  /* The field keeps its height however long the list under it grows. */
+
   .pal > .pal__in {
     flex: none;
   }
-  /* The palette's field is its top row, so the rule under it is the border that turns to ink. */
+
   .pal > .pal__in:focus-within {
     border-bottom-color: var(--fg);
     box-shadow: 0 1px 0 var(--fg);
   }
-  /* Under the field: where to take the text for every match of one kind. It keeps its height
-     like the field, and its links are small enough to sit beside their label on a phone. */
+
   .pal__scope {
     flex: none;
     display: flex;
@@ -67,20 +60,18 @@
     font-size: 12.5px;
     color: var(--fg-3);
   }
-  /* What a group could not show: a source that did not answer. */
+
   .pal__note {
     padding: 8px 12px;
     font-size: 13px;
     color: var(--fg-2);
   }
 
-  /* A countdown and a status side by side are wider than a phone's row: let the second drop. */
   .row.rel .row__end {
     flex-wrap: wrap;
     row-gap: 6px;
   }
 
-  /* A day reached from a month grid stops in view, clear of the top, and reads as the one meant. */
   .cal .day {
     scroll-margin-top: 28vh;
   }
@@ -94,7 +85,6 @@
     }
   }
 
-  /* For us: the friends to choose from, each a link that puts them in the group or takes them out. */
   .choose {
     display: flex;
     flex-wrap: wrap;
@@ -127,7 +117,7 @@
     background: var(--surface-2);
     color: var(--fg);
   }
-  /* The person themselves, first and set a little apart from the friends they choose among. */
+
   .choose__one--me {
     position: relative;
     margin-right: 17px;
@@ -145,7 +135,7 @@
   .choose__one[aria-disabled] {
     opacity: 0.45;
   }
-  /* The box that finds a friend to add, and the friends it offers, on a line of their own. */
+
   .choose__add {
     display: flex;
     flex-wrap: wrap;
@@ -165,18 +155,17 @@
     font-size: 13.5px;
     color: var(--fg-3);
   }
-  /* A menu with more choices than fit, like the genres: it scrolls inside itself. */
+
   .menu--tall {
     max-height: min(420px, var(--radix-dropdown-menu-content-available-height, 60vh));
     overflow-y: auto;
   }
-  /* Without an avatar at its start, a media type's choice is evenly padded. */
+
   .choose__one--type {
     min-height: 36px;
     padding: 5px 14px;
   }
 
-  /* Search: the people behind the titles, a few to a line. */
   .creators {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
@@ -185,7 +174,7 @@
   .creators .row {
     grid-template-columns: auto minmax(0, 1fr);
   }
-  /* A creator's works: a long name wraps, as the button beside it leaves a phone little room. */
+
   .works .row__title {
     white-space: normal;
   }

@@ -55,9 +55,9 @@ describe("tmdb.searchAll and getPerson", () => {
     const matrix = person.credits.find((credit) => credit.providerId === "603");
     expect(matrix).toMatchObject({ type: "movie", title: "The Matrix", releaseYear: 1999 });
     expect(matrix?.roles).toContain("Director");
-    // A director's page opens on what they directed.
+
     expect(person.credits[0]?.roles).toContain("Director");
-    // Each title once, however many jobs they had on it.
+
     const keys = person.credits.map((credit) => `${credit.type}:${credit.providerId}`);
     expect(new Set(keys).size).toBe(keys.length);
     expect(person.credits.flatMap((credit) => credit.roles).join(" ")).not.toMatch(/as Self/i);
@@ -92,7 +92,7 @@ describe("tmdb.getMovie", () => {
       "Lana Wachowski",
       "Lilly Wachowski",
     ]);
-    // Credited for the screenplay and the story alike, a writer is still named once.
+
     expect(named("writer").map((maker) => maker.name)).toEqual([
       "Lana Wachowski",
       "Lilly Wachowski",
@@ -131,7 +131,6 @@ describe("tmdb.usReleaseDate", () => {
   });
 
   it("takes the earliest US theatrical release over a premiere and the date anywhere", () => {
-    // Dune: Part Three: out first elsewhere on the 15th, premiered in Hollywood on the 2nd.
     const dune = releases("US", release("2026-12-02", 1), release("2026-12-18", 3));
     expect(usReleaseDate("2026-12-15", dune)).toBe("2026-12-18");
   });

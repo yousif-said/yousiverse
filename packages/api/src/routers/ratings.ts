@@ -18,17 +18,15 @@ import { protectedProcedure, router } from "../trpc";
 import { visibleToOthers } from "../visibility";
 
 const MAX_TITLES_ASKED = 300;
-/** Ratings are grouped by half point for charts: 0, 0.5, 1 ... 10. */
+
 const HALF_POINTS = MAX_RATING / 2 + 1;
 
-/** Ratings of a whole title leave out ratings of its episodes. */
 function ratingsOf(target: Target) {
   return "episodeId" in target
     ? eq(ratings.episodeId, target.episodeId)
     : and(eq(ratings.mediaId, target.mediaId), isNull(ratings.episodeId));
 }
 
-/** Everyone's ratings summed up, plus the asking person's own. Averages are in quarter points. */
 function summaryFields(userId: string) {
   return {
     average: sql<number | null>`avg(${ratings.value})::float`,
@@ -38,11 +36,6 @@ function summaryFields(userId: string) {
 }
 
 export const ratingsRouter = router({
-  /**
-   * Rates a title or an episode. Rating is also how something is finished: a rated title
-   * becomes finished in the person's library, unless they dropped it, which it stays; a rated
-   * episode is marked watched. `finished` and `watched` say whether this rating did that.
-   */
   save: protectedProcedure
     .input(z.object({ target, value: ratingValue }))
     .mutation(async ({ ctx, input }) => {
@@ -54,10 +47,6 @@ export const ratingsRouter = router({
       });
     }),
 
-  /**
-   * Clears a rating. A finished title keeps its rating, and so does anything the person has
-   * reviewed, so this answers PRECONDITION_FAILED for those: they change that first.
-   */
   remove: protectedProcedure.input(z.object({ target })).mutation(async ({ ctx, input }) => {
     const userId = ctx.session.user.id;
     const { target } = input;
@@ -103,10 +92,6 @@ export const ratingsRouter = router({
     return summary ?? { average: null, count: 0, mine: null };
   }),
 
-  /**
-   * How many people gave each half point, 0 to 10: 21 counts. A rating between half points
-   * is counted with the half point below it.
-   */
   distribution: protectedProcedure.input(z.object({ target })).query(async ({ ctx, input }) => {
     const halfPoint = sql<number>`floor(${ratings.value} / 2.0)::int`;
     const rows = await ctx.db
@@ -119,11 +104,6 @@ export const ratingsRouter = router({
     return bars;
   }),
 
-  /**
-   * What the people the viewer follows rated this, highest first. A person's rating is credited
-   * to them only where their library entry for the title is visible to the viewer; otherwise it
-   * counts in the average and nowhere else. Empty for a visitor who is not signed in.
-   */
   fromFollowing: protectedProcedure.input(z.object({ target })).query(async ({ ctx, input }) => {
     const viewerId = ctx.session?.user.id;
     if (!viewerId) return [];
@@ -154,7 +134,6 @@ export const ratingsRouter = router({
       .orderBy(desc(ratings.value), asc(profiles.username));
   }),
 
-  /** The signed-in person's own rating of each of these titles. Unrated titles are left out. */
   mine: protectedProcedure
     .input(z.object({ mediaIds: z.array(z.uuid()).max(MAX_TITLES_ASKED) }))
     .query(async ({ ctx, input }) => {
@@ -171,7 +150,6 @@ export const ratingsRouter = router({
         );
     }),
 
-  /** Everyone's average for each of these titles. Titles nobody has rated are left out. */
   averages: protectedProcedure
     .input(z.object({ mediaIds: z.array(z.uuid()).max(MAX_TITLES_ASKED) }))
     .query(async ({ ctx, input }) => {
@@ -187,9 +165,6 @@ export const ratingsRouter = router({
         .groupBy(ratings.mediaId);
     }),
 
-  /**
-   * Ratings of every episode of a show, in one go. Episodes nobody has rated are left out.
-   */
   forShow: protectedProcedure
     .input(z.object({ mediaId: z.uuid() }))
     .query(async ({ ctx, input }) => {
@@ -202,7 +177,6 @@ export const ratingsRouter = router({
         .groupBy(episodes.id);
     }),
 
-  /** Ratings of each episode in a season. Episodes nobody has rated are left out. */
   forSeason: protectedProcedure
     .input(z.object({ seasonId: z.uuid() }))
     .query(async ({ ctx, input }) => {

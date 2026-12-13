@@ -18,32 +18,25 @@ afterEach(() => {
 
 type Medium = "movie" | "tv" | "game" | "book";
 
-/** The first few names a search of one medium gives, as a person would read them. */
 async function firstNames(query: string, type: Medium): Promise<string[]> {
   const { results, unavailable } = await caller.catalog.search({ query, types: [type] });
   expect(unavailable).toEqual([]);
   return results.slice(0, 5).map((result) => result.title);
 }
 
-/**
- * Searches as people really type them, each answered from what the provider said when it was
- * recorded. Every one of these found the wrong title, or none, before search was made to
- * forgive them.
- */
 describe("what a search should find", () => {
   it.each<[string, Medium, string]>([
-    // Two words run together, which TMDB itself finds nothing for.
     ["daddy daycare", "movie", "Daddy Day Care"],
     ["spiderman", "movie", "Spider-Man"],
     ["eldenring", "game", "Elden Ring"],
-    // A slip of the keys.
+
     ["intersteller", "movie", "Interstellar"],
     ["harry poter", "movie", "Harry Potter and the Philosopher's Stone"],
     ["harry poter", "book", "Harry Potter and the Philosopher's Stone"],
-    // Filed by Open Library under a name in another script.
+
     ["kafka on the shore", "book", "Kafka on the Shore"],
     ["crime and punishment", "book", "Crime and Punishment"],
-    // And the plain ones still come first.
+
     ["hades", "game", "Hades"],
     ["severance", "tv", "Severance"],
     ["piranesi", "book", "Piranesi"],
@@ -84,7 +77,7 @@ describe("what a search should find", () => {
 
     await caller.catalog.search({ query: "eldenring", types: ["game"] });
     expect(searchGameNames).toHaveBeenCalledTimes(1);
-    // The answer is kept, like any other.
+
     await caller.catalog.search({ query: "eldenring", types: ["game"] });
     expect(searchGameNames).toHaveBeenCalledTimes(1);
   });
@@ -99,7 +92,6 @@ describe("what a search should find", () => {
   });
 
   it("finds a title the app already holds whatever the slip, without a provider finding it", async () => {
-    // IGDB finds nothing for "the wicher 3", whole or cut short.
     expect(await firstNames("the wicher 3", "game")).not.toContain("The Witcher 3: Wild Hunt");
 
     await db.insert(media).values([
@@ -107,7 +99,6 @@ describe("what a search should find", () => {
       { type: "tv", provider: "tmdb", providerId: "71912", title: "The Witcher" },
     ]);
 
-    // Among every medium too, where TMDB offers The Wicker Man.
     const everything = await caller.catalog.search({ query: "the wicher 3" });
     expect(everything.results[0]?.title).toBe("The Witcher 3: Wild Hunt");
     const { results } = await caller.catalog.search({ query: "the wicher 3", types: ["game"] });
@@ -116,7 +107,7 @@ describe("what a search should find", () => {
       providerId: "1942",
       title: "The Witcher 3: Wild Hunt",
     });
-    // A stored title of another medium is not offered to a search of games.
+
     expect(results.every((result) => result.type === "game")).toBe(true);
   });
 

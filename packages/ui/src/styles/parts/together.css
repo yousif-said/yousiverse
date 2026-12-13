@@ -1,9 +1,4 @@
-/* Styles that only the feed, clubs, discussions, and lists need, beyond design.css. Keep to the tokens in globals.css. */
-
 @layer components {
-  /* A new list's fan of artwork can be wider than the post it sits in: five shows side by
-     side. It gives way to the count beside it and is cut at its own edge. The padding, taken
-     back by the margin, leaves room inside the cut for the artwork's shadow. */
   .post__media .fan {
     min-width: 0;
     overflow: hidden;
@@ -11,8 +6,6 @@
     margin: 0 0 -14px -8px;
   }
 
-  /* The pick a club is on now: its artwork, then its name, the club's average, each member's
-     rating, and the way into its discussion. */
   .nowpick {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -64,7 +57,6 @@
     }
   }
 
-  /* An invitation to a club: its banner, its name and who sent it, and the two answers. */
   .invite {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -77,7 +69,6 @@
     border-top: 0;
   }
   @media (max-width: 760px) {
-    /* The answers drop under the club's name, where there is room for both. */
     .invite {
       grid-template-columns: auto minmax(0, 1fr);
     }

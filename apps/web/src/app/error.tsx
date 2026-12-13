@@ -16,7 +16,6 @@ export default function ErrorPage({ error, retry }: ErrorInfo) {
     <Notice {...NOT_LOADED}>
       <title>Something went wrong · Yousiverse</title>
       <div className="notice__actions">
-        {/* `retry` asks the server for the page again; `reset` would only redraw what failed. */}
         <button type="button" className="btn btn--primary" onClick={retry}>
           Try again
         </button>

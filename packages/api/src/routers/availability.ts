@@ -13,7 +13,6 @@ import { ensureServiceList } from "../availability/services";
 import { ensureStreamingOffers, findStreamableTitle } from "../availability/streaming";
 import { type Context, protectedProcedure, router } from "../trpc";
 
-/** The services this person says they subscribe to. */
 async function subscriptionsOf(db: Context["db"], userId: string): Promise<Set<string>> {
   const rows = await db
     .select({ serviceId: userSubscriptions.serviceId })
@@ -23,10 +22,6 @@ async function subscriptionsOf(db: Context["db"], userId: string): Promise<Set<s
 }
 
 export const availabilityRouter = router({
-  /**
-   * Where a movie or TV show can be watched in the US. `offers` is null when that is not known
-   * yet, because the provider could not be reached.
-   */
   streaming: protectedProcedure
     .input(z.object({ mediaId: z.uuid() }))
     .query(async ({ ctx, input }) => {
@@ -35,7 +30,6 @@ export const availabilityRouter = router({
 
       const check = await ensureStreamingOffers(ctx.db, title);
       if (!check) return { offers: null };
-      // An offer only names its service. The service's logo comes with the list of services.
       await ensureServiceList(ctx.db);
 
       const [found, subscribed] = await Promise.all([
@@ -45,7 +39,7 @@ export const availabilityRouter = router({
             kind: streamingOffers.kind,
             serviceId: streamingServices.id,
             service: streamingServices.name,
-            /** The service's own logo. Null for a service seen only on a title's offers. */
+
             logoUrl: streamingServices.logoUrl,
             priceCents: streamingOffers.priceCents,
             url: streamingOffers.url,
@@ -56,7 +50,7 @@ export const availabilityRouter = router({
           .orderBy(asc(streamingServices.name)),
         subscriptionsOf(ctx.db, ctx.session.user.id),
       ]);
-      // Grouped by kind in the order of `offerKinds`, cheapest first within a kind.
+
       found.sort(
         (a, b) =>
           offerKinds.indexOf(a.kind) - offerKinds.indexOf(b.kind) ||
@@ -64,22 +58,18 @@ export const availabilityRouter = router({
       );
       const offers = found.map(({ serviceId, ...offer }) => ({
         ...offer,
-        /** True when the person says they subscribe to this service. */
+
         included: offer.kind === "subscription" && subscribed.has(serviceId),
       }));
       return {
         offers,
         checkedAt: check.checkedAt,
         outOfDate: check.outOfDate,
-        /** How many subscriptions the person says they have. */
+
         subscriptionCount: subscribed.size,
       };
     }),
 
-  /**
-   * What a game costs in US PC stores, cheapest first. `deals` is null when that is not known
-   * yet, because the provider could not be reached.
-   */
   gamePrices: protectedProcedure
     .input(z.object({ mediaId: z.uuid() }))
     .query(async ({ ctx, input }) => {
@@ -102,7 +92,7 @@ export const availabilityRouter = router({
         .orderBy(asc(gameDeals.priceCents), asc(gameDeals.shop));
       return {
         deals,
-        /** False for a game with no Steam listing, which is how its PC prices are found. */
+
         onSteam: game.steamAppId !== null,
         lowestEverCents: check.lowestPriceCents,
         checkedAt: check.checkedAt,

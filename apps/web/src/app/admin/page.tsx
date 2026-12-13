@@ -13,11 +13,10 @@ export const metadata: Metadata = { title: "Moderation" };
 
 type Job = { href: string; icon: IconName; title: string; what: string; waiting: string };
 
-/** Where reviewers start: what is waiting for them, and for the owner, who the reviewers are. */
 export default async function ReviewPage() {
   await requireSession("/admin");
   const viewer = await getViewer();
-  // The page does not exist for anyone who is not a reviewer.
+
   if (!viewer?.isReviewer) notFound();
 
   const queryClient = getQueryClient();

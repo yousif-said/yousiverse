@@ -1,7 +1,5 @@
-/** How many friends "For us" can be for. With the person themselves that is six people. */
 export const MAX_FRIENDS = 5;
 
-/** The friends named in the address (`?with=ada,grace`), in order, each once, at most five. */
 export function chosenFrom(value: string | string[] | undefined): string[] {
   const named = (typeof value === "string" ? value : "")
     .split(",")
@@ -10,16 +8,12 @@ export function chosenFrom(value: string | string[] | undefined): string[] {
   return [...new Set(named)].slice(0, MAX_FRIENDS);
 }
 
-/** Whether the person themselves is in the group: they are unless the address says `me=0`. */
 export const withMeFrom = (value: string | string[] | undefined) => value !== "0";
 
-/** What narrows For us besides who it is for: a genre, and whether what some have seen counts. */
 export type ForUsFilters = { genre?: string; seen?: boolean };
 
-/** Whether titles some of the group finished are included: only when the address says `seen=1`. */
 export const seenFrom = (value: string | string[] | undefined) => value === "1";
 
-/** The address of For us with these friends chosen, and the person themselves in it or not. */
 export function forUsPath(
   usernames: string[],
   withMe = true,
@@ -34,7 +28,6 @@ export function forUsPath(
   return parts.length > 0 ? `/for-us?${parts.join("&")}` : "/for-us";
 }
 
-/** The address after one friend is added to the group, or taken out of it. */
 export function withToggled(
   chosen: string[],
   username: string,
@@ -50,15 +43,10 @@ export function withToggled(
   );
 }
 
-/** "ada", "ada and grace", "ada, grace, and linus". */
 export function namesOf(usernames: string[]): string {
   return new Intl.ListFormat("en-US", { type: "conjunction" }).format(usernames);
 }
 
-/**
- * Who wants a title, in the words under it: "All of you want it", "You and grace want it", or
- * "They both want it" when the viewer is not one of the group.
- */
 export function wantedByLabel(wantedBy: string[], everyone: boolean, viewer: string): string {
   if (everyone && wantedBy.includes(viewer)) {
     return wantedBy.length === 2 ? "You both want it" : "All of you want it";
@@ -72,7 +60,6 @@ export function wantedByLabel(wantedBy: string[], everyone: boolean, viewer: str
   return `${namesOf(names)} ${wants} it`;
 }
 
-/** Who has been through a title already: "ada finished it", "You finished it and grace didn't finish it". */
 export function alreadyLabel(
   { finishedBy, droppedBy }: { finishedBy: string[]; droppedBy: string[] },
   viewer: string,

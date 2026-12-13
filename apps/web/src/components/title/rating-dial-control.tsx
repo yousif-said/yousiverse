@@ -20,23 +20,20 @@ import { percentAlong, RatingScale } from "./rating-scale";
 
 type Props = {
   target: Target;
-  /** The viewer's own rating in quarter points. Null when they have not rated this. */
+
   initialValue: number | null;
-  /** How many people gave each half point, 0 to 10: 21 counts. */
+
   bars: number[];
-  /** What the people the viewer follows rated this, in quarter points. */
+
   following: { username: string; name: string | null; picture: string | null; value: number }[];
-  /** Everyone's average in quarter points, and how many ratings it is made of. */
+
   average: number | null;
   count: number;
-  /** What a first rating also does, told once it has: "Marked as watched". */
+
   alsoDone: string;
-  /** What a rating is kept by, so that it can be changed but not cleared. Null when nothing is. */
+
   keptBy: "status" | "review" | null;
-  /**
-   * Inside a dialog, Save and Cancel are the dialog's own buttons, with `aside` before them,
-   * and saving closes it through `onSaved`.
-   */
+
   inDialog?: { aside: ReactNode; onSaved: () => void };
 };
 
@@ -44,7 +41,6 @@ const SAVED_SHOWN_MS = 1800;
 const HALF_POINTS = Array.from({ length: MAX_RATING / 2 + 1 }, (_, index) => index);
 const outOfTen = (quarterPoints: number) => (quarterPoints / 4).toFixed(1);
 
-/** Everyone's ratings as 21 bars, lit up to the viewer's own rating. */
 function Histogram({ bars, value }: { bars: number[]; value: number | null }) {
   const peak = Math.max(...bars, 1);
   return (
@@ -60,11 +56,6 @@ function Histogram({ bars, value }: { bars: number[]; value: number | null }) {
   );
 }
 
-/**
- * The rating instrument: your rating on a ruler laid over how everyone else rated. Moving the
- * needle changes nothing until Save is pressed, on every device, so a slip of the hand is
- * never a rating.
- */
 export function RatingDialControl({
   target,
   initialValue,
@@ -213,10 +204,6 @@ export function RatingDialControl({
         onEnter={saveRating}
         onEscape={putBack}
       >
-        {/*
-          A slider's contents are hidden from assistive technology, so these marks are for
-          the pointer only. The footer says the same in words.
-        */}
         <div className="dial__friends">
           {following.map(({ username, name, picture, value: theirs }) => (
             <Link

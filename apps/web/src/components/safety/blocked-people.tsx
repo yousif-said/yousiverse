@@ -9,7 +9,6 @@ import { useTRPC } from "@/trpc/client";
 
 type Person = { username: string; name: string; picture: string | null };
 
-/** The people the viewer has blocked, each with the way to let them back in. */
 export function BlockedPeople({ people }: { people: Person[] }) {
   const trpc = useTRPC();
   const router = useRouter();

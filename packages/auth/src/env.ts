@@ -21,6 +21,6 @@ const parsed = z
 
 export const env = {
   ...parsed,
-  // Vercel previews get a unique URL per deploy, so fall back to it there.
+
   BETTER_AUTH_URL: parsed.BETTER_AUTH_URL ?? `https://${parsed.VERCEL_URL}`,
 };

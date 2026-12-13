@@ -6,8 +6,6 @@ type StarterTitle = Pick<typeof media.$inferInsert, "type" | "title" | "releaseY
   providerId: string;
 };
 
-// Real provider ids with only a title and year. The app fetches the full details from the
-// provider the first time each page is opened, so seeding needs no API keys or network.
 const starterTitles: StarterTitle[] = [
   { type: "movie", title: "Spirited Away", releaseYear: 2001, provider: "tmdb", providerId: "129" },
   {
@@ -123,7 +121,6 @@ const starterTitles: StarterTitle[] = [
   },
 ];
 
-// Safe to run again: titles already in the catalog are left as they are.
 const added = await db
   .insert(media)
   .values(starterTitles)

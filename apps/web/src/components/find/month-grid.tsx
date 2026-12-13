@@ -10,17 +10,13 @@ const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
 
 type Props = {
   month: Month;
-  /** What comes out on each day that has something, by date. */
+
   byDay: Map<string, CalendarEntry[]>;
   today: string;
-  /** The last day the calendar covers. */
+
   until: string;
 };
 
-/**
- * One small month: a dot per medium on each day that has something, and today outlined. A day
- * with something is a link down to that day in the list; the rest is there only to be looked at.
- */
 export function MonthGrid({ month, byDay, today, until }: Props) {
   return (
     <div className="month">

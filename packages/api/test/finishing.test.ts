@@ -20,7 +20,7 @@ const day = (offset: number) => new Date(Date.now() + offset * DAY_MS).toISOStri
 let movie: string;
 let show: string;
 let season: string;
-/** Two episodes that have aired and one that has not. */
+
 let aired: string[];
 let upcoming: string;
 
@@ -73,7 +73,6 @@ describe("finishing and rating are one act", () => {
     expect(await entryOf(caller, movie)).toBe("finished");
     expect((await caller.ratings.summary({ target: { mediaId: movie } })).mine).toBe(34);
 
-    // Out of finished and back: the rating it already has is enough.
     await caller.library.save({ mediaId: movie, status: "want" });
     await caller.library.save({ mediaId: movie, status: "finished" });
     expect(await entryOf(caller, movie)).toBe("finished");
@@ -98,7 +97,6 @@ describe("finishing and rating are one act", () => {
     });
     expect(await entryOf(caller, movie)).toBe("finished");
 
-    // Changing the rating of something already finished finishes nothing new.
     expect(await caller.ratings.save({ target: { mediaId: movie }, value: 32 })).toEqual({
       finished: false,
       watched: false,
@@ -154,7 +152,6 @@ describe("episodes", () => {
     expect(await caller.library.watchedEpisodes({ mediaId: show })).toEqual([aired[0]]);
     expect(await entryOf(caller, show)).toBe("in_progress");
 
-    // A second rating of the same episode marks nothing new.
     expect(
       await caller.ratings.save({ target: { episodeId: aired[0] as string }, value: 32 }),
     ).toMatchObject({ watched: false });
@@ -179,7 +176,6 @@ describe("episodes", () => {
     expect(await db.$count(episodeWatches)).toBe(0);
     expect(await db.$count(ratings)).toBe(0);
 
-    // Unmarking an episode that was never rated has no rating to give back.
     await caller.library.setWatched({ episodeId: aired[0] as string, watched: true });
     expect(
       await caller.library.setWatched({ episodeId: aired[0] as string, watched: false }),
@@ -207,9 +203,9 @@ describe("episodes", () => {
       { changed: 2 },
     );
     expect(await ada.caller.library.watchedEpisodes({ mediaId: show })).toEqual([]);
-    // The season's ratings go with its marks, and only the person's own.
+
     expect(await db.$count(ratings)).toBe(1);
-    // Nobody else's marks are touched.
+
     expect(await grace.caller.library.watchedEpisodes({ mediaId: show })).toEqual([aired[0]]);
   });
 
@@ -248,7 +244,6 @@ describe("a person's usual visibility", () => {
     await caller.reviews.save({ target: { mediaId: movie }, rating: 32, body: "Good." });
     const list = await caller.lists.create({ name: "Mine" });
 
-    // What was there before keeps what it had.
     expect(await caller.library.entry({ mediaId: movie })).toMatchObject({ visibility: "public" });
     expect(await caller.library.entry({ mediaId: show })).toMatchObject({ visibility: "friends" });
     const [review] = await db.select().from(reviews).where(eq(reviews.userId, user.id));
@@ -265,7 +260,6 @@ describe("a person's usual visibility", () => {
     await caller.library.save({ mediaId: movie, status: "in_progress" });
     expect(await caller.library.entry({ mediaId: movie })).toMatchObject({ visibility: "public" });
 
-    // A title that a rating puts in the library takes the usual one.
     await caller.ratings.save({ target: { mediaId: show }, value: 30 });
     expect(await caller.library.entry({ mediaId: show })).toMatchObject({
       status: "finished",

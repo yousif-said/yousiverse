@@ -8,22 +8,20 @@ import { Text } from "./text";
 
 type Props = {
   title: TitleArt & { releaseYear?: number | null };
-  /** What sits under the name beside the medium and year: a status, a rating. */
+
   note?: ReactNode;
 };
 
 const ART_HEIGHT = 84;
-/** Artwork gets one column whatever its shape, so names line up down a list of mixed media. */
+
 const ART_COLUMN = 64;
 
-/** One title in a list: its artwork, its name, and what kind of thing it is. Opens its page. */
 export function TitleRow({ title, note }: Props) {
   const theme = useTheme();
   const kind = [MEDIUM_LABELS[title.type], title.releaseYear].filter(Boolean).join(" · ");
   return (
     <Link href={titleHref(title)} asChild>
       <Pressable accessibilityRole="link" accessibilityLabel={`${title.title}, ${kind}`}>
-        {/* The row's layout sits on a view of its own: `Link` replaces its child's style. */}
         {({ pressed }) => (
           <View
             style={[
@@ -33,7 +31,6 @@ export function TitleRow({ title, note }: Props) {
             ]}
           >
             <View style={styles.art}>
-              {/* A show's screen is drawn smaller, so it reads as large as a poster beside it. */}
               <Artwork
                 title={title}
                 height={title.type === "tv" ? ART_COLUMN / 1.778 : ART_HEIGHT}

@@ -11,12 +11,6 @@ import {
   WallBones,
 } from "./skeleton";
 
-/**
- * Each page's shape while it loads, for a `loading.tsx` or a `<Suspense>` fallback. A page that
- * answers "not found" should show one only after it knows its record exists: a route-level
- * `loading.tsx` starts the response before the page can say 404.
- */
-
 export function LibrarySkeleton() {
   return (
     <LoadingPage>
@@ -68,7 +62,6 @@ export function CalendarSkeleton() {
   );
 }
 
-/** Stands in for a person's circle, under the search that is already on the page. */
 export function PeopleBones() {
   return (
     <div className="feed section--tight" role="status" aria-label="Loading">
@@ -121,7 +114,6 @@ export function AlertsSkeleton() {
   );
 }
 
-/** Home: the greeting, where you left off, and the shelves under it. */
 export function HomeSkeleton() {
   return (
     <LoadingPage>

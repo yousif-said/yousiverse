@@ -10,14 +10,13 @@ const DEBOUNCE_MS = 300;
 type Props = {
   initialQuery: string;
   type?: SearchView;
-  /** Search for people, at `/people`, instead of titles. The two are never mixed. */
+
   people?: boolean;
 };
 
 const peoplePath = (query: string) =>
   query ? `/people?q=${encodeURIComponent(query)}` : "/people";
 
-/** Searches as you type by keeping the query in the address; submits as a plain form without JS. */
 export function SearchField({ initialQuery, type, people = false }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();

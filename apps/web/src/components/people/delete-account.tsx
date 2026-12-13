@@ -17,15 +17,11 @@ import { useTRPC } from "@/trpc/client";
 
 const CONFIRM_WORD = "delete";
 
-/** Deletes the account, after the person types a word to show they mean it. */
 export function DeleteAccount() {
   const trpc = useTRPC();
   const [typed, setTyped] = useState("");
   const remove = useMutation(
     trpc.profiles.deleteAccount.mutationOptions({
-      // Signing out clears the copy of the session kept in a cookie, which would otherwise
-      // outlive the account for a few minutes. Then a full page load: nothing the browser
-      // still holds belongs to anyone now.
       onSuccess: async () => {
         await authClient.signOut();
         window.location.assign("/");

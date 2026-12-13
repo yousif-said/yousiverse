@@ -15,7 +15,6 @@ test("a public profile shows what its owner made public and nothing private", as
   const username = `shelf_${Date.now().toString(36)}`;
   await signIn(page, undefined, { username, name: "Shelf Keeper" });
 
-  // A public library entry with a rating and a review, and a private library entry.
   await page.goto("/movies/603");
   await finish(page, "Watched", 4);
   await expect(page.getByRole("slider", { name: "Your rating" })).toHaveAttribute(
@@ -65,7 +64,7 @@ test("a public profile shows what its owner made public and nothing private", as
   await sections.getByRole("link", { name: /^Clubs/ }).click();
   await expect(visitor).toHaveURL(`/u/${username}?tab=clubs`);
   await expect(
-    visitor.getByRole("region", { name: "Clubs" }).getByText("No clubs yet."),
+    visitor.getByRole("region", { name: "Clubs" }).getByText("No clubs yet"),
   ).toBeVisible();
   await visitor.goto(`/u/${username}`);
 
@@ -74,16 +73,14 @@ test("a public profile shows what its owner made public and nothing private", as
     .getByRole("link", { name: /^Games\s*, \d+$/ })
     .click();
   await expect(visitor).toHaveURL(`/u/${username}?type=game`);
-  await expect(visitor.getByText("Nothing in this library matches these filters.")).toBeVisible();
+  await expect(visitor.getByText("Nothing in this library matches these filters")).toBeVisible();
 
-  // The review on the title's page links back to the profile.
   await visitor.goto("/movies/603");
   await openReviews(visitor);
   await visitor.getByRole("link", { name: username }).click();
   await expect(visitor).toHaveURL(`/u/${username}`);
   await visitor.close();
 
-  // The owner sees everything of theirs, and the public view on asking for it.
   await page.goto("/settings");
   await page.getByRole("link", { name: "View your profile" }).click();
   await expect(page).toHaveURL(`/u/${username}`);

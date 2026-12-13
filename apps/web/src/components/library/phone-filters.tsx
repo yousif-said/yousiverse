@@ -4,12 +4,10 @@ import { useState } from "react";
 import { Icon } from "@/components/ui/icon";
 
 type Props = {
-  /** The choices in force that are not the usual ones, shown while the filters are folded away. */
   chosen: string[];
   children: React.ReactNode;
 };
 
-/** On a phone, folds the library's filters behind one button. A wide screen shows them as they are. */
 export function PhoneFilters({ chosen, children }: Props) {
   const [open, setOpen] = useState(false);
   return (

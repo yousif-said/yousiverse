@@ -9,17 +9,11 @@ import { hasPage, titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
 import { notBlocked } from "../visibility";
 
-/** The longest note sent with a recommendation, in characters. */
 export const MAX_NOTE_LENGTH = 280;
-/** The most friends one recommendation can go to at once. */
+
 const MAX_FRIENDS_AT_ONCE = 10;
 const MAX_SHOWN = 50;
 
-/**
- * What a person's friends recommended to them and they have not dismissed, newest first: who,
- * the title, the note, whether they have been shown it (`isNew`), and its place in their own
- * library. Nothing from someone they have since blocked, or who blocked them.
- */
 export async function findRecommended(db: Database, userId: string) {
   const found = await db
     .select({
@@ -53,14 +47,7 @@ export async function findRecommended(db: Database, userId: string) {
   return withPages(found);
 }
 
-/** One person recommending a title to their friends: "you should try this". */
 export const recommendRouter = router({
-  /**
-   * Recommends a title to friends, with a few words if the person likes. Only friends (people
-   * who follow each other) can be named; anyone else refuses the whole request. A friend who
-   * was already sent this title by this person is passed over, so asking twice tells them once.
-   * Answers with how many were newly sent.
-   */
   send: protectedProcedure
     .input(
       z.object({
@@ -102,7 +89,6 @@ export const recommendRouter = router({
       return { sent: sent.length };
     }),
 
-  /** The friends the signed-in person has already recommended this title to, by username. */
   sentFor: protectedProcedure
     .input(z.object({ mediaId: z.uuid() }))
     .query(async ({ ctx, input }) => {
@@ -119,10 +105,8 @@ export const recommendRouter = router({
       return found.map((friend) => friend.username);
     }),
 
-  /** What the signed-in person's friends recommended to them: see `findRecommended`. */
   received: protectedProcedure.query(({ ctx }) => findRecommended(ctx.db, ctx.session.user.id)),
 
-  /** Hides recommendations the signed-in person received. The friend who sent them is not told. */
   dismiss: protectedProcedure
     .input(z.object({ ids: z.array(z.uuid()).min(1).max(MAX_SHOWN) }))
     .mutation(async ({ ctx, input }) => {
@@ -137,7 +121,6 @@ export const recommendRouter = router({
         );
     }),
 
-  /** Puts a dismissed recommendation back: the Undo of `dismiss`. */
   restore: protectedProcedure.input(z.object({ id: z.uuid() })).mutation(async ({ ctx, input }) => {
     await ctx.db
       .update(titleRecommendations)
@@ -150,7 +133,6 @@ export const recommendRouter = router({
       );
   }),
 
-  /** Records that the signed-in person has been shown what was recommended to them. */
   markSeen: protectedProcedure.mutation(async ({ ctx }) => {
     await ctx.db
       .update(titleRecommendations)

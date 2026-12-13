@@ -16,10 +16,9 @@ import { type Context, protectedProcedure, router } from "../trpc";
 
 const providerId = z.string().regex(/^\d{1,12}$/);
 const openLibraryWorkId = z.string().regex(/^OL\d{1,12}W$/);
-/** A season's or episode's number within its show or season. Specials are season 0. */
+
 const positionNumber = z.number().int().min(0).max(10_000);
 
-/** The stored title a page asks for, fetched from its provider when it is new or out of date. */
 function titleId(ctx: Context, type: MediaType, providerId: string) {
   return ensureImported(ctx.db, { type, providerId }, { later: ctx.later });
 }
@@ -39,7 +38,6 @@ const mediaFields = {
   genres: media.genres,
 };
 
-/** The show a season or an episode belongs to, with its artwork for the page's light and color. */
 const showFields = {
   mediaId: media.id,
   title: media.title,
@@ -60,7 +58,6 @@ const episodeFields = {
 };
 
 export const mediaRouter = router({
-  /** The titles most recently added to the catalog. */
   shelf: protectedProcedure.query(async ({ ctx }) => {
     const items = await ctx.db
       .select({
@@ -74,7 +71,7 @@ export const mediaRouter = router({
       .where(isNotNull(media.providerId))
       .orderBy(desc(media.createdAt), media.title)
       .limit(24);
-    // The filter above guarantees an id; this narrows the type for callers.
+
     return items.flatMap((item) =>
       item.providerId ? { ...item, providerId: item.providerId } : [],
     );
@@ -107,10 +104,6 @@ export const mediaRouter = router({
     return game;
   }),
 
-  /**
-   * Open Library merges duplicate works, so the book returned can have a different
-   * `providerId` from the one asked for. Callers should send visitors to the returned id.
-   */
   book: protectedProcedure
     .input(z.object({ providerId: openLibraryWorkId }))
     .query(async ({ ctx, input }) => {
@@ -181,10 +174,6 @@ export const mediaRouter = router({
       };
     }),
 
-  /**
-   * Every season of a show with its episodes, in order, read from what is stored: the page that
-   * shows them has already loaded the show. Empty for a title that has no seasons.
-   */
   episodes: protectedProcedure
     .input(z.object({ mediaId: z.uuid() }))
     .query(async ({ ctx, input }) => {
@@ -218,11 +207,6 @@ export const mediaRouter = router({
       return [...bySeason.values()];
     }),
 
-  /**
-   * One episode, with the episodes before and after it. Those cross from one season into the
-   * next, so the last episode of a season leads to the first of the one after. Specials
-   * (season 0) only lead to other specials.
-   */
   episode: protectedProcedure
     .input(z.object({ providerId, seasonNumber: positionNumber, episodeNumber: positionNumber }))
     .query(async ({ ctx, input }) => {
@@ -272,7 +256,7 @@ export const mediaRouter = router({
       return {
         ...found,
         show: { ...show, providerId: input.providerId },
-        /** Null at the very start and the very end of the show. */
+
         previous,
         next,
       };

@@ -16,7 +16,7 @@ import { signedInAs } from "./helpers";
 describe("genresOf", () => {
   it("reads each provider's own words as the shared genres", () => {
     expect(genresOf(["Science Fiction", "Adventure"])).toEqual(["Adventure", "Science fiction"]);
-    // One TMDB word for shows covers two genres.
+
     expect(genresOf(["Sci-Fi & Fantasy", "Action & Adventure"])).toEqual([
       "Action",
       "Adventure",

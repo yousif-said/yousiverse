@@ -20,7 +20,6 @@ import {
 import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import { shownPicture } from "./people";
 
-/** How a title is named in an export: enough to find it again here or anywhere else. */
 const titleFields = {
   type: media.type,
   title: media.title,
@@ -28,15 +27,9 @@ const titleFields = {
   provider: media.provider,
   providerId: media.providerId,
 };
-/** Which episode a row is about. Both null for a row about the whole title. */
+
 const episodeFields = { season: seasons.seasonNumber, episode: episodes.episodeNumber };
 
-/**
- * Everything a person has put into the app, as plain data for them to keep: their profile,
- * library, ratings, watched episodes, reviews, replies, lists, follows, alerts, the titles they
- * chose not to be suggested, and what they recommended to friends and were recommended.
- * Ratings are in points out of ten.
- */
 export async function exportOf(db: Database, userId: string) {
   const outOfTen = (quarterPoints: number | null) =>
     quarterPoints === null ? null : quarterPoints / 4;
@@ -175,7 +168,7 @@ export async function exportOf(db: Database, userId: string) {
       .from(hiddenSuggestions)
       .where(eq(hiddenSuggestions.userId, userId))
       .orderBy(asc(hiddenSuggestions.hiddenAt)),
-    // Their replies, each with the title whose review it is under, not the review itself.
+
     db
       .select({ ...titleFields, body: reviewReplies.body, writtenAt: reviewReplies.createdAt })
       .from(reviewReplies)

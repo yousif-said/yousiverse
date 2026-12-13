@@ -16,21 +16,16 @@ import { RatingDialControl } from "./rating-dial-control";
 
 type Props = {
   episodeId: string;
-  /** The episode's name, the dialog's heading. */
+
   name: string;
-  /** Which episode it is: "Season 2, episode 4". */
+
   place: string;
-  /** The episode's own page, for its reviews and everything else. */
+
   href: string;
-  /** What opens the dialog: a button. */
+
   children: ReactElement;
 };
 
-/**
- * Rates one episode in a dialog, from a show's or a season's list of episodes, so rating a
- * run of them never leaves the page. It is the same dial as on the episode's page, and the
- * first rating marks the episode watched there too.
- */
 export function EpisodeRating({ episodeId, name, place, href, children }: Props) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -41,7 +36,7 @@ export function EpisodeRating({ episodeId, name, place, href, children }: Props)
 
   function changeOpen(next: boolean) {
     setOpen(next);
-    // A rating saved here is read afresh the next time the dialog opens.
+
     if (!next) void queryClient.invalidateQueries(trpc.ratings.pathFilter());
   }
 

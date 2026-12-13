@@ -21,7 +21,6 @@ import { DrawnAvatar, drawingHue, drawingLabel } from "./drawn-avatars";
 
 type Me = RouterOutputs["profiles"]["me"];
 
-/** What the dialog holds until Save is pressed. "current" keeps the poster or upload they have. */
 type Choice =
   | { kind: "current" }
   | { kind: "initials" }
@@ -31,19 +30,17 @@ type Choice =
 
 type Tab = "drawn" | "poster" | "upload" | "initials";
 
-/** Pictures are sent as a square this many pixels wide, whatever was chosen. */
 const UPLOAD_SIDE = 512;
 const UPLOAD_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 const SAVE_FAILED = "Your picture could not be saved. Try again in a moment.";
-/** What to say when saving is refused, by the API's answer. */
+
 const SAVE_PROBLEMS: Record<string, string> = {
   BAD_REQUEST: "That picture cannot be used. Choose a JPEG, PNG, or WebP under 2 MB.",
   SERVICE_UNAVAILABLE: "Your picture could not be stored right now. Try again in a little while.",
   NOT_FOUND: "That title is no longer in your library. Choose another.",
 };
 
-/** The picture a choice gives, as `Avatar` takes it. */
 function pictureOf(choice: Choice, me: Me): string | null {
   if (choice.kind === "current") return me.picture;
   if (choice.kind === "drawn") return `${DRAWN_PREFIX}${choice.drawing}`;
@@ -56,10 +53,6 @@ function canvasBlob(canvas: HTMLCanvasElement, type: string, quality: number) {
   return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
 }
 
-/**
- * Crops a picture to its middle square and shrinks it to `UPLOAD_SIDE`, as WebP where the
- * browser can write it and JPEG otherwise. Throws if the browser cannot read it.
- */
 async function squared(file: File): Promise<Blob> {
   const bitmap = await createImageBitmap(file);
   const side = Math.min(bitmap.width, bitmap.height);
@@ -88,7 +81,6 @@ async function squared(file: File): Promise<Blob> {
   return jpeg;
 }
 
-/** The bytes of a picture as base64, which is how the API takes them. */
 async function base64Of(picture: Blob): Promise<string> {
   const bytes = new Uint8Array(await picture.arrayBuffer());
   let binary = "";
@@ -256,11 +248,6 @@ function Upload({ onChoose }: { onChoose: (choice: Choice) => void }) {
   );
 }
 
-/**
- * The signed-in person's picture in Settings, and the dialog that changes it: one of the app's
- * drawings, the poster of a title in their library, a picture of their own (where uploading is
- * set up), or their initials. Nothing is stored until Save.
- */
 export function PicturePicker({ me }: { me: Me }) {
   const trpc = useTRPC();
   const router = useRouter();
@@ -280,7 +267,6 @@ export function PicturePicker({ me }: { me: Me }) {
     { id: "initials", label: "Initials" },
   ];
 
-  // A picture read from the person's device is only kept while it is shown.
   const previewUrl = choice.kind === "upload" ? choice.previewUrl : null;
   useEffect(() => {
     return () => {
@@ -323,7 +309,7 @@ export function PicturePicker({ me }: { me: Me }) {
       return;
     }
     setOpen(false);
-    toast("Picture saved.");
+    toast("Picture saved");
     router.refresh();
   }
 

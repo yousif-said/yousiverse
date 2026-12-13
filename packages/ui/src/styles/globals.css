@@ -14,19 +14,16 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Day. Night is the default look (see the theme provider); day is designed, not inverted. */
 :root {
   --radius: 0.6875rem;
-  /* Corners, the same in both looks. Smaller ones belong to a drawing (a bar, a needle, a
-     medium's shape), not to the interface; pills stay round. */
-  --r-xs: 7px; /* chips, keys, marks */
-  --r-sm: 9px; /* small buttons and controls, menu items */
-  --r: 11px; /* buttons, fields, controls */
-  --r-md: 14px; /* control groups, rows, menus, toasts */
-  --r-lg: 18px; /* panels and cards */
-  --r-xl: 22px; /* dialogs, tiles, large surfaces */
-  /* Over artwork or a fixed color, so the same in both looks: type set on artwork, the dark
-     artwork fades into, and the veil behind a dialog or the drawer. */
+
+  --r-xs: 7px;
+  --r-sm: 9px;
+  --r: 11px;
+  --r-md: 14px;
+  --r-lg: 18px;
+  --r-xl: 22px;
+
   --ink-light: #ffffff;
   --ink-dark: #0b0b0d;
   --scrim: rgba(5, 5, 7, 0.62);
@@ -60,14 +57,13 @@
   --display: var(--font-fraunces), "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --sans: var(--font-hanken), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: var(--font-geist-mono), ui-monospace, "SF Mono", Menlo, monospace;
-  /* A page's own color, measured from its artwork. With none, tinted parts use the text color. */
+
   --tone-h: 40;
   --tone-s: 0;
   --tone: var(--fg);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-/* Night. `.night` keeps a part of the page dark in day mode: artwork with type set over it. */
 .dark,
 .night {
   --bg: #0b0b0d;
@@ -97,7 +93,6 @@
   color-scheme: dark;
 }
 
-/* The names shadcn/ui components read, in both looks. */
 :root,
 .dark,
 .night {
@@ -121,7 +116,6 @@
   --ring: var(--fg);
 }
 
-/* Parts that take a title's color. Set `--tone-h` and `--tone-s` on the element or above it. */
 .toned {
   --tone: hsl(var(--tone-h) calc(var(--tone-s) * 1%) var(--tone-l));
 }
@@ -166,7 +160,6 @@
 }
 
 @layer base {
-  /* In a layer so the breakpoints in design.css can change them. */
   :root {
     --side-w: 256px;
     --pad: 48px;
@@ -188,12 +181,10 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     overflow-x: hidden;
-    /* A word too long for its box (a pasted link, a run of letters) breaks rather than
-       running out of it. */
+
     overflow-wrap: break-word;
   }
-  /* Prose and headings, which often hold what people wrote, may break a long word anywhere,
-     even inside a flexible row that would otherwise widen to fit it. */
+
   :where(p, h1, h2, h3, h4, blockquote, dd, .row__title) {
     overflow-wrap: anywhere;
   }

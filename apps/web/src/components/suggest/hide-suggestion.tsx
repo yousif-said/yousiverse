@@ -7,7 +7,6 @@ import { toast } from "@/components/ui/toast";
 import type { MediaType } from "@/lib/media";
 import { useTRPC } from "@/trpc/client";
 
-/** A suggestion as it is drawn, which is all that is kept of one a person hides. */
 export type Suggested = {
   type: MediaType;
   providerId: string;
@@ -17,10 +16,6 @@ export type Suggested = {
   backdropUrl?: string | null;
 };
 
-/**
- * The × on a suggestion: stops the title being suggested again, on For you, Home, and For us.
- * It can be put back, here with Undo or later from the list of hidden titles, so it never asks.
- */
 export function HideSuggestion({ title }: { title: Suggested }) {
   const trpc = useTRPC();
   const router = useRouter();
@@ -76,7 +71,6 @@ export function HideSuggestion({ title }: { title: Suggested }) {
   );
 }
 
-/** Puts a hidden title back among what may be suggested: the button beside it in the list of them. */
 export function RestoreSuggestion({ title }: { title: Suggested }) {
   const trpc = useTRPC();
   const router = useRouter();

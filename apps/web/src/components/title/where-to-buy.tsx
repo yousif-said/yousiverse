@@ -16,7 +16,7 @@ type Props = {
 async function Prices({ title }: Props) {
   const queryClient = getQueryClient();
   const alertsQuery = trpc.alerts.forTitle.queryOptions({ mediaId: title.mediaId });
-  // Needed only when there is a price, but asked beside the prices rather than after them.
+
   void queryClient.prefetchQuery(alertsQuery);
   const prices = await queryClient.fetchQuery(
     trpc.availability.gamePrices.queryOptions({ mediaId: title.mediaId }),
@@ -24,27 +24,20 @@ async function Prices({ title }: Props) {
 
   const [best] = prices.deals ?? [];
   if (!best && title.releaseDate && title.releaseDate > usToday()) {
-    return (
-      <ComingOut label="Out" date={title.releaseDate} note="Store prices appear at release." />
-    );
+    return <ComingOut label="Out" date={title.releaseDate} note="Store prices appear at release" />;
   }
   if (!prices.deals) {
-    return (
-      <OffersNote>Prices could not be checked right now. Try again in a little while.</OffersNote>
-    );
+    return <OffersNote>Could not check prices right now</OffersNote>;
   }
   if (!best) {
     return (
       <OffersNote>
-        {prices.onSteam
-          ? "No PC store has a price for this game right now. Console prices are not covered yet."
-          : "No PC store sells this game, so there are no prices to show. Console prices are not covered yet."}
+        {prices.onSteam ? "No PC store prices right now" : "Not sold on PC stores"}
       </OffersNote>
     );
   }
 
   const alerts = await queryClient.fetchQuery(alertsQuery);
-  // An alert that already came through is done; it is on the alerts page, not here.
   const waiting = alerts.alerts.find(
     (alert) => alert.kind === "price_at_most" && !alert.triggeredAt,
   );
@@ -58,10 +51,9 @@ async function Prices({ title }: Props) {
   const usual = Math.max(...prices.deals.map((deal) => deal.regularPriceCents));
   const standing = [
     off > 0
-      ? `${off}% off the usual ${formatPrice(best.regularPriceCents)}.`
-      : !onSaleSomewhere && "Full price everywhere today.",
-    prices.lowestEverCents !== null &&
-      `The lowest it has ever been is ${formatPrice(prices.lowestEverCents)}.`,
+      ? `${off}% off ${formatPrice(best.regularPriceCents)}`
+      : !onSaleSomewhere && "Not on sale",
+    prices.lowestEverCents !== null && `Lowest ever: ${formatPrice(prices.lowestEverCents)}`,
   ].filter(Boolean);
 
   return (
@@ -72,7 +64,7 @@ async function Prices({ title }: Props) {
           <div className="d3">
             <span className="mono">{formatPrice(best.priceCents)}</span> at {best.shop}
           </div>
-          {standing.length > 0 && <p>{standing.join(" ")}</p>}
+          {standing.length > 0 && <p>{standing.join(" · ")}</p>}
         </div>
         <a className="btn btn--tone btn--lg" href={best.url} {...OUTBOUND}>
           <Icon name="ext" />
@@ -109,13 +101,11 @@ async function Prices({ title }: Props) {
 
       <div className="offers__foot">
         <span>
-          US PC stores, with prices from{" "}
+          US PC prices from{" "}
           <a className="link" href="https://isthereanydeal.com" {...OUTBOUND}>
             IsThereAnyDeal
           </a>
-          . Console prices are not covered yet.
-          {prices.outOfDate &&
-            ` These prices are from ${formatDay(new Date(prices.checkedAt))}; they could not be checked again just now.`}
+          {prices.outOfDate && ` · From ${formatDay(new Date(prices.checkedAt))}`}
         </span>
         {best.priceCents > 0 && (
           <PriceAlert
@@ -129,7 +119,6 @@ async function Prices({ title }: Props) {
   );
 }
 
-/** What a game costs in each PC store against its lowest price ever, with its price alert. */
 export async function WhereToBuy({ title }: Props) {
   return (
     <Suspense fallback={<OffersLoading>Checking prices…</OffersLoading>}>

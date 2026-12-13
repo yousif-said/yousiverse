@@ -9,7 +9,6 @@ import { getQueryClient, trpc } from "@/trpc/server";
 
 const WALL_COLUMNS = 4;
 
-/** Artwork drifting behind the door. Decorative, so it is hidden from screen readers. */
 async function Wall() {
   const titles = await getQueryClient().fetchQuery(trpc.home.wall.queryOptions());
   return (
@@ -17,7 +16,6 @@ async function Wall() {
       {wallColumns(titles, WALL_COLUMNS).map((column, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: the columns are fixed positions, never reordered.
         <div key={index} className="door__col">
-          {/* Each column holds its titles twice, so its drift can loop without a seam. */}
           {["first", "again"].flatMap((pass) =>
             column.map((title) => (
               <Artwork key={`${pass}:${title.mediaId}`} title={title} link={false} />
@@ -29,11 +27,6 @@ async function Wall() {
   );
 }
 
-/**
- * The front door: what a visitor who is not signed in sees at `/` and at `/sign-in`. It says
- * what the app is, signs them in, and sends them on to `redirectTo`. The shell hides itself
- * around it, so it carries the artwork's credits itself.
- */
 export function Door({ redirectTo }: { redirectTo: string }) {
   return (
     <div className="door">

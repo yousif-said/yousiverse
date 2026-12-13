@@ -16,16 +16,11 @@ import * as tmdb from "@yousiverse/integrations/tmdb";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { ensureImported, ensureListed } from "../catalog/import";
 
-/** How many rows one request matches. Small enough to finish well inside a request's time limit. */
 const BATCH_SIZE = 8;
 const BATCH_SIZE_ONE_AT_A_TIME = 4;
-// Steam games need no request of their own once the batch has been looked up.
+
 const BATCH_SIZE_STEAM = 40;
 
-/**
- * Imports whose rows are looked up one after another. Open Library asks unregistered clients to
- * keep to about a request a second, so book lookups must not run side by side.
- */
 const ONE_AT_A_TIME = new Set<ImportSource>(["goodreads", "storygraph"]);
 
 function batchSize(source: ImportSource): number {
@@ -36,10 +31,8 @@ function batchSize(source: ImportSource): number {
 type Import = typeof imports.$inferSelect;
 type Item = typeof importItems.$inferSelect;
 
-/** Games found ahead of time for a whole batch, by Steam id. */
 type SteamGames = Map<string, CatalogSearchResult>;
 
-/** Finds the catalog title an imported row names, or null when there is no confident match. */
 async function findTitle(item: Item, steamGames: SteamGames): Promise<CatalogSearchResult | null> {
   if (item.externalKind === "steam") return steamGames.get(item.externalId ?? "") ?? null;
   if (item.externalKind === "imdb" && item.externalId) {
@@ -53,13 +46,11 @@ async function findTitle(item: Item, steamGames: SteamGames): Promise<CatalogSea
   return null;
 }
 
-/** The catalog title an imported row names, listed in the catalog if it was not yet. */
 async function findMediaId(
   db: Database,
   item: Item,
   steamGames: SteamGames,
 ): Promise<string | null> {
-  // A TMDB id names the title outright, so it is imported like a title someone opened.
   if (
     item.externalKind === "tmdb" &&
     item.externalId &&
@@ -72,10 +63,6 @@ async function findMediaId(
   return found ? ensureListed(db, found) : null;
 }
 
-/**
- * Adds what a row says to its owner's library. Nothing the person already has is changed: an
- * existing library entry, rating, or review for the title stays exactly as it is.
- */
 async function apply(db: Database, job: Import, item: Item, mediaId: string): Promise<boolean> {
   const { userId, visibility } = job;
   return db.transaction(async (tx) => {
@@ -126,20 +113,10 @@ async function processItem(
   return added ? "imported" : "already";
 }
 
-/**
- * The states a row may be in for a result to be recorded. Two requests can work on the same row
- * at once (two tabs open on one import); only one of them adds anything, and the other must not
- * overwrite its "imported" with "already".
- */
 function replaceable(result: ImportItemState): ImportItemState[] {
   return result === "imported" ? ["pending", "already"] : ["pending"];
 }
 
-/**
- * Matches the next few waiting rows of an import and adds them to the library. Returns
- * `paused: true` when a provider is busy or down: the rows it could not reach stay waiting,
- * and the caller should try again a little later.
- */
 export async function processNextBatch(db: Database, job: Import): Promise<{ paused: boolean }> {
   const batch = await db
     .select()
@@ -148,7 +125,6 @@ export async function processNextBatch(db: Database, job: Import): Promise<{ pau
     .orderBy(asc(importItems.position))
     .limit(batchSize(job.source));
 
-  // IGDB allows only a few requests a second, so a batch of Steam games is found in one request.
   let steamGames: SteamGames = new Map();
   const steamIds = batch.flatMap((item) =>
     item.externalKind === "steam" && item.externalId ? item.externalId : [],

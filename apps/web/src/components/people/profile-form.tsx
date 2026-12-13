@@ -13,23 +13,18 @@ import { useTRPC } from "@/trpc/client";
 
 type Props = {
   initialProfile: RouterOutputs["profiles"]["me"];
-  /** The site's address as the visitor reached it, for showing where their profile lives. */
+
   host: string | null;
-  /** The first time through, right after signing up: fewer words, then on to what comes next. */
+
   onWelcomed?: () => void;
 };
 
-/**
- * What to offer in the name fields. Someone who has not been asked yet may have a name from
- * the account they signed in with, split at its first space.
- */
 function namesOf({ name, firstName, lastName }: Props["initialProfile"]) {
   if (firstName) return { firstName, lastName: lastName ?? "" };
   const [first = "", ...rest] = name.trim().split(/\s+/);
   return { firstName: first, lastName: rest.join(" ") };
 }
 
-/** Chooses the name and username that other people see. */
 export function ProfileForm({ initialProfile, host, onWelcomed }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
@@ -52,7 +47,7 @@ export function ProfileForm({ initialProfile, host, onWelcomed }: Props) {
         onWelcomed();
         return;
       }
-      toast("Saved.");
+      toast("Profile saved");
       router.refresh();
     } catch (error) {
       const taken = (error as { data?: { code?: string } }).data?.code === "CONFLICT";
@@ -65,7 +60,6 @@ export function ProfileForm({ initialProfile, host, onWelcomed }: Props) {
   }
 
   return (
-    // The form adds no box of its own: its parts are laid out by the section around it.
     <form onSubmit={submit} className="contents">
       <div className="formrow">
         <div className="field">

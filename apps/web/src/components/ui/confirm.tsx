@@ -10,11 +10,10 @@ import {
 import { useSyncExternalStore } from "react";
 
 type Question = {
-  /** What is about to happen, as a question: "Delete your review?" */
   title: string;
-  /** What it means, when the title does not say it all. */
+
   body?: string;
-  /** The word on the button that goes ahead: "Delete", "Leave". */
+
   confirm: string;
 };
 type Asked = Question & { answer: (yes: boolean) => void };
@@ -27,13 +26,8 @@ function change(next: Asked | null) {
   for (const listener of listeners) listener();
 }
 
-/**
- * Asks the person to confirm something that cannot be taken back, in the app's own dialog.
- * Resolves true when they go ahead and false when they cancel or close it.
- */
 export function confirmAction(question: Question): Promise<boolean> {
   return new Promise((resolve) => {
-    // A question still open when another is asked counts as cancelled.
     asked?.answer(false);
     change({ ...question, answer: resolve });
   });
@@ -44,7 +38,6 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-/** Where the confirmation dialog appears. Rendered once, by the app shell. */
 export function Confirmer() {
   const current = useSyncExternalStore(
     subscribe,

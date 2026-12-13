@@ -24,30 +24,25 @@ type OwnClub = {
   id: string;
   name: string;
   memberCount: number;
-  /** Whether the club is for this kind of title. */
+
   covers: boolean;
-  /** Whether the club has picked this title. */
+
   picked: boolean;
 };
 
 type Props = {
   mediaId: string;
   type: MediaType;
-  /** The viewer's clubs, whether or not they cover this kind of title. */
+
   clubs: OwnClub[];
 };
 
-/** What the toast says once Save has stored the ticks. */
 function saved(added: OwnClub[], removed: OwnClub[]): string {
   const [only, ...rest] = [...added, ...removed];
   if (!only || rest.length > 0) return "Clubs updated";
   return added.length > 0 ? `Picked for ${only.name}` : `Removed from the picks of ${only.name}`;
 }
 
-/**
- * Picks a title for the signed-in person's clubs, or takes a pick back. The ticks are only a
- * choice until Save is pressed; closing any other way forgets them.
- */
 export function PickForClub({ mediaId, type, clubs }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
@@ -75,7 +70,7 @@ export function PickForClub({ mediaId, type, clubs }: Props) {
       setOpen(false);
     } catch (error) {
       const { data, message } = error as { data?: { code?: string }; message?: string };
-      // The API says who may take a pick back; anything else is not worth showing as it came.
+
       setProblem(
         data?.code === "FORBIDDEN" && message
           ? message

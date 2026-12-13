@@ -15,14 +15,10 @@ import { type ClubDetails, ClubForm } from "./club-form";
 
 type Props = {
   club: Club;
-  /** The full address that lets someone see the club and join it. */
+
   inviteLink: string;
 };
 
-/**
- * For a club's owner: the dialog that changes the club's details, replaces its invite link,
- * takes members out, and deletes it.
- */
 export function ClubSettings({ club, inviteLink }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
@@ -42,7 +38,6 @@ export function ClubSettings({ club, inviteLink }: Props) {
     router.refresh();
   }
 
-  /** Runs one of the changes below the form, saying so under it if the change fails. */
   async function attempt(change: () => Promise<void>, failure: string) {
     setProblem(undefined);
     try {

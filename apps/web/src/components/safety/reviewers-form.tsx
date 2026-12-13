@@ -11,7 +11,6 @@ import { useTRPC } from "@/trpc/client";
 
 type Person = { username: string; name: string; picture: string | null };
 
-/** The owner's list of reviewers: add one by username, or make one an ordinary member again. */
 export function ReviewersForm({ reviewers }: { reviewers: Person[] }) {
   const trpc = useTRPC();
   const router = useRouter();

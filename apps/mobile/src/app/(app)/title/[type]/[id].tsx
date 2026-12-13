@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
-import { ScrollView, StyleSheet, View } from "react-native";
+import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { Artwork } from "@/components/artwork";
 import { LibraryActions } from "@/components/library-actions";
 import { Section } from "@/components/section";
@@ -8,23 +8,21 @@ import { Empty, Failed, Loading } from "@/components/states";
 import { Text } from "@/components/text";
 import { TitleRow } from "@/components/title-row";
 import { useTRPC } from "@/lib/api";
-import { GUTTER } from "@/lib/theme";
+import { GUTTER, useTheme } from "@/lib/theme";
 import { isMediaType, MEDIUM_LABELS, type MediaType } from "@/lib/titles";
 
-/**
- * A title's page: what it is, and its place in the signed-in person's library. Opening it
- * stores the title, as on the web, so it can be added and rated.
- */
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
 export default function TitleScreen() {
   const { type, id } = useLocalSearchParams<{ type: string; id: string }>();
-  if (!isMediaType(type)) return <Empty title="Not found." />;
+  if (!isMediaType(type)) return <Empty title="Not found" />;
   return <Title type={type} providerId={id} />;
 }
 
 function Title({ type, providerId }: { type: MediaType; providerId: string }) {
   const trpc = useTRPC();
+  const theme = useTheme();
   const input = { providerId };
-  // One of the four runs; the others wait, so the hooks stay in the same order every render.
   const movie = useQuery(trpc.media.movie.queryOptions(input, { enabled: type === "movie" }));
   const show = useQuery(trpc.media.tvShow.queryOptions(input, { enabled: type === "tv" }));
   const game = useQuery(trpc.media.game.queryOptions(input, { enabled: type === "game" }));
@@ -34,14 +32,15 @@ function Title({ type, providerId }: { type: MediaType; providerId: string }) {
   if (asked.isPending) return <Loading />;
   if (asked.isError) {
     return asked.error.data?.code === "NOT_FOUND" ? (
-      <Empty title="Not found." />
+      <Empty title="Not found" />
     ) : (
-      <Failed message="This title could not be loaded." onRetry={() => asked.refetch()} />
+      <Failed message="Could not load this title." onRetry={() => asked.refetch()} />
     );
   }
 
   const title = asked.data;
-  if (!title.providerId) return <Empty title="Not found." />;
+  if (!title.providerId) return <Empty title="Not found" />;
+  const unreleased = Boolean(title.releaseDate && title.releaseDate > todayIso());
   const facts = [
     MEDIUM_LABELS[type],
     title.releaseYear,
@@ -50,7 +49,19 @@ function Title({ type, providerId }: { type: MediaType; providerId: string }) {
   ].filter(Boolean);
 
   return (
-    <ScrollView contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="automatic">
+    <ScrollView
+      contentContainerStyle={styles.content}
+      contentInsetAdjustmentBehavior="automatic"
+      refreshControl={
+        <RefreshControl
+          refreshing={asked.isRefetching}
+          onRefresh={() => {
+            void asked.refetch();
+          }}
+          tintColor={theme.fg2}
+        />
+      }
+    >
       <View style={styles.art}>
         <Artwork
           title={{ ...title, type, providerId: title.providerId }}
@@ -66,17 +77,15 @@ function Title({ type, providerId }: { type: MediaType; providerId: string }) {
           {facts.join(" · ")}
         </Text>
       </View>
-      <LibraryActions mediaId={title.id} type={type} />
+      <LibraryActions mediaId={title.id} type={type} unreleased={unreleased} />
       {title.overview && <Text tone="fg2">{title.overview}</Text>}
       <MoreLikeThis mediaId={title.id} />
     </ScrollView>
   );
 }
 
-/** How many similar titles the screen lists: a few to try next, not a page of them. */
 const ALIKE_SHOWN = 6;
 
-/** Titles like this one. Asked for after the screen shows; nothing is drawn until there are some. */
 function MoreLikeThis({ mediaId }: { mediaId: string }) {
   const trpc = useTRPC();
   const alike = useQuery(trpc.recommendations.like.queryOptions({ mediaId }));

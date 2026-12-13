@@ -79,7 +79,7 @@ describe("groupScore", () => {
     expect(leaning("movie")).toBe(1);
     expect(leaning("game")).toBeCloseTo(1 / 31);
     expect(groupScore([1, 1], [1, leaning("game")])).toBeLessThan(groupScore([0.5, 0.5], [1, 1]));
-    // Someone who keeps nothing yet leans every way alike.
+
     expect(mediumLeanings({})("book")).toBe(1);
   });
 });

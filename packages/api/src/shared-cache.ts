@@ -3,11 +3,6 @@ import { sharedCacheConfig } from "./env";
 
 const redis = sharedCacheConfig ? new Redis(sharedCacheConfig) : null;
 
-/**
- * Gives what `find` gives, kept for `seconds` in Redis so every server can reuse it. Without
- * Redis (on a developer's machine, in tests) it simply calls `find`. If Redis cannot be
- * reached, the provider is asked as if nothing were kept, and the cause is logged.
- */
 export async function remembered<T>(
   key: string,
   seconds: number,
@@ -29,10 +24,6 @@ export async function remembered<T>(
   return found;
 }
 
-/**
- * Counts one more use under `key` in the current stretch of `seconds`, and says how many that
- * makes. Null without Redis, or when Redis cannot be reached: then nothing is being counted.
- */
 export async function counted(key: string, seconds: number): Promise<number | null> {
   if (!redis) return null;
   const stretch = `${key}:${Math.floor(Date.now() / (seconds * 1000))}`;

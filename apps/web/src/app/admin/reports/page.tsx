@@ -125,7 +125,6 @@ function ReportCard({ report }: { report: Report }) {
   );
 }
 
-/** What people have reported, the open ones first. For reviewers. */
 export default async function ReportsPage() {
   await requireSession("/admin/reports");
   if (!(await getViewer())?.isReviewer) notFound();

@@ -10,18 +10,13 @@ import Link from "next/link";
 import { Icon } from "./icon";
 
 type Props = {
-  /** Each genre there is to choose, with the address that narrows the page to it. */
   choices: { name: string; href: string }[];
-  /** The genre the page is narrowed to now, by name. */
+
   chosen?: string;
-  /** The same page with no genre chosen. */
+
   anyHref: string;
 };
 
-/**
- * The genre filter: one button that opens a menu of links, because there are too many genres
- * for a row of tabs. Like every filter, each choice is an address of its own.
- */
 export function GenreMenu({ choices, chosen, anyHref }: Props) {
   return (
     <DropdownMenu>

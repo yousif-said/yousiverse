@@ -11,7 +11,6 @@ type Props = {
   children: ReactNode;
 };
 
-/** A sheet that rises over the screen to ask for a choice. Swiping it down cancels. */
 export function Sheet({ open, onClose, title, description, children }: Props) {
   const theme = useTheme();
   return (

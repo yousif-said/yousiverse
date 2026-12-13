@@ -33,7 +33,7 @@ test("suggests titles like one rated highly, and none before anything is rated",
     "/books/OL20893680W",
   );
   await expect(row.getByRole("article")).toHaveCount(3);
-  // The book itself is by the same author, and is not suggested back.
+
   await expect(row.getByRole("article").filter({ hasText: "Piranesi" })).toHaveCount(0);
   await row.getByRole("link", { name: /Jonathan Strange and Mr\. Norrell/ }).click();
   await expect(page).toHaveURL("/books/OL5703422W");
@@ -65,7 +65,7 @@ test("hides a suggestion, and puts it back from the list of hidden titles", asyn
     /recommendations\.restore/,
     hidden.getByRole("button", { name: /Restore/ }).click(),
   );
-  await expect(page.getByText("Nothing hidden.")).toBeVisible();
+  await expect(page.getByText("Nothing hidden")).toBeVisible();
 
   await page.goto("/recommendations");
   await expect(row.getByRole("article")).toHaveCount(3);
@@ -81,11 +81,10 @@ test("finds something for a group of friends: what they all want, then what they
   const other = await browser.newPage();
   await signIn(other, undefined, { username: friend, name: "Second Friend" });
 
-  // Nobody to choose yet: For us is for friends.
   await page.goto("/library");
   await page.getByRole("navigation").getByRole("link", { name: "For us", exact: true }).click();
   await expect(page).toHaveURL("/for-us");
-  await expect(page.getByRole("heading", { name: "No friends here yet." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No friends yet" })).toBeVisible();
 
   await page.goto(`/u/${friend}`);
   await andStore(
@@ -100,7 +99,6 @@ test("finds something for a group of friends: what they all want, then what they
     other.getByRole("button", { name: "Follow back", exact: true }).click(),
   );
 
-  // Both want Hades. One of them has finished The Matrix, so it is never offered.
   for (const person of [page, other]) {
     await person.goto("/games/113112");
     await andStore(
@@ -121,7 +119,6 @@ test("finds something for a group of friends: what they all want, then what they
   await rate(page, 6);
   await other.close();
 
-  // Nothing is shown until someone is chosen.
   await page.goto("/for-us");
   await expect(page.getByText("Add a friend above")).toBeVisible();
   await expect(page.getByRole("article")).toHaveCount(0);
@@ -135,12 +132,11 @@ test("finds something for a group of friends: what they all want, then what they
   await expect(wanted.getByRole("article")).toHaveCount(1);
   await expect(wanted.getByRole("article")).toContainText("Hades");
   await expect(wanted.getByRole("article")).toContainText("You both want it");
-  // It may be named as a reason, but is not among the titles to pick from.
+
   await expect(page.getByRole("link", { name: "The Matrix", exact: true })).toHaveCount(0);
   const suggested = page.getByRole("region", { name: "You might both like" });
   await expect(suggested.getByText("Like Piranesi, which you rated 8.5").first()).toBeVisible();
 
-  // Choosing them again takes them out.
   await page
     .getByRole("navigation", { name: "Who it is for" })
     .getByRole("link", { name: /Second Friend/ })

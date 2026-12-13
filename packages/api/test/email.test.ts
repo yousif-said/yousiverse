@@ -14,7 +14,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const content = renderEmail({ subject: "Hi", heading: "Hi", paragraphs: ["Hello."] });
 const MINUTE_MS = 60 * 1000;
 
-/** Records emails as already sent, some minutes ago. */
 async function alreadySent(
   howMany: number,
   kind: "sign_in" | "alerts",
@@ -54,7 +53,7 @@ describe("sendEmail", () => {
     await expect(
       sendEmail(db, { to: "ADA@example.com", kind: "sign_in", content }),
     ).rejects.toMatchObject({ limit: "address" });
-    // Another address is not held back, and neither is this one once the links are older.
+
     await sendEmail(db, { to: "grace@example.com", kind: "sign_in", content });
     await db.delete(sentEmails);
     await alreadySent(3, "sign_in", 16, "ada@example.com");
@@ -138,7 +137,7 @@ describe("sendEmail", () => {
     await sendEmail(db, email);
 
     expect(keys.slice(0, 2)).toEqual(["alerts-1", "alerts-1"]);
-    // Without one, every email is its own message.
+
     expect(keys[2]).not.toBe(keys[3]);
   });
 

@@ -1,7 +1,4 @@
-/* A person's chosen picture, and the picker in Settings that chooses it. Keep to the tokens in globals.css. */
-
 @layer components {
-  /* A drawing or an image in place of initials, cut by the avatar's circle. */
   .av--art {
     overflow: hidden;
   }
@@ -16,7 +13,6 @@
     background: var(--surface-2);
   }
 
-  /* ---------- Settings: the picture and the way to change it ---------- */
   .picnow {
     display: flex;
     align-items: center;
@@ -40,7 +36,6 @@
     min-height: 240px;
   }
 
-  /* A grid of choices, each a radio button drawn as its picture with its name under it. */
   .pick-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
@@ -85,7 +80,7 @@
     outline: 2px solid var(--fg);
     outline-offset: 1px;
   }
-  /* The word "Chosen" beside a check, so the choice is not shown only by shading. */
+
   .pick__chosen {
     position: absolute;
     top: 6px;

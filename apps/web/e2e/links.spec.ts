@@ -24,7 +24,6 @@ test("a reviewer links two titles, which then point at each other, and removes t
   await expect(page.getByRole("heading", { level: 1, name: "Franchise links" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Look for suggestions" })).toBeVisible();
 
-  // A run that stopped halfway can leave the link behind.
   const verified = page.getByRole("region", { name: "Recently verified" });
   const leftover = verified.getByRole("button", { name: `Remove link: ${LINK}` });
   if (await leftover.isVisible()) {
@@ -41,7 +40,6 @@ test("a reviewer links two titles, which then point at each other, and removes t
   await expect(form.getByRole("status")).toContainText("Linked.");
   await expect(verified.getByRole("listitem")).toContainText([LINK]);
 
-  // The same pair cannot be linked twice.
   await form.getByLabel("First title's page address").fill("/movies/603");
   await form.getByLabel("Second title's page address").fill("/movies/604");
   await form.getByRole("button", { name: "Link titles" }).click();

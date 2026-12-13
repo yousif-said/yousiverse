@@ -8,7 +8,6 @@ const Dialog = DialogPrimitive.Root;
 const DialogTrigger = DialogPrimitive.Trigger;
 const DialogClose = DialogPrimitive.Close;
 
-/** The panel of a dialog, centered over a dimmed page. Give it a `DialogTitle`. */
 function DialogContent({
   className,
   children,

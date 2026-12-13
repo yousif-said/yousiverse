@@ -15,11 +15,10 @@ const KINDS: Record<Kind, { fontFamily: string; fontSize: number; lineHeight: nu
 
 type Props = TextProps & {
   kind?: Kind;
-  /** How strongly it reads: the main ink, or one of the two quieter ones. */
+
   tone?: "fg" | "fg2" | "fg3" | "warn";
 };
 
-/** All type in the app: serif for stories, sans for the interface, mono for measurements. */
 export function Text({ kind = "body", tone = "fg", style, ...props }: Props) {
   const theme = useTheme();
   return <NativeText {...props} style={[KINDS[kind], { color: theme[tone] }, style]} />;

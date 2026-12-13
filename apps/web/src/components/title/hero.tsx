@@ -15,9 +15,9 @@ import { type TitleArt, tonedClass, toneStyle } from "@/lib/titles";
 import { universePath } from "@/lib/universes";
 import type { FollowedRating } from "./friends-panel";
 import { ProgressLine } from "./progress";
+import { RecommendButton } from "./recommend-button";
 import { StatusControl } from "./status-control";
 
-/** What the day a title comes out is called, for each medium. */
 const RELEASE_LABELS: Record<MediaType, string> = {
   movie: "In theaters",
   tv: "Premieres",
@@ -27,29 +27,25 @@ const RELEASE_LABELS: Record<MediaType, string> = {
 
 type Props = {
   title: TitleArt & { mediaId: string };
-  /** What follows the medium in the line over the name: years, length, genres. */
+
   meta: string[];
-  /** Who made it, for a book or a game. Shown in place of a tagline. */
+
   by: React.ReactNode;
   tagline: string | null;
-  /** The day it comes out, for a title that is not out yet. */
+
   comingOn: string | null;
-  /** Everyone's ratings: the average in quarter points, or null when there are none. */
+
   average: number | null;
   ratingCount: number;
-  /** What the people the viewer follows rated it, highest first. */
+
   followed: FollowedRating[];
   universe: { id: string; name: string } | null;
-  /** The viewer's library entry, or null when the title is not in their library. */
+
   entry: LibraryEntry | null;
-  /** Whether the viewer has rated it, which is what finishing it takes. */
+
   rated: boolean;
 };
 
-/**
- * The top of a title's page: its backdrop, its artwork in its own shape, its name, and the
- * status control. A title with no backdrop gets a plain hero lit by its blurred poster.
- */
 export function Hero({
   title,
   meta,
@@ -73,7 +69,6 @@ export function Hero({
     >
       <div className="hero__bg">
         {behind && (
-          // Without a backdrop the poster is blurred out of focus here, so the smallest copy will do.
           // biome-ignore lint/performance/noImgElement: provider CDNs already serve sized images, so Next's optimizer would only add cost.
           <img
             src={imageAt(behind, title.backdropUrl ? "large" : "small")}
@@ -110,6 +105,7 @@ export function Hero({
               entry={entry && { status: entry.status, visibility: entry.visibility }}
               rated={rated}
             />
+            <RecommendButton mediaId={title.mediaId} title={title.title} />
           </div>
           {entry && <ProgressLine entry={entry} />}
           <Stats
@@ -130,7 +126,6 @@ type StatsProps = Pick<Props, "comingOn" | "average" | "ratingCount" | "followed
   type: MediaType;
 };
 
-/** The figures under the controls: the average or the wait, who rated it, and its universe. */
 function Stats({ type, comingOn, average, ratingCount, followed, universe }: StatsProps) {
   if (!comingOn && average === null && followed.length === 0 && !universe) return null;
   return (
@@ -170,6 +165,7 @@ function Stats({ type, comingOn, average, ratingCount, followed, universe }: Sta
                   name={name}
                   picture={picture}
                   size={26}
+                  linked
                 />
               ))}
             </span>

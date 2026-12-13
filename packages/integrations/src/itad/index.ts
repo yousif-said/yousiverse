@@ -9,13 +9,12 @@ const CURRENCY = "USD";
 export type GameDeal = {
   shop: string;
   priceCents: number;
-  /** The price without any discount. Equal to `priceCents` when the game is not on sale. */
+
   regularPriceCents: number;
   url: string;
 };
 
 export type GamePrices = {
-  /** The lowest price the game has ever had in any store. */
   lowestEverCents: number | null;
   deals: GameDeal[];
 };
@@ -26,10 +25,6 @@ function endpoint(path: string, params: Record<string, string> = {}): URL {
   return url;
 }
 
-/**
- * Current US prices for a PC game in every store IsThereAnyDeal follows, found by the game's
- * Steam id. Returns null for a game it does not know.
- */
 export async function getGamePrices(steamAppId: string): Promise<GamePrices | null> {
   const lookup = await requestJson(
     "itad",
@@ -50,7 +45,6 @@ export async function getGamePrices(steamAppId: string): Promise<GamePrices | nu
   );
   if (!prices) return { lowestEverCents: null, deals: [] };
 
-  // One price per store: the cheapest, should a store list the game twice.
   const deals = new Map<string, GameDeal>();
   for (const deal of prices.deals) {
     if (deal.price.currency !== CURRENCY || deal.regular.currency !== CURRENCY) continue;

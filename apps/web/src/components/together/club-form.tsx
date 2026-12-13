@@ -19,12 +19,12 @@ export type ClubDetails = {
 
 type Props = {
   heading: string;
-  /** The club being edited. Left out to start a new one. */
+
   club?: Pick<Club, "name" | "description" | "access" | "mediaTypes">;
   submitLabel: string;
-  /** Stores the details. If it throws, the form says the club could not be saved. */
+
   save: (details: ClubDetails) => Promise<void>;
-  /** More settings, between the fields and the buttons. */
+
   children?: React.ReactNode;
 };
 
@@ -34,10 +34,6 @@ const ACCESS_CHOICES = CLUB_ACCESS_LEVELS.map((level) => ({
   icon: ACCESS[level].icon,
 }));
 
-/**
- * The inside of a dialog that starts a club or changes one: name, what it covers, and who can
- * join. A new club starts with nothing chosen. Its banner is drawn from what it covers.
- */
 export function ClubForm({ heading, club, submitLabel, save, children }: Props) {
   const id = useId();
   const [mediaTypes, setMediaTypes] = useState<MediaType[]>(club?.mediaTypes ?? []);
@@ -48,11 +44,11 @@ export function ClubForm({ heading, club, submitLabel, save, children }: Props) 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (mediaTypes.length === 0) {
-      setProblem("Choose at least one kind of title for the club to cover.");
+      setProblem("Choose at least one media type");
       return;
     }
     if (!access) {
-      setProblem("Choose who can join the club.");
+      setProblem("Choose who can join");
       return;
     }
     const form = new FormData(event.currentTarget);
@@ -98,9 +94,7 @@ export function ClubForm({ heading, club, submitLabel, save, children }: Props) 
         />
       </div>
       <div className="field">
-        <span id={`${id}-covers`}>
-          Media types <span className="hint">(members pick only from these)</span>
-        </span>
+        <span id={`${id}-covers`}>Media types</span>
         <MediaPicks labelledBy={`${id}-covers`} value={mediaTypes} onChange={setMediaTypes} />
       </div>
       <div className="field">

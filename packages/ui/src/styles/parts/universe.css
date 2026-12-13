@@ -1,7 +1,4 @@
-/* Styles that only Youniverses: the index, the map, and the strip on title pages need, beyond design.css. Keep to the tokens in globals.css. */
-
 @layer components {
-  /* ---------- the map ---------- */
   .map {
     position: relative;
     overflow-x: auto;
@@ -9,7 +6,7 @@
     border-radius: var(--r-xl);
     background: var(--surface);
   }
-  /* A map wider than the page fades where it is cut off, so there is clearly more to scroll to. */
+
   .map.fade-r {
     mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
   }
@@ -30,13 +27,13 @@
     display: grid;
     grid-template-columns: 104px repeat(var(--cols), minmax(124px, 1fr));
   }
-  /* The medium's name stays in view while the years scroll under it. */
+
   .map__corner,
   .map__lane {
     position: sticky;
     left: 0;
     z-index: 3;
-    /* --surface is see-through; laid over the page color it matches the map and hides what passes under it. */
+
     background: linear-gradient(var(--surface), var(--surface)), var(--bg);
   }
   .map__corner {
@@ -70,7 +67,6 @@
     border-top: 1px solid var(--line);
   }
 
-  /* One title. The link never moves under the pointer; only its artwork lifts inside it. */
   .map__node {
     position: relative;
     z-index: 2;
@@ -113,8 +109,6 @@
     opacity: 0.3;
   }
 
-  /* A title's number in its series, filled by how far the person has got: full when finished,
-     half when in progress, a heavy ring when wanted. Empty for a title in no series. */
   .map__n,
   .legend .dot {
     display: grid;
@@ -175,7 +169,6 @@
     translate: -50% 0;
   }
 
-  /* The lines. Quiet until a title is pointed at; then its own are drawn strong. */
   .map__edges {
     position: absolute;
     inset: 0;
@@ -199,7 +192,7 @@
     stroke-dasharray: 3 5;
     stroke-linecap: round;
   }
-  /* "Same universe" can join titles decades apart, so it waits until one of them is pointed at. */
+
   .map__edges path.same {
     stroke-dasharray: 9 6;
     opacity: 0;
@@ -249,7 +242,6 @@
     padding: 0;
   }
 
-  /* ---------- map or list ---------- */
   .looks__switch {
     margin-bottom: 16px;
   }
@@ -258,12 +250,11 @@
   .looks[data-view="auto"] .looks__pane--list {
     display: none;
   }
-  .looks[data-view="auto"] .looks__switch a:first-child {
+  :where(.looks[data-view="auto"] .looks__switch) a:first-child {
     background: var(--fg);
     color: var(--on-fg);
   }
 
-  /* ---------- the list: one journey, a year at a time ---------- */
   .journey {
     position: relative;
     display: grid;
@@ -400,7 +391,6 @@
   }
 
   @media (max-width: 720px) {
-    /* A phone opens the list; the map is a tap away. */
     .looks[data-view="auto"] .looks__pane--map {
       display: none;
     }
@@ -442,7 +432,6 @@
     }
   }
 
-  /* When "Want the other N" fails, the reason takes a line of its own under the progress. */
   .match:has(> .error) {
     flex-wrap: wrap;
   }

@@ -9,11 +9,9 @@ import { clubPath } from "@/lib/clubs";
 import { useTRPC } from "@/trpc/client";
 
 type Props =
-  /** A whole discussion, which goes back to its club once deleted. */
   | { kind: "discussion"; id: string; clubId: string }
   | { kind: "reply"; id: string; author: string | null };
 
-/** Deletes a discussion or one reply to it, for whoever wrote it and for the club's owner. */
 export function DeletePostButton(props: Props) {
   const trpc = useTRPC();
   const router = useRouter();

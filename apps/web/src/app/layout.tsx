@@ -4,7 +4,6 @@ import { Fraunces, Geist_Mono, Hanken_Grotesk } from "next/font/google";
 import { Providers } from "@/components/providers";
 import { AppShell } from "@/components/shell/app-shell";
 
-// Serif for stories, sans for the interface, mono for measurements.
 const displayFont = Fraunces({
   subsets: ["latin"],
   axes: ["opsz"],
@@ -25,7 +24,7 @@ const monoFont = Geist_Mono({
 export const metadata: Metadata = {
   title: { default: "Yousiverse", template: "%s · Yousiverse" },
   description: "Your movies, shows, games, and books in one place.",
-  // What a shared link shows when its page has no artwork of its own.
+
   openGraph: { siteName: "Yousiverse", images: ["/preview"] },
   twitter: { card: "summary_large_image", images: ["/preview"] },
 };

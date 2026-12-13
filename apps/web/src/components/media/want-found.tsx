@@ -9,13 +9,9 @@ import { STATUS_ICONS, statusLabel } from "@/lib/library";
 import type { MediaType } from "@/lib/media";
 import { useTRPC } from "@/trpc/client";
 
-type Props = { type: MediaType; providerId: string; title: string };
+type Props = { type: MediaType; providerId: string; title: string; compact?: boolean };
 
-/**
- * Puts a title on the person's want list by its provider's id: for a row that lists a title
- * the app may not hold yet, which is stored only now that someone wants it.
- */
-export function WantFound({ type, providerId, title }: Props) {
+export function WantFound({ type, providerId, title, compact }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -30,10 +26,30 @@ export function WantFound({ type, providerId, title }: Props) {
         queryClient.invalidateQueries(trpc.library.pathFilter());
         router.refresh();
       },
+      onError: () => {
+        if (compact) toast("That did not save. Try again.", { failed: true });
+      },
     }),
   );
 
-  // Once saved it looks like any title already wanted, until the refreshed page says so itself.
+  if (compact) {
+    const done = want.isPending || want.isSuccess;
+    return (
+      <button
+        type="button"
+        className="card__menu"
+        aria-label={`${statusLabel("want", type)}: ${title}`}
+        title={statusLabel("want", type)}
+        disabled={done}
+        onClick={async () => {
+          if (await beforeFirstSave()) want.mutate({ type, providerId });
+        }}
+      >
+        <Icon name={done ? "check" : "plus"} size="sm" />
+      </button>
+    );
+  }
+
   if (want.isSuccess) {
     return (
       <span className="chip" title="In your library">

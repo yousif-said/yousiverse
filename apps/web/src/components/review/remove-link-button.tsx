@@ -10,11 +10,10 @@ import { useTRPC } from "@/trpc/client";
 
 type Props = {
   linkId: string;
-  /** The link in words, for the question and the button's accessible name. */
+
   summary: string;
 };
 
-/** Takes a verified link off both of its titles, after asking. */
 export function RemoveLinkButton({ linkId, summary }: Props) {
   const trpc = useTRPC();
   const router = useRouter();

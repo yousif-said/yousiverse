@@ -7,10 +7,6 @@ export type LibraryStatus = (typeof libraryStatuses)[number];
 
 export const libraryStatus = pgEnum("library_status", libraryStatuses);
 
-/**
- * Who can see a piece of user content: everyone, only the owner's friends (people the owner
- * follows who follow them back), or only the owner.
- */
 export const visibilities = ["public", "friends", "private"] as const;
 export type Visibility = (typeof visibilities)[number];
 
@@ -28,8 +24,7 @@ export const libraryEntries = pgTable(
       .references(() => media.id, { onDelete: "cascade" }),
     status: libraryStatus().notNull(),
     visibility: visibility().notNull().default("public"),
-    // When the title was finished: set as it becomes finished, cleared if it stops being so, and
-    // brought over by an import where the source says. Kept for later; nothing shows it yet.
+
     finishedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp({ withTimezone: true })
@@ -39,12 +34,11 @@ export const libraryEntries = pgTable(
   },
   (table) => [
     unique().on(table.userId, table.mediaId),
-    // Who has a title: its page, the feed, and the daily jobs ask by title.
     index().on(table.mediaId),
+    index().on(table.userId, table.updatedAt),
   ],
 );
 
-/** An episode a person has watched. Only ever shown to that person. */
 export const episodeWatches = pgTable(
   "episode_watches",
   {

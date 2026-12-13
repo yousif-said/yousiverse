@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { Medium } from "@/components/media/medium";
-import { Shelf, TitleCard, YearMeta } from "@/components/media/title-card";
+import { Shelf, TitleCard, Wall, YearMeta } from "@/components/media/title-card";
+import { WantFound } from "@/components/media/want-found";
 import { HeadBones, ShelfBones } from "@/components/states/skeleton";
 import { GenreFilter, genreNamed } from "@/components/ui/genre-filter";
 import { Icon } from "@/components/ui/icon";
-import { LinkTabs } from "@/components/ui/link-tabs";
+import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionHead } from "@/components/ui/section-head";
 import { shortDate } from "@/lib/days";
@@ -23,51 +25,94 @@ const SHELVES = [
 ] as const;
 type Kind = (typeof SHELVES)[number]["kind"];
 
-function discoverPath(type?: MediaType, genre?: string): string {
+const isShelfKind = (value: unknown): value is Kind =>
+  SHELVES.some((shelf) => shelf.kind === value);
+
+function discoverPath(type?: MediaType, genre?: string, shelf?: Kind, unseen?: boolean): string {
   const params = new URLSearchParams();
   if (type) params.set("type", type);
   if (genre) params.set("genre", genre);
+  if (shelf) params.set("shelf", shelf);
+  if (unseen) params.set("hide", "library");
   return params.size > 0 ? `/discover?${params}` : "/discover";
 }
 
-type ShelfProps = { kind: Kind; title: string; type?: MediaType; genre?: string };
+type ShelfProps = {
+  kind: Kind;
+  title: string;
+  type?: MediaType;
+  genre?: string;
+  unseen?: boolean;
+  expanded?: boolean;
+};
 
-/** One shelf. It takes no room when it has nothing, and says so when its source did not answer. */
-async function DiscoverShelf({ kind, title, type, genre }: ShelfProps) {
-  const { titles, incomplete } = await getQueryClient().fetchQuery(
+async function DiscoverShelf({ kind, title, type, genre, unseen, expanded }: ShelfProps) {
+  const { titles: allTitles, incomplete } = await getQueryClient().fetchQuery(
     trpc.discover.shelf.queryOptions({ kind, type, genre }),
   );
-  if (titles.length === 0 && !incomplete) return null;
+  const titles = unseen ? allTitles.filter((found) => !found.status) : allTitles;
+  if (titles.length === 0 && !incomplete) {
+    if (!expanded) return null;
+    return (
+      <div className="empty">
+        <p>
+          {unseen ? "Everything here is already in your library" : "No titles match these filters"}
+        </p>
+        <Link className="btn btn--soft btn--sm" href={discoverPath(type, undefined, kind)}>
+          Clear filters
+        </Link>
+      </div>
+    );
+  }
   const headingId = `discover-${kind}`;
+  const Container = expanded ? Wall : Shelf;
 
   return (
     <section className="section" aria-labelledby={headingId}>
-      <SectionHead id={headingId} title={title} />
+      <SectionHead
+        id={headingId}
+        title={title}
+        sub={expanded ? `${titles.length}` : undefined}
+        more={
+          !expanded && titles.length > 6
+            ? { href: discoverPath(type, genre, kind, unseen), label: "See all" }
+            : undefined
+        }
+      />
       {incomplete && (
         <p role="status" className="note">
           <Icon name="info" size="sm" />
-          <span>Some of these could not be loaded right now. Try again in a little while.</span>
+          <span>Some titles could not be loaded right now</span>
         </p>
       )}
-      <Shelf>
+      <Container>
         {titles.map((found) => (
-          <TitleCard
-            key={`${found.type}:${found.providerId}`}
-            title={found}
-            status={found.status}
-            meta={
-              kind === "soon" && found.releaseDate ? (
-                <>
-                  <Medium type={found.type} label={false} />
-                  <span>{shortDate(found.releaseDate)}</span>
-                </>
-              ) : (
-                <YearMeta title={found} />
-              )
-            }
-          />
+          <div key={`${found.type}:${found.providerId}`} className="card__slot">
+            <TitleCard
+              title={found}
+              status={found.status}
+              meta={
+                kind === "soon" && found.releaseDate ? (
+                  <>
+                    <Medium type={found.type} label={false} />
+                    <span>{shortDate(found.releaseDate)}</span>
+                  </>
+                ) : (
+                  <YearMeta title={found} />
+                )
+              }
+            />
+            {!found.status && (
+              <WantFound
+                type={found.type}
+                providerId={found.providerId}
+                title={found.title}
+                compact
+              />
+            )}
+          </div>
         ))}
-      </Shelf>
+      </Container>
     </section>
   );
 }
@@ -81,28 +126,34 @@ function ShelfPlaceholder({ title }: { title: string }) {
   );
 }
 
-/**
- * What is trending, new, coming soon, and acclaimed, by medium and genre. Unlike For you it is
- * the same for everyone. Each shelf comes from a stored copy and shows up as soon as it is read.
- */
 export default async function DiscoverPage({ searchParams }: PageProps<"/discover">) {
   const params = await searchParams;
   const type = isMediaType(params.type) ? params.type : undefined;
   const asked = typeof params.genre === "string" ? params.genre : undefined;
-  await requireSession(discoverPath(type, asked));
+  const shelf = isShelfKind(params.shelf) ? params.shelf : undefined;
+  const unseen = params.hide === "library";
+  await requireSession(discoverPath(type, asked, shelf, unseen));
   const genres = await getQueryClient().fetchQuery(trpc.discover.genres.queryOptions({ type }));
-  // A genre this medium has no shelves of (an old link, another medium's) is no filter at all.
   const genre = genreNamed(genres, asked) ? asked : undefined;
+  const availableShelves = type === "book" ? SHELVES.filter((s) => s.kind !== "soon") : SHELVES;
+  const chosenShelf = availableShelves.find((s) => s.kind === shelf)?.kind;
+  const shownShelves = chosenShelf
+    ? availableShelves.filter((s) => s.kind === chosenShelf)
+    : availableShelves;
 
   return (
     <div className="page">
-      <PageHeader title="Discover" lede="Popular now. The same for everyone." />
+      <PageHeader title="Discover" />
       <LinkTabs
         label="Medium"
         choices={[
-          { href: discoverPath(undefined, genre), label: "Everything", current: !type },
+          {
+            href: discoverPath(undefined, genre, chosenShelf, unseen),
+            label: "Everything",
+            current: !type,
+          },
           ...MEDIA_TYPES.map((option) => ({
-            href: discoverPath(option, genre),
+            href: discoverPath(option, genre, chosenShelf, unseen),
             label: MEDIA[option].label,
             current: option === type,
             icon: MEDIA[option].icon,
@@ -110,12 +161,55 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
           })),
         ]}
       />
-      <div className="toolbar toolbar--first mt-4">
-        <GenreFilter genres={genres} chosen={genre} hrefFor={(to) => discoverPath(type, to)} />
+      <div className="toolbar">
+        <div className="toolbar__group max-w-full min-w-0">
+          <LinkSegmented
+            small
+            label="Shelf"
+            choices={[
+              {
+                href: discoverPath(type, genre, undefined, unseen),
+                label: "All",
+                current: !chosenShelf,
+              },
+              ...availableShelves.map(({ kind, title }) => ({
+                href: discoverPath(type, genre, kind, unseen),
+                label: title,
+                current: kind === chosenShelf,
+              })),
+            ]}
+          />
+          <GenreFilter
+            genres={genres}
+            chosen={genre}
+            hrefFor={(to) => discoverPath(type, to, chosenShelf, unseen)}
+          />
+        </div>
+        <div className="toolbar__group">
+          <Link
+            href={discoverPath(type, genre, chosenShelf, !unseen)}
+            className={unseen ? "btn btn--primary btn--sm" : "btn btn--soft btn--sm"}
+            aria-pressed={unseen}
+            scroll={false}
+          >
+            {unseen && <Icon name="check" size="sm" />}
+            Hide in library
+          </Link>
+        </div>
       </div>
-      {SHELVES.map(({ kind, title }) => (
-        <Suspense key={`${kind}-${type}-${genre}`} fallback={<ShelfPlaceholder title={title} />}>
-          <DiscoverShelf kind={kind} title={title} type={type} genre={genre} />
+      {shownShelves.map(({ kind, title }) => (
+        <Suspense
+          key={`${kind}-${type}-${genre}-${unseen}-${Boolean(chosenShelf)}`}
+          fallback={<ShelfPlaceholder title={title} />}
+        >
+          <DiscoverShelf
+            kind={kind}
+            title={title}
+            type={type}
+            genre={genre}
+            unseen={unseen}
+            expanded={Boolean(chosenShelf)}
+          />
         </Suspense>
       ))}
     </div>

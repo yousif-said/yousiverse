@@ -24,9 +24,6 @@ tt13399862,8,2024-01-07,Good News About Hell,https://www.imdb.com/title/tt133998
 `,
 };
 
-/** Runs an import to the end, the way the import page does. */
-// What the recorded Steam profile reports for Hades.
-
 async function runToEnd(caller: Caller, id: string) {
   for (let round = 0; round < 50; round++) {
     const { progress } = await caller.imports.process({ id });
@@ -222,7 +219,7 @@ describe("imports", () => {
     const library = (await caller.library.list()).entries;
     expect(library.map((entry) => `${entry.type} ${entry.title}: ${entry.status}`).sort()).toEqual([
       "movie The Matrix: finished",
-      // Five plays of a show with nineteen aired episodes.
+
       "tv Severance: in_progress",
     ]);
     const matrix = library.find((entry) => entry.title === "The Matrix");
@@ -230,7 +227,7 @@ describe("imports", () => {
     expect(await caller.ratings.summary({ target: { mediaId: matrix.mediaId } })).toMatchObject({
       mine: 36,
     });
-    // Imported in full, like a title someone opened: the poster is there.
+
     expect(matrix.posterUrl).toEqual(expect.stringContaining("image.tmdb.org"));
   });
 

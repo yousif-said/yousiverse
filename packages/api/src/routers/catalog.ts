@@ -8,6 +8,7 @@ import {
 import type { CatalogPerson, CatalogSearchResult } from "@yousiverse/integrations/catalog";
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { z } from "zod";
+import { PROVIDER_FOR } from "../catalog/import";
 import {
   authorsNamed,
   folded,
@@ -22,7 +23,6 @@ const MAX_PEOPLE = 4;
 
 type SignedIn = Context & { session: NonNullable<Context["session"]> };
 
-/** Adds the signed-in person's library status to each title, or null where they have none. */
 export async function withStatus<Title extends { type: MediaType; providerId: string }>(
   ctx: SignedIn,
   found: Title[],
@@ -57,11 +57,6 @@ export async function withStatus<Title extends { type: MediaType; providerId: st
 }
 
 export const catalogRouter = router({
-  /**
-   * What a shared link to a title shows before anyone signs in: its name, a line about it, and
-   * its artwork, from the stored copy only. Null for a title nobody has opened. This is the one
-   * thing about the catalog a signed-out caller may read, and it never asks a provider.
-   */
   preview: publicProcedure
     .input(z.object({ type: z.enum(mediaTypes), providerId: z.string().min(1).max(20) }))
     .query(async ({ ctx, input }) => {
@@ -75,6 +70,7 @@ export const catalogRouter = router({
         .from(media)
         .where(
           and(
+            eq(media.provider, PROVIDER_FOR[input.type]),
             eq(media.type, input.type),
             eq(media.providerId, input.providerId),
             isNotNull(media.syncedAt),
@@ -83,18 +79,6 @@ export const catalogRouter = router({
       return stored ?? null;
     }),
 
-  /**
-   * Searches the providers for the requested media types (all of them by default) at once.
-   * A provider that fails does not fail the search: its media types are listed in
-   * `unavailable` so the page can say what is missing. Results from every medium are in one
-   * order, by one `score`: mostly how closely their names answer what was typed, partly how
-   * well known they are. A provider that finds nothing close is asked again with a word cut
-   * short, and the titles the app already holds are looked through for a misspelled name.
-   * Each result carries the signed-in person's library status, or null.
-   *
-   * `creators` are the people the search may have been about: those who make films and shows,
-   * when movies or TV were searched, and authors, when books were.
-   */
   search: protectedProcedure
     .input(
       z.object({
@@ -126,12 +110,10 @@ export const catalogRouter = router({
         }
       });
       const books = titles.filter((title) => title.type === "book");
-      // A provider's own copy of a title comes first, so it is the one kept when the app holds
-      // the title too: only the provider says how well known it is.
+
       const found = folded([...titles, ...stored]).filter((title) => wanted.has(title.type));
 
       return {
-        // The other names a title goes by have done their work in the ranking.
         results: await withStatus(
           ctx,
           ranked(input.query, found).map(

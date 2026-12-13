@@ -29,10 +29,6 @@ import { useTRPC } from "@/trpc/client";
 
 type Props = { entry: Pick<LibraryListEntry, "mediaId" | "title" | "type" | "status" | "rating"> };
 
-/**
- * A library title's menu on its shelf: move it to another status, or take it out, without
- * opening its page. The shelves are loaded again once the change is stored.
- */
 export function EntryMenu({ entry }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
@@ -45,7 +41,7 @@ export function EntryMenu({ entry }: Props) {
 
   async function moveTo(status: LibraryStatus) {
     if (status === entry.status) return;
-    // Finishing takes a rating, so an unrated title is asked for one instead of being moved.
+
     if (status === "finished" && entry.rating === null) {
       setFinishing(true);
       return;
@@ -76,7 +72,7 @@ export function EntryMenu({ entry }: Props) {
       });
       return;
     }
-    // Undefined when the person kept their review, and with it the title.
+
     if (removed === undefined) return;
     const gone = removed;
     toast(

@@ -4,11 +4,9 @@ import { episodes, media, seasons } from "@yousiverse/db/schema";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
-/** What a rating or review is about: a whole title, or one episode of a TV show. */
 export const target = z.union([z.object({ mediaId: z.uuid() }), z.object({ episodeId: z.uuid() })]);
 export type Target = z.infer<typeof target>;
 
-/** Checks the target exists and returns the ids stored with a rating or review of it. */
 export async function resolveTarget(
   db: Database,
   target: Target,

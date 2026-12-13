@@ -167,7 +167,7 @@ describe("lists", () => {
     const grace = await signedInAs("Grace");
     const linus = await signedInAs("Linus");
     await ada.caller.follows.follow({ username: "grace" });
-    // Linus follows Ada, which does not show her his lists.
+
     await linus.caller.follows.follow({ username: "ada" });
     await ada.caller.lists.create({ name: "Ada's own" });
     await linus.caller.lists.create({ name: "Linus's list" });
@@ -199,7 +199,7 @@ describe("lists", () => {
       { id: expect.any(String), name: "Rainy day films", owner: "ada", mine: true },
       { id: expect.any(String), name: "Films for a rainy day", owner: "grace", mine: false },
     ]);
-    // The text is matched literally.
+
     expect(await ada.caller.lists.search({ query: "%" })).toMatchObject([
       { name: "100% favourites" },
     ]);
@@ -222,7 +222,6 @@ describe("lists", () => {
       await grace.caller.lists.addItem({ listId: id, mediaId: titles.matrix });
     }
 
-    // Ada follows Grace, but Grace does not follow back: they are not friends.
     expect(await ada.caller.lists.fromFollowing()).toEqual([]);
 
     await grace.caller.follows.follow({ username: "ada" });

@@ -2,7 +2,6 @@ import { deflateRawSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { unzipped } from "./unzip";
 
-/** A zip of these files, as any zip program writes one. */
 function zip(entries: Record<string, string>, name = "letterboxd-ada.zip"): File {
   const locals: Buffer[] = [];
   const central: Buffer[] = [];

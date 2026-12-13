@@ -9,14 +9,10 @@ import { SubscriptionTiles } from "./subscription-tiles";
 
 type Props = {
   profile: RouterOutputs["profiles"]["me"];
-  /** The streaming services to choose from. Null skips that step: the list could not be had. */
+
   services: RouterOutputs["subscriptions"]["services"];
 };
 
-/**
- * The two steps between signing up and the app: a name and a username, which every page needs,
- * then the streaming services they pay for, which can be skipped and is never asked again.
- */
 export function WelcomeSteps({ profile, services }: Props) {
   const router = useRouter();
   const [named, setNamed] = useState(false);

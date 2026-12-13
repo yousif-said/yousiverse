@@ -56,7 +56,6 @@ describe("ranked", () => {
   });
 
   it("compares how well known titles are across media, each on its own provider's scale", () => {
-    // 261 IGDB ratings is a well-known game; 300 TMDB votes is a little-known film.
     const found = [
       title("Black Myth: Wukong", 300, undefined, "movie"),
       title("Black Myth: Wukong", 261, undefined, "game"),
@@ -109,7 +108,7 @@ describe("ranked, when what was typed is not quite the name", () => {
     expect(
       first("teh matrix", [title("Matrix Resurrections", 900), title("The Matrix", 900)]),
     ).toBe("The Matrix");
-    // Too short to tell a slip from another word.
+
     expect(ranked("dane", [title("Dune", 900)])[0]?.score).toBeLessThan(0.35);
   });
 

@@ -14,7 +14,6 @@ const RELEASE_WORDS: Record<MediaType, string> = {
   book: "Out",
 };
 
-/** How things stand for an alert with no price to show: not out yet, or when it was last checked. */
 function standing(alert: MyAlert): string {
   const today = usToday();
   const { releaseDate, type } = alert.title;
@@ -26,7 +25,6 @@ function standing(alert: MyAlert): string {
   return `Checked ${midSentence(agoLabel(dayOf(new Date(alert.checkedAt)), today))}`;
 }
 
-/** An alert still waiting: its title and how far off it is. */
 export function WaitingRow({ alert }: { alert: MyAlert }) {
   const { title, kind, targetCents, price } = alert;
 

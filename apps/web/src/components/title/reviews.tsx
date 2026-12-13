@@ -15,21 +15,16 @@ import { Spoiler } from "./spoiler";
 
 type Review = RouterOutputs["reviews"]["list"]["others"][number];
 
-/** The day a review was posted, as the list shows it: "Yesterday", "Nov 3". */
 const postedOn = (createdAt: Review["createdAt"]) => agoLabel(dayOf(new Date(createdAt)));
 
 type Props = {
   target: Target;
-  /** What the section is called, for screen readers. Defaults to "Reviews". */
+
   heading?: string;
-  /** A line under the composer, such as "Episode reviews are separate from the show's." */
+
   hint?: string;
 };
 
-/**
- * The viewer's own review of a title or an episode, or the box to write one, and everyone else's
- * behind one line that opens them, so a long list never pushes the rest of the page away.
- */
 export async function Reviews({ target, heading = "Reviews", hint }: Props) {
   const queryClient = getQueryClient();
   const [{ mine, others }, me, { mine: rating }] = await Promise.all([
@@ -97,7 +92,6 @@ export async function Reviews({ target, heading = "Reviews", hint }: Props) {
   );
 }
 
-/** One person's review: who, when, what they rated it, and what they wrote. */
 function ReviewItem({ review }: { review: Review }) {
   return (
     <li className={cn("review", review.following && "review--friend")}>
@@ -106,6 +100,7 @@ function ReviewItem({ review }: { review: Review }) {
         name={review.authorName}
         picture={review.authorPicture}
         size={40}
+        linked
       />
       <div>
         <div className="review__who">

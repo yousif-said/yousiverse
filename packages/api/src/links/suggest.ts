@@ -13,7 +13,7 @@ import { getRelatedTitles, type WikidataRelation } from "@yousiverse/integration
 import { and, count, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 
 const RECHECK_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
-/** A long-running franchise can connect hundreds of works; a reviewer gets the closest ones. */
+
 const MAX_SUGGESTIONS_PER_TITLE = 30;
 
 const LINK_FOR: Record<WikidataRelation, { kind: LinkKind; reversed: boolean }> = {
@@ -34,7 +34,6 @@ type Suggestion = {
   franchise: string | null;
 };
 
-/** Titles never looked up for suggestions, or not for a month. */
 function dueForCheck() {
   const cutoff = new Date(Date.now() - RECHECK_AFTER_MS);
   return and(
@@ -52,12 +51,10 @@ export async function countDueForCheck(db: Database): Promise<number> {
   return due?.total ?? 0;
 }
 
-/** Asks Wikidata what a title is connected to, and names each connected title by provider id. */
 async function findSuggestions(title: Title): Promise<Suggestion[]> {
   const igdbSlug = title.type === "game" ? await igdb.getSlug(title.providerId) : null;
   const related = await getRelatedTitles({ ...title, igdbSlug });
 
-  // Wikidata mostly knows games by IGDB's slug, so those are turned into ids in one request.
   const slugs = related.flatMap((other) =>
     other.type === "game" && !other.providerId && other.igdbSlug ? other.igdbSlug : [],
   );
@@ -80,10 +77,6 @@ async function findSuggestions(title: Title): Promise<Suggestion[]> {
   return [...suggestions.values()].slice(0, MAX_SUGGESTIONS_PER_TITLE);
 }
 
-/**
- * Drops suggestions that say nothing new: the two titles are already linked, or the same pair
- * was already suggested from the other title's side.
- */
 async function withoutKnownPairs(db: Database, title: Title, suggestions: Suggestion[]) {
   if (suggestions.length === 0) return suggestions;
   const stored = await db
@@ -158,21 +151,15 @@ async function saveCheck(db: Database, title: Title, suggestions: Suggestion[]):
 }
 
 export type CheckResult = {
-  /** Titles looked up in this request. */
   checked: number;
-  /** New suggestions those titles produced. */
+
   suggested: number;
-  /** Titles whose answer could not be read. They are tried again in a month. */
+
   unreadable: number;
-  /** Titles still waiting to be looked up. */
+
   remaining: number;
 };
 
-/**
- * Looks up the next titles that are due, newest first, and stores what Wikidata suggests for
- * them. Throws a ProviderError when a source cannot be reached, leaving those titles due; `skip`
- * then lets a caller pass over the titles it could not get an answer for.
- */
 export async function checkNextTitles(
   db: Database,
   { limit, skip }: { limit: number; skip: number },

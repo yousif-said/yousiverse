@@ -15,19 +15,17 @@ import { SeasonWatched } from "./season-watched";
 
 type Props = {
   show: { mediaId: string; providerId: string; title: string };
-  /** The season to open on. Defaults to the one the viewer is in, or the latest. */
+
   season?: number;
-  /** Where the season picker leads: back to the show's page, or to each season's own page. */
+
   linkTo?: "show" | "season";
 };
 
-// A grid of more rows than this stops being something to take in at a glance.
 const MOST_SEASONS_IN_HEATMAP = 12;
 
 const seasonLabel = (seasonNumber: number) =>
   seasonNumber === 0 ? "Specials" : `Season ${seasonNumber}`;
 
-/** A show's episodes: every episode's average as a heatmap, then one season as a list. */
 export async function Episodes({ show, season, linkTo = "show" }: Props) {
   const queryClient = getQueryClient();
   const { mediaId } = show;

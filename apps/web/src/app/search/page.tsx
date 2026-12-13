@@ -30,10 +30,6 @@ export async function generateMetadata({ searchParams }: PageProps<"/search">): 
   return { title: query ? `“${query}”` : "Search" };
 }
 
-/**
- * What is being searched for: titles, the creators who make them, or users. The three are
- * never mixed; users are searched on their own page.
- */
 function KindChoice({ query, creators }: { query: string; creators: boolean }) {
   const choices: LinkChoice[] = [
     { href: searchPath(query), label: "Titles", current: !creators },
@@ -54,7 +50,6 @@ function KindChoice({ query, creators }: { query: string; creators: boolean }) {
   return <LinkSegmented label="Search for" choices={choices} />;
 }
 
-/** The media types as tabs, each with how many titles match once its source has answered. */
 function TypeTabs({ query, selected }: { query: string; selected: MediaType | undefined }) {
   const counted = (label: string, types: MediaType[]) => (
     <>
@@ -111,8 +106,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
                   <UniverseResults query={query} />
                 </Suspense>
               )}
-              {/* Each medium comes from a different source, so each section shows up as soon as
-                  its own source answers instead of waiting for the slowest one. */}
+
               {sections.map((section) => (
                 <Suspense
                   key={`${section}-${query}`}

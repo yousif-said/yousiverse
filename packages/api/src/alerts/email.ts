@@ -6,11 +6,10 @@ export type AlertNews = {
   title: string;
   type: MediaType;
   providerId: string;
-  /** What was found, as a clause: "now $9.99 at Steam". */
+
   outcome: string;
 };
 
-/** One email telling a person about every alert of theirs that came through. */
 export function alertsEmail(
   news: AlertNews[],
   links: { origin: string; unsubscribeToken: string },

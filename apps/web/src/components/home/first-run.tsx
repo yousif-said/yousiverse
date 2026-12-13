@@ -4,10 +4,6 @@ import { Icon } from "@/components/ui/icon";
 import { greeting, type HomeSummary, longDay } from "@/lib/home";
 import { Together } from "./together";
 
-/**
- * Home for someone whose library is empty: the quickest ways to start, and the tour (which also
- * opens by itself the first time). What they already have from other people still shows below.
- */
 export function FirstRun({ name, summary }: { name: string; summary: HomeSummary }) {
   const hasOthers =
     summary.activity.length > 0 || summary.cameThrough.length > 0 || summary.discussions.length > 0;

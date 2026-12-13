@@ -8,7 +8,6 @@ import { useTRPC } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { API_URL } from "@/lib/config";
 
-/** Who is signed in, and the way out. */
 export default function You() {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -17,7 +16,7 @@ export default function You() {
   const [problem, setProblem] = useState(false);
 
   const username = shell.data?.username;
-  // Closing the share sheet without sending is not a failure, and iOS shows its own errors.
+
   const share = () => Share.share({ url: `${API_URL}/u/${username}` }).catch(() => undefined);
 
   const signOut = async () => {
@@ -29,7 +28,7 @@ export default function You() {
       setProblem(true);
       return;
     }
-    // Nothing the last person loaded may be shown to the next one.
+
     queryClient.clear();
   };
 

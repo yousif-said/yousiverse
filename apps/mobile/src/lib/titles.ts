@@ -5,7 +5,6 @@ export type MediaType = RouterOutputs["media"]["shelf"][number]["type"];
 export type LibraryStatus = NonNullable<RouterOutputs["library"]["entry"]>["status"];
 export type Visibility = NonNullable<RouterOutputs["library"]["entry"]>["visibility"];
 
-/** What it takes to draw a title anywhere: its artwork in its medium's shape, and its page. */
 export type TitleArt = {
   type: MediaType;
   providerId: string;
@@ -14,7 +13,7 @@ export type TitleArt = {
   backdropUrl?: string | null;
   artHue?: number | null;
   artSaturation?: number | null;
-  /** The poster's width over its height, times 1000. Only books vary. */
+
   posterAspect?: number | null;
 };
 
@@ -27,7 +26,6 @@ export const MEDIUM_LABELS: Record<MediaType, string> = {
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
-/** Width over height of a title's artwork: a poster, a screen, a case, or the book's own cover. */
 export function ratioOf(title: Pick<TitleArt, "type" | "posterAspect">): number {
   switch (title.type) {
     case "movie":
@@ -41,7 +39,6 @@ export function ratioOf(title: Pick<TitleArt, "type" | "posterAspect">): number 
   }
 }
 
-/** The color a title's artwork stands on when it has no picture, from its measured hue. */
 export function toneOf(title: Pick<TitleArt, "artHue" | "artSaturation">): string | null {
   if (title.artHue == null) return null;
   return `hsl(${title.artHue} ${clamp(title.artSaturation ?? 0, 22, 78) * 0.7}% 22%)`;

@@ -12,7 +12,6 @@ export function Loading() {
   );
 }
 
-/** A screen or a part of one that could not be loaded, with the one way forward. */
 export function Failed({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <View style={styles.center} accessibilityRole="alert">

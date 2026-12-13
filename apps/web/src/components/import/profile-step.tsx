@@ -14,10 +14,6 @@ type Props = {
   onPlayedStatus: (status: PlayedStatus) => void;
 };
 
-/**
- * Step two for a service read from a public profile: whose profile it is. Steam cannot tell a
- * finished game from an abandoned one, so it also asks what a played game should count as.
- */
 export function ProfileStep({ source, playedStatus, onPlayedStatus }: Props) {
   const { label, placeholder, hint } = PROFILE_FIELDS[source];
 
@@ -28,7 +24,6 @@ export function ProfileStep({ source, playedStatus, onPlayedStatus }: Props) {
         {label}
       </label>
       <input
-        // A Steam address is not a Trakt username: each service starts empty.
         key={source}
         id="import-profile"
         name="profile"

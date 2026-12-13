@@ -31,22 +31,19 @@ import { protectedProcedure, router } from "../trpc";
 const mediaId = z.uuid();
 const MAX_TITLES_ASKED = 300;
 const MAX_TITLES_ADDED = 60;
-/** How many entries of one status the library returns unless asked for more. */
+
 const PER_STATUS = 60;
 const MAX_PER_STATUS = 3000;
 
-/** Thrown inside a transaction, so the review it found is kept until the person says otherwise. */
 const reviewInTheWay = () =>
   new TRPCError({ code: "CONFLICT", message: "Your review would be deleted too." });
 
 export const librarySorts = ["recent", "title", "rating", "year"] as const;
 
-/** A signed-in person's own library. Nothing here returns another person's entries. */
 export const libraryRouter = router({
   entry: protectedProcedure.input(z.object({ mediaId })).query(async ({ ctx, input }) => {
     const userId = ctx.session.user.id;
-    // Progress is read beside the entry rather than after it: one wait instead of two. It is
-    // wasted only when the title is not in the library, and finds nothing for a non-show.
+
     const [[entry], progress] = await Promise.all([
       ctx.db
         .select({ status: libraryEntries.status, visibility: libraryEntries.visibility })
@@ -58,21 +55,13 @@ export const libraryRouter = router({
     return { ...entry, progress: progress.get(input.mediaId) ?? null };
   }),
 
-  /**
-   * Adds a title to the library or updates it. Leaving out `visibility` keeps the current one,
-   * or uses the person's usual one for a title that is new to them.
-   *
-   * Finishing and rating are one act: a title becomes finished only with a rating, either the
-   * one sent here or one the person gave it before. Without either it answers
-   * PRECONDITION_FAILED. (Imports write finished entries directly and are exempt.)
-   */
   save: protectedProcedure
     .input(
       z.object({
         mediaId,
         status: z.enum(libraryStatuses),
         visibility: z.enum(visibilities).optional(),
-        /** The person's rating in quarter points, saved with a move to finished or dropped. */
+
         rating: ratingValue.optional(),
       }),
     )
@@ -128,7 +117,7 @@ export const libraryRouter = router({
             set: {
               status: input.status,
               visibility: input.visibility,
-              // The day it was finished stays while it stays finished, and goes when it does not.
+
               finishedAt:
                 input.status === "finished"
                   ? sql`coalesce(${libraryEntries.finishedAt}, now())`
@@ -142,11 +131,6 @@ export const libraryRouter = router({
       });
     }),
 
-  /**
-   * Puts a title on the want list by its provider's id: a creator's work, which is stored the
-   * first time anyone needs it, as when its page is opened. A title already in the library is
-   * left exactly as it is.
-   */
   wantFound: protectedProcedure
     .input(z.object({ type: z.enum(mediaTypes), providerId: z.string().min(1).max(20) }))
     .mutation(async ({ ctx, input }) => {
@@ -164,11 +148,6 @@ export const libraryRouter = router({
       return { mediaId: found };
     }),
 
-  /**
-   * Adds several titles at once with one status, such as the rest of a universe as "want".
-   * Titles already in the library are left exactly as they are. Returns how many were added.
-   * Never as finished: each of those needs its own rating.
-   */
   saveMany: protectedProcedure
     .input(
       z.object({
@@ -198,11 +177,6 @@ export const libraryRouter = router({
       return { added: added.length };
     }),
 
-  /**
-   * Takes a title out of the person's library, and their rating and review of it too: those are
-   * what finished it. Answers CONFLICT when there is a review, unless `deleteReview` says they
-   * know it goes. Episode ratings and reviews stay. Answers what went, for `restore`.
-   */
   remove: protectedProcedure
     .input(z.object({ mediaId, deleteReview: z.boolean().default(false) }))
     .mutation(async ({ ctx, input }) => {
@@ -241,10 +215,6 @@ export const libraryRouter = router({
       });
     }),
 
-  /**
-   * Undoes `remove` with what it answered. It puts everything back as it was, so a title that was
-   * imported as finished without a rating comes back that way. Anything added since is kept.
-   */
   restore: protectedProcedure
     .input(
       z.object({
@@ -285,7 +255,6 @@ export const libraryRouter = router({
       });
     }),
 
-  /** The ids of the episodes of one show that the person has marked as watched. */
   watchedEpisodes: protectedProcedure.input(z.object({ mediaId })).query(async ({ ctx, input }) => {
     const watched = await ctx.db
       .select({ episodeId: episodeWatches.episodeId })
@@ -298,12 +267,6 @@ export const libraryRouter = router({
     return watched.map((watch) => watch.episodeId);
   }),
 
-  /**
-   * Marks one episode as watched or not. Watching an episode of a show that is not in the
-   * library, or is only wanted, puts the show in progress; any other status is left alone.
-   * Unwatching takes the episode's rating and review with it, as removing a title does, and asks
-   * about a review the same way. It answers the rating that went, so Undo can save it again.
-   */
   setWatched: protectedProcedure
     .input(
       z.object({
@@ -346,12 +309,6 @@ export const libraryRouter = router({
       return { rating: null };
     }),
 
-  /**
-   * Marks every episode of a season that has aired as watched, or clears the whole season and
-   * its episodes' ratings and reviews. The page asks first, since it knows what was rated.
-   * Like one episode, watching puts a show that is new or only wanted in progress. Returns how
-   * many episodes changed.
-   */
   setSeasonWatched: protectedProcedure
     .input(z.object({ seasonId: z.uuid(), watched: z.boolean() }))
     .mutation(async ({ ctx, input }) => {
@@ -399,10 +356,6 @@ export const libraryRouter = router({
       });
     }),
 
-  /**
-   * The person's status for each of these titles, for marking artwork they already have.
-   * Titles not in the library are left out.
-   */
   statuses: protectedProcedure
     .input(z.object({ mediaIds: z.array(mediaId).max(MAX_TITLES_ASKED) }))
     .query(async ({ ctx, input }) => {
@@ -418,12 +371,6 @@ export const libraryRouter = router({
         );
     }),
 
-  /**
-   * The library, most recently changed first unless another order is asked for, with the
-   * person's own rating of each title and how far through it they are. `counts` covers the
-   * whole library whatever the filters, for labeling the choices.
-   */
-  /** The genres the signed-in person's library holds, of one medium or of any: what a filter can offer. */
   genres: protectedProcedure
     .input(z.object({ type: z.enum(mediaTypes).optional() }).optional())
     .query(async ({ ctx, input }) => {
@@ -448,9 +395,9 @@ export const libraryRouter = router({
           type: z.enum(mediaTypes).optional(),
           status: z.enum(libraryStatuses).optional(),
           sort: z.enum(librarySorts).optional(),
-          /** Only titles of this genre; the counts keep to it too. */
+
           genre: genreInput,
-          /** How many entries of each status to return. `counts` says how many there are. */
+
           perStatus: z.number().int().min(1).max(MAX_PER_STATUS).optional(),
         })
         .optional(),
@@ -468,8 +415,7 @@ export const libraryRouter = router({
       const perStatus = input?.perStatus ?? PER_STATUS;
       const genre = genreOfSlug(input?.genre);
       const ofGenre = genre && holdsGenre(media.genres, genre);
-      // A library can hold thousands of titles, so each status is cut off after its first few
-      // in the chosen order, and the page asks for more of one status at a time.
+
       const ranked = ctx.db
         .select({
           position:
@@ -483,7 +429,7 @@ export const libraryRouter = router({
           status: libraryEntries.status,
           visibility: libraryEntries.visibility,
           updatedAt: libraryEntries.updatedAt,
-          /** The person's own rating, in quarter points. */
+
           rating: ratings.value,
         })
         .from(libraryEntries)
@@ -521,7 +467,6 @@ export const libraryRouter = router({
           .groupBy(media.type, libraryEntries.status),
       ]);
 
-      /** The statuses that hold more entries than were returned. */
       const more = [
         ...new Set(rows.filter((row) => row.position > perStatus).map((row) => row.status)),
       ];

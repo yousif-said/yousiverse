@@ -11,7 +11,6 @@ import { useTRPC } from "@/trpc/client";
 
 type Props = { mediaId: string; type: MediaType; title: string };
 
-/** Puts a title the person does not have yet on their want list, from a row that lists it. */
 export function WantButton({ mediaId, type, title }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
@@ -30,7 +29,6 @@ export function WantButton({ mediaId, type, title }: Props) {
     }),
   );
 
-  // Once saved it looks like any title already wanted, until the refreshed page says so itself.
   if (save.isSuccess) {
     return (
       <span className="chip" title="In your library">
@@ -40,7 +38,6 @@ export function WantButton({ mediaId, type, title }: Props) {
     );
   }
 
-  // Shows the title as wanted the moment it is pressed; it goes back if saving fails.
   const wanted = save.isPending;
   return (
     <>

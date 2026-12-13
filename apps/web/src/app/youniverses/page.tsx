@@ -19,12 +19,11 @@ export const metadata: Metadata = {
     "Books, films, shows, and games that tell one story, mapped across every medium they reach.",
 };
 
-/** Shown until a reviewer has linked two titles. Reviewers are pointed at where that is done. */
 async function NoUniverses() {
   const canReview = await getQueryClient().fetchQuery(trpc.links.canReview.queryOptions());
   return (
     <div className="empty">
-      <h2 className="d3">No Youniverses yet.</h2>
+      <h2 className="d3">No Youniverses yet</h2>
       <Link className="btn btn--primary" href={canReview ? "/admin/links" : "/search"}>
         {canReview ? "Review suggested links" : "Find a title"}
       </Link>
@@ -37,7 +36,10 @@ export default async function YouniversesPage({ searchParams }: PageProps<"/youn
   const ofCreators = (await searchParams).tab === "creators";
   return (
     <div className="page">
-      <PageHeader title="Youniverses" lede="Explore your favorite collections." />
+      <PageHeader
+        title="Youniverses"
+        lede="Franchises and creators mapped across movies, shows, games, and books"
+      />
       <LinkTabs
         label="Kind of Youniverse"
         choices={[
@@ -52,17 +54,13 @@ export default async function YouniversesPage({ searchParams }: PageProps<"/youn
   );
 }
 
-/**
- * The creators behind what the viewer has: anyone credited on three or more titles in their
- * library, each leading to everything that creator made.
- */
 async function Creators() {
   const creators = await getQueryClient().fetchQuery(trpc.creators.mine.queryOptions());
   if (creators.length === 0) {
     return (
       <div className="empty">
-        <h2 className="d3">No creators yet.</h2>
-        <p>Anyone behind three titles in your library shows here.</p>
+        <h2 className="d3">No creators yet</h2>
+        <p>Creators with 3 or more titles in your library appear here</p>
         <Link className="btn btn--primary" href="/search">
           Find a title
         </Link>
@@ -96,7 +94,6 @@ async function Creators() {
   );
 }
 
-/** Every universe as a tile, with how far through each the viewer is. */
 async function Universes() {
   const universes = await getQueryClient().fetchQuery(trpc.links.universes.queryOptions());
   const { status } = await getMarksOfAll(

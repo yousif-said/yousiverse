@@ -10,7 +10,6 @@ type Props = { club: { id: string; name: string } };
 
 const NOT_DONE = "That did not go through. Check your connection and try again.";
 
-/** Joins a club the viewer was invited to, from the list of their invitations. */
 export function AcceptInvitationButton({ club }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
@@ -39,11 +38,9 @@ export function AcceptInvitationButton({ club }: Props) {
 }
 
 type DeclineProps = Props & {
-  /** Where to go once it is declined: away from the club's own page. Left out to stay. */
   leaveTo?: string;
 };
 
-/** Turns down an invitation to a club. The member who sent it is not told. */
 export function DeclineInvitationButton({ club, leaveTo }: DeclineProps) {
   const trpc = useTRPC();
   const router = useRouter();

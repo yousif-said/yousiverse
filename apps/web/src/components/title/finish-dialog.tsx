@@ -18,23 +18,14 @@ import type { MediaType } from "@/lib/media";
 import { useTRPC } from "@/trpc/client";
 import { RatingScale } from "./rating-scale";
 
-// Matches the limit the API enforces.
 const MAX_REVIEW_LENGTH = 10_000;
 
 type Props = {
-  /** The title being finished, or null while nothing is. */
   title: { mediaId: string; type: MediaType; title: string } | null;
-  /**
-   * Called when the dialog closes, whether or not the title was finished. Whoever opened it
-   * shows the result: the dialog itself does not load the page again.
-   */
+
   onClose: (finished: boolean) => void;
 };
 
-/**
- * Finishing a title: it asks for the rating that finishes it, and takes a review if the person
- * wants to leave one. Nothing is saved until its button is pressed.
- */
 export function FinishDialog({ title, onClose }: Props) {
   const trpc = useTRPC();
   const reviewId = useId();

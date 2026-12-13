@@ -12,12 +12,6 @@ import { LIBRARY_STATUSES, STATUS_ICONS, STATUS_LABELS, statusLabel } from "@/li
 import type { MediaType } from "@/lib/media";
 import { VISIBILITY, VISIBILITY_CHOICES } from "@/lib/visibility";
 
-/**
- * Small drawings of the app for the tour and the Help page. The titles and people in them are made up, and
- * their artwork is the app's own blank cover in the title's color, so nothing here is real.
- * Each drawing only shows what the words beside it say, so it is hidden from screen readers.
- */
-
 function made(type: MediaType, title: string, artHue: number) {
   return { type, providerId: `help-${title}`, title, posterUrl: null, artHue, artSaturation: 55 };
 }
@@ -92,9 +86,8 @@ export function VisibilityFigure() {
   );
 }
 
-/** The app's own copies (`public/services`), so the Help page fetches nothing from outside. */
 const logoOf = (file: string) => `/services/${file}.png`;
-/** Three services everyone knows, two of them ticked, for the drawing of choosing subscriptions. */
+
 const SERVICES = [
   { name: "Netflix", logoUrl: logoOf("netflix"), mine: true },
   { name: "Hulu", logoUrl: logoOf("hulu"), mine: true },
@@ -139,7 +132,6 @@ export function WatchFigure() {
   );
 }
 
-/** Days of a month with something coming out on them, and what kind of title it is. */
 const COMING: Record<number, MediaType> = { 4: "tv", 11: "tv", 14: "movie", 18: "tv", 22: "game" };
 
 export function CalendarFigure() {
@@ -247,7 +239,6 @@ export function ImportFigure() {
   );
 }
 
-/** How everyone's ratings spread, from 0 to 10, as heights out of 100. */
 const SPREAD = [4, 3, 6, 8, 14, 22, 38, 64, 92, 70, 34];
 const RATED = 33;
 

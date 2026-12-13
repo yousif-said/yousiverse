@@ -1,33 +1,53 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { statusLabel } from "@yousiverse/api/words";
 import { useEffect, useState } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, TextInput, View } from "react-native";
+import { Button } from "@/components/button";
 import { Screen } from "@/components/screen";
-import { Loading } from "@/components/states";
+import { Failed, Loading } from "@/components/states";
 import { Text } from "@/components/text";
 import { TitleRow } from "@/components/title-row";
 import { useTRPC } from "@/lib/api";
 import { FONT, RADIUS, useTheme } from "@/lib/theme";
-import { MEDIUM_LABELS } from "@/lib/titles";
+import type { MediaType } from "@/lib/titles";
 
-/** How long typing must pause before the providers are asked, so each letter is not a search. */
 const PAUSE_MS = 350;
 
-/** Finds titles across every medium at once, as the web's search does. */
+const PLURAL: Record<MediaType, string> = {
+  movie: "Movies",
+  tv: "TV shows",
+  game: "Games",
+  book: "Books",
+};
+
+const TYPES: { value: MediaType | undefined; label: string }[] = [
+  { value: undefined, label: "All" },
+  { value: "movie", label: "Movies" },
+  { value: "tv", label: "TV" },
+  { value: "game", label: "Games" },
+  { value: "book", label: "Books" },
+];
+
 export default function Search() {
   const trpc = useTRPC();
   const theme = useTheme();
   const [typed, setTyped] = useState("");
   const [query, setQuery] = useState("");
+  const [type, setType] = useState<MediaType | undefined>();
 
   useEffect(() => {
-    const waiting = setTimeout(() => setQuery(typed.trim()), PAUSE_MS);
+    const trimmed = typed.trim();
+    if (!trimmed) {
+      setQuery("");
+      return;
+    }
+    const waiting = setTimeout(() => setQuery(trimmed), PAUSE_MS);
     return () => clearTimeout(waiting);
   }, [typed]);
 
   const search = useQuery(
     trpc.catalog.search.queryOptions(
-      { query },
+      { query, types: type ? [type] : undefined },
       { enabled: query.length > 0, placeholderData: keepPreviousData, staleTime: 5 * 60_000 },
     ),
   );
@@ -49,18 +69,30 @@ export default function Search() {
           { color: theme.fg, borderColor: theme.lineStrong, backgroundColor: theme.surface },
         ]}
       />
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chips}
+      >
+        {TYPES.map((option) => (
+          <Button
+            key={option.label}
+            label={option.label}
+            selected={type === option.value}
+            onPress={() => setType(option.value)}
+          />
+        ))}
+      </ScrollView>
       {query && search.isPending && <Loading />}
       {query && search.isError && (
-        <Text tone="warn" accessibilityRole="alert">
-          Search is not answering. Try again in a moment.
-        </Text>
+        <Failed message="Search is unavailable right now." onRetry={() => search.refetch()} />
       )}
       {found && found.unavailable.length > 0 && (
         <Text kind="small" tone="fg2">
-          Missing for now: {found.unavailable.map((type) => MEDIUM_LABELS[type]).join(", ")}.
+          Unavailable right now: {found.unavailable.map((each) => PLURAL[each]).join(", ")}
         </Text>
       )}
-      {found && found.results.length === 0 && <Text tone="fg2">Nothing found.</Text>}
+      {found && found.results.length === 0 && <Text tone="fg2">No results for “{query}”</Text>}
       {found && found.results.length > 0 && (
         <View>
           {found.results.map((title) => (
@@ -91,4 +123,5 @@ const styles = StyleSheet.create({
     fontFamily: FONT.sans,
     fontSize: 16,
   },
+  chips: { gap: 8, paddingVertical: 2 },
 });

@@ -24,6 +24,7 @@ function Activity({ item, today }: { item: ActivityItem; today: string }) {
         name={item.personName}
         picture={item.personPicture}
         size={40}
+        linked
       />
       <div>
         <p className="act__line">
@@ -62,7 +63,6 @@ function Activity({ item, today }: { item: ActivityItem; today: string }) {
   );
 }
 
-/** What the people the viewer follows did lately, or the way to find people to follow. */
 function FromFollowing({ summary }: { summary: HomeSummary }) {
   const { activity, followingCount, today } = summary;
   if (activity.length === 0) {
@@ -129,7 +129,6 @@ function ClubDiscussions({ summary }: { summary: HomeSummary }) {
   );
 }
 
-/** A line of news with nothing to do but open it: a pick a club moved on to, a recommendation, a reply. */
 function NewsRow({
   href,
   children,
@@ -151,7 +150,6 @@ function NewsRow({
   );
 }
 
-/** One kind of notification on Home, under its own small heading. */
 function Kind({ name, children }: { name: string; children: React.ReactNode }) {
   return (
     <section className="notes__kind" aria-label={name}>
@@ -161,12 +159,6 @@ function Kind({ name, children }: { name: string; children: React.ReactNode }) {
   );
 }
 
-/**
- * The part of Home that is about other people: what those the viewer follows did, beside the
- * viewer's notifications (new followers, alerts that came through, their clubs' latest
- * discussions and new current picks, what friends recommended, and replies to their reviews).
- * With no notifications, the first stands alone.
- */
 export function Together({ summary }: { summary: HomeSummary }) {
   const {
     cameThrough,

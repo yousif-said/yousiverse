@@ -12,21 +12,16 @@ import { agoLabel, dayOf } from "@/lib/days";
 import { pluralize } from "@/lib/format";
 import { useTRPC } from "@/trpc/client";
 
-// Matches the limit the API enforces.
 const MAX_REPLY_LENGTH = 1000;
 
 type Props = {
   reviewId: string;
-  /** How many replies the viewer may read. */
+
   count: number;
-  /** Whose review it is, for the labels: "Reply to ada's review". Null for the viewer's own. */
+
   author: string | null;
 };
 
-/**
- * The replies under one review, behind a line that opens them, and the box to add one. They
- * are fetched only when opened, so a page of reviews asks for none until someone looks.
- */
 export function ReviewReplies({ reviewId, count, author }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
@@ -117,6 +112,7 @@ export function ReviewReplies({ reviewId, count, author }: Props) {
                 name={each.authorName}
                 picture={each.authorPicture}
                 size={26}
+                linked
               />
               <div className="min-w-0">
                 <div className="reply__who">

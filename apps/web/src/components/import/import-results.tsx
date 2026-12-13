@@ -8,7 +8,6 @@ import { searchPath } from "@/lib/media";
 
 type Props = { job: RouterOutputs["imports"]["get"] };
 
-/** What a finished import left for its owner: what it could not place, and where to go next. */
 export function ImportResults({ job }: Props) {
   const unmatched = unmatchedCount(job.progress);
   const unlisted = unmatched - job.unmatched.length;

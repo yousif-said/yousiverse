@@ -11,11 +11,6 @@ import { Sidebar } from "./sidebar";
 import { SiteFooter } from "./site-footer";
 import { getViewer } from "./viewer";
 
-/**
- * What surrounds every page: the sidebar (a drawer opened from a bar along the top on a phone), the content
- * area, the provider credits, and toasts. Someone who is not signed in gets the content and the
- * credits alone.
- */
 export async function AppShell({ children }: { children: React.ReactNode }) {
   const viewer = await getViewer();
   if (!viewer) {
@@ -30,7 +25,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       </>
     );
   }
-  // Nothing else is shown until a new person has a name and a username: every page assumes one.
+
   if (viewer.needsSetup) {
     return (
       <>

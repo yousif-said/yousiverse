@@ -20,14 +20,12 @@ import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
 
 type Props = {
-  /** Any title of the universe. */
   mediaId: string;
-  /** What it goes by now: a reviewer's name for it, or its oldest title's. */
+
   name: string;
   description: string | null;
 };
 
-/** For reviewers: gives a universe its own name and a line that says what it is. */
 export function NameUniverse({ mediaId, name, description }: Props) {
   const trpc = useTRPC();
   const router = useRouter();

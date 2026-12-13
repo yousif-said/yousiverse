@@ -59,10 +59,6 @@ function Facts({ facts }: { facts: string[] }) {
   );
 }
 
-/**
- * What the app keeps and who sees it, as plain facts. One of the few pages open to someone who
- * is not signed in, so it carries its own way back to the front door.
- */
 export default async function PrivacyPage() {
   const signedIn = (await getSession()) !== null;
   return (

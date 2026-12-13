@@ -3,7 +3,6 @@ import type { MediaType } from "@/lib/media";
 
 export type Fact = { label: string; value: string | number | null | undefined };
 
-/** Where each medium's catalog details come from. */
 const SOURCES: Record<MediaType, string> = {
   movie: "TMDB",
   tv: "TMDB",
@@ -13,7 +12,6 @@ const SOURCES: Record<MediaType, string> = {
 
 type Props = { type: MediaType; facts: Fact[] };
 
-/** The reference details of a title: dates, people, length. Facts with no value are left out. */
 export function Facts({ type, facts }: Props) {
   const known = facts.filter((fact) => fact.value);
   return (

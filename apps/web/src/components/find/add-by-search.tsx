@@ -20,23 +20,21 @@ export type FoundTitle = RouterOutputs["catalog"]["search"]["results"][number];
 const RESULTS_SHOWN = 8;
 
 type Props = {
-  /** The kinds of title to look for. Left out or empty, every kind. */
   types?: MediaType[];
   label: string;
   placeholder: string;
-  /** The titles already there, each as `titleKey` names it. */
+
   added: string[];
-  /** Adds one result. If it throws, the person is told the title was not added. */
+
   onAdd: (title: FoundTitle) => Promise<void>;
 };
 
-/** A search box whose results can each be added to something: a list, a club's picks. */
 export function AddBySearch({ types, label, placeholder, added, onAdd }: Props) {
   const trpc = useTRPC();
   const id = useId();
   const [typed, setTyped] = useState("");
   const [isAdding, setIsAdding] = useState(false);
-  // What was added here shows as added at once, before the page behind brings it back.
+
   const [justAdded, setJustAdded] = useState<string[]>([]);
   const query = typed.trim();
   const settled = useSettled(query, DEBOUNCE_MS);

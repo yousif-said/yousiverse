@@ -1,15 +1,3 @@
-/**
- * Gives a new catalog well-known titles to start with, and suggests the links between them.
- *
- * Titles are stored the way opening their page stores them (`ensureImported`), so they have
- * their artwork and details from the first visit. Links are not shown anywhere: they wait on
- * the review page as suggestions, like the ones Wikidata makes, until a reviewer decides.
- *
- * It only adds. A title already stored is left as it is, a pair already linked or suggested
- * (even one turned down) is not raised again, and running it twice adds nothing new. Without
- * `--write` it writes nothing and reports what it would do. It never asks for availability or
- * prices, so it spends none of the Watchmode or IsThereAnyDeal allowance.
- */
 import { db } from "@yousiverse/db";
 import { env } from "@yousiverse/db/env";
 import { linkSuggestions, media, mediaLinks } from "@yousiverse/db/schema";
@@ -19,7 +7,7 @@ import { ensureImported, PROVIDER_FOR } from "../src/catalog/import";
 import { STARTER_LINKS, STARTER_TITLES, type StarterTitle } from "./starter-data";
 
 const write = process.argv.includes("--write");
-/** Open Library asks unregistered clients to keep to about a request a second. */
+
 const BOOK_PAUSE_MS = 1100;
 const PAUSE_MS = 150;
 const RETRY_PAUSE_MS = 5000;
@@ -37,7 +25,6 @@ console.info(
   `${write ? "Writing to" : "Dry run against"} ${local ? "this machine's database" : "a remote database"}.`,
 );
 
-/** The stored row for a starter title, if there is one. */
 async function storedId(title: StarterTitle): Promise<{ id: string; fetched: boolean } | null> {
   const [row] = await db
     .select({ id: media.id, syncedAt: media.syncedAt })
@@ -52,7 +39,6 @@ async function storedId(title: StarterTitle): Promise<{ id: string; fetched: boo
   return row ? { id: row.id, fetched: row.syncedAt !== null } : null;
 }
 
-/** Stores a title from its provider, trying again when the provider is busy. */
 async function store(title: StarterTitle): Promise<string> {
   for (let attempt = 1; ; attempt++) {
     try {
@@ -67,7 +53,6 @@ async function store(title: StarterTitle): Promise<string> {
   }
 }
 
-// ---------- titles ----------
 const idOf = new Map<string, string>();
 const counts = { added: 0, kept: 0, failed: 0 };
 const failures: string[] = [];
@@ -98,12 +83,10 @@ console.info(
   `Titles: ${counts.added} ${write ? "added" : "to add"}, ${counts.kept} already stored, ${counts.failed} failed.`,
 );
 
-// ---------- links ----------
 const linkCounts = { suggested: 0, known: 0, waiting: 0 };
 for (const link of STARTER_LINKS) {
   const [fromId, toId] = [idOf.get(link.from), idOf.get(link.to)];
   if (!fromId || !toId) {
-    // In a dry run the titles are not stored yet, so their links can only be counted.
     if (write) failures.push(`link ${link.from} -> ${link.to}: one of its titles was not stored`);
     linkCounts.waiting++;
     continue;
@@ -151,8 +134,6 @@ for (const link of STARTER_LINKS) {
     continue;
   }
   if (write) {
-    // Filed under the earlier work, naming the later one: "the target is the adaptation or
-    // the sequel". Titles of one franchise have no direction.
     await db
       .insert(linkSuggestions)
       .values({

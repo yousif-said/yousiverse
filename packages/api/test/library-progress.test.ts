@@ -5,7 +5,6 @@ import { signedInAs } from "./helpers";
 
 const missingId = "00000000-0000-4000-8000-000000000000";
 
-/** A book with a page count, a game, and a show with two seasons and a special. */
 async function addTitles() {
   const [book, game, show, movie] = await db
     .insert(media)
@@ -213,7 +212,7 @@ describe("library progress", () => {
     }
     await caller.ratings.save({ target: { mediaId: ids.game }, value: 38 });
     await caller.ratings.save({ target: { mediaId: ids.movie }, value: 36 });
-    // An episode's rating is not the show's.
+
     await caller.ratings.save({ target: { episodeId: ids.s1e1 }, value: 40 });
 
     const titles = async (sort: "rating" | "title" | "year") =>

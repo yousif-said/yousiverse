@@ -1,8 +1,4 @@
-/* Styles that only Home, the front door, and the library need, beyond design.css. Keep to the tokens in globals.css. */
-
 @layer components {
-  /* ---------- home ---------- */
-  /* Home's notifications: each kind under a small heading of its own. */
   .notes__kind + .notes__kind {
     margin-top: 26px;
   }
@@ -10,7 +6,7 @@
     display: block;
     margin-bottom: 10px;
   }
-  /* A lead whose title has no artwork still needs a ground for the type set over it. */
+
   .resume__main--blank {
     background: linear-gradient(
       160deg,
@@ -18,8 +14,7 @@
       var(--bg-raised)
     );
   }
-  /* The lead's title link covers the whole card, and its focus ring goes round the card. The
-     episode's buttons, and what they say when they fail, sit above it. */
+
   .resume__link::after {
     content: "";
     position: absolute;
@@ -50,7 +45,7 @@
   .resume__body .bar {
     max-width: 340px;
   }
-  /* A service's name and mark, small enough to sit on a card's second line. */
+
   .svc--mini {
     height: 26px;
     padding: 0 9px 0 3px;
@@ -64,20 +59,18 @@
     font-size: 10px;
   }
 
-  /* ---------- the front door ---------- */
-  /* The shell's rule hides the name beside the logo on narrow screens; the door keeps it. */
   .door .brand span {
     display: inline;
     font-size: 25px;
   }
-  /* Out of the sidebar, the logo stands without the sidebar's padding. */
+
   .brand--bare {
     padding: 0;
   }
   .door__points b {
     color: var(--fg);
   }
-  /* The email field and its button share a row, and stack once the row is too narrow. */
+
   .door__form {
     display: flex;
     flex-wrap: wrap;
@@ -91,20 +84,18 @@
   .door__form .btn {
     flex: 1 0 auto;
   }
-  /* What was sent and where, announced as one message when the panel changes. */
+
   .sent__what {
     display: flex;
     flex-direction: column;
     gap: 14px;
   }
-  /* The shell's footer is hidden behind the door, so the artwork's credits are given here. */
+
   .door__credits {
     max-width: 58ch;
     line-height: 1.6;
   }
 
-  /* ---------- library ---------- */
-  /* The menu at the end of a shelf card's second line: move the title, or take it out. */
   .card__menu {
     display: grid;
     place-items: center;

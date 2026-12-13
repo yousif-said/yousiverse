@@ -39,7 +39,7 @@ test("searches from the sidebar's palette", async ({ page }) => {
   const palette = page.getByRole("dialog", { name: "Search" });
   const field = palette.getByRole("combobox", { name: "Search" });
   await field.fill("severance");
-  // Nothing is chosen until an arrow key chooses it, so Enter is a search, not the first title.
+
   const show = palette.getByRole("option", { name: /^Severance Show · 2022/ });
   await expect(show).toHaveAttribute("aria-selected", "false");
   await page.keyboard.press("Enter");

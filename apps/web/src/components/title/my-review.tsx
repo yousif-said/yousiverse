@@ -17,7 +17,7 @@ import { ReviewReplies } from "./review-replies";
 
 type Props = {
   target: Target;
-  /** The signed-in person's username. Null until they choose one. */
+
   username: string | null;
   name: string | null;
   picture?: string | null;
@@ -27,27 +27,25 @@ type Props = {
     visibility: Visibility;
     spoiler: boolean;
     rating: number | null;
-    /** How many replies it has. */
+
     replies: number;
   };
-  /** The day it was posted, as the list shows it: "Yesterday", "Nov 3". */
+
   when: string;
-  /** The prompt in the box while the review is rewritten. */
+
   placeholder: string;
 };
 
-/** The signed-in person's own review, in a frame of its own apart from everyone else's, with the ways to rewrite or delete it. */
 export function MyReview({ target, username, name, picture, review, when, placeholder }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [failed, setFailed] = useState(false);
-  // Stays pending until the page has dropped the review, so it cannot be deleted twice.
+
   const [deleting, startTransition] = useTransition();
   const remove = useMutation(trpc.reviews.remove.mutationOptions());
   const mark = VISIBILITY[review.visibility];
 
-  // Leaving the form puts the keyboard back on the button that opened it.
   const editButton = useRef<HTMLButtonElement>(null);
   const wasEditing = useRef(false);
   useEffect(() => {
@@ -97,7 +95,7 @@ export function MyReview({ target, username, name, picture, review, when, placeh
       <h3 className="label review__mine">
         Your review{visibilityNote(review.visibility, "visible only to you")}
       </h3>
-      <Avatar username={username} name={name} picture={picture} size={40} />
+      <Avatar username={username} name={name} picture={picture} size={40} linked />
       <div>
         <div className="review__who">
           <MemberName username={username} />{" "}

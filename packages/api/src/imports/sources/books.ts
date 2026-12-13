@@ -12,7 +12,6 @@ import {
 } from "../rows";
 import type { UploadedFile } from "./index";
 
-/** The shelf names both services use, and Goodreads shelves people commonly add for giving up. */
 const STATUS_FOR: Record<string, LibraryStatus> = {
   read: "finished",
   "currently-reading": "in_progress",
@@ -23,21 +22,15 @@ const STATUS_FOR: Record<string, LibraryStatus> = {
   abandoned: "dropped",
 };
 
-/**
- * Goodreads wraps ISBNs as ="0123456789" so spreadsheets keep their leading zeros. StoryGraph puts
- * an id of its own or Amazon's in the same column for a book without one, which is not an ISBN.
- */
 function toIsbn(value: string | null): string | null {
   const isbn = value?.replace(/[="\s-]/g, "") ?? "";
   return /^(\d{9}[\dXx]|97[89]\d{10})$/.test(isbn) ? isbn : null;
 }
 
-/** "Dune (Dune Chronicles, #1)" → "Dune". Goodreads appends the series to the title. */
 function withoutSeries(title: string): string {
   return title.replace(/\s*\([^()]*#[^()]*\)\s*$/, "").trim() || title;
 }
 
-/** Both services export reviews as HTML. */
 function plainText(html: string | null): string | null {
   if (!html) return null;
   return html
@@ -53,7 +46,7 @@ function plainText(html: string | null): string | null {
 
 type BookColumns = {
   service: string;
-  /** Columns that must be there for a file to be this service's export. */
+
   required: [string, string];
   shelf: string;
   author: string[];
@@ -61,7 +54,7 @@ type BookColumns = {
   rating: string;
   review: string;
   year: string[];
-  /** A column that names the book within the export, if there is one. */
+
   id?: string;
   cleanTitle: (title: string) => string;
 };
@@ -81,7 +74,7 @@ function parseBooks(files: UploadedFile[], columns: BookColumns): ParsedImport {
     for (const record of table.records) {
       const row = toRow(record, columns);
       if (!row) continue;
-      // A book on a shelf of the person's own, with no rating, says nothing we can store.
+
       if (!row.status && row.rating === null) {
         skipped++;
         continue;
@@ -104,14 +97,14 @@ function toRow(record: CsvRecord, columns: BookColumns): ImportRow | null {
     type: "book",
     title: columns.cleanTitle(rawTitle),
     year: columns.year.map((column) => toYear(cell(record, column))).find(Boolean) ?? null,
-    // The first author is enough to tell books with the same title apart.
+
     creator:
       cell(record, ...columns.author)
         ?.split(",")[0]
         ?.trim() || null,
     externalId: isbn,
     externalKind: isbn ? "isbn" : null,
-    // A rated book on an unrecognized shelf has still been read.
+
     status: STATUS_FOR[shelf] ?? (rating === null ? null : "finished"),
     rating,
     review: toReview(plainText(cell(record, columns.review))),

@@ -96,17 +96,17 @@ describe("parseLetterboxd", () => {
       externalId: null,
       externalKind: null,
       status: "finished",
-      // The ratings file has the last word over the rating on an old review.
+
       rating: 36,
       review: "Whoa.\nStill holds up.",
-      // The day the review says it was watched, not the day it was logged.
+
       finishedOn: "2024-01-04",
     });
     expect(rows).toContainEqual(
       expect.objectContaining({ title: "Heat", finishedOn: "2024-01-06" }),
     );
     expect(rows).toContainEqual(expect.objectContaining({ title: "Dune", finishedOn: null }));
-    // Watched and on the watchlist: watched wins.
+
     expect(rows).toContainEqual(expect.objectContaining({ title: "Heat", status: "finished" }));
     expect(rows).toContainEqual(
       expect.objectContaining({ title: "Dune", status: "want", rating: null, review: null }),

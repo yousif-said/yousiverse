@@ -15,9 +15,9 @@ type FeedItem = RouterOutputs["feed"]["following"]["items"][number];
 
 type HeadProps = {
   username: string;
-  /** What they did: "is reading", "reviewed", "made the list". */
+
   verb: string;
-  /** What they did it to, as a link. */
+
   children: React.ReactNode;
 };
 
@@ -32,10 +32,6 @@ function Head({ username, verb, children }: HeadProps) {
   );
 }
 
-/**
- * The picture under a post, linking where the post's own words already link. It is kept out of
- * the tab order and away from screen readers, which get everything from the line above it.
- */
 function Media({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <Link className="post__media" href={href} aria-hidden="true" tabIndex={-1}>
@@ -44,7 +40,6 @@ function Media({ href, children }: { href: string; children: React.ReactNode }) 
   );
 }
 
-/** One thing a followed person did: changed their library, wrote a review, or made a list. */
 export function Post({ item }: { item: FeedItem }) {
   if (item.kind === "list") {
     const href = `/lists/${item.id}`;
@@ -55,6 +50,7 @@ export function Post({ item }: { item: FeedItem }) {
           name={item.personName}
           picture={item.personPicture}
           size={44}
+          linked
         />
         <div>
           <Head username={item.username} verb="made the list">
@@ -90,6 +86,7 @@ export function Post({ item }: { item: FeedItem }) {
         name={item.personName}
         picture={item.personPicture}
         size={44}
+        linked
       />
       <div>
         <Head

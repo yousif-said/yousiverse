@@ -2,7 +2,7 @@ import { z } from "zod";
 
 const image = z.object({ image_id: z.string() });
 const named = z.object({ name: z.string() });
-/** One release of a game: a platform in a region ("north_america", "worldwide"), maybe early access. */
+
 const releaseDate = z.object({
   date: z.number().optional(),
   release_region: z.object({ region: z.string() }).optional(),
@@ -20,14 +20,13 @@ export const searchResponse = z.array(
     name: z.string(),
     first_release_date: z.number().optional(),
     cover: image.optional(),
-    // How many people and critics rated it: the best sign IGDB gives of how well known it is.
+
     total_rating_count: z.number().optional(),
-    // Nicknames and names in other languages: "BotW", "Witcher III".
+
     alternative_names: z.array(z.object({ name: z.string() })).default([]),
   }),
 );
 
-/** A game as a shelf lists it. */
 export const shelfResponse = z.array(
   z.object({
     id: z.number(),
@@ -54,7 +53,7 @@ export const gamesResponse = z.array(
     involved_companies: z
       .array(z.object({ company: named, developer: z.boolean(), publisher: z.boolean() }))
       .default([]),
-    // The same game's id on other sites. Source 1 is Steam.
+
     external_games: z
       .array(z.object({ uid: z.string().optional(), external_game_source: z.number().optional() }))
       .default([]),
@@ -66,7 +65,7 @@ export type GameReleaseDate = z.infer<typeof releaseDate>;
 export const steamGamesResponse = z.array(
   z.object({
     uid: z.string(),
-    // Missing when the listing points at a game IGDB has since removed.
+
     game: z
       .object({
         id: z.number(),
@@ -85,7 +84,7 @@ export const similarGamesResponse = z.array(
       .array(
         z.object({
           id: z.number(),
-          // Missing when the similar game has since been removed from IGDB.
+
           name: z.string().optional(),
           first_release_date: z.number().optional(),
           cover: image.optional(),

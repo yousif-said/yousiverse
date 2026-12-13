@@ -1,9 +1,5 @@
 import Link from "next/link";
 
-/**
- * One quiet line at the foot of every page. Every provider's credit is on /credits, which
- * TMDB's terms allow; Watchmode and IsThereAnyDeal are also credited where their prices show.
- */
 export function SiteFooter() {
   return (
     <footer className="foot">

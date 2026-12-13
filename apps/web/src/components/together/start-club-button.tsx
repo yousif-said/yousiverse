@@ -10,7 +10,6 @@ import { clubPath } from "@/lib/clubs";
 import { useTRPC } from "@/trpc/client";
 import { type ClubDetails, ClubForm } from "./club-form";
 
-/** Opens the dialog that starts a club, then goes to the new club. */
 export function StartClubButton() {
   const trpc = useTRPC();
   const router = useRouter();
@@ -22,7 +21,7 @@ export function StartClubButton() {
     setOpen(false);
     toast("Club started");
     router.push(clubPath(id));
-    // The sidebar lists the person's clubs and is not redrawn by moving between pages.
+
     router.refresh();
   }
 

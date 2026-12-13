@@ -12,7 +12,7 @@ import { basedOn, placeLine, placesOf, type Statuses, wayIn } from "@/lib/univer
 
 type Props = {
   universe: Universe;
-  /** The titles to show: all of them, or those of the chosen media. */
+
   shown: UniverseTitle[];
   status: Statuses;
   rating: Record<string, number>;
@@ -21,10 +21,6 @@ type Props = {
 
 const anchor = (mediaId: string) => `stop-${mediaId}`;
 
-/**
- * One universe as a journey from top to bottom, a year at a time. Each title says which series it
- * belongs to and where in it, and what it is based on links back up the page.
- */
 export function UniverseList({ universe, shown, status, rating, average }: Props) {
   const places = placesOf(universe);
   const way = wayIn(universe.titles, status);

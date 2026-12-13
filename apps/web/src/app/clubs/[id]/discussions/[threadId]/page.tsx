@@ -24,7 +24,7 @@ async function getThread(params: Props["params"]) {
     getQueryClient().fetchQuery(trpc.discussions.get.queryOptions({ id: threadId })),
     `/clubs/${id}/discussions/${threadId}`,
   );
-  // A discussion only has a page under its own club.
+
   if (thread.club.id !== id) notFound();
   return thread;
 }
@@ -38,13 +38,13 @@ type MessageProps = {
   author: string | null;
   authorName: string | null;
   authorPicture: string | null;
-  /** When it was posted. */
+
   at: string | Date;
   edited: boolean;
   body: string;
-  /** The opening post reads a little larger than the replies to it. */
+
   first?: boolean;
-  /** The edit and delete buttons, for someone allowed to use them. */
+
   children?: React.ReactNode;
 };
 
@@ -60,7 +60,7 @@ function Message({
 }: MessageProps) {
   return (
     <li className={first ? "msg msg--first" : "msg"}>
-      <Avatar username={author} name={authorName} picture={authorPicture} size={44} />
+      <Avatar username={author} name={authorName} picture={authorPicture} size={44} linked />
       <div>
         <div className="flex items-baseline gap-2.5">
           <b>{author ? <MemberName username={author} /> : "A former member"}</b>
@@ -91,7 +91,6 @@ export default async function DiscussionPage({ params }: Props) {
           <div>
             <p className="label">About</p>
             <TitleRow
-              // Drawn out by its own padding, so the artwork lines up with the heading.
               className="-mx-3"
               title={thread.about}
               sub={<YearMeta title={thread.about} />}

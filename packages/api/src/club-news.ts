@@ -8,14 +8,12 @@ import {
   media,
   profiles,
 } from "@yousiverse/db/schema";
-import { and, desc, eq, gt, ne, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, isNotNull, ne, sql } from "drizzle-orm";
 import { titleSummary, withPages } from "./titles";
 
-/** How far back the notifications page lists what other members posted. */
 const RECENT_MS = 14 * 24 * 60 * 60 * 1000;
 const MAX_NEWS = 20;
 
-/** When the person last looked at what their clubs posted. Null if they never have. */
 async function seenAtOf(db: Database, userId: string): Promise<Date | null> {
   const [me] = await db
     .select({ seenAt: profiles.clubPostsSeenAt })
@@ -24,7 +22,6 @@ async function seenAtOf(db: Database, userId: string): Promise<Date | null> {
   return me?.seenAt ?? null;
 }
 
-/** How many posts in a discussion other people wrote after a moment: its opening and its replies. */
 const postsByOthers = (userId: string, after: Date) => sql<number>`(
   (case when ${clubThreads.authorId} is distinct from ${userId}
          and ${clubThreads.createdAt} > ${after.toISOString()}::timestamptz then 1 else 0 end)
@@ -33,12 +30,6 @@ const postsByOthers = (userId: string, after: Date) => sql<number>`(
         and ${clubReplies.authorId} is distinct from ${userId}
         and ${clubReplies.createdAt} > ${after.toISOString()}::timestamptz))`;
 
-/**
- * The discussions in the person's clubs that other members posted in lately, the most recently
- * active first. `newPosts` counts what was posted since the person last looked (`markClubNewsSeen`),
- * and never reaches back further than the page does. A member may read everything in their club,
- * so being one is the whole check.
- */
 export async function findClubNews(db: Database, userId: string, now = new Date()) {
   const recent = new Date(now.getTime() - RECENT_MS);
   const seenAt = await seenAtOf(db, userId);
@@ -59,11 +50,6 @@ export async function findClubNews(db: Database, userId: string, now = new Date(
     .limit(MAX_NEWS);
 }
 
-/**
- * The picks the person's clubs moved on to lately: each club's current pick, where its admin
- * chose it in the last two weeks. `isNew` until the person looks at their club news. The admin
- * chose it, so their own clubs are left out.
- */
 export async function findCurrentPickNews(db: Database, userId: string, now = new Date()) {
   const recent = new Date(now.getTime() - RECENT_MS);
   const [seenAt, found] = await Promise.all([
@@ -93,18 +79,42 @@ export async function findCurrentPickNews(db: Database, userId: string, now = ne
   }));
 }
 
-/** How many discussions and current picks hold something the person has not been shown. */
-export async function countClubNews(db: Database, userId: string): Promise<number> {
-  const [news, picks] = await Promise.all([
-    findClubNews(db, userId),
-    findCurrentPickNews(db, userId),
+export async function countClubNews(
+  db: Database,
+  userId: string,
+  knownSeenAt?: Date | null,
+  now = new Date(),
+): Promise<number> {
+  const recent = new Date(now.getTime() - RECENT_MS);
+  const seenAt = knownSeenAt !== undefined ? knownSeenAt : await seenAtOf(db, userId);
+  const unseen = seenAt && seenAt > recent ? seenAt : recent;
+  const [[threads], [picks]] = await Promise.all([
+    db
+      .select({ count: count() })
+      .from(clubThreads)
+      .innerJoin(
+        clubMembers,
+        and(eq(clubMembers.clubId, clubThreads.clubId), eq(clubMembers.userId, userId)),
+      )
+      .where(and(gt(clubThreads.activeAt, unseen), gt(postsByOthers(userId, unseen), 0))),
+    db
+      .select({ count: count() })
+      .from(clubs)
+      .innerJoin(clubMembers, and(eq(clubMembers.clubId, clubs.id), eq(clubMembers.userId, userId)))
+      .innerJoin(clubPicks, eq(clubPicks.id, clubs.currentPickId))
+      .innerJoin(media, eq(media.id, clubPicks.mediaId))
+      .where(
+        and(
+          ne(clubs.ownerId, userId),
+          gt(clubs.currentPickSetAt, unseen),
+          isNotNull(media.providerId),
+          sql`${media.type} = any(${clubs.mediaTypes})`,
+        ),
+      ),
   ]);
-  return (
-    news.filter((thread) => thread.newPosts > 0).length + picks.filter((pick) => pick.isNew).length
-  );
+  return (threads?.count ?? 0) + (picks?.count ?? 0);
 }
 
-/** Records that the person has now been shown what their clubs posted. */
 export async function markClubNewsSeen(db: Database, userId: string): Promise<void> {
   await db.update(profiles).set({ clubPostsSeenAt: new Date() }).where(eq(profiles.userId, userId));
 }

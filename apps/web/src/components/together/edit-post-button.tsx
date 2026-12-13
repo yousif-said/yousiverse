@@ -17,11 +17,9 @@ import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
 
 type Props =
-  /** A discussion's title and opening post. */
   | { kind: "discussion"; id: string; title: string; body: string }
   | { kind: "reply"; id: string; body: string };
 
-/** Lets the member who wrote a post change its words. */
 export function EditPostButton(props: Props) {
   const trpc = useTRPC();
   const router = useRouter();

@@ -10,11 +10,6 @@ import { GUTTER } from "@/lib/theme";
 
 const CODE_LENGTH = 6;
 
-/**
- * Signing in by email: the email carries a link and a six-digit code, and the code is typed
- * here. The link is given the web app's address to land on, so it works on whatever device the
- * email is opened on, and the phone only ever asks for the code.
- */
 export default function SignIn() {
   const [email, setEmail] = useState("");
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -32,8 +27,8 @@ export default function SignIn() {
     if (error) {
       setProblem(
         error.status === 429
-          ? "Too many emails were asked for. Wait a few minutes and try again."
-          : "The email could not be sent. Check the address and try again.",
+          ? "Too many requests. Wait a few minutes and try again."
+          : "Could not send email. Check the address and try again.",
       );
       return;
     }
@@ -46,7 +41,7 @@ export default function SignIn() {
     setProblem(null);
     const { error } = await authClient.signIn.emailOtp({ email: sentTo, otp: code });
     setBusy(false);
-    // Signed in, the root layout swaps this screen for the app by itself.
+
     if (error) setProblem("That code did not work. Check it, or send a new email.");
   };
 
@@ -83,6 +78,7 @@ export default function SignIn() {
                 disabled={code.length !== CODE_LENGTH}
                 onPress={enter}
               />
+              <Button label="Send again" disabled={busy} onPress={send} />
               <Button
                 label="Use a different email"
                 disabled={busy}
@@ -107,10 +103,10 @@ export default function SignIn() {
                 autoCorrect={false}
                 returnKeyType="send"
                 onSubmitEditing={send}
-                hint="No password required."
+                hint="No password required"
               />
               <Button
-                label="Email me a code"
+                label="Send sign-in code"
                 kind="primary"
                 busy={busy}
                 disabled={!email.trim()}

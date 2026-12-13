@@ -13,7 +13,6 @@ import { VISIBILITY_CHOICES, type Visibility } from "@/lib/visibility";
 import { useTRPC } from "@/trpc/client";
 import { Segmented } from "./segmented";
 
-/** True once the person has said who sees what they add. Kept in step by `FirstSave`. */
 let chosen = true;
 let waiting: ((goAhead: boolean) => void) | null = null;
 const listeners = new Set<() => void>();
@@ -23,11 +22,6 @@ function change(next: typeof waiting) {
   for (const listener of listeners) listener();
 }
 
-/**
- * Called before anything of the person's is saved. The first time, it asks who should see what
- * they add and waits for the answer; every time after, it goes straight ahead. Resolves false
- * when they close the question without answering, and then nothing should be saved.
- */
 export function beforeFirstSave(): Promise<boolean> {
   if (chosen) return Promise.resolve(true);
   return new Promise((resolve) => {
@@ -43,21 +37,15 @@ function subscribe(listener: () => void) {
 
 const Usual = createContext<Visibility>("public");
 
-/** Who sees what the person adds unless they say otherwise: what a visibility control starts on. */
 export function useUsualVisibility(): Visibility {
   return useContext(Usual);
 }
 
 type Props = {
-  /** The person's choice so far. Null until they have made one. */
   usual: Visibility | null;
   children: React.ReactNode;
 };
 
-/**
- * Holds the person's usual visibility for everything inside it, and is where the first-save
- * question appears. Rendered once, by the app shell.
- */
 export function FirstSave({ usual: stored, children }: Props) {
   const trpc = useTRPC();
   const choiceId = useId();
@@ -69,7 +57,7 @@ export function FirstSave({ usual: stored, children }: Props) {
     () => waiting !== null,
     () => false,
   );
-  // Settings change it too; a fresh page brings the new value.
+
   const [seen, setSeen] = useState(stored);
   if (seen !== stored) {
     setSeen(stored);

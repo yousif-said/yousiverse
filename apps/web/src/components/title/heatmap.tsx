@@ -10,25 +10,22 @@ type Episode = { id: string; episodeNumber: number; name: string; airDate: strin
 type Rating = { average: number | null; mine: number | null };
 
 type Props = {
-  /** The show's own page; episode pages sit under it. */
   showPath: string;
   seasons: { seasonNumber: number; episodes: Episode[] }[];
-  /** Everyone's average and the viewer's own rating, in quarter points, by episode id. */
+
   ratings: Map<string, Rating>;
-  /** Today in the US, to tell an episode that has aired from one that has not. */
+
   today: string;
 };
 
-// The two ends of the scale, out of 10. Most episodes of most shows average between them, so
-// the whole ramp gets used; anything outside takes the nearest end.
 const DARKEST_AT = 7.2;
 const BRIGHTEST_AT = 9.6;
-// Past this share of the ramp a cell is light enough to need dark numbers.
+
 const DARK_TEXT_ABOVE = 0.52;
 
 type CellProps = {
   href: string;
-  /** "Season 2, episode 4" or "Special 1": which episode this is, for screen readers. */
+
   place: string;
   episode: Episode;
   rating: Rating | undefined;
@@ -58,7 +55,6 @@ function Cell({ href, place, episode, rating, aired }: CellProps) {
   const style = { "--q": strength.toFixed(2) } as CSSProperties;
   const shown = average !== null ? average.toFixed(1) : aired ? "–" : "·";
 
-  // An episode that is out is rated from here, in a dialog; one still to come only has a page.
   if (!aired) {
     return (
       <Link
@@ -88,10 +84,6 @@ function Cell({ href, place, episode, rating, aired }: CellProps) {
   );
 }
 
-/**
- * Every episode's average as a grid, one row per season, so a show's high and low points can
- * be seen at a glance. Each cell is a link to its episode and says in words what it shows.
- */
 export function Heatmap({ showPath, seasons, ratings, today }: Props) {
   const columns = Math.max(...seasons.map((season) => season.episodes.length));
 

@@ -5,7 +5,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { pictureTypeOf } from "../src/pictures";
 import { anonymous, signedInAs } from "./helpers";
 
-// Vercel Blob, as far as the app uses it: what is put is kept here, and deleting forgets it.
 const stored = vi.hoisted(() => new Set<string>());
 vi.mock("@vercel/blob", () => ({
   put: vi.fn(async (pathname: string) => {
@@ -110,7 +109,7 @@ describe("choosing a picture", () => {
       picture: "https://image.tmdb.org/t/p/w500/matrix.jpg",
       pictureFrom: { type: "movie", providerId: "603", title: "The Matrix" },
     });
-    // Someone else cannot take a poster from outside their own library.
+
     await expect(
       grace.caller.profiles.setPicture({ kind: "poster", mediaId }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
@@ -134,7 +133,7 @@ describe("uploading a picture", () => {
       /^https:\/\/store\.public\.blob\.vercel-storage\.com\/pictures\/[0-9a-f-]{36}\.webp$/,
     );
     expect(picture).not.toContain("ada");
-    // Each upload replaced the one before, which was deleted.
+
     expect([...stored]).toEqual([picture]);
   });
 

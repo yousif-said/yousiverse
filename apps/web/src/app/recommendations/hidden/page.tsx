@@ -10,7 +10,6 @@ import { getQueryClient, trpc } from "@/trpc/server";
 
 export const metadata: Metadata = { title: "Hidden titles" };
 
-/** The titles the person asked not to be suggested, each with the way to let it be suggested again. */
 export default async function HiddenPage() {
   await requireSession("/recommendations/hidden");
   const hidden = await getQueryClient().fetchQuery(trpc.recommendations.hidden.queryOptions());
@@ -18,10 +17,10 @@ export default async function HiddenPage() {
   return (
     <div className="page page--narrow">
       <Crumb href="/recommendations">For you</Crumb>
-      <PageHeader title="Hidden titles" lede="Titles you chose not to be suggested." />
+      <PageHeader title="Hidden titles" />
       {hidden.length === 0 ? (
         <div className="empty">
-          <p>Nothing hidden.</p>
+          <p>Nothing hidden</p>
         </div>
       ) : (
         <ul>

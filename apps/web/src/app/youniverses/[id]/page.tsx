@@ -50,7 +50,6 @@ type ProgressProps = {
   status: Map<string, LibraryStatus>;
 };
 
-/** How far the person is through the universe, and one button to want the rest of it. */
 function Progress({ universe, status }: ProgressProps) {
   const { titles } = universe;
   const { total, finished, started, wanted } = universeProgress(titles, status);
@@ -85,7 +84,7 @@ export default async function UniversePage({
 }: PageProps<"/youniverses/[id]">) {
   const { id } = await params;
   const { types, view } = await searchParams;
-  // First and alone: the queries below run together, and any of them could refuse first.
+
   await requireSession(`/youniverses/${id}`);
   const queryClient = getQueryClient();
   const [universe, canReview] = await Promise.all([
@@ -99,7 +98,7 @@ export default async function UniversePage({
     queryClient.fetchQuery(trpc.ratings.averages.queryOptions({ mediaIds })),
   ]);
   const offered = MEDIA_TYPES.filter((type) => titles.some((title) => title.type === type));
-  // A type the universe has none of is passed over, as if it had not been asked for.
+
   const chosen = typesFrom(types).filter((type) => offered.includes(type));
   const shown =
     chosen.length === 0 ? titles : titles.filter((title) => chosen.includes(title.type));
@@ -134,7 +133,6 @@ export default async function UniversePage({
           )}
         </PageHeader>
 
-        {/* With no choice made, a computer opens the map and a phone the list (universe.css). */}
         <section className="section looks" data-view={shownView} aria-label="Titles">
           <LinkSegmented
             label="Show as"

@@ -8,13 +8,12 @@ import { useTRPC } from "@/trpc/client";
 
 type Props = {
   threadId: string;
-  /** The member who is replying, for their mark beside the box. */
+
   username: string | null;
   name: string | null;
   picture?: string | null;
 };
 
-/** Where a member adds to a discussion. */
 export function ReplyComposer({ threadId, username, name, picture }: Props) {
   const trpc = useTRPC();
   const router = useRouter();

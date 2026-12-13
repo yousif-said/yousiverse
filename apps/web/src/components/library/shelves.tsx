@@ -8,21 +8,16 @@ import { LIMITED_TO, type LibraryListEntry, progressLine } from "@/lib/library-v
 import { EntryMenu } from "./entry-menu";
 
 type Props = {
-  /** The entries to show, already filtered and in order. */
   entries: LibraryListEntry[];
-  /** Set when only one status is shown, so there is nothing to group by. */
+
   status?: LibraryStatus;
   today: string;
-  /** How many titles each status holds, which can be more than the entries given. */
+
   totals: Record<LibraryStatus, number>;
-  /** For each status, the page that shows it in full. */
+
   seeAll: Record<LibraryStatus, string>;
 };
 
-/**
- * A card's second line: the medium, the person's own rating, then how far through they are (or
- * the year), a mark when not everyone can see the entry, and the menu that moves or removes it.
- */
 function EntryMeta({ entry, today }: { entry: LibraryListEntry; today: string }) {
   const detail = entry.progress ? progressLine(entry.progress, today).text : entry.releaseYear;
   const limitedTo = entry.visibility === "public" ? null : LIMITED_TO[entry.visibility];
@@ -48,11 +43,6 @@ function cards(entries: LibraryListEntry[], today: string) {
   ));
 }
 
-/**
- * The library as shelves: one row per status that scrolls sideways, what is under way first and
- * largest. Filtered to a single status it is one wall with no heading, because the filter already
- * says which.
- */
 export function LibraryShelves({ entries, status, today, totals, seeAll }: Props) {
   if (status) return <Wall>{cards(entries, today)}</Wall>;
 

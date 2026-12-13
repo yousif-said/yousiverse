@@ -19,7 +19,7 @@ export default async function ImportDetailPage({ params }: PageProps<"/import/[i
   return (
     <div className="page page--narrow">
       <ImportHeader />
-      {/* Keyed by import, so opening another one starts from what is stored for it. */}
+
       <ImportRun
         key={job.id}
         importId={job.id}

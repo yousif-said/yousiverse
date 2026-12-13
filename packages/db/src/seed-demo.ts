@@ -19,11 +19,6 @@ import {
   users,
 } from "./schema";
 
-// A small made-up world for looking at the app with: six people who follow each other, with
-// libraries, ratings, reviews, lists, and two clubs, over the titles already in the catalog
-// (run `db:seed` first). Safe to run again: the demo people are removed and made afresh.
-// Sign in as one of them with their address, e.g. ada@demo.test; the link is printed by `bun dev`.
-
 if (process.env.NODE_ENV === "production" || process.env.VERCEL) {
   throw new Error("The demo seed is for a developer's own database only.");
 }
@@ -39,7 +34,6 @@ const PEOPLE = [
 const DEMO_ID = "demo-";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** The same "random" numbers on every run, so the demo world looks the same each time. */
 function makeRandom(seed: number) {
   let state = seed;
   return () => {
@@ -79,7 +73,7 @@ const people = PEOPLE.map((name) => {
 await db
   .insert(users)
   .values(people.map(({ id, name, email }) => ({ id, name, email, emailVerified: true })));
-// Some keep their initials and some chose one of the app's drawings, so both kinds of picture show.
+
 const DEMO_DRAWINGS = ["astronaut", null, "detective", "witch", null, "robot"];
 await db.insert(profiles).values(
   people.map(({ id, username }, index) => {
@@ -90,7 +84,6 @@ await db.insert(profiles).values(
   }),
 );
 
-// Everyone follows the next two people round the table, so some pairs are friends and some are not.
 await db.insert(follows).values(
   people.flatMap((person, index) =>
     [1, 2, 5].map((step) => ({
@@ -124,7 +117,7 @@ for (const person of people) {
     finished.map((entry) => ({
       userId: person.id,
       mediaId: entry.mediaId,
-      // Quarter points, mostly between 6 and 10.
+
       value: 24 + Math.floor(random() * 17),
     })),
   );

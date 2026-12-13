@@ -12,7 +12,6 @@ const KIND_CHOICES: Record<LinkKind, string> = {
   same_franchise: "Both are in the same franchise",
 };
 
-/** Links two titles by hand, each named by the address of its page. */
 export function LinkForm() {
   const trpc = useTRPC();
   const router = useRouter();

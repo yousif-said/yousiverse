@@ -11,13 +11,9 @@ import { Ready } from "./ready";
 import { Resume } from "./resume";
 import { Together } from "./together";
 
-/**
- * Home for a signed-in person. It leads with what to pick back up; every section after that
- * appears only when it has something in it.
- */
 export async function Dashboard({ name }: { name: string }) {
   const queryClient = getQueryClient();
-  // The recommendations at the foot of the page do not depend on the summary, so they start now.
+
   void queryClient.prefetchQuery(trpc.recommendations.forYou.queryOptions());
   const summary = await queryClient.fetchQuery(trpc.home.summary.queryOptions());
   if (summary.librarySize === 0) return <FirstRun name={name} summary={summary} />;

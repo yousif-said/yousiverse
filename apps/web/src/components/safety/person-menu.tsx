@@ -25,14 +25,10 @@ import { ReportDialog } from "./report-dialog";
 type Props = {
   username: string;
   name: string;
-  /** Whether they show a picture of their own choosing, which can then be reported by itself. */
+
   hasPicture: boolean;
 };
 
-/**
- * What else a person can do about someone else, on their profile: block them, or report them
- * or their picture.
- */
 export function PersonMenu({ username, name, hasPicture }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
@@ -49,7 +45,7 @@ export function PersonMenu({ username, name, hasPicture }: Props) {
       return;
     }
     toast(`Blocked ${name}`);
-    // Their profile no longer exists for the person who blocked them.
+
     router.push("/people");
     router.refresh();
   }

@@ -1,11 +1,3 @@
-/**
- * Copies the logo of every streaming service Watchmode lists for the US into the web app
- * (`apps/web/public/services`), so pages show the app's own copy instead of asking Watchmode's
- * image host for each one. Run `bun run --cwd packages/integrations logos` now and then: it
- * spends one Watchmode request, fetches only logos not copied yet, and rewrites the list of
- * copies (`apps/web/src/lib/service-logos.ts`) that `ServiceMark` reads. A service whose logo
- * is not copied keeps showing Watchmode's.
- */
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { getStreamingServices } from "../src/watchmode";
 

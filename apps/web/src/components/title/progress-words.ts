@@ -3,10 +3,6 @@ import type { LibraryEntry } from "../../lib/library";
 
 type Progress = NonNullable<LibraryEntry["progress"]>;
 
-/**
- * How far through a show someone is, in words, and how full to draw the bar (0 to 100),
- * measured within the season of the next episode.
- */
 export function progressInWords(
   progress: Progress,
   today: string,

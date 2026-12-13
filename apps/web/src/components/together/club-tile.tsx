@@ -12,14 +12,12 @@ import { AccessChip } from "./club-parts";
 
 type Props = {
   club: RouterOutputs["clubs"]["discover"][number];
-  /** Whether the viewer is a member, and so cares more about what is being said than who its admin is. */
+
   joined: boolean;
 };
 
-// A lead with no measured color leaves the tile plain instead of borrowing the page's color.
 const PLAIN = { "--tone-s": 0 } as CSSProperties;
 
-/** A club in a grid of clubs: its banner, its latest picks, what it covers, who is in it. */
 export function ClubTile({ club, joined }: Props) {
   const lead = club.picks[0];
   const latest = club.latestDiscussion;

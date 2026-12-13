@@ -15,7 +15,6 @@ const befriend = async (one: Person, other: Person) => {
   await other.caller.follows.follow({ username: one.user.name.toLowerCase() });
 };
 
-/** Grace's review of the title, as Ada is given it. */
 const gracesReview = async (reader: Person) => {
   const { others } = await reader.caller.reviews.list({ target: { mediaId } });
   const review = others.find((each) => each.author === "grace");
@@ -49,13 +48,12 @@ describe("spoilers", () => {
     });
 
     expect(await gracesReview(ada)).toMatchObject({ spoiler: true, kept: true });
-    // Wanting it is not having seen it.
+
     await ada.caller.library.save({ mediaId, status: "want" });
     expect((await gracesReview(ada)).kept).toBe(true);
     await ada.caller.ratings.save({ target: { mediaId }, value: 30 });
     expect(await gracesReview(ada)).toMatchObject({ spoiler: true, kept: false });
 
-    // Its author is never kept from their own words.
     const { mine } = await grace.caller.reviews.list({ target: { mediaId } });
     expect(mine).toMatchObject({ spoiler: true });
     const [onProfile] = await grace.caller.profiles.reviews({ username: "grace" });
@@ -121,7 +119,6 @@ describe("review replies", () => {
     await ada.caller.reviews.reply({ reviewId, body: "Now I can." });
     expect(await grace.caller.reviews.replies({ reviewId })).toHaveLength(1);
 
-    // Private: only its author.
     await grace.caller.reviews.save({
       target: { mediaId },
       body: "Loved it.",
@@ -145,7 +142,6 @@ describe("review replies", () => {
     expect((await gracesReview(ada)).replies).toBe(1);
     expect(await grace.caller.reviews.replies({ reviewId })).toHaveLength(2);
 
-    // Blocked by the review's author: the review itself is gone for them.
     await grace.caller.safety.block({ username: "ada" });
     await expect(ada.caller.reviews.reply({ reviewId, body: "Still here?" })).rejects.toMatchObject(
       {
@@ -219,11 +215,10 @@ describe("review replies", () => {
       },
     ]);
 
-    // "Reviewer" signs in with the owner's address in tests.
     const { caller: asOwner } = await signedInAs("Reviewer");
     const [listed] = await asOwner.safety.reports();
     expect(listed).toMatchObject({ subject: "reply", replyId, about: "ada", title: "The Matrix" });
-    // Asking to delete the review does nothing for a report about a reply under it.
+
     await asOwner.safety.resolve({ id: listed?.id ?? "", removeReview: true, removeReply: true });
     expect(await grace.caller.reviews.replies({ reviewId })).toEqual([]);
     expect((await grace.caller.reviews.list({ target: { mediaId } })).mine).not.toBeNull();
@@ -270,7 +265,7 @@ describe("recommending a title to a friend", () => {
         providerId: "603",
       },
     ]);
-    // What was sent to Grace is nobody else's to read.
+
     expect(await linus.caller.recommend.received()).toEqual([]);
     expect(await ada.caller.recommend.received()).toEqual([]);
   });
@@ -286,7 +281,6 @@ describe("recommending a title to a friend", () => {
     const [received] = await grace.caller.recommend.received();
     expect(received).toMatchObject({ isNew: false, status: "want" });
 
-    // Only the person it was sent to can dismiss it.
     await ada.caller.recommend.dismiss({ ids: [received?.id ?? ""] });
     expect(await grace.caller.recommend.received()).toHaveLength(1);
     await grace.caller.recommend.dismiss({ ids: [received?.id ?? ""] });
@@ -340,7 +334,6 @@ describe("a club's current pick", () => {
     await ada.caller.clubs.setCurrentPick({ id: clubId, mediaId: null });
     expect(await grace.caller.clubs.currentPick({ id: clubId })).toBeNull();
 
-    // Removing the pick leaves the club with no current one.
     await ada.caller.clubs.setCurrentPick({ id: clubId, mediaId });
     await ada.caller.clubs.removePick({ id: clubId, mediaId });
     expect(await grace.caller.clubs.currentPick({ id: clubId })).toBeNull();
@@ -356,12 +349,12 @@ describe("a club's current pick", () => {
       rating: 28,
       visibility: "private",
     });
-    // Someone outside the club has rated it too, and does not count.
+
     const outsider = await signedInAs("Margaret");
     await outsider.caller.ratings.save({ target: { mediaId }, value: 4 });
 
     const toLinus = await linus.caller.clubs.currentPick({ id: clubId });
-    // The average covers every member, as the list of picks does; the names do not.
+
     expect(toLinus?.clubRating).toEqual({ average: 32, count: 2 });
     expect(toLinus?.ratings).toMatchObject([{ username: "ada", value: 36, isViewer: false }]);
     const toGrace = await grace.caller.clubs.currentPick({ id: clubId });

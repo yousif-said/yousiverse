@@ -16,10 +16,6 @@ import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
 import { problemFrom } from "./problem";
 
-/**
- * For a club's members: the dialog that lists their friends and invites them one at a time.
- * A friend who is invited is told on their alerts page and joins only if they accept.
- */
 export function InviteFriendsButton({ clubId }: { clubId: string }) {
   const trpc = useTRPC();
   const [open, setOpen] = useState(false);

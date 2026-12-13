@@ -112,7 +112,7 @@ describe("club picks", () => {
     await ada.caller.clubs.addPick({ id: bookClub, mediaId: titles.dune });
     await ada.caller.ratings.save({ target: { mediaId: titles.dune }, value: 40 });
     await grace.caller.ratings.save({ target: { mediaId: titles.dune }, value: 30 });
-    // Linus is not a member, so his rating does not count.
+
     await linus.caller.ratings.save({ target: { mediaId: titles.dune }, value: 0 });
 
     expect(await signedIn.clubs.picks({ id: bookClub })).toMatchObject([
@@ -254,7 +254,6 @@ describe("club picks", () => {
     });
     await grace.caller.clubs.addPick({ id: bookClub, mediaId: titles.dune });
 
-    // Every club she is in, by name; one that is not for books is listed and says so.
     expect(await grace.caller.clubs.forTitle({ mediaId: titles.dune })).toEqual([
       expect.objectContaining({ id: films.id, name: "Friday Films", covers: false, picked: false }),
       {
@@ -275,7 +274,6 @@ describe("club picks", () => {
       { id: bookClub, covers: false },
     ]);
 
-    // The average is the members' own: someone outside the club does not move it.
     await ada.caller.ratings.save({ target: { mediaId: titles.dune }, value: 32 });
     await grace.caller.ratings.save({ target: { mediaId: titles.dune }, value: 36 });
     await linus.caller.ratings.save({ target: { mediaId: titles.dune }, value: 4 });
@@ -283,12 +281,12 @@ describe("club picks", () => {
       { id: films.id },
       { id: bookClub, average: 34 },
     ]);
-    // A game is covered by neither, and both are still listed.
+
     expect(await grace.caller.clubs.forTitle({ mediaId: titles.hades })).toMatchObject([
       { id: films.id, covers: false, picked: false },
       { id: bookClub, covers: false, picked: false },
     ]);
-    // Linus is in no clubs.
+
     expect(await linus.caller.clubs.forTitle({ mediaId: titles.dune })).toEqual([]);
     await expect(anonymous.clubs.forTitle({ mediaId: titles.dune })).rejects.toMatchObject({
       code: "UNAUTHORIZED",

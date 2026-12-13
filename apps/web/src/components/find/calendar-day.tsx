@@ -10,11 +10,10 @@ import { type LibraryStatus, STATUS_ICONS, statusLabel } from "@/lib/library";
 type Props = {
   day: Day;
   today: string;
-  /** The signed-in person's status for each title, by media id. */
+
   statuses: Map<string, LibraryStatus>;
 };
 
-/** One day of the calendar: its date, and a row for everything that comes out on it. */
 export function CalendarDay({ day, today, statuses }: Props) {
   const isToday = day.date === today;
   return (

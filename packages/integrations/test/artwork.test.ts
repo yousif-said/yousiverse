@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dominantColor, measureArtwork } from "../src/artwork";
 
-/** Raw RGB pixels: each color repeated `count` times. */
 function pixels(...runs: [color: [number, number, number], count: number][]): Uint8Array {
   return new Uint8Array(runs.flatMap(([color, count]) => Array(count).fill(color).flat()));
 }

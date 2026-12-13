@@ -37,7 +37,7 @@ function TitleLink({ side }: { side: Side }) {
 export default async function FranchiseLinksPage() {
   await requireSession("/admin/links");
   const queryClient = getQueryClient();
-  // The page does not exist for anyone who is not a reviewer.
+
   if (!(await queryClient.fetchQuery(trpc.links.canReview.queryOptions()))) notFound();
 
   const [{ pending, pendingCount, uncheckedTitles }, verified] = await Promise.all([

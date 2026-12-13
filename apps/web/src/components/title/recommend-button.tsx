@@ -18,18 +18,13 @@ import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
 import { CheckRow } from "./check-row";
 
-// Matches the limits the API enforces.
 const MAX_NOTE_LENGTH = 280;
 const MAX_FRIENDS_AT_ONCE = 10;
-/** With more friends than this, a box narrows the list by name. */
+
 const SEARCH_FROM = 8;
 
 type Props = { mediaId: string; title: string };
 
-/**
- * Recommends a title to friends, with a few words if the person likes. Nothing is sent until
- * Send is pressed. A friend already sent this title is shown as such and cannot be sent it again.
- */
 export function RecommendButton({ mediaId, title }: Props) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -83,7 +78,7 @@ export function RecommendButton({ mediaId, title }: Props) {
       }}
     >
       <DialogTrigger asChild>
-        <button type="button" className="btn btn--sm btn--soft">
+        <button type="button" className="btn btn--soft">
           <Icon name="user" size="sm" />
           Recommend
         </button>
@@ -93,11 +88,11 @@ export function RecommendButton({ mediaId, title }: Props) {
           <DialogTitle>Recommend to a friend</DialogTitle>
           {friends.isError || sent.isError ? (
             <p role="alert" className="error">
-              Your friends could not be loaded. Check your connection and try again.
+              Could not load your friends. Check your connection and try again.
             </p>
           ) : !friends.data || !sent.data ? (
             <p className="dim" role="status">
-              Loading your friends
+              Loading friends…
             </p>
           ) : everyone.length === 0 ? (
             <p className="dim">
@@ -109,7 +104,7 @@ export function RecommendButton({ mediaId, title }: Props) {
           ) : (
             <>
               <DialogDescription>
-                They will see <cite>{title}</cite> in their notifications.
+                They will see <cite>{title}</cite> in their notifications
               </DialogDescription>
               {everyone.length > SEARCH_FROM && (
                 <div className="field">
@@ -147,9 +142,11 @@ export function RecommendButton({ mediaId, title }: Props) {
                   );
                 })}
               </ul>
-              {shown.length === 0 && <p className="dim">No friend by that name.</p>}
+              {shown.length === 0 && <p className="dim">No friend by that name</p>}
               <div className="field">
-                <label htmlFor={noteId}>Add a note (optional)</label>
+                <label htmlFor={noteId}>
+                  Note <span className="hint">(optional)</span>
+                </label>
                 <Textarea id={noteId} name="note" maxLength={MAX_NOTE_LENGTH} rows={2} />
               </div>
             </>

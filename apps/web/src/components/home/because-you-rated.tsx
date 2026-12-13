@@ -5,11 +5,6 @@ import { SectionHead } from "@/components/ui/section-head";
 import { formatRating } from "@/lib/format";
 import { getQueryClient, trpc } from "@/trpc/server";
 
-/**
- * One row of recommendations: the best suggestions of every medium, or else titles
- * like the one favorite they have. Rendered inside a `Suspense` boundary: the first time,
- * similar titles are fetched from a provider, and the rest of Home should not wait for that.
- */
 export async function BecauseYouRated() {
   const { picks, rows } = await getQueryClient().fetchQuery(
     trpc.recommendations.forYou.queryOptions(),

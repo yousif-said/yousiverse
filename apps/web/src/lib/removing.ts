@@ -1,10 +1,5 @@
 import { confirmAction } from "@/components/ui/confirm";
 
-/**
- * Removes something that may carry a review, which the API will not delete unasked. `run` is tried
- * as it is first, and again once the person agrees to lose the review. Answers undefined if they
- * do not, and nothing has then changed.
- */
 export async function removing<Removed>(
   run: (deleteReview: boolean) => Promise<Removed>,
 ): Promise<Removed | undefined> {

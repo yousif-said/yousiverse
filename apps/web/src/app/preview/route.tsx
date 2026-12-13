@@ -1,10 +1,6 @@
 import { ImageResponse } from "next/og";
 import { logoSvg } from "@/lib/logo";
 
-/**
- * The picture a shared link shows when the page has no artwork of its own: the logo and the
- * name on the night background. Title, list, and universe pages show their own artwork instead.
- */
 export function GET() {
   return new ImageResponse(
     <div

@@ -5,12 +5,7 @@ import { relationTo, universePath, universeProgress, universeTitle } from "@/lib
 import { getMarks } from "@/lib/marks";
 import { getUniverseOfTitle } from "@/lib/universes";
 
-/**
- * The universe a title belongs to, as a strip along its page: every linked title in release
- * order, each with what it is to this one. Renders nothing for a title that stands alone.
- */
 export async function UniverseStrip({ mediaId }: { mediaId: string }) {
-  // Most titles stand alone, and the page has usually asked this already for its hero.
   const universe = await getUniverseOfTitle(mediaId);
   if (!universe) return null;
 

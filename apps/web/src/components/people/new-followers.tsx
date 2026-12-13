@@ -10,10 +10,6 @@ type Follower = {
   isFollowing: boolean;
 };
 
-/**
- * People who followed the viewer lately, each with the way to follow them back, which makes
- * the two friends.
- */
 export function NewFollowers({ followers }: { followers: Follower[] }) {
   return (
     <ul>

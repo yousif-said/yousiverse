@@ -11,11 +11,9 @@ import { MEDIA, MEDIA_TYPES, type MediaType, searchPath } from "@/lib/media";
 import { getMarksOfAll } from "@/lib/universes";
 import { getQueryClient, trpc } from "@/trpc/server";
 
-/** How many results each medium shows when all four are on the page together. */
 const PREVIEW_COUNT = 6;
 const PLACEHOLDER_COUNT = 4;
 
-/** Where each medium's results come from, said under its heading. */
 const SOURCES: Record<MediaType, string> = {
   movie: "From TMDB",
   tv: "From TMDB",
@@ -23,15 +21,10 @@ const SOURCES: Record<MediaType, string> = {
   book: "From Open Library",
 };
 
-/**
- * One medium's results. Every part of the page that needs them asks through here, and the
- * request's query client answers all but the first from what it already holds.
- */
 export function searchTitles(query: string, type: MediaType) {
   return getQueryClient().fetchQuery(trpc.catalog.search.queryOptions({ query, types: [type] }));
 }
 
-/** Youniverses whose name contains the text. There are few enough to look through them all. */
 async function searchUniverses(query: string) {
   const universes = await getQueryClient().fetchQuery(trpc.links.universes.queryOptions());
   return universes.filter(({ name }) => name.toLowerCase().includes(query.toLowerCase()));
@@ -42,14 +35,10 @@ const headingId = (type: MediaType) => `${type}-results`;
 type ResultsProps = {
   query: string;
   type: MediaType;
-  /** Show only the first few, with the way to the rest: for the page that holds every medium. */
+
   preview: boolean;
 };
 
-/**
- * One medium's matches as a wall of cards. On the page that holds every medium, a medium with
- * no matches takes no room; on its own page it says so.
- */
 export async function TitleResults({ query, type, preview }: ResultsProps) {
   const { results, unavailable } = await searchTitles(query, type);
   const { label, plural } = MEDIA[type];
@@ -106,7 +95,6 @@ export async function TitleResults({ query, type, preview }: ResultsProps) {
   );
 }
 
-/** Stands in for one medium's results while its source answers, in that medium's shape. */
 export function ResultsPlaceholder({ type }: { type: MediaType }) {
   return (
     <section className="section--tight" aria-labelledby={headingId(type)}>
@@ -118,24 +106,18 @@ export function ResultsPlaceholder({ type }: { type: MediaType }) {
   );
 }
 
-/** How many titles match, for a tab. Shows nothing while a source is unavailable. */
 export async function ResultCount({ query, types }: { query: string; types: MediaType[] }) {
   const found = await Promise.all(types.map((type) => searchTitles(query, type)));
   if (found.some(({ unavailable }) => unavailable.length > 0)) return null;
   const total = found.reduce((sum, { results }) => sum + results.length, 0);
   return (
     <>
-      {/* Spoken between the two, as `LinkTabs` does for a count it is given: "Movies, 9". */}
       <span className="sr-only">, </span>
       <span className="n">{total.toLocaleString("en-US")}</span>
     </>
   );
 }
 
-/**
- * Says so when no medium has a match. While a source is unavailable it stays quiet: that
- * source's own message already says what is missing.
- */
 export async function NothingFound({ query }: { query: string }) {
   const [universes, ...found] = await Promise.all([
     searchUniverses(query),
@@ -155,7 +137,6 @@ export async function NothingFound({ query }: { query: string }) {
   );
 }
 
-/** Youniverses whose name matches, as tiles. Nothing when none does. */
 export async function UniverseResults({ query }: { query: string }) {
   const universes = await searchUniverses(query);
   if (universes.length === 0) return null;
@@ -179,7 +160,6 @@ export async function UniverseResults({ query }: { query: string }) {
   );
 }
 
-/** The people a search may have been about. They come back with the titles, so this asks nothing new. */
 async function searchCreators(query: string) {
   const [screen, page] = await Promise.all([
     searchTitles(query, "movie"),
@@ -188,7 +168,6 @@ async function searchCreators(query: string) {
   return { people: screen.creators.people, authors: page.creators.authors };
 }
 
-/** How many creators match, for their tab. */
 export async function CreatorCount({ query }: { query: string }) {
   const { people, authors } = await searchCreators(query);
   return (
@@ -199,10 +178,6 @@ export async function CreatorCount({ query }: { query: string }) {
   );
 }
 
-/**
- * Directors, actors, writers, and authors whose name matches, each with their picture where
- * there is one and what they do. Each leads to a page of what they made.
- */
 export async function CreatorResults({ query }: { query: string }) {
   const { people, authors } = await searchCreators(query);
   if (people.length === 0 && authors.length === 0) {

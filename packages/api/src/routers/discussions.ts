@@ -26,19 +26,10 @@ const ONLY_AUTHOR = "Only the member who wrote it can change it.";
 const ONLY_AUTHOR_OR_OWNER = "Only the member who wrote it, or the club's admin, can delete it.";
 
 export const discussionsRouter = router({
-  /**
-   * The discussions in the signed-in person's clubs that other members posted in over the last
-   * two weeks, each with how many posts are new since they last looked.
-   */
   news: protectedProcedure.query(({ ctx }) => findClubNews(ctx.db, ctx.session.user.id)),
 
-  /** Marks what the signed-in person's clubs posted as shown to them. */
   markSeen: protectedProcedure.mutation(({ ctx }) => markClubNewsSeen(ctx.db, ctx.session.user.id)),
 
-  /**
-   * A club's discussions, the most recently active first. Anyone can read a public club's;
-   * an invite-only club's are for its members.
-   */
   list: protectedProcedure.input(z.object({ clubId: z.uuid() })).query(async ({ ctx, input }) => {
     await requireVisibleClub(ctx.db, input.clubId, ctx.session.user.id);
     const threads = await ctx.db
@@ -60,19 +51,18 @@ export const discussionsRouter = router({
       .limit(MAX_THREADS_LISTED);
     return threads.map((thread) => ({
       ...thread,
-      /** The pick it is about, ready to draw and link, if it is about one. */
+
       about: thread.about ? (withPages([thread.about])[0] ?? null) : null,
     }));
   }),
 
-  /** One discussion with its replies, oldest first. */
   get: protectedProcedure.input(z.object({ id: threadId })).query(async ({ ctx, input }) => {
     const viewerId = ctx.session.user.id;
     const thread = await findThread(ctx.db, input.id);
     const { club, member } = await requireVisibleClub(ctx.db, thread.clubId, viewerId);
     const mayRemove = (authorId: string | null) =>
       member && viewerId !== undefined && (viewerId === authorId || viewerId === club.ownerId);
-    // A post is its author's words: the club's admin may delete it, never rewrite it.
+
     const mayEdit = (authorId: string | null) => member && viewerId === authorId;
 
     const [[author], about, replies] = await Promise.all([
@@ -105,7 +95,7 @@ export const discussionsRouter = router({
       club: { id: club.id, name: club.name },
       title: thread.title,
       body: thread.body,
-      /** The title the discussion is about, ready to draw and link, if it is about one. */
+
       about: withPages(about)[0] ?? null,
       author: author?.username ?? null,
       authorName: author?.name ?? null,
@@ -114,7 +104,7 @@ export const discussionsRouter = router({
       editedAt: thread.editedAt,
       canEdit: mayEdit(thread.authorId),
       canRemove: mayRemove(thread.authorId),
-      /** Whether the viewer is a member, and so may reply. */
+
       isMember: member,
       replies: replies.map(({ authorId, ...reply }) => ({
         ...reply,
@@ -124,10 +114,6 @@ export const discussionsRouter = router({
     };
   }),
 
-  /**
-   * Starts a discussion in a club the signed-in person belongs to. It can be about one of the
-   * club's picks, which its page then shows and links.
-   */
   start: protectedProcedure
     .input(
       z.object({
@@ -160,7 +146,6 @@ export const discussionsRouter = router({
       return thread;
     }),
 
-  /** Replies to a discussion, which moves it to the top of its club's list. */
   reply: protectedProcedure.input(z.object({ threadId, body })).mutation(async ({ ctx, input }) => {
     const authorId = ctx.session.user.id;
     const thread = await findThread(ctx.db, input.threadId);
@@ -179,7 +164,6 @@ export const discussionsRouter = router({
     });
   }),
 
-  /** Changes a discussion's title and opening post. Only for its author, while still a member. */
   edit: protectedProcedure
     .input(z.object({ id: threadId, title, body }))
     .mutation(async ({ ctx, input }) => {
@@ -195,7 +179,6 @@ export const discussionsRouter = router({
         .where(eq(clubThreads.id, thread.id));
     }),
 
-  /** Changes one reply. Only for its author, while still a member. */
   editReply: protectedProcedure
     .input(z.object({ id: z.uuid(), body }))
     .mutation(async ({ ctx, input }) => {
@@ -213,7 +196,6 @@ export const discussionsRouter = router({
         .where(eq(clubReplies.id, reply.id));
     }),
 
-  /** Deletes a discussion and its replies. For its author or the club's owner. */
   remove: protectedProcedure.input(z.object({ id: threadId })).mutation(async ({ ctx, input }) => {
     const userId = ctx.session.user.id;
     const thread = await findThread(ctx.db, input.id);
@@ -225,7 +207,6 @@ export const discussionsRouter = router({
     return { clubId: club.id };
   }),
 
-  /** Deletes one reply. For its author or the club's owner. */
   removeReply: protectedProcedure
     .input(z.object({ id: z.uuid() }))
     .mutation(async ({ ctx, input }) => {

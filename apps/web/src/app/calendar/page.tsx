@@ -16,7 +16,6 @@ export const metadata: Metadata = {
   description: "Movies, games, and episodes coming out in the next 90 days.",
 };
 
-// Books have no release dates at their source, so the calendar never lists any.
 const CALENDAR_TYPES = ["movie", "tv", "game"] as const;
 
 export default async function CalendarPage({ searchParams }: PageProps<"/calendar">) {
@@ -30,7 +29,6 @@ export default async function CalendarPage({ searchParams }: PageProps<"/calenda
   );
 }
 
-/** What is coming up among the titles in the person's library. */
 async function Calendar({ type }: { type: Exclude<MediaType, "book"> | undefined }) {
   const { today, until, entries, counts } = await getQueryClient().fetchQuery(
     trpc.calendar.upcoming.queryOptions({ scope: "library", type }),
@@ -41,7 +39,7 @@ async function Calendar({ type }: { type: Exclude<MediaType, "book"> | undefined
 
   return (
     <div className="page">
-      <PageHeader title="Calendar" lede="The next 90 days from your library. US dates." />
+      <PageHeader title="Calendar" lede="Next 90 days from your library (US dates)" />
       <LinkTabs
         label="Filter by type"
         choices={[
@@ -66,7 +64,7 @@ async function Calendar({ type }: { type: Exclude<MediaType, "book"> | undefined
         <div>
           {entries.length === 0 && (
             <div className="empty">
-              <p>Nothing in your library has a release date in the next 90 days.</p>
+              <p>No upcoming releases in the next 90 days</p>
             </div>
           )}
           {weeks.map(({ name, days }) => (

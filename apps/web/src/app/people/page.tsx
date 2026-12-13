@@ -21,7 +21,7 @@ const SIDE_LABELS: Record<Side, string> = {
   following: "Following",
   followers: "Followers",
 };
-/** How many of a list show beside the activity before "Show more". */
+
 const PEOPLE_SHOWN = 8;
 const EMPTY: Record<Side, string> = {
   friends: "No friends yet",
@@ -29,7 +29,6 @@ const EMPTY: Record<Side, string> = {
   followers: "No followers yet",
 };
 
-/** A page marker from the address bar, if it is one the activity can use. */
 const MARKER = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}\|(library|review|list)\|[0-9a-f-]{36}$/;
 const markerOf = (value: string | string[] | undefined) =>
   typeof value === "string" && MARKER.test(value) ? value : undefined;
@@ -69,7 +68,6 @@ function People({ people, relations, me }: { people: Person[]; relations: Relati
   );
 }
 
-/** People whose name or username contains the text. */
 async function Found({ query, me }: { query: string; me: string }) {
   const queryClient = getQueryClient();
   const people = await queryClient.fetchQuery(trpc.profiles.search.queryOptions({ query }));
@@ -93,14 +91,9 @@ async function Found({ query, me }: { query: string; me: string }) {
 
 type CircleProps = { side: Side; all: boolean; me: string; before: string | undefined };
 
-/**
- * The viewer's own circle. What it is up to is one thing, and who is in it another, so they sit
- * side by side: the activity, and beside it friends, following, and followers under one set of
- * tabs, then who might join.
- */
 async function Circle({ side, all, me, before }: CircleProps) {
   const queryClient = getQueryClient();
-  // Read by the activity itself; started here so it does not wait for the lists of people.
+
   void queryClient.prefetchQuery(trpc.feed.following.queryOptions({ before }));
   const [following, followers, suggestions] = await Promise.all([
     queryClient.fetchQuery(trpc.follows.mine.queryOptions()),
@@ -122,7 +115,6 @@ async function Circle({ side, all, me, before }: CircleProps) {
 
   return (
     <div className="feed feed--people section--tight">
-      {/* The heading has a row to itself, so the side panel starts level with the activity. */}
       <SectionHead id="people-activity" title="Activity" />
       <section aria-labelledby="people-activity">
         <Activity before={before} />
@@ -167,11 +159,6 @@ async function Circle({ side, all, me, before }: CircleProps) {
   );
 }
 
-/**
- * Everything about other people in one place: what the ones the viewer follows are up to, a search
- * by name or username, and the viewer's friends, who they follow, and who follows them. Titles are
- * searched elsewhere.
- */
 export default async function PeoplePage({ searchParams }: PageProps<"/people">) {
   const { q, show, all, before: marker } = await searchParams;
   const query = queryOf(q);

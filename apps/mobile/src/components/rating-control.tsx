@@ -6,18 +6,12 @@ import { FONT, useTheme } from "@/lib/theme";
 import { Text } from "./text";
 
 type Props = {
-  /** In quarter points, 0 to 40. */
   value: number;
   onChange: (value: number) => void;
 };
 
-/** One whole point, for the buttons and for VoiceOver's swipe up and down. */
 const STEP = 4;
 
-/**
- * Sets a rating from 0 to 10 in quarter points: drag along the track, or step by a quarter
- * with the buttons. Nothing is stored here; the screen that shows it has the Save button.
- */
 export function RatingControl({ value, onChange }: Props) {
   const theme = useTheme();
   const [width, setWidth] = useState(0);
@@ -36,7 +30,6 @@ export function RatingControl({ value, onChange }: Props) {
         <Step label="Lower by a quarter" sign="−" onPress={() => onChange(nudged(value, -1))} />
         <View
           style={styles.track}
-          // The track itself takes every touch, so positions are measured from its left edge.
           pointerEvents="box-only"
           onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
           onStartShouldSetResponder={() => true}

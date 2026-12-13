@@ -6,7 +6,6 @@ import { Icon } from "@/components/ui/icon";
 import { agoLabel } from "@/lib/days";
 import { getQueryClient, trpc } from "@/trpc/server";
 
-/** What the people the viewer follows did, a day at a time, newest first. */
 export async function Activity({ before }: { before: string | undefined }) {
   const feed = await getQueryClient().fetchQuery(trpc.feed.following.queryOptions({ before }));
 
@@ -26,11 +25,11 @@ export async function Activity({ before }: { before: string | undefined }) {
       {feed.items.length === 0 && (
         <div className="empty">
           {before ? (
-            <p>Nothing older than this.</p>
+            <p>Nothing older than this</p>
           ) : feed.followedCount === 0 ? (
             <p>Follow users to see their activity</p>
           ) : (
-            <p>Nothing from the users you follow yet.</p>
+            <p>No recent activity from users you follow</p>
           )}
         </div>
       )}

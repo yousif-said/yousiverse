@@ -34,7 +34,6 @@ const PIRANESI = {
   providerId: "OL20893680W",
 } as const;
 
-/** Rates a title out of 10. */
 const rate = (caller: Caller, mediaId: string, outOfTen: number) =>
   caller.ratings.save({ target: { mediaId }, value: outOfTen * 4 });
 
@@ -111,7 +110,7 @@ describe("recommendations.forYou", () => {
       provider: "tmdb",
       providerId: "604",
     });
-    // A game that happens to share the movie's provider id must not lend it a rating.
+
     const gameId = await addTitle({
       type: "game",
       title: "Same id, another medium",
@@ -136,9 +135,8 @@ describe("recommendations.forYou", () => {
 
     const { picks, rows } = await caller.recommendations.forYou();
 
-    // The top picks take turns between the media, the strongest first.
     expect(picks.map((pick) => pick.type)).toEqual(["tv", "game", "book", "tv", "game", "book"]);
-    // A show is drawn as a screen, so its suggestions carry a wide image. Games and books have none.
+
     expect(picks[0]).toMatchObject({
       title: "Emergence",
       because: ["Severance"],
@@ -146,12 +144,12 @@ describe("recommendations.forYou", () => {
     });
     expect(rows.map((row) => row.seed.title)).toEqual(["Severance", "Hades", "Piranesi"]);
     expect(rows[1]?.titles.every((game) => game.backdropUrl === null)).toBe(true);
-    // Only a book's row is headed with its author.
+
     expect(rows.map((row) => row.seed.author)).toEqual([null, null, "Susanna Clarke"]);
     expect([...picks, ...(rows[1]?.titles ?? [])]).toContainEqual(
       expect.objectContaining({ type: "game", title: "Hades II" }),
     );
-    // Piranesi is by the same author, but it is the book the suggestions are about.
+
     const books = [...picks, ...(rows[2]?.titles ?? [])].filter((title) => title.type === "book");
     expect(books.map((book) => book.title)).toEqual([
       "Jonathan Strange and Mr. Norrell",
@@ -226,7 +224,7 @@ describe("recommendations.forYou", () => {
     await rate(caller, matrixId, 10);
     await rate(caller, severanceId, 9);
     await caller.recommendations.forYou();
-    // Make the show's only similar title one the movie leads to as well.
+
     await db.delete(similarTitles).where(eq(similarTitles.mediaId, severanceId));
     await db.insert(similarTitles).values({
       mediaId: severanceId,
@@ -291,7 +289,7 @@ describe("recommendations.forYou", () => {
   it("says so when a provider cannot be reached, and still shows the rest", async () => {
     const { caller } = await signedInAs("Ada");
     await rate(caller, await addTitle(MATRIX), 9);
-    // No response is recorded for this title, which is how tests stand in for an outage.
+
     await rate(
       caller,
       await addTitle({ type: "movie", title: "Offline", provider: "tmdb", providerId: "424242" }),
@@ -333,7 +331,7 @@ describe("narrowing, hiding, and linking suggestions", () => {
     const games = await caller.recommendations.forYou({ types: ["game"] });
     expect(suggestions(games).length).toBeGreaterThan(0);
     expect(suggestions(games).every((title) => title.type === "game")).toBe(true);
-    // What there is to choose from does not shrink with the choice.
+
     expect(games.types).toEqual(everything.types);
     expect(games.genres).toEqual(everything.genres);
 
@@ -364,7 +362,7 @@ describe("narrowing, hiding, and linking suggestions", () => {
     const { average: _average, ...shown } = first;
 
     await ada.caller.recommendations.hide(shown);
-    // Hiding the same title twice is not an error.
+
     await ada.caller.recommendations.hide(shown);
 
     expect(keys(suggestions(await ada.caller.recommendations.forYou()))).not.toContain(
@@ -444,7 +442,7 @@ describe("narrowing, hiding, and linking suggestions", () => {
       { fromMediaId: sequel, toMediaId: film, kind: "sequel_of", source: "manual" },
       { fromMediaId: game, toMediaId: film, kind: "same_franchise", source: "manual" },
     ]);
-    // A suggestion waiting for review is not a link.
+
     await db.insert(linkSuggestions).values({
       mediaId: film,
       targetType: "tv",
@@ -455,13 +453,12 @@ describe("narrowing, hiding, and linking suggestions", () => {
     await rate(caller, film, 8);
 
     const { linked } = await caller.recommendations.forYou();
-    // The book and the game, not the sequel (the same medium) and not the unverified show.
+
     expect(linked.map((title) => [title.title, title.because]).sort()).toEqual([
       ["Dune (the book)", "Dune"],
       ["Dune II", "Dune"],
     ]);
 
-    // One already in the library, or hidden, is left out; so is everything for a low rating.
     await caller.library.save({ mediaId: book, status: "want" });
     await caller.recommendations.hide({
       type: "game",
@@ -499,7 +496,7 @@ describe("recommendations.like", () => {
       backdropUrl: expect.stringContaining("https://"),
       status: null,
     });
-    // None of them joined the catalog by being listed.
+
     expect(await db.select().from(media)).toHaveLength(1);
 
     const reloaded = await addTitle({
@@ -550,7 +547,7 @@ describe("recommendations.friends and forUs", () => {
     const mara = await signedInAs("Mara");
     await befriend(ada, mara);
     await befriend(ada, grace);
-    // Followed one way only, in either direction, is not a friend.
+
     await ada.caller.follows.follow({ username: "linus" });
 
     expect(await ada.caller.recommendations.friends()).toEqual([
@@ -603,7 +600,6 @@ describe("recommendations.friends and forUs", () => {
       withMe: false,
     });
 
-    // Both is everyone's now, Ada's own want is gone, and her having finished one hides nothing.
     expect(wanted.map((pick) => [pick.title, pick.wantedBy, pick.everyone])).toEqual([
       ["Both", ["grace", "linus"], true],
       ["Seen by me", ["grace"], false],
@@ -664,7 +660,7 @@ describe("recommendations.friends and forUs", () => {
     await want(grace, shown);
     await want(grace, forFriends, "friends");
     await want(grace, hidden, "private");
-    // The asker's own entries count whatever their visibility.
+
     await want(ada, hidden, "private");
 
     const { wanted } = await ada.caller.recommendations.forUs({ usernames: ["grace"] });
@@ -703,7 +699,7 @@ describe("recommendations.friends and forUs", () => {
         because: [{ title: "Hades", username: "ada", rating: 32 }],
       }),
     );
-    // Nothing either of them already has is suggested, and nothing twice.
+
     const keys = suggested.map((title) => `${title.type}:${title.providerId}`);
     expect(new Set(keys).size).toBe(keys.length);
     expect(keys).not.toContain("movie:603");
@@ -719,7 +715,7 @@ describe("recommendations.friends and forUs", () => {
     await rate(ada.caller, matrix, 10);
     await rate(grace.caller, severance, 9);
     await ada.caller.recommendations.forUs({ usernames: ["grace"] });
-    // Make a title deep in the movie's list the show's first suggestion too.
+
     const deep = (
       await db.select().from(similarTitles).where(eq(similarTitles.mediaId, matrix))
     ).sort((a, b) => b.position - a.position)[0];
@@ -757,7 +753,7 @@ describe("recommendations.friends and forUs", () => {
         and(eq(similarTitles.mediaId, matrix), eq(similarTitles.providerId, first.providerId)),
       );
     if (!listed) throw new Error("The suggestion is not on the movie's list.");
-    // The show grace disliked is like it too.
+
     await db
       .insert(similarTitles)
       .values({ ...listed, id: undefined, mediaId: severance, position: 0 });
@@ -865,7 +861,7 @@ describe("recommendations.friends and forUs", () => {
     expect(ids(await ada.caller.recommendations.forUs({ usernames: ["grace"] }))).not.toContain(
       second.providerId,
     );
-    // Grace hid nothing: asked by her, it is still there.
+
     expect(ids(await grace.caller.recommendations.forUs({ usernames: ["ada"] }))).toContain(
       second.providerId,
     );

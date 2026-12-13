@@ -6,7 +6,6 @@ test("writes, edits, hides, and deletes a review of a book", async ({ page, brow
   await page.goto("/books/OL20893680W");
   const body = `The House is beautiful. ${Date.now()}`;
 
-  // A review goes with a rating, and finishes the book as a rating does.
   await page.getByLabel("Your review").fill(body);
   await expect(page.getByRole("button", { name: "Post review" })).toBeDisabled();
   await writeReview(page, body);
@@ -16,7 +15,6 @@ test("writes, edits, hides, and deletes a review of a book", async ({ page, brow
   );
   await expect(page.getByText(body)).toBeVisible();
 
-  // Anyone else with an account can read a public review.
   const visitor = await browser.newPage();
   await signIn(visitor);
   await visitor.goto("/books/OL20893680W");
@@ -61,7 +59,6 @@ test("opens an episode from its season, then rates and reviews it", async ({ pag
   await page.getByRole("button", { name: "Post review" }).click();
   await expect(page.getByText(body)).toBeVisible();
 
-  // An episode's review stays on the episode, not on the show's page.
   await page.goto("/tv/95396");
   await expect(page.getByRole("heading", { name: "Reviews" })).toBeVisible();
   await expect(page.getByText(body)).toHaveCount(0);

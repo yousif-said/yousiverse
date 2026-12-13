@@ -1,16 +1,5 @@
-/* A club's banner, drawn from what it covers: a patch of sky with one object for each medium,
-   in that medium's color, all lit from the same unseen sun at the top left:
-     movie  a film reel, its film running off it, with the long flat flare of a cinema lens
-     tv     a set with a rounded screen, two dials and an aerial
-     game   a controller
-     book   a book lying open
-   Each floats at a slight tilt of its own. Where they sit depends only on how many there are,
-   so all fifteen combinations are composed rather than stacked. The sky has no edge: it fades
-   into whatever it lies on. Nothing here moves. */
-
 @layer components {
   .banner {
-    /* The light and the dark a world is shaded towards. */
     --lit: var(--bg-raised);
     --unlit: var(--fg);
     --glow: 20%;
@@ -31,7 +20,7 @@
     --unlit: var(--bg);
     --glow: 34%;
   }
-  /* A few faint stars, at night only, sparse and uneven like the app's own sky. */
+
   :is(.dark, .night) .banner::before {
     --star: color-mix(in oklab, var(--fg) 55%, transparent);
     content: "";
@@ -49,7 +38,6 @@
       radial-gradient(1.2px 1.2px at 96% 41%, var(--star) 99%, transparent);
   }
 
-  /* ---------- where the worlds sit: across the right of the sky, largest first ---------- */
   .banner__world {
     --hue: var(--fg);
     position: absolute;
@@ -110,8 +98,6 @@
     --size: 11%;
   }
 
-  /* ---------- how an object is drawn ---------- */
-  /* Its light, spilling into the sky around it. */
   .banner__world::before {
     content: "";
     position: absolute;
@@ -150,7 +136,7 @@
   .banner__world--movie {
     --hue: var(--movie);
   }
-  /* The flare of a lens, flat across the light. */
+
   .banner__world--movie::before {
     background:
       linear-gradient(
@@ -179,8 +165,6 @@
     --tilt: -6deg;
   }
 
-  /* ---------- where banners go ---------- */
-  /* Across the top of a club's page, running into the header under it. */
   .banner.clubsky {
     height: 200px;
     margin: 0 0 -64px;
@@ -188,13 +172,13 @@
   .clubsky + .ph {
     position: relative;
   }
-  /* A strip along the top edge of a club's tile. */
+
   .banner.tile__banner {
     flex: none;
     height: 60px;
     margin: -20px -20px -6px;
   }
-  /* A small framed piece of sky beside an invitation, its worlds drawn to the middle. */
+
   .invite .banner {
     --pull: 26%;
     display: block;

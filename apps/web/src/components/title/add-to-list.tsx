@@ -12,11 +12,13 @@ import {
 } from "@yousiverse/ui/components/dialog";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { useUsualVisibility } from "@/components/ui/first-save";
 import { Icon } from "@/components/ui/icon";
+import { Segmented } from "@/components/ui/segmented";
 import { toast } from "@/components/ui/toast";
 import { pluralize } from "@/lib/format";
 import { MEDIA, type MediaType } from "@/lib/media";
-import { VISIBILITIES, VISIBILITY, type Visibility } from "@/lib/visibility";
+import { VISIBILITY, VISIBILITY_CHOICES, type Visibility } from "@/lib/visibility";
 import { useTRPC } from "@/trpc/client";
 import { CheckRow } from "./check-row";
 import { useTicks } from "./use-ticks";
@@ -26,36 +28,31 @@ type OwnList = {
   name: string;
   visibility: Visibility;
   itemCount: number;
-  /** The kinds of title the list is for. Empty for any kind. */
+
   mediaTypes: MediaType[];
-  /** Whether the list holds this title. */
+
   contains: boolean;
 };
 
 type Props = {
   mediaId: string;
-  /** The title's name, shown under the dialog's heading. */
+
   title: string;
   type: MediaType;
   lists: OwnList[];
 };
 
-/** What the toast says once Save has stored the ticks. */
 function saved(added: OwnList[], removed: OwnList[]): string {
   const [only, ...rest] = [...added, ...removed];
   if (!only || rest.length > 0) return "Lists updated";
   return added.length > 0 ? `Added to ${only.name}` : `Removed from ${only.name}`;
 }
 
-/**
- * Puts a title on the signed-in person's lists or takes it off, and makes a new list for it.
- * The ticks are only a choice until Save is pressed; closing any other way forgets them.
- */
 export function AddToList({ mediaId, title, type, lists: stored }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  // Lists made here, shown until the page behind brings them back with the rest.
+
   const [made, setMade] = useState<OwnList[]>([]);
   const [creating, setCreating] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -183,12 +180,13 @@ export function AddToList({ mediaId, title, type, lists: stored }: Props) {
 
 type NewListProps = { onCreated: (list: OwnList) => void; onCancel: () => void };
 
-/** The form for a new list, shown in place of the lists. It comes back ticked, for Save. */
 function NewList({ onCreated, onCancel }: NewListProps) {
   const trpc = useTRPC();
   const nameId = useId();
   const descriptionId = useId();
-  const [visibility, setVisibility] = useState<Visibility>("public");
+  const visId = useId();
+  const usual = useUsualVisibility();
+  const [visibility, setVisibility] = useState<Visibility>(usual);
   const [failed, setFailed] = useState(false);
   const create = useMutation(trpc.lists.create.mutationOptions());
   const nameField = useRef<HTMLInputElement>(null);
@@ -223,7 +221,7 @@ function NewList({ onCreated, onCancel }: NewListProps) {
           ref={nameField}
           name="name"
           required
-          maxLength={80}
+          maxLength={100}
           placeholder="Rainy-day rewatches"
         />
       </div>
@@ -240,21 +238,13 @@ function NewList({ onCreated, onCancel }: NewListProps) {
         />
       </div>
       <div className="field">
-        <span>Who can see it</span>
-        {/* biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be laid out as this strip. */}
-        <div className="seg" role="group" aria-label="Who can see it">
-          {VISIBILITIES.map((choice) => (
-            <button
-              key={choice}
-              type="button"
-              aria-pressed={visibility === choice}
-              onClick={() => setVisibility(choice)}
-            >
-              <Icon name={VISIBILITY[choice].icon} size="sm" />
-              {VISIBILITY[choice].label}
-            </button>
-          ))}
-        </div>
+        <span id={visId}>Who can see it</span>
+        <Segmented
+          labelledBy={visId}
+          options={VISIBILITY_CHOICES}
+          value={visibility}
+          onChange={setVisibility}
+        />
       </div>
       {failed && (
         <p role="alert" className="error">

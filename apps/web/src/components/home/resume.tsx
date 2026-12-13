@@ -18,16 +18,14 @@ type InProgress = HomeSummary["inProgress"];
 type Lead = NonNullable<InProgress["lead"]>;
 type Entry = InProgress["others"][number];
 
-/** The title Home leads with: its artwork, how far through it the person is, and what is next. */
 function LeadTitle({ lead, today }: { lead: Lead; today: string }) {
   const titleHref = mediaPath(lead.type, lead.providerId);
-  // A wide picture fills the card. A book or a game with only its cover would be cropped to a
-  // sliver of it, so the cover stands whole at the side over its own blurred light instead.
+
   const wide = lead.backdropUrl ?? null;
   const cover = wide ? null : lead.posterUrl;
   const line = lead.progress && progressLine(lead.progress, today);
   const next = lead.progress?.kind === "episodes" ? lead.progress.next : null;
-  // Only an episode that is out can be watched; one still to air is named with its date instead.
+
   const episodeOut =
     next?.airDate && next.airDate <= today && lead.nextEpisode
       ? { ...next, ...lead.nextEpisode }
@@ -53,7 +51,6 @@ function LeadTitle({ lead, today }: { lead: Lead; today: string }) {
       <div className="resume__body">
         <span className="label">Pick up where you left off</span>
         <h2 className="d2">
-          {/* Its click area covers the whole card; the episode's buttons sit above it. */}
           <Link className="resume__link" href={titleHref}>
             {lead.title}
           </Link>
@@ -87,7 +84,6 @@ function LeadTitle({ lead, today }: { lead: Lead; today: string }) {
   );
 }
 
-/** Home's lead: the title to pick back up, then a shelf of whatever else is under way. */
 export function Resume({ inProgress, today }: { inProgress: InProgress; today: string }) {
   const { lead, others, total } = inProgress;
   if (!lead) return null;
@@ -122,7 +118,6 @@ export function Resume({ inProgress, today }: { inProgress: InProgress; today: s
   );
 }
 
-/** A card's second line on that shelf: the medium, then how far through it the person is. */
 function Where({ entry, today }: { entry: Entry; today: string }) {
   const line = entry.progress && progressLine(entry.progress, today);
   return (

@@ -12,6 +12,7 @@ import { MemberName } from "@/components/member-name";
 import { DismissRecommendation } from "@/components/notifications/dismiss-recommendation";
 import { MarkSeen } from "@/components/notifications/mark-seen";
 import { NewFollowers } from "@/components/people/new-followers";
+import { getViewer } from "@/components/shell/viewer";
 import { AlertsSkeleton } from "@/components/states/page-skeletons";
 import { ClubBanner } from "@/components/together/club-banner";
 import {
@@ -48,8 +49,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/no
   const { show } = await searchParams;
   const asked = TABS.find((tab) => tab === show);
   await requireSession(asked ? tabPath(asked) : "/notifications");
-  // Without a tab in the address, go to the first one with something new. The tab is then in
-  // the address, so marking its news as seen cannot move the person to another tab.
+
   if (!asked) {
     const shell = await getQueryClient().fetchQuery(trpc.home.shell.queryOptions());
     const fresh: Record<Tab, number> = {
@@ -68,30 +68,22 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/no
   );
 }
 
-/**
- * Everything waiting for the person, one kind to a tab: their alerts, who followed them, what
- * their clubs are saying and have moved on to, what friends recommended, and replies to their
- * reviews. Each tab counts only what is new.
- */
 async function Notifications({ tab }: { tab: Tab }) {
   const queryClient = getQueryClient();
-  const [
-    { alerts, emails, limit },
-    followers,
-    invitations,
-    discussions,
-    picks,
-    recommended,
-    replies,
-  ] = await Promise.all([
-    queryClient.fetchQuery(trpc.alerts.mine.queryOptions()),
-    queryClient.fetchQuery(trpc.follows.news.queryOptions()),
-    queryClient.fetchQuery(trpc.clubs.invitations.queryOptions()),
-    queryClient.fetchQuery(trpc.discussions.news.queryOptions()),
-    queryClient.fetchQuery(trpc.clubs.pickNews.queryOptions()),
-    queryClient.fetchQuery(trpc.recommend.received.queryOptions()),
-    queryClient.fetchQuery(trpc.reviews.replyNews.queryOptions()),
-  ]);
+  const [viewer, alertsData, followers, invitations, discussions, picks, recommended, replies] =
+    await Promise.all([
+      getViewer(),
+      tab === "alerts"
+        ? queryClient.fetchQuery(trpc.alerts.mine.queryOptions())
+        : { alerts: [], emails: true, limit: 100 },
+      tab === "followers" ? queryClient.fetchQuery(trpc.follows.news.queryOptions()) : [],
+      tab === "clubs" ? queryClient.fetchQuery(trpc.clubs.invitations.queryOptions()) : [],
+      tab === "clubs" ? queryClient.fetchQuery(trpc.discussions.news.queryOptions()) : [],
+      tab === "clubs" ? queryClient.fetchQuery(trpc.clubs.pickNews.queryOptions()) : [],
+      tab === "recommended" ? queryClient.fetchQuery(trpc.recommend.received.queryOptions()) : [],
+      tab === "replies" ? queryClient.fetchQuery(trpc.reviews.replyNews.queryOptions()) : [],
+    ]);
+  const { alerts, emails, limit } = alertsData;
   const cameThrough = alerts.flatMap((alert) =>
     alert.triggeredAt ? { ...alert, triggeredAt: new Date(alert.triggeredAt) } : [],
   );
@@ -99,11 +91,24 @@ async function Notifications({ tab }: { tab: Tab }) {
   const unseen = discussions.filter((thread) => thread.newPosts > 0);
   const newPicks = picks.filter((pick) => pick.isNew);
   const fresh: Record<Tab, number> = {
-    alerts: cameThrough.filter((alert) => alert.isNew).length,
-    followers: followers.filter((follower) => follower.isNew).length,
-    clubs: invitations.length + unseen.length + newPicks.length,
-    recommended: recommended.filter((each) => each.isNew).length,
-    replies: replies.filter((reply) => reply.isNew).length,
+    alerts:
+      tab === "alerts"
+        ? cameThrough.filter((alert) => alert.isNew).length
+        : (viewer?.alertsCameThrough ?? 0),
+    followers:
+      tab === "followers"
+        ? followers.filter((follower) => follower.isNew).length
+        : (viewer?.newFollowers ?? 0),
+    clubs:
+      tab === "clubs"
+        ? invitations.length + unseen.length + newPicks.length
+        : (viewer?.clubInvitations ?? 0) + (viewer?.newClubPosts ?? 0),
+    recommended:
+      tab === "recommended"
+        ? recommended.filter((each) => each.isNew).length
+        : (viewer?.newRecommendations ?? 0),
+    replies:
+      tab === "replies" ? replies.filter((reply) => reply.isNew).length : (viewer?.newReplies ?? 0),
   };
 
   return (
@@ -368,6 +373,7 @@ async function Notifications({ tab }: { tab: Tab }) {
                     name={reply.authorName}
                     picture={reply.authorPicture}
                     size={40}
+                    linked
                   />
                   <div className="min-w-0">
                     <div className="row__sub">

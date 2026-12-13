@@ -20,21 +20,16 @@ import { inBatches, type StepRunner } from "../step-runner";
 import { addDays, usToday } from "./dates";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** A title that may still gain or change dates is fetched again once its copy is this old. */
+
 const REFRESH_OLDER_THAN_MS = 3 * DAY_MS;
-/** How many titles one run fetches, so a large import is caught up over days, not at once. */
+
 export const TITLES_PER_RUN = 150;
 const TITLES_PER_STEP = 5;
-/** A show in one of these states gets no more episodes. */
+
 const FINISHED_SHOW_STATES = ["Ended", "Canceled"];
-/** A release date can move until some time after it has passed. */
+
 const DATE_SETTLES_AFTER_DAYS = 30;
 
-/**
- * The titles in people's libraries whose dates could still change: shows that have not ended,
- * and movies and games not yet out, just out, or with no date. Books are left out because their
- * source gives no release dates. The longest unrefreshed come first.
- */
 export async function findTitlesToRefresh(db: Database): Promise<CatalogRef[]> {
   const inALibrary = inArray(
     media.id,
@@ -73,10 +68,6 @@ export async function findTitlesToRefresh(db: Database): Promise<CatalogRef[]> {
   );
 }
 
-/**
- * Fetches the titles' details again. A provider failing on one title is logged and counted, and
- * leaves that title due next time.
- */
 export async function refreshTitles(db: Database, titles: CatalogRef[]) {
   const result = { refreshed: 0, failed: 0 };
   for (const title of titles) {
@@ -87,8 +78,7 @@ export async function refreshTitles(db: Database, titles: CatalogRef[]) {
       if (!(error instanceof ProviderError)) throw error;
       console.warn(`Could not refresh ${title.type} ${title.providerId} for the calendar.`, error);
       result.failed += 1;
-      // A title its provider has removed would otherwise be first in line every day for good.
-      // Counting it as looked at sends it to the back until it is next due.
+
       if (error.kind === "not_found") {
         await db
           .update(media)
@@ -106,7 +96,6 @@ export async function refreshTitles(db: Database, titles: CatalogRef[]) {
   return result;
 }
 
-/** The daily calendar refresh, split into short steps for the job runner. */
 export async function runCalendarRefresh(db: Database, runStep: StepRunner) {
   const titles = await runStep("find-titles", () => findTitlesToRefresh(db));
   let refreshed = 0;

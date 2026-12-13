@@ -11,15 +11,14 @@ import { useTRPC } from "@/trpc/client";
 
 type Props = {
   seasonId: string;
-  /** "Season 2", or "Specials". */
+
   name: string;
-  /** True when every episode that has aired is already marked. */
+
   allWatched: boolean;
-  /** How many of the season's episodes the person has rated: unmarking takes those ratings. */
+
   ratedCount: number;
 };
 
-/** Marks every aired episode of a season watched in one go, or clears the season. */
 export function SeasonWatched({ seasonId, name, allWatched, ratedCount }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
@@ -43,7 +42,7 @@ export function SeasonWatched({ seasonId, name, allWatched, ratedCount }: Props)
         watched
           ? `${name}: ${pluralize(changed, "episode")} marked watched`
           : `${name}: ${pluralize(changed, "episode")} unmarked`,
-        // One click changed many marks, so one click puts them back.
+
         watched && changed > 0 ? { action: { label: "Undo", run: () => mark(false) } } : undefined,
       );
     } catch {

@@ -17,18 +17,16 @@ import type { MediaType } from "@/lib/media";
 import { useTRPC } from "@/trpc/client";
 
 type SearchProps = {
-  /** The button's words and the dialog's heading: "Add titles". */
   heading: string;
-  /** The button is small when it sits beside a section's heading. */
+
   small?: boolean;
-  /** The kinds of title that can be added. Empty for every kind. */
+
   types: MediaType[];
-  /** The titles already there, each as `titleKey` names it. */
+
   added: string[];
   onAdd: (title: FoundTitle) => Promise<void>;
 };
 
-/** A button that opens a search for titles to add, one press each, until Done. */
 function SearchToAdd({ heading, small, types, added, onAdd }: SearchProps) {
   return (
     <Dialog>
@@ -61,7 +59,6 @@ function SearchToAdd({ heading, small, types, added, onAdd }: SearchProps) {
 
 type ListProps = { listId: string } & Pick<SearchProps, "types" | "added">;
 
-/** For a list's owner: finds titles by name and puts them on the list. */
 export function AddListTitles({ listId, types, added }: ListProps) {
   const trpc = useTRPC();
   const router = useRouter();
@@ -82,7 +79,6 @@ export function AddListTitles({ listId, types, added }: ListProps) {
 
 type ClubProps = { clubId: string } & Pick<SearchProps, "types" | "added">;
 
-/** For a club's members: finds a title by name and picks it for the club. */
 export function AddClubPick({ clubId, types, added }: ClubProps) {
   const trpc = useTRPC();
   const router = useRouter();

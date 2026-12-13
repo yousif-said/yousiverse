@@ -10,16 +10,12 @@ import { useTRPC } from "@/trpc/client";
 
 type Props = {
   alertId: string;
-  /** Names the button, saying which alert it removes. */
+
   label: string;
-  /**
-   * What the alert waits for, so Undo can set it again. Only a waiting alert has one: one that
-   * came through would be refused, as there is nothing left to wait for.
-   */
+
   restore?: { mediaId: string; kind: AlertKind; targetCents: number | null };
 };
 
-/** Removes one of the signed-in person's alerts, waiting or come through. */
 export function RemoveAlertButton({ alertId, label, restore }: Props) {
   const trpc = useTRPC();
   const router = useRouter();

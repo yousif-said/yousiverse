@@ -1,4 +1,4 @@
-import type { Database } from "@yousiverse/db";
+import type { Database, Transaction } from "@yousiverse/db";
 import {
   books,
   episodes,
@@ -30,11 +30,8 @@ import { keepCover, keptCover } from "./covers";
 
 const REFRESH_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
-type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
-
 export type CatalogRef = { type: MediaType; providerId: string };
 
-/** Each media type comes from exactly one provider. */
 export const PROVIDER_FOR = {
   movie: "tmdb",
   tv: "tmdb",
@@ -42,7 +39,6 @@ export const PROVIDER_FOR = {
   book: "open_library",
 } as const satisfies Record<MediaType, Provider>;
 
-/** For bulk upserts: sets each column to the value from the row that conflicted. */
 export function fromIncomingRow<Column extends string>(columns: Column[]) {
   const toSnakeCase = (name: string) => name.replace(/[A-Z]/g, (char) => `_${char.toLowerCase()}`);
   return Object.fromEntries(
@@ -100,7 +96,6 @@ function saveGame(db: Database, game: CatalogGame) {
   });
 }
 
-/** `coverSource` is Open Library's cover when `book.posterUrl` is the app's own copy of it. */
 function saveBook(db: Database, book: CatalogBook, coverSource: string | null) {
   return db.transaction(async (tx) => {
     const mediaId = await saveMedia(tx, "book", book);
@@ -124,8 +119,6 @@ function saveTvShow(db: Database, show: CatalogTvShow) {
       .onConflictDoUpdate({ target: tvShows.mediaId, set: details });
     await saveMakers(tx, mediaId, PROVIDER_FOR.tv, show.makers);
 
-    // Seasons and episodes are updated in place and never deleted, so ratings and reviews
-    // attached to them survive a refresh.
     if (show.seasons.length === 0) return mediaId;
     const savedSeasons = await tx
       .insert(seasons)
@@ -153,10 +146,6 @@ function saveTvShow(db: Database, show: CatalogTvShow) {
   });
 }
 
-/**
- * Makes sure a title found by a search has a row, without fetching its details: those load the
- * first time its page is opened. Returns the media id.
- */
 export async function ensureListed(db: Database, found: CatalogSearchResult): Promise<string> {
   const provider = PROVIDER_FOR[found.type];
   await db
@@ -185,10 +174,6 @@ export async function ensureListed(db: Database, found: CatalogSearchResult): Pr
   return listed.id;
 }
 
-/**
- * Fetches a book and stores it. A cover the app already copied is kept as the copy; a new or
- * changed one is copied after the response where `later` allows, so the page does not wait.
- */
 async function fetchAndSaveBook(db: Database, providerId: string, later?: Later) {
   const book = await openLibrary.getBook(providerId);
   const kept = await keptCover(db, book.providerId);
@@ -225,7 +210,6 @@ async function fetchAndSave(
   }
 }
 
-/** Fetches a title again and stores it, measuring its poster when it is new or never was. */
 async function refresh(
   db: Database,
   ref: CatalogRef,
@@ -239,12 +223,6 @@ async function refresh(
   return mediaId;
 }
 
-/**
- * Returns the media id for a provider item, importing it on first use and refreshing it once
- * the stored copy is older than a week, or than `maxAgeMs`. Given `later`, an out-of-date copy
- * is returned at once and refreshed after the response, so its page does not wait on the
- * provider; without it (jobs, imports) the refresh happens before returning.
- */
 export async function ensureImported(
   db: Database,
   ref: CatalogRef,
@@ -269,10 +247,8 @@ export async function ensureImported(
     );
   const backgroundKey = `${ref.type}:${ref.providerId}`;
 
-  // A title stored before credits were kept is fetched once more when its page is next opened.
   const owesCredits = later && ref.type !== "game" && stored?.creditedAt === null;
   if (stored?.syncedAt && Date.now() - stored.syncedAt.getTime() < maxAgeMs && !owesCredits) {
-    // Titles saved before posters were measured are measured the next time they are opened.
     const { id, posterUrl } = stored;
     if (posterUrl && stored.artHue === null) {
       const measure = () => measurePoster(db, id, provider, posterUrl);
@@ -297,7 +273,6 @@ export async function ensureImported(
   try {
     return await refresh(db, ref, stored, later);
   } catch (error) {
-    // A stored copy that is out of date is better than an error page while a provider is down.
     if (stored?.syncedAt && error instanceof ProviderError && error.kind !== "not_found") {
       console.warn(`Serving stored ${ref.type} ${ref.providerId}; refresh failed.`, error);
       return stored.id;

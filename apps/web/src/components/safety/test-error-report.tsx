@@ -4,10 +4,6 @@ import { useMutation } from "@tanstack/react-query";
 import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
 
-/**
- * For the owner: makes the server fail once on purpose, to check that error reports arrive.
- * The failure is the point, so it is told as sent, not as something that went wrong.
- */
 export function TestErrorReport() {
   const trpc = useTRPC();
   const fail = useMutation(

@@ -19,11 +19,10 @@ export default async function ListsPage() {
         title="Lists"
         lede={
           <>
-            Your personal lists to organize titles. To choose titles with other users,{" "}
+            Personal collections of titles. To pick with others,{" "}
             <Link className="link" href="/clubs">
               join a club
             </Link>
-            .
           </>
         }
         actions={<ListDialog />}
@@ -35,7 +34,6 @@ export default async function ListsPage() {
   );
 }
 
-/** The person's own lists, then the lists made by people they follow. */
 async function Lists() {
   const queryClient = getQueryClient();
   const [mine, fromFollowing] = await Promise.all([

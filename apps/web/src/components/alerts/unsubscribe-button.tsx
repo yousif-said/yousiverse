@@ -5,7 +5,6 @@ import { Button } from "@yousiverse/ui/components/button";
 import { useState } from "react";
 import { useTRPC } from "@/trpc/client";
 
-/** Stops alert emails for whoever holds an unsubscribe link, without signing in. */
 export function UnsubscribeButton({ token }: { token: string }) {
   const trpc = useTRPC();
   const unsubscribe = useMutation(trpc.alerts.unsubscribe.mutationOptions());

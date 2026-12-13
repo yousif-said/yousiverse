@@ -8,14 +8,12 @@ import { MEDIA, type MediaType, mediaPath } from "@/lib/media";
 import { profilePath } from "@/lib/profile";
 import type { TitleArt } from "@/lib/titles";
 
-/** What leads a row: a title's artwork, a person's picture or initials, or an icon. */
 export type PaletteLead =
   | { kind: "title"; title: TitleArt }
   | { kind: "person"; username: string; name: string; picture?: string | null }
   | { kind: "icon"; icon: IconName };
 
 export type PaletteItem = {
-  /** Unique among everything the palette lists at once. */
   key: string;
   href: string;
   lead: PaletteLead;
@@ -26,16 +24,15 @@ export type PaletteItem = {
 export type PaletteGroup = {
   label: string;
   items: PaletteItem[];
-  /** Something this group could not show, said in its place. */
+
   note?: string;
 };
 
-/** What a search of titles answers: one source's answer, or several put together. */
 export type TitlesFound = {
   results: (TitleArt & {
     authors?: string[];
     status: LibraryStatus | null;
-    /** How well it answers the search, on one scale for every medium. */
+
     score?: number;
   })[];
   unavailable: MediaType[];
@@ -47,15 +44,11 @@ export type TitlesFound = {
       photoUrl?: string | null;
       titles: string[];
     }[];
-    /** Open Library's key for the author, where the search gave one. */
+
     authors: { name: string; key: string | null }[];
   };
 };
 
-/**
- * One answer out of those the title sources gave apart: the best matches first, whichever
- * source they came from, so the list reads the same however the answers arrived.
- */
 export function titlesTogether(answers: TitlesFound[]): TitlesFound {
   return {
     results: answers
@@ -69,23 +62,18 @@ export function titlesTogether(answers: TitlesFound[]): TitlesFound {
   };
 }
 
-/** What the palette has to draw on. A part that has not loaded, or was not asked for, is left out. */
 export type PaletteSources = {
-  /**
-   * Titles the catalog found for the text, the media types whose source did not answer, and the
-   * creators the text may have named.
-   */
   titles?: TitlesFound;
-  /** Members whose name or username contains the text. */
+
   people?: { username: string; name: string; picture?: string | null }[];
   universes?: { id: string; name: string; titles: unknown[] }[];
-  /** The person's own lists and clubs, shown before anything is typed. */
+
   lists?: { id: string; name: string; itemCount: number }[];
   clubs?: { id: string; name: string; memberCount: number }[];
-  /** Lists and clubs, anyone's the person may see, whose name contains the text. */
+
   foundLists?: { id: string; name: string; owner: string; mine: boolean }[];
   foundClubs?: { id: string; name: string; memberCount: number }[];
-  /** What the person is partway through, most recently touched first. */
+
   underWay?: (TitleArt & { progress: LibraryEntry["progress"] })[];
 };
 
@@ -96,18 +84,12 @@ const PEOPLE_SHOWN = 5;
 
 const titleKey = (title: TitleArt) => `title:${title.type}:${title.providerId}`;
 
-/** "Movies and TV": the media types a search could not cover, in words. */
 function namesOf(types: MediaType[]): string {
   const names = types.map((type) => MEDIA[type].label);
   const last = names.pop();
   return names.length > 0 ? `${names.join(", ")} and ${last}` : `${last}`;
 }
 
-/**
- * What the palette lists for the text typed so far. With nothing typed: what the person has
- * under way, and their lists and clubs. With text: matching titles, creators, users, lists,
- * clubs, and youniverses. A group with nothing in it is left out.
- */
 export function paletteGroups(
   query: string,
   sources: PaletteSources,

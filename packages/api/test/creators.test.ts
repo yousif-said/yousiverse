@@ -49,7 +49,7 @@ describe("creators.get", () => {
       rating: 34,
     });
     expect(person.credits.filter((credit) => credit.status !== null)).toHaveLength(1);
-    // Looking at what someone made stores none of it as titles.
+
     expect(await db.$count(media)).toBe(titlesStored);
   });
 
@@ -188,7 +188,6 @@ describe("creators.ofTitle", () => {
     const tasks: (() => Promise<void>)[] = [];
     const later = (task: () => Promise<void>) => void tasks.push(task);
 
-    // A job or an import leaves it be; a page fetches it after the response.
     await ensureImported(db, ref);
     expect(tasks).toHaveLength(0);
     expect(await ensureImported(db, ref, { later })).toBe(id);
@@ -210,7 +209,6 @@ describe("creators.mine", () => {
     await ada.caller.ratings.save({ target: { mediaId: matrix.id }, value: 36 });
     await ada.caller.library.save({ mediaId: reloaded.id, status: "want" });
 
-    // Two titles are not enough.
     expect(await ada.caller.creators.mine()).toEqual([]);
 
     const [third] = await db
@@ -233,9 +231,9 @@ describe("creators.mine", () => {
       titles: 3,
       finished: 1,
     });
-    // Credited twice on one film (director and writer) still counts that film once.
+
     expect(mine.every((creator) => creator.titles >= 3)).toBe(true);
-    // Someone else's library is not counted.
+
     expect(await grace.caller.creators.mine()).toEqual([]);
   });
 });

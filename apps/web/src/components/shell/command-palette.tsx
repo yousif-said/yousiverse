@@ -13,7 +13,7 @@ import { Icon } from "@/components/ui/icon";
 import { searchPath, userSearchPath } from "@/lib/media";
 
 let isOpen = false;
-/** What had focus when the palette opened, so focus can go back there when it closes. */
+
 let opener: Element | null = null;
 const listeners = new Set<() => void>();
 
@@ -29,7 +29,6 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-/** Opens search from anywhere: the sidebar's button, the mobile bar, or a shortcut. */
 export function openPalette(): void {
   setOpen(true);
 }
@@ -38,7 +37,6 @@ const isField = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable || target.matches("input, textarea, select"));
 
-/** ⌘K or Ctrl+K anywhere opens or closes search; "/" opens it unless something is being typed. */
 function useShortcuts() {
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -48,7 +46,7 @@ function useShortcuts() {
         return;
       }
       const plainSlash = event.key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey;
-      // A slash typed over an open dialog or menu belongs to it.
+
       const overlaid = document.querySelector('[role="dialog"], [role="menu"]');
       if (plainSlash && !isField(event.target) && !overlaid) {
         event.preventDefault();
@@ -68,11 +66,6 @@ function subscribeToViewport(listener: () => void) {
   return () => viewport?.removeEventListener("resize", listener);
 }
 
-/**
- * How much of the window can be seen, in pixels: less than the window while a phone's keyboard
- * is up, which no CSS unit accounts for. The palette keeps inside it, so its rows scroll above
- * the keyboard instead of under it.
- */
 function useVisibleHeight(): number | null {
   return useSyncExternalStore(
     subscribeToViewport,
@@ -106,14 +99,8 @@ function Lead({ lead }: { lead: PaletteLead }) {
 
 type ResultsProps = { onClose: () => void };
 
-/** No row is selected until an arrow key or the pointer chooses one. */
 const NONE = -1;
 
-/**
- * The palette's field and its results, as a combobox: focus stays in the field while the arrow
- * keys move through the list, and pointing at a row selects it. Enter opens the selected row;
- * with none selected it takes the text to the search page, as Enter in a search box does.
- */
 function Results({ onClose }: ResultsProps) {
   const router = useRouter();
   const id = useId();
@@ -224,8 +211,6 @@ function Results({ onClose }: ResultsProps) {
                     key={item.key}
                     id={optionId(position)}
                     href={item.href}
-                    // Results change with every search; loading each one ahead would open
-                    // titles nobody asked for.
                     prefetch={false}
                     role="option"
                     aria-selected={position === active}
@@ -270,10 +255,6 @@ function Results({ onClose }: ResultsProps) {
   );
 }
 
-/**
- * Search from anywhere: titles, the creators who made them, users, lists, clubs, and
- * youniverses. Rendered once, by the app shell.
- */
 export function CommandPalette() {
   const open = useSyncExternalStore(
     subscribe,
@@ -289,7 +270,6 @@ export function CommandPalette() {
         className="pal"
         style={room ? ({ "--room": `${room}px` } as React.CSSProperties) : undefined}
         onCloseAutoFocus={(event) => {
-          // There is no trigger for the dialog to return to: it opens from several places.
           event.preventDefault();
           if (opener instanceof HTMLElement) opener.focus();
         }}

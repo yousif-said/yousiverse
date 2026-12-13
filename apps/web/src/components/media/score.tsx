@@ -2,7 +2,6 @@ import { cn } from "cn";
 import type { CSSProperties } from "react";
 import { formatRating } from "@/lib/format";
 
-/** The ring used for every rating and every measure of progress. `value` is 0 to 100. */
 export function Meter({ value, className }: { value: number; className?: string }) {
   return (
     <i
@@ -14,12 +13,10 @@ export function Meter({ value, className }: { value: number; className?: string 
 }
 
 type ScoreProps = {
-  /** Quarter points, 0 to 40. Nothing is drawn for a title that is not rated. */
   value: number | null | undefined;
   large?: boolean;
 };
 
-/** The signed-in person's own rating of something, at full strength. */
 export function Score({ value, large }: ScoreProps) {
   if (value == null) return null;
   return (
@@ -31,13 +28,11 @@ export function Score({ value, large }: ScoreProps) {
   );
 }
 
-/** Everyone's average, dimmed so it never reads as yours. `value` is in quarter points. */
 export function Average({
   value,
   large,
   of,
 }: ScoreProps & {
-  /** Whose average it is, when it is not everyone's: "Club average". */
   of?: string;
 }) {
   if (value == null) return null;

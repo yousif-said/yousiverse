@@ -9,13 +9,11 @@ test("sets a price alert on a game, sees it on the alerts page, and removes it",
   const prices = page.getByRole("region", { name: "Where to buy" });
   const price = prices.getByLabel("Tell me when it costs this or less");
 
-  // One click offers a price just under today's best; any other price goes in the field.
   await prices.getByRole("button", { name: "Other price" }).click();
   await price.fill("cheap");
   await prices.getByRole("button", { name: "Set alert" }).click();
   await expect(prices.getByRole("alert")).toHaveText("Enter a price in dollars, like 9.99.");
 
-  // The game already costs $24.99, so an alert at that price has nothing to wait for.
   await price.fill("24.99");
   await prices.getByRole("button", { name: "Set alert" }).click();
   await expect(prices.getByRole("alert")).toContainText("No alert needed: it is now $24.99");
@@ -58,8 +56,6 @@ test("offers streaming alerts on a movie only when they can be set", async ({ pa
   await page.goto("/movies/603");
   const watch = page.getByRole("region", { name: "Where to watch" });
 
-  // The Matrix can already be streamed and this person has ticked nothing, so the page asks
-  // for subscriptions instead of offering an alert that would be refused.
   await expect(watch.getByRole("link", { name: "Select your subscriptions" })).toBeVisible();
   await expect(watch.getByRole("button", { name: /^Tell me when/ })).toHaveCount(0);
 

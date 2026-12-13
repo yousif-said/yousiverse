@@ -3,7 +3,6 @@ import { Shelf, TitleCard } from "@/components/media/title-card";
 import { SectionHead } from "@/components/ui/section-head";
 import type { HomeSummary } from "@/lib/home";
 
-/** Wanted movies and shows that one of the person's own subscriptions already carries. */
 export function Ready({ titles }: { titles: HomeSummary["ready"] }) {
   return (
     <section className="section" aria-labelledby="ready-h">

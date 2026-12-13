@@ -4,7 +4,6 @@ import { Text } from "./text";
 
 type Props = TextInputProps & { label: string; hint?: string };
 
-/** A labeled text field. The label is read out with it. */
 export function Field({ label, hint, style, ...props }: Props) {
   const theme = useTheme();
   return (

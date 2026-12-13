@@ -9,20 +9,15 @@ export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 export type AvailabilityCheck = {
   checkedAt: Date;
-  /** True when the stored answer is over a week old and could not be fetched again. */
+
   outOfDate: boolean;
   lowestPriceCents: number | null;
 };
 
-/**
- * Makes anyone else saving this title's availability wait until this transaction is done. Two
- * people opening a new title at the same moment would otherwise both insert the same rows.
- */
 export async function lockTitle(tx: Transaction, mediaId: string) {
   await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`availability:${mediaId}`}))`);
 }
 
-/** Records that a title's availability was just fetched. Call it alongside saving the answer. */
 export async function recordCheck(
   tx: Transaction,
   mediaId: string,
@@ -45,16 +40,11 @@ function readCheck(db: Database, mediaId: string) {
     .where(eq(availabilityChecks.mediaId, mediaId));
 }
 
-/**
- * Makes sure a title's stored availability is at most a week old, running `refresh` (which must
- * call `recordCheck`) when it is not. Returns null when nothing has ever been stored and the
- * provider cannot be reached.
- */
 export async function ensureChecked(
   db: Database,
   mediaId: string,
   refresh: () => Promise<void>,
-  /** How old the stored answer may be. Alerts ask for fresher data than pages do. */
+
   maxAgeMs = RECHECK_AFTER_MS,
 ): Promise<AvailabilityCheck | null> {
   const [stored] = await readCheck(db, mediaId);

@@ -1,8 +1,5 @@
 import { bigint, boolean, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 
-// Tables owned by Better Auth. Column set must match what Better Auth expects;
-// regenerate with `bunx @better-auth/cli generate` when adding auth plugins.
-
 const timestamps = {
   createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp({ withTimezone: true })
@@ -69,7 +66,6 @@ export const verifications = pgTable(
   (table) => [index("verifications_identifier_idx").on(table.identifier)],
 );
 
-/** Better Auth's count of each visitor's recent requests to a sign-in address, for its limits. */
 export const rateLimits = pgTable("rate_limits", {
   id: text().primaryKey(),
   key: text().notNull().unique(),

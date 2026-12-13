@@ -8,7 +8,6 @@ async function andStore(page: Page, request: RegExp, action: Promise<unknown>) {
   await stored;
 }
 
-/** Two people who follow each other, each in a page of their own. */
 async function twoFriends(page: Page, other: Page, stamp: string) {
   const [me, friend] = [`soc_one_${stamp}`, `soc_two_${stamp}`];
   await signIn(page, undefined, { username: me, name: "First Friend" });
@@ -32,7 +31,6 @@ test("keeps a spoiler back until asked, and tells a review's author about a repl
   page,
   browser,
 }) => {
-  // A name of this run's own: the local database keeps earlier runs' reviews of the same film.
   const stamp = Date.now().toString(36);
   const author = `Reviewer ${stamp}`;
   await signIn(page, undefined, { username: `rev_${stamp}`, name: author });
@@ -45,7 +43,6 @@ test("keeps a spoiler back until asked, and tells a review's author about a repl
   await andStore(page, /reviews\.save/, page.getByRole("button", { name: "Post review" }).click());
   await expect(page.getByRole("heading", { name: "Your review", exact: true })).toBeVisible();
 
-  // Someone who has not seen it is told there are spoilers, and reads them only on asking.
   const other = await browser.newPage();
   await signIn(other, undefined, { name: "Reader Two" });
   await other.goto("/movies/603");
@@ -66,7 +63,6 @@ test("keeps a spoiler back until asked, and tells a review's author about a repl
   await expect(theirs.getByText("No way.")).toBeVisible();
   await other.close();
 
-  // The author finds it under Replies, and under their review.
   await page.goto("/library");
   await page
     .getByRole("navigation")
@@ -94,10 +90,10 @@ test("recommends a title to a friend, who adds it to their want list", async ({
   await page.getByRole("button", { name: "Recommend", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Recommend to a friend" });
   await dialog.getByRole("checkbox", { name: /Second Friend/ }).click();
-  await dialog.getByLabel("Add a note (optional)").fill("You will love this.");
+  await dialog.getByLabel("Note (optional)").fill("You will love this.");
   await andStore(page, /recommend\.send/, dialog.getByRole("button", { name: "Send" }).click());
   await expect(dialog).toBeHidden();
-  // Asking again shows it was sent.
+
   await page.getByRole("button", { name: "Recommend", exact: true }).click();
   await expect(dialog.getByText("Already recommended")).toBeVisible();
 

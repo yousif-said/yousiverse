@@ -81,7 +81,7 @@ describe("feed.following", () => {
     expect(feed.followedCount).toBe(1);
     expect(feed.items).toMatchObject([
       { kind: "list", username: "grace", name: "Weekend" },
-      // Reviewing an episode is also how she started the show.
+
       { kind: "library", username: "grace", title: "Severance", status: "in_progress" },
       {
         kind: "review",
@@ -120,7 +120,7 @@ describe("feed.following", () => {
       artSaturation: 60,
       posterAspect: null,
     };
-    // The review finished the title too, and one post says both.
+
     expect((await ada.caller.feed.following()).items).toMatchObject([
       { kind: "library", title: "Hades" },
       { kind: "review", ...artwork },
@@ -201,7 +201,7 @@ describe("feed.following", () => {
     const ada = await signedInAs("Ada");
     const grace = await signedInAs("Grace");
     await ada.caller.follows.follow({ username: "grace" });
-    // One statement gives every row the same moment, to the microsecond, as a bulk add does.
+
     await db.insert(lists).values(
       Array.from({ length: 45 }, (_, index) => ({
         userId: grace.user.id,
@@ -233,7 +233,7 @@ describe("feed.following", () => {
     const grace = await signedInAs("Grace");
     const linus = await signedInAs("Linus");
     await ada.caller.follows.follow({ username: "grace" });
-    // Linus follows Ada, which does not put his activity in her feed.
+
     await linus.caller.follows.follow({ username: "ada" });
 
     await ada.caller.library.save({ mediaId: ids.matrix, status: "want" });
@@ -282,13 +282,12 @@ describe("feed.following", () => {
     });
     await grace.caller.lists.addItem({ listId: secretList.id, mediaId: ids.show });
 
-    // Ada follows Grace, but Grace does not follow back: they are not friends.
     expect((await ada.caller.feed.following()).items).toEqual([]);
 
     await grace.caller.follows.follow({ username: "ada" });
     const { items } = await ada.caller.feed.following();
     expect(items.map((item) => item.kind).sort()).toEqual(["list", "review"]);
-    // A friend sees what is on the friends-only list; nobody sees the private one.
+
     expect(items.find((item) => item.kind === "list")).toMatchObject({
       name: "Friends list",
       artwork: [{ title: "Severance" }],

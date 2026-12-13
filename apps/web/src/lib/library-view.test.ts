@@ -41,7 +41,7 @@ describe("progressLine", () => {
       text: "Season 2, episode 7 is next",
       percent: 60,
     });
-    // One that airs today is out.
+
     expect(progressLine(show({ ...episode, airDate: TODAY }), TODAY).text).toBe(
       "Season 2, episode 7 is next",
     );

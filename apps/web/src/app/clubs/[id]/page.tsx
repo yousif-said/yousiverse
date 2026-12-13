@@ -1,5 +1,4 @@
 import type { RouterOutputs } from "@yousiverse/api";
-import { genreSlug } from "@yousiverse/api/words";
 import { cn } from "cn";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
@@ -26,7 +25,6 @@ import { RemovePickButton } from "@/components/together/remove-pick-button";
 import { StartDiscussionButton } from "@/components/together/start-discussion-button";
 import { Ambient } from "@/components/ui/ambient";
 import { Avatar } from "@/components/ui/avatar";
-import { GenreFilter, genreNamed, genresIn } from "@/components/ui/genre-filter";
 import { Icon } from "@/components/ui/icon";
 import { LinkSegmented } from "@/components/ui/link-tabs";
 import { Crumb, PageHeader } from "@/components/ui/page-header";
@@ -43,7 +41,6 @@ type Props = PageProps<"/clubs/[id]">;
 type ClubPick = RouterOutputs["clubs"]["picks"][number];
 type Discussion = RouterOutputs["discussions"]["list"][number];
 
-/** How many members' marks sit beside the club's name. */
 const MEMBERS_IN_HEAD = 6;
 
 async function getClub({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
@@ -51,7 +48,7 @@ async function getClub({ params, searchParams }: Pick<Props, "params" | "searchP
   const code = typeof invite === "string" ? invite : undefined;
   const club = await orNotFound(
     getQueryClient().fetchQuery(trpc.clubs.get.queryOptions({ id, invite: code })),
-    // Someone opening an invitation comes back to it, code and all, once they have signed in.
+
     code ? `/clubs/${id}?invite=${encodeURIComponent(code)}` : `/clubs/${id}`,
   );
   return {
@@ -67,7 +64,6 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
   return { title: club.name, description: club.description };
 }
 
-/** The address this site is being served from, for building a link someone can share. */
 async function siteOrigin(): Promise<string> {
   const requestHeaders = await headers();
   const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host") ?? "localhost";
@@ -76,7 +72,6 @@ async function siteOrigin(): Promise<string> {
   return `${protocol}://${host}`;
 }
 
-/** What the club's members make of a pick: their average, and how many of them rated it. */
 function ClubRating({ rating }: { rating: ClubPick["clubRating"] }) {
   if (!rating) return <span>No club ratings yet</span>;
   return (
@@ -90,10 +85,6 @@ function ClubRating({ rating }: { rating: ClubPick["clubRating"] }) {
   );
 }
 
-/**
- * One discussion in a club's list. What it is about leads, with the pick's artwork and name;
- * who started it and how lively it is come after, in small type.
- */
 function DiscussionRow({ clubId, discussion }: { clubId: string; discussion: Discussion }) {
   const { about } = discussion;
   const lastActive = midSentence(agoLabel(dayOf(new Date(discussion.activeAt))));
@@ -139,16 +130,12 @@ function DiscussionRow({ clubId, discussion }: { clubId: string; discussion: Dis
 }
 
 export default async function ClubPage(props: Props) {
-  // Picks and discussions check for themselves who may see them, so they start beside the club.
   const { id } = await props.params;
   void getQueryClient().prefetchQuery(trpc.clubs.picks.queryOptions({ id }));
   void getQueryClient().prefetchQuery(trpc.discussions.list.queryOptions({ clubId: id }));
-  const [{ club, invite, type, genre: genreAsked }, viewer] = await Promise.all([
-    getClub(props),
-    getViewer(),
-  ]);
+  void getQueryClient().prefetchQuery(trpc.clubs.currentPick.queryOptions({ id }));
+  const [{ club, invite, type }, viewer] = await Promise.all([getClub(props), getViewer()]);
   const inside = club.isMember || club.access === "public";
-  // Someone only holding an invite is not shown the club's picks or discussions.
   const [picks, discussions, current] = inside
     ? await Promise.all([
         getQueryClient().fetchQuery(trpc.clubs.picks.queryOptions({ id: club.id })),
@@ -157,22 +144,11 @@ export default async function ClubPage(props: Props) {
       ])
     : [[], [], null];
   const marks = await getMarks(picks.map((pick) => pick.mediaId));
-  // The page takes its color from the pick the club is on, or else its newest.
   const lead = current ?? picks[0];
-  // The filter is one of the club's own media; anything else in the address shows every pick.
   const only = type && club.mediaTypes.includes(type) ? type : undefined;
-  const genres = genresIn(picks);
-  const genre = genreNamed(genres, genreAsked);
-  const shown = picks.filter(
-    (pick) =>
-      (!only || pick.type === only) && (!genre || pick.genres.some((each) => each === genre)),
-  );
-  const picksOf = (medium?: MediaType, ofGenre = genre && genreSlug(genre)) => {
-    const asked = new URLSearchParams();
-    if (medium) asked.set("type", medium);
-    if (ofGenre) asked.set("genre", ofGenre);
-    return asked.size > 0 ? `${clubPath(club.id)}?${asked}` : clubPath(club.id);
-  };
+  const shown = only ? picks.filter((pick) => pick.type === only) : picks;
+  const picksOf = (medium?: MediaType) =>
+    medium ? `${clubPath(club.id)}?type=${medium}` : clubPath(club.id);
 
   const pickedBy = (pick: ClubPick) => {
     if (!pick.addedBy) return "a former member";
@@ -241,6 +217,7 @@ export default async function ClubPage(props: Props) {
                     name={member.name}
                     picture={member.picture}
                     size={28}
+                    linked
                   />
                 ))}
               </span>
@@ -288,10 +265,13 @@ export default async function ClubPage(props: Props) {
                               name={rating.name}
                               picture={rating.picture}
                               size={26}
+                              linked
                             />
-                            <span>
-                              {rating.isViewer ? "You" : (rating.name ?? rating.username)}
-                            </span>
+                            {rating.isViewer ? (
+                              <span>You</span>
+                            ) : (
+                              <MemberName username={rating.username} />
+                            )}
                             <TheirScore
                               username={rating.username}
                               value={rating.value}
@@ -360,28 +340,21 @@ export default async function ClubPage(props: Props) {
                   ) : undefined
                 }
               />
-              {picks.length > 0 && (club.mediaTypes.length > 1 || genres.length > 1) && (
+              {picks.length > 0 && club.mediaTypes.length > 1 && (
                 <div className="toolbar toolbar--first">
-                  {club.mediaTypes.length > 1 && (
-                    <LinkSegmented
-                      small
-                      label="Filter picks by medium"
-                      choices={[
-                        { href: picksOf(), label: "Everything", current: !only },
-                        ...club.mediaTypes.map((medium) => ({
-                          href: picksOf(medium),
-                          label: MEDIA[medium].label,
-                          current: medium === only,
-                          icon: MEDIA[medium].icon,
-                          iconClassName: `c-${medium}`,
-                        })),
-                      ]}
-                    />
-                  )}
-                  <GenreFilter
-                    genres={genres}
-                    chosen={genre && genreSlug(genre)}
-                    hrefFor={(to) => picksOf(only, to ?? "")}
+                  <LinkSegmented
+                    small
+                    label="Filter picks by medium"
+                    choices={[
+                      { href: picksOf(), label: "Everything", current: !only },
+                      ...club.mediaTypes.map((medium) => ({
+                        href: picksOf(medium),
+                        label: MEDIA[medium].label,
+                        current: medium === only,
+                        icon: MEDIA[medium].icon,
+                        iconClassName: `c-${medium}`,
+                      })),
+                    ]}
                   />
                 </div>
               )}
@@ -392,9 +365,7 @@ export default async function ClubPage(props: Props) {
               ) : shown.length === 0 ? (
                 <div className="empty">
                   <p>
-                    {only && !genre
-                      ? `No ${MEDIA[only].plural} picked yet.`
-                      : "No picks match these filters."}
+                    {only ? `No ${MEDIA[only].plural} picked yet` : "No picks match these filters"}
                   </p>
                   <Link className="btn btn--soft btn--sm" href={clubPath(club.id)}>
                     Show every pick

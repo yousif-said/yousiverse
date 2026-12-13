@@ -15,7 +15,6 @@ import { getQueryClient, trpc } from "@/trpc/server";
 
 type Suggestion = Suggested & { average: number | null };
 
-/** What goes under a suggestion's name: its medium and year, everyone's average, and the × that hides it. */
 function SuggestionMeta({ title }: { title: Suggestion }) {
   return (
     <>
@@ -34,22 +33,21 @@ export function forYouPath(type?: MediaType, genre?: string): string {
 }
 
 type Props = {
-  /** Only this medium's suggestions. */
   type?: MediaType;
-  /** Only this genre's, as the address names it. */
+
   genre?: string;
 };
 
-/**
- * For you: the best suggestions of all, a row for each title the person rated highly, and the
- * other media of the franchises they love, under the filters that narrow them. The first time,
- * similar titles are fetched from a provider, so this is rendered inside a `Suspense` boundary.
- */
 export async function BecauseRows({ type, genre: genreAsked }: Props) {
   const queryClient = getQueryClient();
-  // Any genre the app knows may be asked for; any other text in the address is no filter.
-  const known = await queryClient.fetchQuery(trpc.discover.genres.queryOptions({}));
-  const genre = genreNamed([...known], genreAsked) ? genreAsked : undefined;
+  const genre = genreAsked
+    ? genreNamed(
+        [...(await queryClient.fetchQuery(trpc.discover.genres.queryOptions({})))],
+        genreAsked,
+      )
+      ? genreAsked
+      : undefined
+    : undefined;
   const { picks, rows, linked, genres, types, hasLikedTitles, incomplete } =
     await queryClient.fetchQuery(
       trpc.recommendations.forYou.queryOptions({ types: type ? [type] : [], genre }),
@@ -109,17 +107,17 @@ export async function BecauseRows({ type, genre: genreAsked }: Props) {
         <div className="empty section">
           {filtered ? (
             <>
-              <p>Nothing to suggest with these filters.</p>
+              <p>Nothing matches these filters</p>
               <Link className="btn btn--soft btn--sm" href="/recommendations">
                 Show everything
               </Link>
             </>
           ) : hasLikedTitles ? (
-            <p>Nothing new to suggest yet. Rate a few more titles and check back.</p>
+            <p>Nothing new to suggest yet</p>
           ) : (
             <>
-              <h2 className="d3">No suggestions yet.</h2>
-              <p>Rate a title 7 or higher to get suggestions.</p>
+              <h2 className="d3">No suggestions yet</h2>
+              <p>Rate a title 7 or higher to get suggestions</p>
               <Link className="btn btn--primary" href="/search">
                 <Icon name="search" />
                 Search for something you love
@@ -190,7 +188,6 @@ export async function BecauseRows({ type, genre: genreAsked }: Props) {
   );
 }
 
-/** Stands in for the rows while the first of them loads: a heading's worth of space and a shelf. */
 export function BecauseRowsPlaceholder() {
   return (
     <section className="section" role="status" aria-label="Finding suggestions">

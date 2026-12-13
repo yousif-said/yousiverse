@@ -6,11 +6,9 @@ import { Icon } from "@/components/ui/icon";
 
 const never = () => () => {};
 
-/** Night or day, for the whole app. The choice is kept in this browser. */
 export function AppearanceChoice() {
   const { resolvedTheme, setTheme } = useTheme();
-  // The stored choice is only known in the browser. Until the page is live there, show the
-  // default, night, so the server and the browser draw the same thing first.
+
   const live = useSyncExternalStore(
     never,
     () => true,

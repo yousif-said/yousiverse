@@ -11,7 +11,6 @@ import { useTRPC } from "@/lib/api";
 import { API_URL } from "@/lib/config";
 import { useTheme } from "@/lib/theme";
 
-/** A plain row: a name, a line under it, and at most one thing to press. */
 function Row({ name, sub, children }: { name: string; sub: string; children?: React.ReactNode }) {
   const theme = useTheme();
   return (
@@ -27,11 +26,6 @@ function Row({ name, sub, children }: { name: string; sub: string; children?: Re
   );
 }
 
-/**
- * What is waiting for the person: alerts that came through, who followed them, what their clubs
- * are saying and have moved on to, what friends recommended, and replies to their reviews.
- * Showing it clears the counts, as the web's page does.
- */
 export default function Notifications() {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -102,7 +96,7 @@ export default function Notifications() {
   ) {
     return (
       <Failed
-        message="Your notifications could not be loaded."
+        message="Could not load notifications."
         onRetry={() => {
           for (const query of all) void query.refetch();
         }}
@@ -119,7 +113,7 @@ export default function Notifications() {
       recommended.data.length +
       replies.data.length ===
     0;
-  // Clubs and their discussions have no screens here yet, so they open on the web.
+
   const onTheWeb = (path: string) => () => void Linking.openURL(`${API_URL}${path}`);
 
   return (
@@ -130,7 +124,7 @@ export default function Notifications() {
         for (const query of all) void query.refetch();
       }}
     >
-      {nothing && <Empty title="Nothing new." />}
+      {nothing && <Empty title="Nothing new" />}
       {cameThrough.length > 0 && (
         <Section title="Alerts" count={cameThrough.length}>
           {cameThrough.map((alert) => (

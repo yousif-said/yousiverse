@@ -10,11 +10,6 @@ export const metadata: Metadata = {
   description: "A short tour of Yousiverse, one step at a time.",
 };
 
-/**
- * Help is the tour, shown here one step at a time. Open to everyone, like the privacy page, so it
- * is static: nothing here asks the API, a provider, or anything about a person, beyond whether the
- * visitor is signed in.
- */
 export default async function HelpPage() {
   const signedIn = (await getSession()) !== null;
   return (

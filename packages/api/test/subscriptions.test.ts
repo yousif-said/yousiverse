@@ -52,15 +52,15 @@ describe("subscriptions", () => {
 
     expect(services.slice(0, 2).map((service) => service.name)).toEqual(["Netflix", "Hulu"]);
     expect(services.every((service) => !service.subscribed)).toBe(true);
-    // The services most people have lead, in our order, whatever order the provider gave them.
+
     const names = services.map((service) => service.name);
     const popular = POPULAR_SERVICES.filter((name) => names.includes(name));
     expect(popular.length).toBeGreaterThan(2);
     expect(names.slice(0, popular.length)).toEqual(popular);
-    // Past those, the better known come before the provider's long tail of channels.
+
     expect(names.indexOf("Discovery+")).toBeLessThan(names.indexOf("Kanopy"));
     expect(names.indexOf("Kanopy")).toBeLessThan(names.indexOf("Topic"));
-    // Pluto TV is free and Amazon is a store: neither is a subscription.
+
     expect(services.map((service) => service.name)).not.toContain("Pluto TV");
     expect(services.map((service) => service.name)).not.toContain("Amazon");
   });
@@ -129,7 +129,7 @@ describe("subscriptions", () => {
       { id: expect.any(String), name: "AppleTV+", logoUrl: expect.any(String) },
     ]);
     expect(await grace.subscriptions.mine()).toEqual([]);
-    // Even a list due a refresh is read as it is: this never reaches the provider.
+
     expect(getStreamingServices).not.toHaveBeenCalled();
     await expect(anonymous.subscriptions.mine()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });

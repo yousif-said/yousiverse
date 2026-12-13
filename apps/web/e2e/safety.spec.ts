@@ -1,7 +1,6 @@
 import { findConfirmEmailLink, finish, signIn } from "./session";
 import { expect, test } from "./test";
 
-// ADMIN_EMAILS names this address for the tests: whoever signs in with it is the owner.
 const OWNER = "e2e-reviewer@example.com";
 
 test("blocks a person, which hides each from the other, and unblocks them", async ({
@@ -52,7 +51,6 @@ test("reports a person to the reviewers, and the owner chooses who reviews", asy
   await dialog.getByRole("button", { name: "Send report" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Report sent." })).toBeVisible();
 
-  // Neither of them can read reports.
   expect((await page.goto("/admin/reports"))?.status()).toBe(404);
 
   const ownerContext = await browser.newContext();
@@ -65,14 +63,13 @@ test("reports a person to the reviewers, and the owner chooses who reviews", asy
   await report.getByRole("button", { name: "Close, nothing to do" }).click();
   await expect(report).toContainText("Closed today");
 
-  // The owner makes the reported person a reviewer, and takes it back.
   await owner.goto("/admin/reviewers");
   await owner.getByLabel("Make someone a reviewer").fill(reported);
   await owner.getByRole("button", { name: "Add" }).click();
   await expect(owner.getByRole("main")).toContainText("Rex Reported");
   await other.goto("/admin");
   await expect(other.getByRole("heading", { level: 1, name: "Moderation" })).toBeVisible();
-  // A reviewer cannot choose reviewers.
+
   await expect(other.getByRole("link", { name: /Choose reviewers/ })).toHaveCount(0);
   expect((await other.goto("/admin/reviewers"))?.status()).toBe(404);
 
@@ -111,7 +108,7 @@ test("changes the sign-in email once the new address is confirmed", async ({ pag
   await page.getByLabel("Change your email").fill(newEmail);
   await page.getByRole("button", { name: "Send link" }).click();
   await expect(page.getByRole("status").filter({ hasText: newEmail })).toBeVisible();
-  // Nothing changes until the link is opened.
+
   await page.reload();
   await expect(page.getByText(newEmail)).toHaveCount(0);
 

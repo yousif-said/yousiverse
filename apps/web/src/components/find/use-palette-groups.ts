@@ -12,11 +12,9 @@ import {
   titlesTogether,
 } from "./palette-items";
 
-/** Titles are searched from this many characters on. */
 export const MIN_SEARCH_LENGTH = 2;
 export const DEBOUNCE_MS = 300;
 
-/** The value as it was once it had stopped changing for a moment. */
 export function useSettled<Value>(value: Value, delayMs: number): Value {
   const [settled, setSettled] = useState(value);
   useEffect(() => {
@@ -26,21 +24,14 @@ export function useSettled<Value>(value: Value, delayMs: number): Value {
   return settled;
 }
 
-/** The title sources, each asked on its own so the quick ones never wait for the slow one. */
 const TITLE_SOURCES: MediaType[][] = [["movie", "tv"], ["game"], ["book"]];
 
-/**
- * What the palette lists for the text typed so far, and whether more is still on its way.
- * Titles, users, lists, and clubs are asked of the API once typing pauses; youniverses are
- * matched by name as each letter is typed.
- */
 export function usePaletteGroups(typed: string): { groups: PaletteGroup[]; pending: boolean } {
   const trpc = useTRPC();
   const query = typed.trim();
   const settled = useSettled(query, DEBOUNCE_MS);
   const searching = query.length >= MIN_SEARCH_LENGTH && settled.length >= MIN_SEARCH_LENGTH;
-  // Results of the last search stay up while the next one loads, and a search nobody is
-  // waiting for any more is cancelled.
+
   const whileTyping = { placeholderData: keepPreviousData, trpc: { abortOnUnmount: true } };
 
   const asked = searching ? { query: settled } : skipToken;
@@ -67,11 +58,8 @@ export function usePaletteGroups(typed: string): { groups: PaletteGroup[]; pendi
     trpc.library.list.queryOptions(query ? skipToken : { status: "in_progress" }),
   );
 
-  // Once any source has answered this search, only answers to it are shown: an answer to the
-  // search before stays up only until then, and never beside one for different text.
   const answered = titleSources.some((source) => source.isSuccess && !source.isPlaceholderData);
   const titles = titleSources.flatMap((source, index): TitlesFound[] => {
-    // A source that could not be asked at all is one more that did not answer.
     if (source.isError) return [{ results: [], unavailable: TITLE_SOURCES[index] ?? [] }];
     return source.data && !(answered && source.isPlaceholderData) ? [source.data] : [];
   });
@@ -79,7 +67,6 @@ export function usePaletteGroups(typed: string): { groups: PaletteGroup[]; pendi
   const groups = paletteGroups(
     query,
     {
-      // What a search found is only shown for a search: not once the text is cleared or cut short.
       titles: searching ? titlesTogether(titles) : undefined,
       people: searching ? people.data : undefined,
       foundLists: searching ? foundLists.data : undefined,

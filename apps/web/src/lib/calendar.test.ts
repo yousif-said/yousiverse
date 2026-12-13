@@ -78,7 +78,6 @@ describe("byWeek", () => {
     ]);
 
   it("groups entries into this week, next week, and then months, keeping their order", () => {
-    // November 26, 2026 is a Thursday, so this week ends on Sunday the 29th.
     const grouped = named(
       [
         release("2026-11-26", "Today"),
@@ -140,7 +139,6 @@ describe("monthGrids", () => {
     expect(
       grids.map(({ name, year, leading, days }) => [name, year, leading, days.length]),
     ).toEqual([
-      // November 1, 2026 is a Sunday; December 1 is a Tuesday.
       ["November", 2026, 0, 30],
       ["December", 2026, 2, 31],
       ["January", 2027, 5, 31],

@@ -26,22 +26,17 @@ type Removed = NonNullable<RouterOutputs["library"]["remove"]>;
 type Props = {
   mediaId: string;
   type: MediaType;
-  /** The title's name, for the confirmation. */
+
   title: string;
   entry: Entry | null;
-  /** Whether the person has rated it. Finishing an unrated title asks for the rating first. */
+
   rated: boolean;
 };
 
-/**
- * The status control: one click puts a title in the person's library or moves it along, except
- * to finished, which asks for the rating that finishes it. Once a title is there, who can see
- * it and the way to take it out sit beside it.
- */
 export function StatusControl({ mediaId, type, title, entry, rated }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
-  // Shows the change at once; the page's own copy takes over when it has loaded again.
+
   const [shown, setShown] = useOptimistic(entry);
   const [failed, setFailed] = useState(false);
   const [finishing, setFinishing] = useState(false);
@@ -57,8 +52,6 @@ export function StatusControl({ mediaId, type, title, entry, rated }: Props) {
     startTransition(async () => {
       setShown(next);
       try {
-        // A title new to the library is given the person's usual visibility by the server,
-        // which knows the choice even when it was made a moment ago.
         await save.mutateAsync({
           mediaId,
           status: next.status,
@@ -75,7 +68,7 @@ export function StatusControl({ mediaId, type, title, entry, rated }: Props) {
 
   function takeOut() {
     setFailed(false);
-    // The button pressed may be about to go; keep the keyboard on the control.
+
     statuses.current?.querySelector("button")?.focus();
     startTransition(async () => {
       setShown(null);
@@ -84,7 +77,7 @@ export function StatusControl({ mediaId, type, title, entry, rated }: Props) {
           remove.mutateAsync({ mediaId, deleteReview }),
         );
         if (removed === undefined) return;
-        // Taking a title out is one click, so putting it back as it was is too.
+
         toast(
           <>
             <cite>{title}</cite>: removed from your library
@@ -111,7 +104,6 @@ export function StatusControl({ mediaId, type, title, entry, rated }: Props) {
   }
 
   function setStatus(status: LibraryStatus) {
-    // Pressing the status it already has takes it away again.
     if (status === shown?.status) {
       takeOut();
       return;
@@ -189,7 +181,7 @@ export function StatusControl({ mediaId, type, title, entry, rated }: Props) {
         onClose={(finished) => {
           setFinishing(false);
           if (!finished) return;
-          // Shown at once, so the controls beside it act on the finished entry straight away.
+
           startTransition(() => {
             setShown({ status: "finished", visibility: shown?.visibility ?? usual });
             router.refresh();

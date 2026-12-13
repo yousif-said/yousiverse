@@ -11,7 +11,6 @@ test("finds a person on the People page, follows them, and is followed back from
   const other = await browser.newPage();
   await signIn(other, undefined, { username: grace, name: "Grace Followed" });
 
-  // People are not mixed in with titles: the title search only points the way.
   await page.goto(`/search?q=${grace}`);
   await expect(page.getByRole("region", { name: "Users" })).toHaveCount(0);
   await page
@@ -20,7 +19,6 @@ test("finds a person on the People page, follows them, and is followed back from
     .click();
   await expect(page).toHaveURL(`/people?q=${grace}`);
 
-  // Ada finds Grace and follows her from her profile.
   await page
     .getByRole("region", { name: "Users" })
     .getByRole("link", { name: /Grace Followed/ })
@@ -35,7 +33,6 @@ test("finds a person on the People page, follows them, and is followed back from
     "true",
   );
 
-  // The counts at the top open the lists of people in a dialog over the profile.
   const followerCount = page.getByRole("button", { name: "1 follower", exact: true });
   await followerCount.click();
   const followers = page.getByRole("dialog", { name: "Followers" });
@@ -45,22 +42,20 @@ test("finds a person on the People page, follows them, and is followed back from
   );
   await expect(followers.getByText("You", { exact: true })).toBeVisible();
   await expect(page).toHaveURL(`/u/${grace}`);
-  // Escape closes it and gives focus back to the count that opened it.
+
   await page.keyboard.press("Escape");
   await expect(followers).toHaveCount(0);
   await expect(followerCount).toBeFocused();
 
-  // An address can open it too, and closing it takes the list out of the address.
   await page.goto(`/u/${grace}?people=followers`);
   await expect(followers.getByRole("link", { name: /Ada Follower/ })).toBeVisible();
   await followers.getByRole("button", { name: "Done" }).click();
   await expect(followers).toHaveCount(0);
   await expect(page).toHaveURL(`/u/${grace}`);
 
-  // Grace is told she has a new follower, and follows back from there.
   await other.goto("/");
   await expect(other.getByRole("link", { name: /Notifications\s*1 new/ })).toBeVisible();
-  // With nothing else new, Notifications opens on her followers, and says so in the address.
+
   await other.goto("/notifications");
   await expect(other).toHaveURL("/notifications?show=followers");
   const news = other.getByRole("region", { name: "New followers" });
@@ -68,18 +63,16 @@ test("finds a person on the People page, follows them, and is followed back from
   const followedBack = other.waitForResponse(/follows\.follow/);
   await news.getByRole("button", { name: "Follow back", exact: true }).click();
   await followedBack;
-  // Seeing the page clears the count; the follower stays listed.
+
   await expect(other.getByRole("link", { name: /Notifications\s*1 new/ })).toHaveCount(0);
   await expect(news.getByRole("link", { name: /Ada Follower/ })).toBeVisible();
   await expect(other).toHaveURL("/notifications?show=followers");
 
-  // The two are now friends, and Ada's People page says so.
   await page.goto("/people?show=friends");
   await expect(
     page.getByRole("region", { name: "Friends" }).getByRole("link", { name: /Grace Followed/ }),
   ).toBeVisible();
 
-  // Ada changes her mind.
   await page.goto(`/u/${grace}`);
   const unfollowed = page.waitForResponse(/follows\.unfollow/);
   await page.getByRole("button", { name: /Following|Friends/ }).click();
@@ -113,13 +106,12 @@ test("shows friends-only library entries to friends and to no one else", async (
   await expect(finished).toContainText("The Matrix");
   await expect(finished).toContainText("Friends only");
 
-  // Following one way is not friendship.
   await other.goto(`/u/${owner}`);
   let followed = other.waitForResponse(/follows\.follow/);
   await other.getByRole("button", { name: "Follow", exact: true }).click();
   await followed;
   await other.reload();
-  await expect(other.getByText("Nothing in this library yet.")).toBeVisible();
+  await expect(other.getByText("Nothing in this library yet")).toBeVisible();
 
   await page.goto(`/u/${friend}`);
   followed = page.waitForResponse(/follows\.follow/);
@@ -133,7 +125,7 @@ test("shows friends-only library entries to friends and to no one else", async (
   const visitor = await browser.newPage();
   await signIn(visitor);
   await visitor.goto(`/u/${owner}`);
-  await expect(visitor.getByText("Nothing in this library yet.")).toBeVisible();
+  await expect(visitor.getByText("Nothing in this library yet")).toBeVisible();
   await visitor.close();
   await other.close();
 });
@@ -145,6 +137,6 @@ test("says so when someone follows nobody", async ({ page }) => {
   await page.goto(`/u/${username}`);
   await page.getByRole("button", { name: "0 following", exact: true }).click();
   await expect(
-    page.getByRole("dialog", { name: "Following" }).getByText("Not following anyone yet."),
+    page.getByRole("dialog", { name: "Following" }).getByText("Not following anyone yet"),
   ).toBeVisible();
 });

@@ -7,10 +7,6 @@ import { useTRPC } from "@/trpc/client";
 
 type Kind = "alerts" | "followers" | "clubs" | "recommended" | "replies";
 
-/**
- * Records that the viewer has now been shown one kind of notification, so its count clears
- * beside "Notifications". What was new stays listed on the page.
- */
 export function MarkSeen({ kind }: { kind: Kind }) {
   const trpc = useTRPC();
   const router = useRouter();

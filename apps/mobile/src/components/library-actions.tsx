@@ -15,21 +15,22 @@ import { Sheet } from "./sheet";
 import { Text } from "./text";
 
 const VISIBILITIES = Object.keys(VISIBILITY_LABELS) as Visibility[];
-/** Where the rating starts for a title not rated before: 7. */
 const FIRST_RATING = 28;
 
 type Asking =
   | { kind: "nothing" }
-  /** Finishing and rating are one act, so "finished" opens the rating first. */
-  | { kind: "rating"; value: number }
-  /** Asked once, before the first thing a person saves. */
+  | { kind: "rating"; value: number; finishing: boolean }
   | { kind: "visibility"; save: () => void };
 
-/**
- * A title's place in the signed-in person's library: its status, and their rating. Nothing set
- * by moving the rating is stored until Save is pressed.
- */
-export function LibraryActions({ mediaId, type }: { mediaId: string; type: MediaType }) {
+export function LibraryActions({
+  mediaId,
+  type,
+  unreleased = false,
+}: {
+  mediaId: string;
+  type: MediaType;
+  unreleased?: boolean;
+}) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const [asking, setAsking] = useState<Asking>({ kind: "nothing" });
@@ -43,14 +44,23 @@ export function LibraryActions({ mediaId, type }: { mediaId: string; type: Media
   const saved = async () => {
     setAsking({ kind: "nothing" });
     setProblem(null);
-    // A save changes Home, the library, and this title's own answers.
-    await queryClient.invalidateQueries();
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: trpc.home.summary.queryKey() }),
+      queryClient.invalidateQueries({ queryKey: trpc.library.list.queryKey() }),
+      queryClient.invalidateQueries({ queryKey: trpc.library.entry.queryKey({ mediaId }) }),
+      queryClient.invalidateQueries({
+        queryKey: trpc.ratings.mine.queryKey({ mediaIds: [mediaId] }),
+      }),
+    ]);
   };
   const failed = (error: unknown) =>
-    setProblem(messageOf(error, "That could not be saved. Try again in a moment."));
+    setProblem(messageOf(error, "Could not save. Check your connection and try again."));
 
   const saveStatus = useMutation(
     trpc.library.save.mutationOptions({ onSuccess: saved, onError: failed }),
+  );
+  const removeStatus = useMutation(
+    trpc.library.remove.mutationOptions({ onSuccess: saved, onError: failed }),
   );
   const saveRating = useMutation(
     trpc.ratings.save.mutationOptions({ onSuccess: saved, onError: failed }),
@@ -58,24 +68,38 @@ export function LibraryActions({ mediaId, type }: { mediaId: string; type: Media
   const setVisibility = useMutation(
     trpc.profiles.setDefaultVisibility.mutationOptions({ onError: failed }),
   );
-  const busy = saveStatus.isPending || saveRating.isPending || setVisibility.isPending;
+  const busy =
+    saveStatus.isPending ||
+    removeStatus.isPending ||
+    saveRating.isPending ||
+    setVisibility.isPending;
 
-  /** Runs a save, asking first who should see what they add if they have never said. */
   const afterAsking = (save: () => void) => {
     if (shell.data?.defaultVisibility == null) setAsking({ kind: "visibility", save });
     else save();
   };
 
-  const choose = (status: LibraryStatus) => {
+  const status = entry.data?.status ?? null;
+  const availableStatuses = unreleased ? (["want"] as const) : LIBRARY_STATUSES;
+
+  const choose = (option: LibraryStatus) => {
     setProblem(null);
-    if (status === "finished" && rating == null) {
-      setAsking({ kind: "rating", value: FIRST_RATING });
+    if (status === option) {
+      removeStatus.mutate({ mediaId });
       return;
     }
-    afterAsking(() => saveStatus.mutate({ mediaId, status }));
+    if (option === "finished" && rating == null) {
+      setAsking({ kind: "rating", value: FIRST_RATING, finishing: true });
+      return;
+    }
+    afterAsking(() => saveStatus.mutate({ mediaId, status: option }));
   };
 
-  const status = entry.data?.status ?? null;
+  const ratingDescription =
+    asking.kind === "rating" && status !== "finished" && (asking.finishing || status !== "dropped")
+      ? `Saving marks it ${statusLabel("finished", type).toLowerCase()}`
+      : undefined;
+
   return (
     <View style={styles.actions}>
       <View
@@ -83,7 +107,7 @@ export function LibraryActions({ mediaId, type }: { mediaId: string; type: Media
         accessibilityRole="radiogroup"
         accessibilityLabel="In your library"
       >
-        {LIBRARY_STATUSES.map((option) => (
+        {availableStatuses.map((option) => (
           <View key={option} style={styles.status}>
             <Button
               label={statusLabel(option, type)}
@@ -94,11 +118,15 @@ export function LibraryActions({ mediaId, type }: { mediaId: string; type: Media
           </View>
         ))}
       </View>
-      <Button
-        label={rating == null ? "Rate it" : `Your rating: ${formatRating(rating)}`}
-        disabled={busy || mine.isPending}
-        onPress={() => setAsking({ kind: "rating", value: rating ?? FIRST_RATING })}
-      />
+      {!unreleased && (
+        <Button
+          label={rating == null ? "Rate it" : `Your rating: ${formatRating(rating)}`}
+          disabled={busy || mine.isPending}
+          onPress={() =>
+            setAsking({ kind: "rating", value: rating ?? FIRST_RATING, finishing: false })
+          }
+        />
+      )}
       {problem && asking.kind === "nothing" && (
         <Text kind="small" tone="warn" accessibilityRole="alert">
           {problem}
@@ -109,17 +137,13 @@ export function LibraryActions({ mediaId, type }: { mediaId: string; type: Media
         open={asking.kind === "rating"}
         onClose={() => setAsking({ kind: "nothing" })}
         title="Your rating"
-        description={
-          status === "dropped"
-            ? undefined
-            : `Saving marks it ${statusLabel("finished", type).toLowerCase()}.`
-        }
+        description={ratingDescription}
       >
         {asking.kind === "rating" && (
           <>
             <RatingControl
               value={asking.value}
-              onChange={(value) => setAsking({ kind: "rating", value })}
+              onChange={(value) => setAsking({ ...asking, value })}
             />
             {problem && (
               <Text kind="small" tone="warn" accessibilityRole="alert">
@@ -133,8 +157,12 @@ export function LibraryActions({ mediaId, type }: { mediaId: string; type: Media
                 kind="primary"
                 busy={busy}
                 onPress={() => {
-                  const { value } = asking;
-                  afterAsking(() => saveRating.mutate({ target: { mediaId }, value }));
+                  const { value, finishing } = asking;
+                  afterAsking(() =>
+                    finishing
+                      ? saveStatus.mutate({ mediaId, status: "finished", rating: value })
+                      : saveRating.mutate({ target: { mediaId }, value }),
+                  );
                 }}
               />
             </View>
@@ -145,8 +173,8 @@ export function LibraryActions({ mediaId, type }: { mediaId: string; type: Media
       <Sheet
         open={asking.kind === "visibility"}
         onClose={() => setAsking({ kind: "nothing" })}
-        title="Who can see what you add?"
-        description="Your default for your library, reviews, and lists. Change anytime in Settings, under Privacy."
+        title="Who should see what you add?"
+        description="Your default for your library, reviews, and lists"
       >
         {asking.kind === "visibility" &&
           VISIBILITIES.map((visibility) => (

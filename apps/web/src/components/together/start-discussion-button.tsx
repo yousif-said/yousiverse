@@ -19,11 +19,10 @@ import { useTRPC } from "@/trpc/client";
 
 type Props = {
   clubId: string;
-  /** The club's picks, any one of which the discussion can be about. */
+
   picks: { mediaId: string; title: string }[];
 };
 
-/** Opens the dialog that starts a discussion in a club, then goes to the new discussion. */
 export function StartDiscussionButton({ clubId, picks }: Props) {
   const trpc = useTRPC();
   const router = useRouter();

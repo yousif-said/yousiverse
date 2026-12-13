@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Stack } from "expo-router";
 import { useEffect } from "react";
 import { Failed, Loading } from "@/components/states";
@@ -6,26 +6,24 @@ import { useTRPC } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
 import { useTheme } from "@/lib/theme";
 
-/**
- * Everything behind sign-in. Someone new gives a first name and chooses a username before any
- * other screen is shown, as on the web.
- */
 export default function AppLayout() {
   const trpc = useTRPC();
+  const queryClient = useQueryClient();
   const theme = useTheme();
   const shell = useQuery(trpc.home.shell.queryOptions());
 
-  // The server no longer knows this session (it ended, or was ended elsewhere): back to sign-in.
   const signedOut = shell.error?.data?.code === "UNAUTHORIZED";
   useEffect(() => {
-    if (signedOut) void authClient.signOut();
-  }, [signedOut]);
+    if (!signedOut) return;
+    queryClient.clear();
+    void authClient.signOut();
+  }, [signedOut, queryClient]);
 
   if (shell.isPending || signedOut) return <Loading />;
   if (shell.isError) {
     return (
       <Failed
-        message="Yousiverse could not be reached. Check your connection."
+        message="Could not reach Yousiverse. Check your connection."
         onRetry={() => shell.refetch()}
       />
     );

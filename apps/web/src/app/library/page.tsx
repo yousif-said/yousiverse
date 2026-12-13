@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { EmptyLibrary, NothingMatches } from "@/components/library/empty";
 import { PhoneFilters } from "@/components/library/phone-filters";
 import { LibraryShelves } from "@/components/library/shelves";
 import { LibrarySkeleton } from "@/components/states/page-skeletons";
 import { GenreFilter, genreNamed } from "@/components/ui/genre-filter";
-import { Icon } from "@/components/ui/icon";
 import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { ShowMore } from "@/components/ui/show-more";
@@ -50,15 +48,23 @@ type Choices = LibraryChoices & Required<Pick<LibraryChoices, "sort">>;
 async function Library({ choices, show }: { choices: Choices; show: number | undefined }) {
   const { type, sort, status } = choices;
   const queryClient = getQueryClient();
-  // A genre the library does not hold (an old link, a mistyped address) is no filter at all.
-  const genres = await queryClient.fetchQuery(trpc.library.genres.queryOptions({ type }));
-  const genre = genreNamed(genres, choices.genre) ? choices.genre : undefined;
-  // One status on its own page grows by "Show more"; side by side, each status shows its first few.
   const perStatus = status ? (show ?? SHOW_STEP) : SHELF_LENGTH;
-  const { entries, counts, more } = await queryClient.fetchQuery(
-    trpc.library.list.queryOptions({ type, status, sort, perStatus, genre }),
-  );
-  /** How many titles each status holds under the chosen medium, shown or not. */
+  const fetchList = (validGenre?: string) =>
+    queryClient.fetchQuery(
+      trpc.library.list.queryOptions({ type, status, sort, perStatus, genre: validGenre }),
+    );
+  const genresPromise = queryClient.fetchQuery(trpc.library.genres.queryOptions({ type }));
+  const [genres, { entries, counts, more }] = choices.genre
+    ? await genresPromise.then(
+        async (found) =>
+          [
+            found,
+            await fetchList(genreNamed(found, choices.genre) ? choices.genre : undefined),
+          ] as const,
+      )
+    : await Promise.all([genresPromise, fetchList()]);
+  const genre = genreNamed(genres, choices.genre) ? choices.genre : undefined;
+
   const totals = Object.fromEntries(
     LIBRARY_STATUSES.map((each) => [
       each,
@@ -87,15 +93,7 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
 
   return (
     <div className="page">
-      <PageHeader
-        title="Your library"
-        actions={
-          <Link className="btn btn--soft" href="/import">
-            <Icon name="import" />
-            Import
-          </Link>
-        }
-      />
+      <PageHeader title="Your library" />
       <LinkTabs
         label="Medium"
         choices={[
@@ -136,12 +134,12 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
                 })),
               ]}
             />
+            <GenreFilter
+              genres={genres}
+              chosen={genre}
+              hrefFor={(to) => pathWith({ genre: to, show: undefined })}
+            />
           </div>
-          <GenreFilter
-            genres={genres}
-            chosen={genre}
-            hrefFor={(to) => pathWith({ genre: to, show: undefined })}
-          />
           <div className="toolbar__group max-w-full min-w-0">
             <span className="hint">Sort</span>
             <LinkSegmented

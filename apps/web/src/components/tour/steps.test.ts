@@ -5,7 +5,6 @@ import { TOUR_STEPS } from "./steps";
 
 const app = fileURLToPath(new URL("../../app", import.meta.url));
 
-/** A page at the address itself, or one for any value of its last part (`settings/[section]`). */
 function hasPage(href: string) {
   if (existsSync(`${app}${href}/page.tsx`)) return true;
   const parent = `${app}${href.slice(0, href.lastIndexOf("/"))}`;

@@ -8,7 +8,6 @@ test("shows what is trending and acclaimed, narrowed by medium and genre", async
   await expect(page).toHaveURL("/discover");
   await expect(page.getByRole("heading", { level: 1, name: "Discover" })).toBeVisible();
 
-  // The shelves that depend on today's date have no recorded answer; these two always do.
   const trending = page.getByRole("region", { name: "Trending" });
   await expect(trending.getByRole("article").first()).toBeVisible();
   await expect(
@@ -36,6 +35,6 @@ test("a title's page lists more like it", async ({ page }) => {
   await page.goto("/movies/603");
   const alike = page.getByRole("region", { name: "More like this" });
   await expect(alike.getByRole("article").first()).toBeVisible();
-  // The movie itself is not among them.
+
   await expect(alike.getByRole("link", { name: "The Matrix", exact: true })).toHaveCount(0);
 });

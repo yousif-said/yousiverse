@@ -13,7 +13,6 @@ const mine: PaletteSources = {
   ],
 };
 
-/** Each group as its label and the names of its rows. */
 const outline = (groups: ReturnType<typeof paletteGroups>) =>
   groups.map((group) => [group.label, group.items.map((item) => item.name)]);
 
@@ -57,7 +56,6 @@ describe("paletteGroups with nothing typed", () => {
     );
 
     expect(outline(groups)).toEqual([
-      // Only the four touched most recently.
       ["Pick up where you left off", ["Severance", "A Game", "Film 2", "Film 3"]],
       ["Your lists and clubs", ["Desert planets", "Dune readers"]],
     ]);
@@ -149,7 +147,7 @@ describe("paletteGroups with text typed", () => {
       groups.find((group) => group.label === label)?.items.map((item) => [item.href, item.sub]);
     expect(rows("Creators")).toEqual([
       ["/creators/person/137427", "Director · Dune, Arrival"],
-      // Every creator's row says what they do, even a trade the app has no word for.
+
       ["/creators/person/9", "Creator"],
       ["/creators/author/OL79034A", "Author"],
     ]);

@@ -3,12 +3,12 @@ export type EmailContent = { subject: string; html: string; text: string };
 export type EmailParts = {
   subject: string;
   heading: string;
-  /** Plain sentences shown above the button. */
+
   paragraphs: string[];
-  /** Lines listed under the paragraphs, each optionally a link. */
+
   items?: { text: string; url?: string }[];
   action?: { label: string; url: string };
-  /** Small print at the bottom: why the person got this email, how to stop it. */
+
   footnotes?: { text: string; url?: string; linkLabel?: string }[];
 };
 
@@ -30,10 +30,6 @@ export function escapeHtml(text: string): string {
 const link = (url: string, label: string) =>
   `<a href="${escapeHtml(url)}" style="color:${COLORS.primary}">${escapeHtml(label)}</a>`;
 
-/**
- * Builds one email in the app's plain style, as HTML and as text. Everything passed in is
- * treated as text, never as markup, so a title or name cannot inject anything.
- */
 export function renderEmail(parts: EmailParts): EmailContent {
   const { subject, heading, paragraphs, items = [], action, footnotes = [] } = parts;
   const paragraphStyle = `margin:0 0 16px;font-size:16px;line-height:24px;color:${COLORS.text}`;

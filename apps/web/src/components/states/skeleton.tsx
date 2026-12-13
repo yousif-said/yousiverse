@@ -3,16 +3,7 @@ import type { CSSProperties } from "react";
 import type { MediaType } from "@/lib/media";
 import { ratioOf } from "@/lib/titles";
 
-/**
- * The parts a loading page is drawn from. Each one sits in the real page's own layout classes,
- * so what arrives lands where its placeholder was.
- */
-
 type BoneProps = {
-  /**
-   * A size from the parts file (`d1`, `d2`, `d3`, `lede`, `text`, `seg`, `thumb`), or a shape:
-   * `panel` and `surface` take those corners, `round` is a circle.
-   */
   as?: "d1" | "d2" | "d3" | "lede" | "text" | "seg" | "thumb" | "panel" | "surface" | "round";
   width?: number | string;
   height?: number | string;
@@ -20,7 +11,6 @@ type BoneProps = {
   style?: CSSProperties;
 };
 
-/** One block still loading. */
 export function Bone({ as, width, height, className, style }: BoneProps) {
   return (
     <div
@@ -30,10 +20,8 @@ export function Bone({ as, width, height, className, style }: BoneProps) {
   );
 }
 
-/** The numbers from 0 up to a count, for repeating a placeholder. */
 export const times = (count: number) => Array.from({ length: count }, (_, index) => index);
 
-/** A page that is still loading: the page's own frame, marked busy and saying so. */
 export function LoadingPage({ narrow, children }: { narrow?: boolean; children: React.ReactNode }) {
   return (
     <div className={cn("page", narrow && "page--narrow")} aria-busy="true">
@@ -43,7 +31,6 @@ export function LoadingPage({ narrow, children }: { narrow?: boolean; children: 
   );
 }
 
-/** The top of a page: its heading, the line under it, and whatever sits at the far end. */
 export function HeaderBones({
   lede = true,
   actions,
@@ -72,7 +59,6 @@ export function TabsBones({ count = 5 }: { count?: number }) {
   );
 }
 
-/** A section's heading, with the line under it when the real one has one. */
 export function HeadBones({ sub }: { sub?: boolean }) {
   return (
     <div className="sh">
@@ -84,10 +70,8 @@ export function HeadBones({ sub }: { sub?: boolean }) {
   );
 }
 
-/** A mix of media, so a row of placeholders has the uneven skyline a real one has. */
 const MIXED: MediaType[] = ["movie", "tv", "book", "game", "movie", "book", "tv", "game"];
 
-/** One title's card: its artwork in its medium's shape, and two lines under it. */
 export function CardBones({ type }: { type: MediaType }) {
   return (
     <div className="card" style={{ "--ratio": ratioOf({ type }) } as CSSProperties}>
@@ -107,17 +91,14 @@ const cards = ({ count = 8, type }: CardsProps) =>
     <CardBones key={card} type={type ?? MIXED[card % MIXED.length] ?? "movie"} />
   ));
 
-/** A single row of cards that scrolls sideways. */
 export function ShelfBones(props: CardsProps) {
   return <div className="shelf">{cards(props)}</div>;
 }
 
-/** Cards that wrap onto as many rows as they need. */
 export function WallBones(props: CardsProps) {
   return <div className="wall">{cards(props)}</div>;
 }
 
-/** A title as one line of a list: thumbnail, two lines of text, and something at the end. */
 export function RowBones({ className }: { className?: string }) {
   return (
     <div className={cn("row", className)}>
@@ -131,12 +112,10 @@ export function RowBones({ className }: { className?: string }) {
   );
 }
 
-/** A panel in a side column, as tall as the one it stands in for. */
 export function PanelBones({ height }: { height: number }) {
   return <Bone as="panel" height={height} />;
 }
 
-/** A grid of tiles still loading: lists, clubs, or universes, under a page header already drawn. */
 export function TilesBones({ count = 3 }: { count?: number }) {
   return (
     <div className="tiles" aria-busy="true">

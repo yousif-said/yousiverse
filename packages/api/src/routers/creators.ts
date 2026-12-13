@@ -14,10 +14,9 @@ import { CREATOR_KINDS, ensureCreator, kindOf } from "../creators/store";
 import { remembered } from "../shared-cache";
 import { protectedProcedure, router } from "../trpc";
 
-/** A creator needs this many titles in someone's library to be listed among theirs. */
 const TITLES_TO_BE_LISTED = 3;
 const MOST_LISTED = 60;
-/** Which author a name means changes rarely, so what the provider said is reused for a day. */
+
 const NAME_KEPT_SECONDS = 24 * 60 * 60;
 
 const creatorInput = z.discriminatedUnion("kind", [
@@ -25,17 +24,10 @@ const creatorInput = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("author"), id: z.string().regex(/^OL\d{1,12}A$/) }),
 ]);
 
-/** Newest first; a title with no date yet is still to come, so it leads. */
 const whenOut = (credit: { releaseDate: string | null; releaseYear: number | null }) =>
   credit.releaseDate ?? (credit.releaseYear ? `${credit.releaseYear}-01-01` : "9999");
 
 export const creatorsRouter = router({
-  /**
-   * A creator and everything they made, newest first, each with the viewer's own status and
-   * rating where they have the title. Their works are matched to the library by provider id,
-   * so nothing here adds a title to the catalog. `id` in the answer is the one they go by now:
-   * an author merged into another answers as that one.
-   */
   get: protectedProcedure.input(creatorInput).query(async ({ ctx, input }) => {
     const userId = ctx.session.user.id;
     const creatorId = await ensureCreator(ctx.db, input.kind, input.id, { later: ctx.later });
@@ -65,7 +57,11 @@ export const creatorsRouter = router({
         .from(creatorCredits)
         .leftJoin(
           media,
-          and(eq(media.type, creatorCredits.type), eq(media.providerId, creatorCredits.providerId)),
+          and(
+            eq(media.provider, CREATOR_KINDS[input.kind]),
+            eq(media.type, creatorCredits.type),
+            eq(media.providerId, creatorCredits.providerId),
+          ),
         )
         .leftJoin(
           libraryEntries,
@@ -87,11 +83,6 @@ export const creatorsRouter = router({
     };
   }),
 
-  /**
-   * The creators behind what the viewer has in their library: anyone credited on three or
-   * more of their titles, the most titles first. Only stored credits are counted, so it costs
-   * no provider anything.
-   */
   mine: protectedProcedure.query(async ({ ctx }) => {
     const titles = countDistinct(libraryEntries.mediaId);
     const listed = await ctx.db
@@ -115,7 +106,6 @@ export const creatorsRouter = router({
     return listed.map(({ provider, ...creator }) => ({ ...creator, kind: kindOf(provider) }));
   }),
 
-  /** Who made a stored title, in the order its credits name them. Never asks a provider. */
   ofTitle: protectedProcedure
     .input(z.object({ mediaId: z.uuid() }))
     .query(async ({ ctx, input }) => {
@@ -135,10 +125,6 @@ export const creatorsRouter = router({
       return credited.map(({ provider, ...maker }) => ({ ...maker, kind: kindOf(provider) }));
     }),
 
-  /**
-   * The key of the author a name means, for an address that still names one: an author the
-   * app holds under that name, or else the one Open Library knows best by it. Null for nobody.
-   */
   authorNamed: protectedProcedure
     .input(z.object({ name: z.string().trim().min(1).max(100) }))
     .query(async ({ ctx, input }) => {

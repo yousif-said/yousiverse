@@ -8,7 +8,6 @@ import { Text } from "@/components/text";
 import { messageOf, useTRPC } from "@/lib/api";
 import { GUTTER } from "@/lib/theme";
 
-/** The welcome step: a first name and a username, before anything else is shown. */
 export default function Welcome() {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -18,7 +17,6 @@ export default function Welcome() {
 
   const save = useMutation(
     trpc.profiles.save.mutationOptions({
-      // The layout above shows the app once the shell says setup is done.
       onSuccess: () => queryClient.invalidateQueries({ queryKey: trpc.home.shell.queryKey() }),
     }),
   );

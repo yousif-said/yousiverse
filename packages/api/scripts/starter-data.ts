@@ -1,19 +1,14 @@
 import type { LinkKind, MediaType } from "@yousiverse/db/schema";
 
-/** A title to store, named by its provider's own id. `key` is only for the links below to point at. */
 export type StarterTitle = {
   key?: string;
   type: MediaType;
   providerId: string;
-  /** As the provider names it, for the report. The stored name comes from the provider. */
+
   title: string;
   year: number | null;
 };
 
-/**
- * Well-known titles the catalog starts with. Every id was looked up at its provider (TMDB,
- * IGDB, Open Library) by name and year, and the name and year here are what it answered.
- */
 export const STARTER_TITLES: StarterTitle[] = [
   { type: "movie", providerId: "278", title: "The Shawshank Redemption", year: 1994 },
   { key: "godfather-f", type: "movie", providerId: "238", title: "The Godfather", year: 1972 },
@@ -689,13 +684,8 @@ export const STARTER_TITLES: StarterTitle[] = [
   { type: "book", providerId: "OL20150260W", title: "Normal People", year: 2018 },
 ];
 
-/** A link to suggest: "`from` is an adaptation of `to`", "`from` is a sequel of `to`". */
 export type StarterLink = { universe: string; from: string; kind: LinkKind; to: string };
 
-/**
- * Links between starter titles, for a reviewer to approve or reject like any other suggestion.
- * `universe` is the franchise shown beside each one on the review page.
- */
 export const STARTER_LINKS: StarterLink[] = [
   { universe: "Middle-earth", from: "lotr1-b", kind: "sequel_of", to: "hobbit-b" },
   { universe: "Middle-earth", from: "lotr2-b", kind: "sequel_of", to: "lotr1-b" },

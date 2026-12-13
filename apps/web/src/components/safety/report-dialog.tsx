@@ -14,7 +14,6 @@ import { useId, useState } from "react";
 import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
 
-/** What is being reported: a person by username, their picture, one review, or a reply under one. */
 export type ReportAbout =
   | { subject: "person" | "picture"; username: string; name: string }
   | { subject: "review"; reviewId: string; author: string }
@@ -22,7 +21,6 @@ export type ReportAbout =
 
 type Props = { about: ReportAbout; open: boolean; onOpenChange: (open: boolean) => void };
 
-/** Asks why, then sends the report to the reviewers. The person reported is not told. */
 export function ReportDialog({ about, open, onOpenChange }: Props) {
   const trpc = useTRPC();
   const id = useId();

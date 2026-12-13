@@ -34,7 +34,6 @@ async function traktProfileOrNull(username: string) {
   }
 }
 
-/** A Steam account's games, or null when the account does not exist or hides them. */
 async function ownedGamesOrNull(steamId: string) {
   try {
     return await getOwnedGames(steamId);
@@ -53,7 +52,6 @@ async function requireOwnImport(db: Database, userId: string, id: string) {
   return job;
 }
 
-/** How many of an import's rows are in each state. */
 async function progress(db: Database, id: string) {
   const found = await db
     .select({ state: importItems.state, count: count() })
@@ -69,7 +67,6 @@ async function progress(db: Database, id: string) {
   return { ...counts, total };
 }
 
-/** Stores the titles read from another service as a new import, waiting to be matched. */
 export async function createImport(
   db: Database,
   values: typeof imports.$inferInsert,
@@ -100,9 +97,7 @@ export async function createImport(
   });
 }
 
-/** A signed-in person's imports from other services. Nothing here touches anyone else's. */
 export const importsRouter = router({
-  /** Reads uploaded export files and stores their titles, ready to be matched. */
   createFromFiles: protectedProcedure
     .input(
       z.object({
@@ -136,10 +131,6 @@ export const importsRouter = router({
       );
     }),
 
-  /**
-   * Reads the games on a person's Steam account. Games never played go in as wanted, and
-   * played games as the status the person chooses, since Steam cannot tell finished from not.
-   */
   createFromSteam: protectedProcedure
     .input(
       z.object({
@@ -180,10 +171,6 @@ export const importsRouter = router({
       );
     }),
 
-  /**
-   * Reads a public Trakt profile: what the person watched, rated, and put on their watchlist.
-   * A show counts as finished once every aired episode has been played.
-   */
   createFromTrakt: protectedProcedure
     .input(
       z.object({ profile: z.string().trim().min(1).max(200), visibility: z.enum(visibilities) }),
@@ -213,14 +200,12 @@ export const importsRouter = router({
       );
     }),
 
-  /** Matches the next few waiting titles of an import, and says how far along it is. */
   process: protectedProcedure.input(z.object({ id: importId })).mutation(async ({ ctx, input }) => {
     const job = await requireOwnImport(ctx.db, ctx.session.user.id, input.id);
     const { paused } = await processNextBatch(ctx.db, job);
     return { paused, progress: await progress(ctx.db, job.id) };
   }),
 
-  /** An import, how far along it is, and the titles that could not be matched. */
   get: protectedProcedure.input(z.object({ id: importId })).query(async ({ ctx, input }) => {
     const job = await requireOwnImport(ctx.db, ctx.session.user.id, input.id);
     const [counts, unmatched] = await Promise.all([
@@ -253,7 +238,6 @@ export const importsRouter = router({
     };
   }),
 
-  /** The signed-in person's imports, newest first, with how many titles each has left to match. */
   mine: protectedProcedure.query(({ ctx }) =>
     ctx.db
       .select({

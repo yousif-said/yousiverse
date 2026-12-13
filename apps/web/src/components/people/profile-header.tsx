@@ -11,9 +11,9 @@ import { ProfilePeopleCount } from "./profile-people";
 
 type Props = {
   profile: RouterOutputs["profiles"]["get"];
-  /** The signed-in person's username. */
+
   viewer: string | null;
-  /** The list of people to open over the profile from the start, if the address asked for one. */
+
   open?: ProfilePeopleSide;
 };
 
@@ -23,7 +23,6 @@ const joinedFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
-/** The top of a profile: who this is, who follows whom, and the way to follow them. */
 export function ProfileHeader({ profile, viewer, open }: Props) {
   const { username, pictureFrom } = profile;
   const relation = relationOf(profile.isFollowing, profile.followsYou);

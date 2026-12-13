@@ -2,15 +2,11 @@ import { del, put } from "@vercel/blob";
 import type { Database } from "@yousiverse/db";
 import { books, media } from "@yousiverse/db/schema";
 import { fetchCover } from "@yousiverse/integrations/artwork";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { pictureStoreToken } from "../env";
 
 const OPEN_LIBRARY_COVER = /^https:\/\/covers\.openlibrary\.org\//;
 
-/**
- * The cover a book was stored with before, and the app's own copy of it, if one was made: so
- * a refresh that finds the same cover keeps showing the copy.
- */
 export async function keptCover(
   db: Database,
   providerId: string,
@@ -19,16 +15,16 @@ export async function keptCover(
     .select({ source: books.coverSource, copy: media.posterUrl })
     .from(books)
     .innerJoin(media, eq(media.id, books.mediaId))
-    .where(eq(media.providerId, providerId));
+    .where(
+      and(
+        eq(media.provider, "open_library"),
+        eq(media.type, "book"),
+        eq(media.providerId, providerId),
+      ),
+    );
   return stored?.source && stored.copy ? { source: stored.source, copy: stored.copy } : null;
 }
 
-/**
- * Makes the app's own copy of a book's cover in Vercel Blob and shows that from then on: Open
- * Library's image host is the slow one. Where Blob is not set up, or the cover cannot be read,
- * the book keeps showing Open Library's, and the next refresh tries again. `replaced` is the
- * copy of an older cover, deleted once the new one is shown.
- */
 export async function keepCover(
   db: Database,
   mediaId: string,
@@ -39,7 +35,6 @@ export async function keepCover(
   try {
     const cover = sourceUrl && OPEN_LIBRARY_COVER.test(sourceUrl) && (await fetchCover(sourceUrl));
     if (cover) {
-      // A random name: a changed cover never shows a stale copy.
       const { url } = await put(`covers/${crypto.randomUUID()}.jpg`, cover, {
         access: "public",
         contentType: "image/jpeg",
@@ -57,7 +52,7 @@ export async function keepCover(
       error,
     );
   }
-  // The book shows the new cover by now, copied or not, so nothing shows the old copy.
+
   if (!replaced) return;
   try {
     await del(replaced, { token: pictureStoreToken });

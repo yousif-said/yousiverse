@@ -3,7 +3,6 @@ import { cn } from "cn";
 import { Slot } from "radix-ui";
 import type * as React from "react";
 
-/** The looks are the `.btn` and `.iconbtn` classes of the design system (styles/design.css). */
 const buttonVariants = cva("", {
   variants: {
     variant: {

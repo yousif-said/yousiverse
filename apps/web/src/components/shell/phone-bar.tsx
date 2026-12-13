@@ -7,25 +7,18 @@ import { Icon } from "@/components/ui/icon";
 import { openPalette } from "./command-palette";
 import { Logo } from "./logo";
 
-/** The sidebar's id, which the menu button says it controls. */
 export const SIDE_ID = "side";
 
-/**
- * The bar along the top of a phone: the menu, the way home, and search. The menu opens the
- * sidebar itself as a drawer, so a phone reaches exactly the places a wide screen does.
- */
 export function PhoneBar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
 
-  // Closing without going anywhere hands focus back to the button that opened it.
   const close = () => {
     setOpen(false);
     menuButton.current?.focus();
   };
 
-  // Going anywhere closes the drawer, including by the back button.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the address changing is the signal.
   useEffect(() => setOpen(false), [pathname]);
 
@@ -33,7 +26,7 @@ export function PhoneBar() {
     const side = document.getElementById(SIDE_ID);
     const main = document.getElementById("main");
     document.body.toggleAttribute("data-nav-open", open);
-    // While the drawer is over the page, the page behind it is out of reach.
+
     main?.toggleAttribute("inert", open);
     if (!open || !side) return;
 
@@ -43,7 +36,7 @@ export function PhoneBar() {
       setOpen(false);
       menuButton.current?.focus();
     };
-    // A link to the page already showing changes no address, so the click itself closes it.
+
     const onClick = (event: MouseEvent) => {
       if ((event.target as HTMLElement).closest("a")) setOpen(false);
     };
@@ -76,7 +69,7 @@ export function PhoneBar() {
           <Icon name="search" size="lg" />
         </button>
       </header>
-      {/* Over everything outside the drawer, the bar along the top included: a tap there closes it. */}
+
       {open && (
         <button
           type="button"

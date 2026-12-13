@@ -11,7 +11,7 @@ test("signs in with an emailed link, reaches Settings, and signs out", async ({ 
   await page.getByRole("button", { name: "Send sign-in link" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
   await expect(page.getByText(email)).toBeVisible();
-  // The form is gone, so the link cannot be asked for twice by accident.
+
   await expect(page.getByRole("button", { name: "Send sign-in link" })).toBeHidden();
   await expect(page.getByRole("button", { name: /Send again in \d+s/ })).toBeDisabled();
 
@@ -24,7 +24,6 @@ test("signs in with an emailed link, reaches Settings, and signs out", async ({ 
     .toContain("/api/auth/magic-link/verify");
   await page.goto(signInLink as string);
 
-  // Someone new is asked who they are, at the address they were going to, and then goes on.
   await expect(page).toHaveURL("/settings/sign-in");
   await page.getByLabel("First name").fill("Sign");
   await page.getByLabel("Username").fill(`signin_${Date.now().toString(36)}`);
@@ -65,7 +64,7 @@ test("signs in by typing the code from the email, and refuses a wrong one", asyn
 
   await page.getByLabel("Code from the email").fill(code as string);
   await page.getByRole("button", { name: "Sign in with code" }).click();
-  // Someone new is asked who they are.
+
   await expect(page.getByRole("heading", { name: "Who are you here?" })).toBeVisible();
 });
 

@@ -3,15 +3,11 @@ import type { ReactNode } from "react";
 import type { MediaType } from "@/lib/media";
 
 type Props = {
-  /** What the club covers, in the app's order of media. Each becomes one object in its sky. */
   types: MediaType[];
   className?: string;
 };
 
-// Drawn on a 100 by 100 square, in three shades of the medium's color: the body, its lit
-// side (`lit`), and what is cut into it or in shadow (`dark`).
 const OBJECTS: Record<MediaType, ReactNode> = {
-  // A film reel, its spokes cut out, with film running off it.
   movie: (
     <>
       <path className="dark" d="M60 82 L98 90 L96 99 L58 91 Z" />
@@ -25,7 +21,7 @@ const OBJECTS: Record<MediaType, ReactNode> = {
       <circle className="lit" cx="50" cy="50" r="5" />
     </>
   ),
-  // A set with a rounded screen, two dials and an aerial.
+
   tv: (
     <>
       <path className="dark" d="M50 26 L30 4 M50 26 L72 6" strokeWidth="3" />
@@ -38,7 +34,7 @@ const OBJECTS: Record<MediaType, ReactNode> = {
       <rect className="dark" x="70" y="86" width="10" height="6" rx="2" />
     </>
   ),
-  // A controller: a cross on the left, four buttons on the right.
+
   game: (
     <>
       <path d="M22 30 C26 26 34 27 38 28 H62 C66 27 74 26 78 30 C86 38 94 62 92 74 C90 84 80 84 74 76 L66 64 H34 L26 76 C20 84 10 84 8 74 C6 62 14 38 22 30 Z" />
@@ -54,7 +50,7 @@ const OBJECTS: Record<MediaType, ReactNode> = {
       <circle className="lit" cx="70" cy="53" r="4" />
     </>
   ),
-  // A book lying open, its pages ruled.
+
   book: (
     <>
       <path
@@ -72,10 +68,6 @@ const OBJECTS: Record<MediaType, ReactNode> = {
   ),
 };
 
-/**
- * A club's banner: a patch of sky with one object for each medium the club covers, drawn in
- * that medium's color. Decoration only; what the club covers is always said in words beside it.
- */
 export function ClubBanner({ types, className }: Props) {
   return (
     <div className={cn("banner", className)} data-worlds={types.length} aria-hidden="true">

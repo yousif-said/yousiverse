@@ -6,10 +6,6 @@ import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
 
-/**
- * The × beside a title a friend recommended: takes it off the list. The friend is not told,
- * and Undo puts it back, so it never asks.
- */
 export function DismissRecommendation({ id, title }: { id: string; title: string }) {
   const trpc = useTRPC();
   const router = useRouter();

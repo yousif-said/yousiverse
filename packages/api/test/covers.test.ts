@@ -6,7 +6,6 @@ import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureImported } from "../src/catalog/import";
 
-// Vercel Blob, as far as the app uses it: what is put is kept here, and deleting forgets it.
 const stored = vi.hoisted(() => new Set<string>());
 vi.mock("@vercel/blob", () => ({
   put: vi.fn(async (pathname: string) => {
@@ -38,7 +37,7 @@ beforeEach(async () => {
   stored.clear();
   vi.restoreAllMocks();
   vi.spyOn(artwork, "fetchCover").mockResolvedValue(Buffer.from("a cover"));
-  // Measuring reads the image itself, which a test has no way to.
+
   vi.spyOn(artwork, "measureArtwork").mockResolvedValue(null);
 });
 
@@ -75,7 +74,7 @@ describe("a book's cover", () => {
   it("is copied again when Open Library has a new one, and the old copy is deleted", async () => {
     const mediaId = await ensureImported(db, PIRANESI);
     const before = await storedBook();
-    // As if the copy had been made from a cover Open Library has since replaced.
+
     await db
       .update(books)
       .set({ coverSource: "https://covers.openlibrary.org/b/id/1-L.jpg" })

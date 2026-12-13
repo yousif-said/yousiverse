@@ -7,12 +7,11 @@ import { useTRPC } from "@/trpc/client";
 
 type Props = {
   clubId: string;
-  /** The pick to make current, or null to leave the club with none. */
+
   mediaId: string | null;
   title: string;
 };
 
-/** For a club's admin: makes a pick the one the club is on now, or clears it. */
 export function CurrentPickButton({ clubId, mediaId, title }: Props) {
   const trpc = useTRPC();
   const router = useRouter();

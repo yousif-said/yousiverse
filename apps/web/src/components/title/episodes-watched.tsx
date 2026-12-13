@@ -12,14 +12,13 @@ import { useTRPC } from "@/trpc/client";
 
 type Props = { episodeId: string; episodeNumber: number; watched: boolean };
 
-/** Marks one episode watched or not. The mark changes at once and goes back if saving fails. */
 function useWatched({ episodeId, episodeNumber, watched: initiallyWatched }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const setWatched = useMutation(trpc.library.setWatched.mutationOptions());
   const rate = useMutation(trpc.ratings.save.mutationOptions());
   const [watched, setShown] = useState(initiallyWatched);
-  // Rating the episode elsewhere on the page marks it watched on the server; follow that.
+
   const [lastKnown, setLastKnown] = useState(initiallyWatched);
   if (initiallyWatched !== lastKnown) {
     setLastKnown(initiallyWatched);
@@ -50,7 +49,7 @@ function useWatched({ episodeId, episodeNumber, watched: initiallyWatched }: Pro
     else if (removedRating === null) toast(`Episode ${episodeNumber} unmarked`);
     else {
       const rating = removedRating;
-      // Rating it is what marked it watched, so the rating went too; saving it again undoes both.
+
       toast(`Episode ${episodeNumber} unmarked, and its rating removed`, {
         action: { label: "Undo", run: () => restore(rating) },
       });
@@ -72,7 +71,6 @@ function useWatched({ episodeId, episodeNumber, watched: initiallyWatched }: Pro
   return { watched, toggle };
 }
 
-/** The round check mark at the end of an episode's row. */
 export function WatchedTick(props: Props) {
   const { watched, toggle } = useWatched(props);
   return (
@@ -88,7 +86,6 @@ export function WatchedTick(props: Props) {
   );
 }
 
-/** The same mark as a full button, for the top of an episode's own page. */
 export function WatchedButton(props: Props) {
   const { watched, toggle } = useWatched(props);
   return (

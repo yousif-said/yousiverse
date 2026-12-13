@@ -12,32 +12,27 @@ import { isVisibility, VISIBILITIES, VISIBILITY, type Visibility } from "@/lib/v
 import { useTRPC } from "@/trpc/client";
 import { useRatingDraft } from "./rating-draft";
 
-// Matches the limit the API enforces.
 const MAX_REVIEW_LENGTH = 10_000;
 
 type Props = {
   target: Target;
-  /** The signed-in person's username, for their avatar. Null until they choose one. */
+
   username: string | null;
-  /** Their name, for the initials on it. */
+
   name: string | null;
-  /** Their picture, for `Avatar`. */
+
   picture?: string | null;
   placeholder: string;
-  /** A line under the box of a new review. */
+
   hint?: string;
-  /** Whether they have rated it. A review needs a rating, given on the dial above the box. */
+
   rated: boolean;
-  /** The review being rewritten. Without one, the form posts a new review. */
+
   review?: { body: string; visibility: Visibility; spoiler: boolean };
-  /** Leaves the form without saving, and is called once a rewritten review is saved. */
+
   onClose?: () => void;
 };
 
-/**
- * The box a review is written in, with who can read it chosen beside the button. A new review
- * starts on the person's usual choice.
- */
 export function ReviewForm({
   target,
   username,
@@ -56,7 +51,7 @@ export function ReviewForm({
   const spoilerId = useId();
   const [spoiler, setSpoiler] = useState(review?.spoiler ?? false);
   const [failed, setFailed] = useState(false);
-  // Stays pending until the page shows the saved review, so the form cannot be sent twice.
+
   const [pending, startTransition] = useTransition();
   const save = useMutation(trpc.reviews.save.mutationOptions());
   const bodyField = useRef<HTMLTextAreaElement>(null);

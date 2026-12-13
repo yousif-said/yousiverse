@@ -5,7 +5,6 @@ import type { MediaType } from "@/lib/media";
 import { getQueryClient, trpc } from "@/trpc/server";
 import { AddToList } from "./add-to-list";
 import { PickForClub } from "./pick-for-club";
-import { RecommendButton } from "./recommend-button";
 
 const ROW = { padding: "7px 8px", margin: "0 -8px" };
 
@@ -13,10 +12,6 @@ type Props = {
   title: { mediaId: string; type: MediaType; title: string };
 };
 
-/**
- * The viewer's lists that hold this title and their clubs that picked it, with the ways to add
- * it to more and to recommend it to a friend.
- */
 export async function CollectPanel({ title }: Props) {
   const { mediaId } = title;
   const queryClient = getQueryClient();
@@ -63,7 +58,6 @@ export async function CollectPanel({ title }: Props) {
       >
         <AddToList mediaId={mediaId} title={title.title} type={title.type} lists={lists} />
         <PickForClub mediaId={mediaId} type={title.type} clubs={clubs} />
-        <RecommendButton mediaId={mediaId} title={title.title} />
       </div>
     </Panel>
   );

@@ -12,15 +12,11 @@ import { howMany, profileOf, requireProfileOwner } from "./profiles";
 const MAX_PEOPLE_SHOWN = 200;
 const MAX_SUGGESTIONS = 6;
 const MAX_NEWS = 50;
-/** How long a follower stays listed on the alerts page after being seen there. */
+
 const RECENT_MS = 30 * 24 * 60 * 60 * 1000;
 
 const listOf = profileOf.extend({ limit: howMany });
 
-/**
- * The people on one side of a person's follows, most recent first. Only people with a username
- * are named; `unnamed` counts the rest.
- */
 async function people(
   db: Database,
   viewerId: string,
@@ -49,7 +45,6 @@ async function people(
   return { people: named, unnamed: found.length - named.length };
 }
 
-/** A person's followers who are news to them or recent, most recent first. */
 export function findLatestFollowers(db: Database, userId: string, limit = MAX_NEWS) {
   const back = alias(follows, "back");
   return db
@@ -58,7 +53,7 @@ export function findLatestFollowers(db: Database, userId: string, limit = MAX_NE
       name: users.name,
       picture: shownPicture,
       at: follows.createdAt,
-      /** True until the person has been shown this follower on their alerts page. */
+
       isNew: sql<boolean>`${follows.seenAt} is null`,
       isFollowing: sql<boolean>`${back.id} is not null`,
     })
@@ -77,7 +72,6 @@ export function findLatestFollowers(db: Database, userId: string, limit = MAX_NE
 }
 
 export const followsRouter = router({
-  /** Starts following the person with this username. Following twice changes nothing. */
   follow: protectedProcedure.input(profileOf).mutation(async ({ ctx, input }) => {
     const followedId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
     const followerId = ctx.session.user.id;
@@ -94,26 +88,18 @@ export const followsRouter = router({
       .where(and(eq(follows.followerId, ctx.session.user.id), eq(follows.followedId, followedId)));
   }),
 
-  /** Who follows a person. */
   followers: protectedProcedure.input(listOf).query(async ({ ctx, input }) => {
     const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
     return people(ctx.db, ctx.session.user.id, userId, "followers", input.limit);
   }),
 
-  /** Who a person follows. */
   following: protectedProcedure.input(listOf).query(async ({ ctx, input }) => {
     const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
     return people(ctx.db, ctx.session.user.id, userId, "following", input.limit);
   }),
 
-  /**
-   * The signed-in person's latest followers: anyone not yet shown to them (`isNew`), and
-   * everyone from the last month, most recent first. Each says whether the person already
-   * follows them back.
-   */
   news: protectedProcedure.query(({ ctx }) => findLatestFollowers(ctx.db, ctx.session.user.id)),
 
-  /** Marks the signed-in person's new followers as shown to them. */
   markSeen: protectedProcedure.mutation(async ({ ctx }) => {
     await ctx.db
       .update(follows)
@@ -121,10 +107,6 @@ export const followsRouter = router({
       .where(and(eq(follows.followedId, ctx.session.user.id), isNull(follows.seenAt)));
   }),
 
-  /**
-   * The people the signed-in person follows, most recent first, each saying whether they follow
-   * back (which makes the two friends).
-   */
   mine: protectedProcedure
     .input(z.object({ limit: z.number().int().min(1).max(MAX_PEOPLE_SHOWN) }).optional())
     .query(({ ctx, input }) => {
@@ -146,11 +128,6 @@ export const followsRouter = router({
         .limit(input?.limit ?? MAX_PEOPLE_SHOWN);
     }),
 
-  /**
-   * People the signed-in person might follow and does not yet: first those who follow them,
-   * then those followed by the people they follow, the most followed among them first. Who
-   * follows whom is public, so this tells the viewer nothing a profile would not.
-   */
   suggestions: protectedProcedure.query(async ({ ctx }) => {
     const viewerId = ctx.session.user.id;
     const followed = ctx.db

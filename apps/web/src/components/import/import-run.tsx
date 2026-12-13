@@ -9,29 +9,24 @@ import { useTRPC } from "@/trpc/client";
 
 type Props = {
   importId: string;
-  /** The service the import came from: "Letterboxd". */
+
   sourceName: string;
   initialProgress: ImportProgress;
-  /** What follows the counts once the import has finished. */
+
   children?: React.ReactNode;
 };
 
-/** How long to wait before asking again when a data source is busy, and how often to try. */
 const RETRY_DELAY_MS = 5000;
 const MAX_RETRIES = 6;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const count = (value: number) => value.toLocaleString("en-US");
 
-/**
- * Works through an import a few titles at a time for as long as the page is open, with the
- * counts moving as it goes. Leaving the page stops it; coming back picks up where it left off.
- */
 export function ImportRun({ importId, sourceName, initialProgress, children }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const [progress, setProgress] = useState(initialProgress);
-  // A fresh page brings the stored counts, which are never behind the ones shown.
+
   const [lastKnown, setLastKnown] = useState(initialProgress);
   if (initialProgress !== lastKnown) {
     setLastKnown(initialProgress);
@@ -124,7 +119,7 @@ export function ImportRun({ importId, sourceName, initialProgress, children }: P
           <span>Could not be matched</span>
         </div>
       </div>
-      {/* Says so once, when the import ends or stops, rather than reading every count aloud. */}
+
       <p className="sr-only" role="status">
         {(finished || stalled) && state.heading}
       </p>

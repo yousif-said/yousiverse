@@ -281,7 +281,7 @@ describe("clubs", () => {
     await grace.caller.clubs.leave({ id });
 
     expect(await ada.caller.clubs.get({ id })).toMatchObject({ memberCount: 1 });
-    // Having left an invite-only club, she can no longer see it.
+
     await expect(grace.caller.clubs.get({ id })).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 

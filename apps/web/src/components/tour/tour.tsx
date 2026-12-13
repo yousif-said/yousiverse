@@ -8,21 +8,20 @@ import { Icon } from "@/components/ui/icon";
 import { TOUR_STEPS } from "./steps";
 
 const LAST = TOUR_STEPS.length - 1;
-/** Kept per browser, so someone who signs in on a second device sees the tour there once too. */
+
 const seenKey = (userId: string) => `yousiverse:tour-seen:${userId}`;
-/** The step someone left to try something, kept per tab so the way back survives a reload. */
+
 const RETURN_KEY = "yousiverse:tour-return";
 
 type State = {
-  /** The step shown, or null when the tour is closed. */
   open: number | null;
-  /** The step to come back to after trying something out, or null when there is none. */
+
   returnTo: number | null;
 };
 
 const CLOSED: State = { open: null, returnTo: null };
 let state: State = CLOSED;
-/** What had focus before the tour opened, to give it back when it closes. */
+
 let focusBefore: Element | null = null;
 const listeners = new Set<() => void>();
 
@@ -40,7 +39,6 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-/** Opens the tour at a step (the first by default). Works on any page of someone signed in. */
 export function openTour(step = 0) {
   focusBefore = document.activeElement;
   change({ open: step, returnTo: null });
@@ -51,11 +49,6 @@ function savedReturn(): number | null {
   return Number.isInteger(saved) && saved >= 0 && saved <= LAST ? saved : null;
 }
 
-/**
- * The tour as a dialog, and the pill that leads back into it after "Try it". Rendered once, by
- * the app shell, for someone signed in. It opens by itself on Home for someone who has not seen
- * it in this browser; closing it, finishing it, or leaving to try a step counts as seen.
- */
 export function Tour({ userId }: { userId: string }) {
   const { open, returnTo } = useSyncExternalStore(
     subscribe,
@@ -123,14 +116,13 @@ export function Tour({ userId }: { userId: string }) {
 type StepProps = {
   index: number;
   onGo: (step: number) => void;
-  /** Called on "Try it"; without it the step has no way out to its page. */
+
   onTry?: (step: number) => void;
-  /** What replaces Next on the last step. */
+
   finish: React.ReactNode;
   nextRef?: React.Ref<HTMLButtonElement>;
 };
 
-/** One step with its controls: the same in the dialog and on the Help page. */
 function TourStep({ index, onGo, onTry, finish, nextRef }: StepProps) {
   const step = TOUR_STEPS[index];
   if (!step) return null;
@@ -150,7 +142,7 @@ function TourStep({ index, onGo, onTry, finish, nextRef }: StepProps) {
             {index + 1} / {TOUR_STEPS.length}
           </span>
           <h2 className="d2">{step.title}</h2>
-          <p className="lede">{step.text}</p>
+          {step.text && <p className="lede">{step.text}</p>}
           {step.tryIt && onTry && (
             <Link
               className="btn btn--primary btn--lg tour__try"
@@ -201,10 +193,8 @@ function TourStep({ index, onGo, onTry, finish, nextRef }: StepProps) {
   );
 }
 
-/** The arrow keys move between steps, wherever the tour is shown. */
 function arrowKeys(index: number, onGo: (step: number) => void) {
   return (event: KeyboardEvent) => {
-    // They move the needle instead while it has the keyboard.
     if (event.target instanceof HTMLInputElement) return;
     if (event.key === "ArrowRight" && index < LAST) onGo(index + 1);
     else if (event.key === "ArrowLeft" && index > 0) onGo(index - 1);
@@ -266,11 +256,6 @@ function TourDialog({ index, onGo, onClose, onTry }: DialogProps) {
 
 const stepAt = (hash: string) => TOUR_STEPS.findIndex((step) => `#${step.id}` === hash);
 
-/**
- * The tour as the Help page, one step at a time, for visitors as well as people signed in. Each
- * step has its own address (`/help#lists`). Only someone signed in gets "Try it", which leaves the
- * same way back to the tour as the dialog does.
- */
 export function HelpTour({ signedIn }: { signedIn: boolean }) {
   const [index, setIndex] = useState(0);
 
@@ -286,7 +271,7 @@ export function HelpTour({ signedIn }: { signedIn: boolean }) {
 
   function go(step: number) {
     setIndex(step);
-    // Keeps the router's own state in the history entry; only the address's step changes.
+
     window.history.replaceState(window.history.state, "", `#${TOUR_STEPS[step]?.id}`);
   }
 
@@ -307,7 +292,6 @@ export function HelpTour({ signedIn }: { signedIn: boolean }) {
   );
 }
 
-/** Opens the tour from a page, such as Home for an empty library. */
 export function TakeTourButton({ className = "btn btn--primary" }: { className?: string }) {
   return (
     <button type="button" className={className} onClick={() => openTour()}>
