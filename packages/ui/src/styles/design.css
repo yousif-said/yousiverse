@@ -139,6 +139,7 @@
   .ep__name,
   a.stat b,
   .came__t a,
+  .hero__by a,
   .sh .d3 a {
     transition: color 0.15s;
   }
@@ -153,6 +154,13 @@
   a.stat:hover b,
   .came__t a:hover,
   .sh .d3 a:hover {
+    color: var(--fg-2);
+  }
+  /* An author's name in a book's hero is the brighter thing there, so it dims instead. */
+  .hero__by a {
+    color: var(--fg);
+  }
+  .hero__by a:hover {
     color: var(--fg-2);
   }
 

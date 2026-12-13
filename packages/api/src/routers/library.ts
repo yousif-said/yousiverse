@@ -14,6 +14,7 @@ import {
 import { and, asc, count, desc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import { z } from "zod";
 import { usToday } from "../calendar/dates";
+import { ensureImported } from "../catalog/import";
 import { eachWord, genreInput, genreOfSlug, genresOf, holdsGenre } from "../genres";
 import { progressFor } from "../progress";
 import {
@@ -139,6 +140,28 @@ export const libraryRouter = router({
         if (!entry) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
         return entry;
       });
+    }),
+
+  /**
+   * Puts a title on the want list by its provider's id: a creator's work, which is stored the
+   * first time anyone needs it, as when its page is opened. A title already in the library is
+   * left exactly as it is.
+   */
+  wantFound: protectedProcedure
+    .input(z.object({ type: z.enum(mediaTypes), providerId: z.string().min(1).max(20) }))
+    .mutation(async ({ ctx, input }) => {
+      const userId = ctx.session.user.id;
+      const found = await ensureImported(ctx.db, input);
+      await ctx.db
+        .insert(libraryEntries)
+        .values({
+          userId,
+          mediaId: found,
+          status: "want",
+          visibility: await usualVisibility(ctx.db, userId),
+        })
+        .onConflictDoNothing({ target: [libraryEntries.userId, libraryEntries.mediaId] });
+      return { mediaId: found };
     }),
 
   /**

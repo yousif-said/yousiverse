@@ -21,6 +21,7 @@ const INSIDE = [
   "/discover",
   "/for-us",
   "/creators/person/9340",
+  "/creators/author/OL1387961A",
   "/creators/author/Susanna%20Clarke",
   "/notifications",
   "/import",

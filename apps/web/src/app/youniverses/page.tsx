@@ -2,8 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { TilesBones } from "@/components/states/skeleton";
+import { Avatar } from "@/components/ui/avatar";
+import { LinkTabs } from "@/components/ui/link-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { UniverseTile } from "@/components/universe/universe-tile";
+import { creatorPath, tradeOf } from "@/lib/creators";
+import { pluralize } from "@/lib/format";
 import { universeProgress } from "@/lib/links";
 import { requireSession } from "@/lib/session";
 import { getMarksOfAll } from "@/lib/universes";
@@ -28,15 +32,67 @@ async function NoUniverses() {
   );
 }
 
-export default async function YouniversesPage() {
+export default async function YouniversesPage({ searchParams }: PageProps<"/youniverses">) {
   await requireSession("/youniverses");
+  const ofCreators = (await searchParams).tab === "creators";
   return (
     <div className="page">
       <PageHeader title="Youniverses" lede="Explore your favorite collections." />
-      <Suspense fallback={<TilesBones />}>
-        <Universes />
-      </Suspense>
+      <LinkTabs
+        label="Kind of Youniverse"
+        choices={[
+          { href: "/youniverses", label: "Stories", current: !ofCreators },
+          { href: "/youniverses?tab=creators", label: "Creators", current: ofCreators },
+        ]}
+      />
+      <div className="section--tight">
+        <Suspense fallback={<TilesBones />}>{ofCreators ? <Creators /> : <Universes />}</Suspense>
+      </div>
     </div>
+  );
+}
+
+/**
+ * The creators behind what the viewer has: anyone credited on three or more titles in their
+ * library, each leading to everything that creator made.
+ */
+async function Creators() {
+  const creators = await getQueryClient().fetchQuery(trpc.creators.mine.queryOptions());
+  if (creators.length === 0) {
+    return (
+      <div className="empty">
+        <h2 className="d3">No creators yet.</h2>
+        <p>Anyone behind three titles in your library shows here.</p>
+        <Link className="btn btn--primary" href="/search">
+          Find a title
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <ul className="creators">
+      {creators.map((creator) => (
+        <li key={`${creator.kind}:${creator.id}`}>
+          <Link className="row" href={creatorPath(creator.kind, creator.id)}>
+            <Avatar
+              username={creator.name}
+              name={creator.name}
+              picture={creator.photoUrl}
+              title={creator.name}
+              size={48}
+            />
+            <span className="min-w-0">
+              <span className="row__title">{creator.name}</span>
+              <span className="row__sub block">
+                {tradeOf(creator.knownFor) ?? "Creator"} · {pluralize(creator.titles, "title")} in
+                your library
+                {creator.finished > 0 && `, ${creator.finished} finished`}
+              </span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 

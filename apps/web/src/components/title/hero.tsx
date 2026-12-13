@@ -30,7 +30,7 @@ type Props = {
   /** What follows the medium in the line over the name: years, length, genres. */
   meta: string[];
   /** Who made it, for a book or a game. Shown in place of a tagline. */
-  by: string | null;
+  by: React.ReactNode;
   tagline: string | null;
   /** The day it comes out, for a title that is not out yet. */
   comingOn: string | null;

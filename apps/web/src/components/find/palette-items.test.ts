@@ -103,7 +103,7 @@ describe("paletteGroups with text typed", () => {
               },
               { id: "9", name: "Dune Extra", knownFor: "Costume & Make-Up", titles: [] },
             ],
-            authors: ["Frank Herbert"],
+            authors: [{ name: "Frank Herbert", key: "OL79034A" }],
           },
           results: [
             {
@@ -151,7 +151,7 @@ describe("paletteGroups with text typed", () => {
       ["/creators/person/137427", "Director · Dune, Arrival"],
       // Every creator's row says what they do, even a trade the app has no word for.
       ["/creators/person/9", "Creator"],
-      ["/creators/author/Frank%20Herbert", "Author"],
+      ["/creators/author/OL79034A", "Author"],
     ]);
     expect(groups[1]?.items[0]?.lead).toMatchObject({
       kind: "person",
@@ -227,7 +227,11 @@ describe("titlesTogether", () => {
         },
       },
       { results: [found("game", "Hades", 0.95), found("game", "Hades II", 0.85)], unavailable: [] },
-      { results: [], unavailable: ["book"], creators: { people: [], authors: ["H. Ades"] } },
+      {
+        results: [],
+        unavailable: ["book"],
+        creators: { people: [], authors: [{ name: "H. Ades", key: null }] },
+      },
     ]);
 
     expect(together.results.map((title) => `${title.type} ${title.title}`)).toEqual([
@@ -239,7 +243,7 @@ describe("titlesTogether", () => {
     expect(together.unavailable).toEqual(["book"]);
     expect(together.creators).toEqual({
       people: [{ id: "1", name: "Hades Smith", knownFor: null, titles: [] }],
-      authors: ["H. Ades"],
+      authors: [{ name: "H. Ades", key: null }],
     });
   });
 

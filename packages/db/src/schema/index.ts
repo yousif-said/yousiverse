@@ -2,6 +2,7 @@ export * from "./alerts";
 export * from "./auth";
 export * from "./availability";
 export * from "./clubs";
+export * from "./creators";
 export * from "./emails";
 export * from "./follows";
 export * from "./imports";

@@ -1,10 +1,13 @@
-/** What someone is mostly known for doing, as TMDB names the line of work, in one word. */
+export type CreatorKind = "person" | "author";
+
+/** What someone is mostly known for doing, as their provider names the line of work, in one word. */
 const TRADES: Record<string, string> = {
   Directing: "Director",
   Acting: "Actor",
   Writing: "Writer",
   Production: "Producer",
   Creator: "Creator",
+  Author: "Author",
 };
 
 /** "Director", or null for a line of work the app has no word for. */
@@ -19,10 +22,44 @@ export function creatorLine(person: { knownFor: string | null; titles: string[] 
     .join(" · ");
 }
 
-export function personPath(id: string): string {
-  return `/creators/person/${encodeURIComponent(id)}`;
+export function creatorPath(kind: CreatorKind, id: string): string {
+  return `/creators/${kind}/${encodeURIComponent(id)}`;
 }
 
-export function authorPath(name: string): string {
-  return `/creators/author/${encodeURIComponent(name)}`;
+export function personPath(id: string): string {
+  return creatorPath("person", id);
 }
+
+/** An author's page, by their Open Library key; an address that names them leads to it. */
+export function authorPath(keyOrName: string): string {
+  return creatorPath("author", keyOrName);
+}
+
+export const AUTHOR_KEY = /^OL\d{1,12}A$/;
+
+/** The lines of work a creator's titles can be narrowed to, in the order they are offered. */
+export const ROLES = [
+  { slug: "directing", label: "Directing" },
+  { slug: "writing", label: "Writing" },
+  { slug: "acting", label: "Acting" },
+  { slug: "producing", label: "Producing" },
+] as const;
+export type Role = (typeof ROLES)[number]["slug"];
+
+/** Which line of work a credit is: "as Neo" is acting, "Screenplay" is writing. */
+export function lineOfWork(role: string): Role {
+  if (role === "Cast" || role.startsWith("as ")) return "acting";
+  if (role === "Director") return "directing";
+  if (role.endsWith("Producer")) return "producing";
+  return "writing";
+}
+
+/** What someone did on a title, as its page names it. */
+export const JOB_LABELS = {
+  creator: "Creator",
+  director: "Director",
+  writer: "Writer",
+  producer: "Producer",
+  cast: "Cast",
+  author: "Author",
+} as const;

@@ -47,7 +47,8 @@ export type TitlesFound = {
       photoUrl?: string | null;
       titles: string[];
     }[];
-    authors: string[];
+    /** Open Library's key for the author, where the search gave one. */
+    authors: { name: string; key: string | null }[];
   };
 };
 
@@ -169,10 +170,10 @@ export function paletteGroups(
     ),
     ...authors.map(
       (author): PaletteItem => ({
-        key: `author:${author}`,
-        href: authorPath(author),
-        lead: { kind: "person", username: author, name: author },
-        name: author,
+        key: `author:${author.name}`,
+        href: authorPath(author.key ?? author.name),
+        lead: { kind: "person", username: author.name, name: author.name },
+        name: author.name,
         sub: "Author",
       }),
     ),

@@ -23,8 +23,10 @@ import * as igdb from "@yousiverse/integrations/igdb";
 import * as openLibrary from "@yousiverse/integrations/open-library";
 import * as tmdb from "@yousiverse/integrations/tmdb";
 import { and, eq, sql } from "drizzle-orm";
+import { saveMakers } from "../creators/store";
 import { type Later, laterOnce } from "../later";
 import { measurePoster } from "./artwork";
+import { keepCover, keptCover } from "./covers";
 
 const REFRESH_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -76,6 +78,7 @@ function saveMovie(db: Database, movie: CatalogMovie) {
       .insert(movies)
       .values({ mediaId, ...details })
       .onConflictDoUpdate({ target: movies.mediaId, set: details });
+    await saveMakers(tx, mediaId, PROVIDER_FOR.movie, movie.makers);
     return mediaId;
   });
 }
@@ -97,14 +100,16 @@ function saveGame(db: Database, game: CatalogGame) {
   });
 }
 
-function saveBook(db: Database, book: CatalogBook) {
+/** `coverSource` is Open Library's cover when `book.posterUrl` is the app's own copy of it. */
+function saveBook(db: Database, book: CatalogBook, coverSource: string | null) {
   return db.transaction(async (tx) => {
     const mediaId = await saveMedia(tx, "book", book);
-    const details = { authors: book.authors, pageCount: book.pageCount };
+    const details = { authors: book.authors, pageCount: book.pageCount, coverSource };
     await tx
       .insert(books)
       .values({ mediaId, ...details })
       .onConflictDoUpdate({ target: books.mediaId, set: details });
+    await saveMakers(tx, mediaId, PROVIDER_FOR.book, book.makers);
     return mediaId;
   });
 }
@@ -117,6 +122,7 @@ function saveTvShow(db: Database, show: CatalogTvShow) {
       .insert(tvShows)
       .values({ mediaId, ...details })
       .onConflictDoUpdate({ target: tvShows.mediaId, set: details });
+    await saveMakers(tx, mediaId, PROVIDER_FOR.tv, show.makers);
 
     // Seasons and episodes are updated in place and never deleted, so ratings and reviews
     // attached to them survive a refresh.
@@ -179,9 +185,28 @@ export async function ensureListed(db: Database, found: CatalogSearchResult): Pr
   return listed.id;
 }
 
+/**
+ * Fetches a book and stores it. A cover the app already copied is kept as the copy; a new or
+ * changed one is copied after the response where `later` allows, so the page does not wait.
+ */
+async function fetchAndSaveBook(db: Database, providerId: string, later?: Later) {
+  const book = await openLibrary.getBook(providerId);
+  const kept = await keptCover(db, book.providerId);
+  if (kept && kept.source === book.posterUrl) {
+    const mediaId = await saveBook(db, { ...book, posterUrl: kept.copy }, kept.source);
+    return { mediaId, posterUrl: kept.copy };
+  }
+  const mediaId = await saveBook(db, book, null);
+  const keep = () => keepCover(db, mediaId, book.posterUrl, kept?.copy ?? null);
+  if (later) later(keep);
+  else await keep();
+  return { mediaId, posterUrl: book.posterUrl };
+}
+
 async function fetchAndSave(
   db: Database,
   ref: CatalogRef,
+  later?: Later,
 ): Promise<{ mediaId: string; posterUrl: string | null }> {
   const saved = async <Item extends CatalogItem>(
     item: Item,
@@ -196,7 +221,7 @@ async function fetchAndSave(
     case "game":
       return saved(await igdb.getGame(ref.providerId), saveGame);
     case "book":
-      return saved(await openLibrary.getBook(ref.providerId), saveBook);
+      return fetchAndSaveBook(db, ref.providerId, later);
   }
 }
 
@@ -205,8 +230,9 @@ async function refresh(
   db: Database,
   ref: CatalogRef,
   stored: { posterUrl: string | null; artHue: number | null } | undefined,
+  later?: Later,
 ): Promise<string> {
-  const { mediaId, posterUrl } = await fetchAndSave(db, ref);
+  const { mediaId, posterUrl } = await fetchAndSave(db, ref, later);
   if (posterUrl && (posterUrl !== stored?.posterUrl || stored.artHue === null)) {
     await measurePoster(db, mediaId, PROVIDER_FOR[ref.type], posterUrl);
   }
@@ -231,6 +257,7 @@ export async function ensureImported(
       syncedAt: media.syncedAt,
       posterUrl: media.posterUrl,
       artHue: media.artHue,
+      creditedAt: media.creditedAt,
     })
     .from(media)
     .where(
@@ -242,7 +269,9 @@ export async function ensureImported(
     );
   const backgroundKey = `${ref.type}:${ref.providerId}`;
 
-  if (stored?.syncedAt && Date.now() - stored.syncedAt.getTime() < maxAgeMs) {
+  // A title stored before credits were kept is fetched once more when its page is next opened.
+  const owesCredits = later && ref.type !== "game" && stored?.creditedAt === null;
+  if (stored?.syncedAt && Date.now() - stored.syncedAt.getTime() < maxAgeMs && !owesCredits) {
     // Titles saved before posters were measured are measured the next time they are opened.
     const { id, posterUrl } = stored;
     if (posterUrl && stored.artHue === null) {
@@ -266,7 +295,7 @@ export async function ensureImported(
   }
 
   try {
-    return await refresh(db, ref, stored);
+    return await refresh(db, ref, stored, later);
   } catch (error) {
     // A stored copy that is out of date is better than an error page while a provider is down.
     if (stored?.syncedAt && error instanceof ProviderError && error.kind !== "not_found") {

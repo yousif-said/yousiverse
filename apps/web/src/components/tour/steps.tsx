@@ -66,7 +66,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: "youniverses",
     title: "Youniverses",
-    text: "One map for every movie, show, game, and book in a franchise. Track your progress.",
+    text: "One map for every movie, show, game, and book in a franchise. Track your progress. Creators have one too.",
     figure: <UniverseFigure />,
     tryIt: { href: "/youniverses", label: "Explore Youniverses" },
   },

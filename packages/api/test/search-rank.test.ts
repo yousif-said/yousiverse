@@ -188,8 +188,18 @@ describe("authorsNamed", () => {
   ];
 
   it("names the authors whose name holds every word typed, most books first", () => {
-    expect(authorsNamed("clarke", books)).toEqual(["Susanna Clarke", "Arthur C. Clarke"]);
-    expect(authorsNamed("susanna cl", books)).toEqual(["Susanna Clarke"]);
+    expect(authorsNamed("clarke", books)).toEqual([
+      { name: "Susanna Clarke", key: null },
+      { name: "Arthur C. Clarke", key: null },
+    ]);
+    expect(authorsNamed("susanna cl", books)).toEqual([{ name: "Susanna Clarke", key: null }]);
+  });
+
+  it("gives each author's key where the search gave one", () => {
+    const withKeys = [
+      { ...title("Piranesi", 0, ["Susanna Clarke", "Someone Else"]), authorKeys: ["OL1A", "OL2A"] },
+    ];
+    expect(authorsNamed("else", withKeys)).toEqual([{ name: "Someone Else", key: "OL2A" }]);
   });
 
   it("names nobody for a search that is about a title", () => {

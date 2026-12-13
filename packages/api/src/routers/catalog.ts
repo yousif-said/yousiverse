@@ -6,8 +6,6 @@ import {
   mediaTypes,
 } from "@yousiverse/db/schema";
 import type { CatalogPerson, CatalogSearchResult } from "@yousiverse/integrations/catalog";
-import * as openLibrary from "@yousiverse/integrations/open-library";
-import * as tmdb from "@yousiverse/integrations/tmdb";
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { z } from "zod";
 import {
@@ -18,12 +16,9 @@ import {
   searchThoroughly,
   storedTitlesLike,
 } from "../catalog/search";
-import { remembered } from "../shared-cache";
 import { type Context, protectedProcedure, publicProcedure, router } from "../trpc";
 
 const MAX_PEOPLE = 4;
-/** A creator's page changes rarely, so what the provider said is reused for a day. */
-const CREATOR_KEPT_SECONDS = 24 * 60 * 60;
 
 type SignedIn = Context & { session: NonNullable<Context["session"]> };
 
@@ -139,7 +134,9 @@ export const catalogRouter = router({
         // The other names a title goes by have done their work in the ranking.
         results: await withStatus(
           ctx,
-          ranked(input.query, found).map(({ otherNames: _names, ...title }) => title),
+          ranked(input.query, found).map(
+            ({ otherNames: _names, authorKeys: _keys, ...title }) => title,
+          ),
         ),
         unavailable,
         creators: {
@@ -148,33 +145,4 @@ export const catalogRouter = router({
         },
       };
     }),
-
-  /**
-   * Someone who makes films and shows, and what they made: the titles they are known for
-   * first. Their titles are not stored until someone opens one.
-   */
-  person: protectedProcedure
-    .input(z.object({ id: z.string().regex(/^\d{1,12}$/) }))
-    .query(async ({ ctx, input }) => {
-      const person = await remembered(`tmdb-person:${input.id}`, CREATOR_KEPT_SECONDS, () =>
-        tmdb.getPerson(input.id),
-      );
-      const credits = await withStatus(ctx, person.credits);
-      return { ...person, credits };
-    }),
-
-  /** An author's books that have an English edition, the most widely published first. */
-  author: protectedProcedure
-    .input(z.object({ name: z.string().trim().min(1).max(100) }))
-    .query(async ({ ctx, input }) => ({
-      name: input.name,
-      books: await withStatus(
-        ctx,
-        await remembered(
-          `open-library-author:${input.name.toLowerCase()}`,
-          CREATOR_KEPT_SECONDS,
-          () => openLibrary.getByAuthor(input.name),
-        ),
-      ),
-    })),
 });

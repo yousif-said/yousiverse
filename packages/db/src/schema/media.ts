@@ -45,6 +45,9 @@ export const media = pgTable(
     providerId: text(),
     // When provider data was last copied in. Null until the full details have been fetched.
     syncedAt: timestamp({ withTimezone: true }),
+    // When who made it was last stored (`media_credits`). Null for a title fetched before
+    // credits were kept, which is fetched again the next time its page is opened.
+    creditedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
@@ -82,6 +85,9 @@ export const books = pgTable("books", {
     .references(() => media.id, { onDelete: "cascade" }),
   authors: text().array().notNull().default([]),
   pageCount: integer(),
+  // Open Library's address of the cover the app made its own copy of (`media.posterUrl` is then
+  // the copy). Null while the cover is shown straight from Open Library.
+  coverSource: text(),
 });
 
 export const tvShows = pgTable("tv_shows", {
