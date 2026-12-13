@@ -33,6 +33,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { ensureImported } from "../catalog/import";
 import { containing } from "../containing";
+import { genresOf } from "../genres";
 import { shownName, shownPicture } from "../people";
 import { titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
@@ -608,6 +609,7 @@ export const clubsRouter = router({
       ctx.db
         .select({
           ...titleSummary,
+          genres: media.genres,
           addedById: clubPicks.addedBy,
           // Null when the member who picked it has since deleted their account.
           addedBy: profiles.username,
@@ -645,6 +647,8 @@ export const clubsRouter = router({
       const rating = ratingOf.get(pick.mediaId);
       return {
         ...pick,
+        /** Its genres in the app's own words, for the page to filter by. */
+        genres: genresOf(pick.genres),
         /** The members' average rating in quarter points, and how many of them rated it. */
         clubRating: rating ? { average: rating.average, count: rating.count } : null,
         // The owner can remove any pick; a member can remove their own.

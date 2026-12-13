@@ -1,5 +1,12 @@
 import { db } from "@yousiverse/db";
-import { media, similarChecks, similarTitles, users } from "@yousiverse/db/schema";
+import {
+  linkSuggestions,
+  media,
+  mediaLinks,
+  similarChecks,
+  similarTitles,
+  users,
+} from "@yousiverse/db/schema";
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { anonymous, signedInAs } from "./helpers";
@@ -50,6 +57,9 @@ describe("recommendations.forYou", () => {
     expect(await caller.recommendations.forYou()).toEqual({
       picks: [],
       rows: [],
+      linked: [],
+      genres: [],
+      types: [],
       hasLikedTitles: false,
       incomplete: false,
     });
@@ -269,6 +279,9 @@ describe("recommendations.forYou", () => {
     expect(await caller.recommendations.forYou()).toEqual({
       picks: [],
       rows: [],
+      linked: [],
+      genres: [],
+      types: [],
       hasLikedTitles: true,
       incomplete: false,
     });
@@ -293,6 +306,225 @@ describe("recommendations.forYou", () => {
 });
 
 let nextId = 700_000;
+
+describe("narrowing, hiding, and linking suggestions", () => {
+  beforeEach(async () => {
+    await db.delete(media);
+    await db.delete(users);
+  });
+
+  const keys = (titles: { type: string; providerId: string }[]) =>
+    titles.map((title) => `${title.type}:${title.providerId}`);
+  type ForYou = Awaited<ReturnType<Caller["recommendations"]["forYou"]>>;
+  const suggestions = (found: ForYou) => [
+    ...found.picks,
+    ...found.rows.flatMap((row) => row.titles),
+  ];
+
+  it("says which media and genres there are, and keeps to the ones asked for", async () => {
+    const { caller } = await signedInAs("Ada");
+    await rate(caller, await addTitle(MATRIX), 9);
+    await rate(caller, await addTitle(HADES), 9);
+
+    const everything = await caller.recommendations.forYou();
+    expect(everything.types).toEqual(["movie", "game"]);
+    expect(everything.genres).toEqual(expect.arrayContaining(["Action", "Science fiction"]));
+
+    const games = await caller.recommendations.forYou({ types: ["game"] });
+    expect(suggestions(games).length).toBeGreaterThan(0);
+    expect(suggestions(games).every((title) => title.type === "game")).toBe(true);
+    // What there is to choose from does not shrink with the choice.
+    expect(games.types).toEqual(everything.types);
+    expect(games.genres).toEqual(everything.genres);
+
+    const sciFi = await caller.recommendations.forYou({ genre: "science-fiction" });
+    const listed = await db.select().from(similarTitles);
+    const isSciFi = new Set(
+      listed
+        .filter((title) => title.genres.some((word) => /sci(ence)?[- ]fi/i.test(word)))
+        .map((title) => `${title.type}:${title.providerId}`),
+    );
+    expect(suggestions(sciFi).length).toBeGreaterThan(0);
+    expect(keys(suggestions(sciFi)).every((key) => isSciFi.has(key))).toBe(true);
+    expect(suggestions(sciFi).length).toBeLessThan(suggestions(everything).length);
+
+    await expect(caller.recommendations.forYou({ genre: "no-such-genre" })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+  });
+
+  it("never suggests a hidden title again, to that person, until it is restored", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    const matrix = await addTitle(MATRIX);
+    await rate(ada.caller, matrix, 9);
+    await rate(grace.caller, matrix, 9);
+    const [first] = suggestions(await ada.caller.recommendations.forYou());
+    if (!first) throw new Error("Nothing was suggested.");
+    const { average: _average, ...shown } = first;
+
+    await ada.caller.recommendations.hide(shown);
+    // Hiding the same title twice is not an error.
+    await ada.caller.recommendations.hide(shown);
+
+    expect(keys(suggestions(await ada.caller.recommendations.forYou()))).not.toContain(
+      keys([first])[0],
+    );
+    expect(keys(suggestions(await grace.caller.recommendations.forYou()))).toContain(
+      keys([first])[0],
+    );
+    expect(await ada.caller.recommendations.hidden()).toEqual([shown]);
+    expect(await grace.caller.recommendations.hidden()).toEqual([]);
+
+    await ada.caller.recommendations.restore({ type: first.type, providerId: first.providerId });
+    expect(await ada.caller.recommendations.hidden()).toEqual([]);
+    expect(keys(suggestions(await ada.caller.recommendations.forYou()))).toContain(
+      keys([first])[0],
+    );
+  });
+
+  it("refuses to keep a picture that is not a web address, and needs signing in", async () => {
+    const { caller } = await signedInAs("Ada");
+    const title = {
+      type: "movie",
+      providerId: "604",
+      title: "Reloaded",
+      releaseYear: 2003,
+    } as const;
+
+    await expect(
+      caller.recommendations.hide({
+        ...title,
+        posterUrl: "javascript:alert(1)",
+        backdropUrl: null,
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(
+      anonymous.recommendations.hide({ ...title, posterUrl: null, backdropUrl: null }),
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(anonymous.recommendations.hidden()).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+  });
+
+  it("brings along the other media of a franchise rated highly, from verified links only", async () => {
+    const { caller } = await signedInAs("Ada");
+    const film = await addTitle({
+      type: "movie",
+      title: "Dune",
+      provider: "tmdb",
+      providerId: "d1",
+    });
+    const book = await addTitle({
+      type: "book",
+      title: "Dune (the book)",
+      provider: "open_library",
+      providerId: "d2",
+    });
+    const sequel = await addTitle({
+      type: "movie",
+      title: "Dune: Part Two",
+      provider: "tmdb",
+      providerId: "d3",
+    });
+    const game = await addTitle({
+      type: "game",
+      title: "Dune II",
+      provider: "igdb",
+      providerId: "d4",
+    });
+    await addTitle({
+      type: "tv",
+      title: "Elsewhere",
+      provider: "tmdb",
+      providerId: "d5",
+    });
+    await db.insert(mediaLinks).values([
+      { fromMediaId: film, toMediaId: book, kind: "adaptation_of", source: "manual" },
+      { fromMediaId: sequel, toMediaId: film, kind: "sequel_of", source: "manual" },
+      { fromMediaId: game, toMediaId: film, kind: "same_franchise", source: "manual" },
+    ]);
+    // A suggestion waiting for review is not a link.
+    await db.insert(linkSuggestions).values({
+      mediaId: film,
+      targetType: "tv",
+      targetProviderId: "d5",
+      targetTitle: "Elsewhere",
+      kind: "same_franchise",
+    });
+    await rate(caller, film, 8);
+
+    const { linked } = await caller.recommendations.forYou();
+    // The book and the game, not the sequel (the same medium) and not the unverified show.
+    expect(linked.map((title) => [title.title, title.because]).sort()).toEqual([
+      ["Dune (the book)", "Dune"],
+      ["Dune II", "Dune"],
+    ]);
+
+    // One already in the library, or hidden, is left out; so is everything for a low rating.
+    await caller.library.save({ mediaId: book, status: "want" });
+    await caller.recommendations.hide({
+      type: "game",
+      providerId: "d4",
+      title: "Dune II",
+      releaseYear: null,
+      posterUrl: null,
+      backdropUrl: null,
+    });
+    expect((await caller.recommendations.forYou()).linked).toEqual([]);
+  });
+});
+
+describe("recommendations.like", () => {
+  beforeEach(async () => {
+    await db.delete(media);
+    await db.delete(users);
+  });
+
+  it("lists what a title's provider calls similar, marked with the viewer's status", async () => {
+    const { caller } = await signedInAs("Ada");
+    const matrix = await addTitle(MATRIX);
+
+    const { titles, incomplete } = await caller.recommendations.like({ mediaId: matrix });
+
+    expect(incomplete).toBe(false);
+    expect(titles.length).toBeGreaterThan(5);
+    expect(titles.length).toBeLessThanOrEqual(12);
+    expect(titles[0]).toEqual({
+      type: "movie",
+      providerId: "604",
+      title: "The Matrix Reloaded",
+      releaseYear: 2003,
+      posterUrl: expect.stringContaining("https://"),
+      backdropUrl: expect.stringContaining("https://"),
+      status: null,
+    });
+    // None of them joined the catalog by being listed.
+    expect(await db.select().from(media)).toHaveLength(1);
+
+    const reloaded = await addTitle({
+      type: "movie",
+      title: "The Matrix Reloaded",
+      provider: "tmdb",
+      providerId: "604",
+    });
+    await caller.library.save({ mediaId: reloaded, status: "want" });
+    const again = await caller.recommendations.like({ mediaId: matrix });
+    expect(again.titles[0]?.status).toBe("want");
+  });
+
+  it("answers not found for a title that does not exist, and needs signing in", async () => {
+    const { caller } = await signedInAs("Ada");
+    const mediaId = "00000000-0000-4000-8000-000000000000";
+
+    await expect(caller.recommendations.like({ mediaId })).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+    await expect(anonymous.recommendations.like({ mediaId })).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+  });
+});
 
 describe("recommendations.friends and forUs", () => {
   beforeEach(async () => {
@@ -575,6 +807,100 @@ describe("recommendations.friends and forUs", () => {
 
     const after = await ada.caller.recommendations.forUs({ usernames: ["grace"] });
     expect(after.suggested.map((title) => title.providerId)).not.toContain(first.providerId);
+  });
+
+  it("can include what some of them have seen, saying who, but never what all have", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    await befriend(ada, grace);
+    const [both, one, all] = [
+      await film("Both want"),
+      await film("One saw"),
+      await film("All saw"),
+    ];
+    await want(ada, both);
+    await want(grace, both);
+    await want(ada, one);
+    await grace.caller.library.save({ mediaId: one, status: "finished", rating: 30 });
+    await ada.caller.library.save({ mediaId: all, status: "finished", rating: 30 });
+    await grace.caller.library.save({ mediaId: all, status: "finished", rating: 30 });
+    const names = (titles: { title: string }[]) => titles.map((title) => title.title);
+
+    const unseen = await ada.caller.recommendations.forUs({ usernames: ["grace"] });
+    expect(names(unseen.wanted)).toEqual(["Both want"]);
+
+    const withSeen = await ada.caller.recommendations.forUs({ usernames: ["grace"], seen: true });
+    expect(names(withSeen.wanted)).toEqual(["Both want", "One saw"]);
+    expect(withSeen.wanted[1]).toMatchObject({ wantedBy: ["ada"], finishedBy: ["grace"] });
+    expect(withSeen.behind).toEqual([]);
+  });
+
+  it("suggests again what one of them finished when asked to include it, and never what the asker hid", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    await befriend(ada, grace);
+    await rate(ada.caller, await addTitle(MATRIX), 9);
+    const before = await ada.caller.recommendations.forUs({ usernames: ["grace"] });
+    const [first, second] = before.suggested;
+    if (!first || !second) throw new Error("Too little was suggested.");
+    const stored = await addTitle({
+      type: first.type,
+      title: first.title,
+      provider: "tmdb",
+      providerId: first.providerId,
+    });
+    await grace.caller.library.save({ mediaId: stored, status: "finished", rating: 30 });
+    const ids = (found: typeof before) => found.suggested.map((title) => title.providerId);
+
+    expect(ids(await ada.caller.recommendations.forUs({ usernames: ["grace"] }))).not.toContain(
+      first.providerId,
+    );
+    const withSeen = await ada.caller.recommendations.forUs({ usernames: ["grace"], seen: true });
+    expect(withSeen.suggested.find((title) => title.providerId === first.providerId)).toMatchObject(
+      { finishedBy: ["grace"] },
+    );
+
+    const { because: _because, finishedBy: _finishedBy, ...shown } = second;
+    await ada.caller.recommendations.hide(shown);
+    expect(ids(await ada.caller.recommendations.forUs({ usernames: ["grace"] }))).not.toContain(
+      second.providerId,
+    );
+    // Grace hid nothing: asked by her, it is still there.
+    expect(ids(await grace.caller.recommendations.forUs({ usernames: ["ada"] }))).toContain(
+      second.providerId,
+    );
+  });
+
+  it("keeps to a genre, and says which genres there are", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    await befriend(ada, grace);
+    const western = await addTitle({
+      type: "movie",
+      title: "A Western",
+      provider: "tmdb",
+      providerId: "w1",
+      genres: ["Western"],
+    });
+    const comedy = await addTitle({
+      type: "movie",
+      title: "A Comedy",
+      provider: "tmdb",
+      providerId: "c1",
+      genres: ["Comedy"],
+    });
+    await want(ada, western);
+    await want(grace, comedy);
+
+    const everything = await ada.caller.recommendations.forUs({ usernames: ["grace"] });
+    expect(everything.genres).toEqual(["Comedy", "Western"]);
+
+    const westerns = await ada.caller.recommendations.forUs({
+      usernames: ["grace"],
+      genre: "western",
+    });
+    expect(westerns.wanted.map((title) => title.title)).toEqual(["A Western"]);
+    expect(westerns.genres).toEqual(["Comedy", "Western"]);
   });
 
   it("is for friends: needs signing in, people who exist, and people who follow back", async () => {

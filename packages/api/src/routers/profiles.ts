@@ -41,6 +41,7 @@ import { z } from "zod";
 import { containing } from "../containing";
 import { DRAWINGS } from "../drawings";
 import { exportOf } from "../export";
+import { eachWord, genreInput, genreOfSlug, genresOf, holdsGenre } from "../genres";
 import { shownPicture } from "../people";
 import {
   canUploadPictures,
@@ -233,11 +234,13 @@ export const profilesRouter = router({
       profileSeen.extend({
         type: z.enum(mediaTypes).optional(),
         status: z.enum(libraryStatuses).optional(),
+        genre: genreInput,
         limit: howMany,
       }),
     )
     .query(async ({ ctx, input }) => {
       const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
+      const genre = genreOfSlug(input.genre);
       const entries = await ctx.db
         .select({ ...titleSummary, status: libraryEntries.status, rating: ratings.value })
         .from(libraryEntries)
@@ -256,11 +259,38 @@ export const profilesRouter = router({
             hasPage,
             input.type && eq(media.type, input.type),
             input.status && eq(libraryEntries.status, input.status),
+            genre && holdsGenre(media.genres, genre),
           ),
         )
         .orderBy(sql`${ratings.value} desc nulls last`, desc(libraryEntries.updatedAt), media.title)
         .limit(input.limit ?? MAX_ENTRIES_SHOWN);
       return withPages(entries);
+    }),
+
+  /** The genres of what the viewer may see of a person's library: what a filter can offer. */
+  libraryGenres: protectedProcedure
+    .input(profileSeen.extend({ type: z.enum(mediaTypes).optional() }))
+    .query(async ({ ctx, input }) => {
+      const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
+      const words = await ctx.db
+        .selectDistinct({ word: eachWord(media.genres) })
+        .from(libraryEntries)
+        .innerJoin(media, eq(media.id, libraryEntries.mediaId))
+        .where(
+          and(
+            eq(libraryEntries.userId, userId),
+            await shownOnProfile(
+              ctx.db,
+              ctx.session.user.id,
+              userId,
+              libraryEntries.visibility,
+              input.asOthers,
+            ),
+            hasPage,
+            input.type && eq(media.type, input.type),
+          ),
+        );
+      return genresOf(words.map(({ word }) => word));
     }),
 
   /**

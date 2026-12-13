@@ -228,6 +228,16 @@ describe("profiles.export", () => {
     await ada.caller.follows.follow({ username: "grace" });
     await grace.caller.library.save({ mediaId, status: "want" });
     await grace.caller.reviews.save({ target: { mediaId }, rating: 32, body: "Grace's words" });
+    const dune = { type: "movie" as const, providerId: "438631", title: "Dune", releaseYear: 2021 };
+    await ada.caller.recommendations.hide({ ...dune, posterUrl: null, backdropUrl: null });
+    await grace.caller.recommendations.hide({
+      type: "movie",
+      providerId: "27205",
+      title: "Inception",
+      releaseYear: 2010,
+      posterUrl: null,
+      backdropUrl: null,
+    });
 
     const exported = await ada.caller.profiles.export();
 
@@ -240,8 +250,10 @@ describe("profiles.export", () => {
       lists: [{ name: "Favorites", titles: [{ title: "The Matrix" }] }],
       following: ["grace"],
       followers: [],
+      hiddenSuggestions: [{ type: "movie", providerId: "438631", title: "Dune", year: 2021 }],
     });
     expect(JSON.stringify(exported)).not.toContain("Grace's words");
+    expect(JSON.stringify(exported)).not.toContain("Inception");
     await expect(anonymous.profiles.export()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 });

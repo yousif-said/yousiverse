@@ -1,3 +1,4 @@
+import { genreSlug } from "@yousiverse/api/words";
 import { cn } from "cn";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -11,6 +12,7 @@ import { ListDialog } from "@/components/together/list-dialog";
 import { RemoveListItemButton } from "@/components/together/list-item-controls";
 import { Ambient } from "@/components/ui/ambient";
 import { Avatar } from "@/components/ui/avatar";
+import { GenreFilter, genreNamed, genresIn } from "@/components/ui/genre-filter";
 import { Icon } from "@/components/ui/icon";
 import { LinkSegmented } from "@/components/ui/link-tabs";
 import { Crumb, PageHeader } from "@/components/ui/page-header";
@@ -42,16 +44,25 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ListPage({ params, searchParams }: Props) {
-  const [list, { type }] = await Promise.all([getList(params), searchParams]);
+  const [list, { type, genre: genreAsked }] = await Promise.all([getList(params), searchParams]);
   const marks = await getMarks(list.items.map((item) => item.mediaId));
   const lead = list.items[0];
   // A list of more than one medium can be narrowed to one. A title keeps its place's number.
   const held = MEDIA_TYPES.filter((medium) => list.items.some((item) => item.type === medium));
   const only = isMediaType(type) && held.includes(type) ? type : undefined;
   const numbered = list.items.map((item, index) => ({ ...item, place: index + 1 }));
-  const shown = only ? numbered.filter((item) => item.type === only) : numbered;
-  const itemsOf = (medium?: MediaType) =>
-    medium ? `/lists/${list.id}?type=${medium}` : `/lists/${list.id}`;
+  const genres = genresIn(list.items);
+  const genre = genreNamed(genres, typeof genreAsked === "string" ? genreAsked : undefined);
+  const shown = numbered.filter(
+    (item) =>
+      (!only || item.type === only) && (!genre || item.genres.some((each) => each === genre)),
+  );
+  const itemsOf = (medium?: MediaType, ofGenre = genre && genreSlug(genre)) => {
+    const asked = new URLSearchParams();
+    if (medium) asked.set("type", medium);
+    if (ofGenre) asked.set("genre", ofGenre);
+    return asked.size > 0 ? `/lists/${list.id}?${asked}` : `/lists/${list.id}`;
+  };
 
   return (
     <>
@@ -120,26 +131,41 @@ export default async function ListPage({ params, searchParams }: Props) {
           </div>
         </PageHeader>
 
-        {held.length > 1 && (
-          <LinkSegmented
-            small
-            label="Filter titles by medium"
-            className="mb-4"
-            choices={[
-              { href: itemsOf(), label: "Everything", current: !only },
-              ...held.map((medium) => ({
-                href: itemsOf(medium),
-                label: MEDIA[medium].label,
-                current: medium === only,
-                icon: MEDIA[medium].icon,
-                iconClassName: `c-${medium}`,
-              })),
-            ]}
-          />
+        {(held.length > 1 || genres.length > 1) && (
+          <div className="toolbar toolbar--first">
+            {held.length > 1 && (
+              <LinkSegmented
+                small
+                label="Filter titles by medium"
+                choices={[
+                  { href: itemsOf(), label: "Everything", current: !only },
+                  ...held.map((medium) => ({
+                    href: itemsOf(medium),
+                    label: MEDIA[medium].label,
+                    current: medium === only,
+                    icon: MEDIA[medium].icon,
+                    iconClassName: `c-${medium}`,
+                  })),
+                ]}
+              />
+            )}
+            <GenreFilter
+              genres={genres}
+              chosen={genre && genreSlug(genre)}
+              hrefFor={(to) => itemsOf(only, to ?? "")}
+            />
+          </div>
         )}
         {list.items.length === 0 ? (
           <div className="empty">
             <h2 className="d3">This list is empty.</h2>
+          </div>
+        ) : shown.length === 0 ? (
+          <div className="empty">
+            <p>Nothing on this list matches these filters.</p>
+            <Link className="btn btn--soft btn--sm" href={`/lists/${list.id}`} scroll={false}>
+              Show the whole list
+            </Link>
           </div>
         ) : (
           <ol>

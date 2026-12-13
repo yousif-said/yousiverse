@@ -17,6 +17,8 @@ const INSIDE = [
   "/youniverses",
   `/youniverses/${SOME_ID}`,
   "/recommendations",
+  "/recommendations/hidden",
+  "/discover",
   "/for-us",
   "/creators/person/9340",
   "/creators/author/Susanna%20Clarke",

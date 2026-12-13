@@ -27,6 +27,20 @@ export const searchResponse = z.array(
   }),
 );
 
+/** A game as a shelf lists it. */
+export const shelfResponse = z.array(
+  z.object({
+    id: z.number(),
+    name: z.string(),
+    first_release_date: z.number().optional(),
+    cover: image.optional(),
+    total_rating_count: z.number().optional(),
+    genres: z.array(named).default([]),
+  }),
+);
+
+export const mostVisitedResponse = z.array(z.object({ game_id: z.number(), value: z.number() }));
+
 export const gamesResponse = z.array(
   z.object({
     id: z.number(),
@@ -75,6 +89,7 @@ export const similarGamesResponse = z.array(
           name: z.string().optional(),
           first_release_date: z.number().optional(),
           cover: image.optional(),
+          genres: z.array(named).default([]),
         }),
       )
       .default([]),

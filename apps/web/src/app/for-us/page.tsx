@@ -4,7 +4,9 @@ import { Suspense } from "react";
 import { BecauseRowsPlaceholder } from "@/components/find/because-rows";
 import { Shelf, TitleCard, YearMeta } from "@/components/media/title-card";
 import { getViewer } from "@/components/shell/viewer";
-import { Avatar } from "@/components/ui/avatar";
+import { FriendPicker } from "@/components/suggest/friend-picker";
+import { HideSuggestion } from "@/components/suggest/hide-suggestion";
+import { GenreFilter, genreNamed } from "@/components/ui/genre-filter";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionHead } from "@/components/ui/section-head";
@@ -12,12 +14,12 @@ import { TypeFilter } from "@/components/ui/type-filter";
 import {
   alreadyLabel,
   chosenFrom,
+  type ForUsFilters,
   forUsPath,
-  MAX_FRIENDS,
   namesOf,
+  seenFrom,
   wantedByLabel,
   withMeFrom,
-  withToggled,
 } from "@/lib/for-us";
 import { formatRating } from "@/lib/format";
 import { MEDIA_TYPES, type MediaType } from "@/lib/media";
@@ -31,18 +33,23 @@ export const metadata: Metadata = {
 };
 
 export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) {
-  const { with: named, types: typesAsked, me: meAsked } = await searchParams;
-  const asked = chosenFrom(named);
-  const types = typesFrom(typesAsked);
-  const withMe = withMeFrom(meAsked);
-  await requireSession(withTypes(forUsPath(asked, withMe), types));
-  const [friends, viewer] = await Promise.all([
-    getQueryClient().fetchQuery(trpc.recommendations.friends.queryOptions()),
+  const params = await searchParams;
+  const asked = chosenFrom(params.with);
+  const types = typesFrom(params.types);
+  const withMe = withMeFrom(params.me);
+  const seen = seenFrom(params.seen);
+  const genreAsked = typeof params.genre === "string" ? params.genre : undefined;
+  await requireSession(withTypes(forUsPath(asked, withMe, { genre: genreAsked, seen }), types));
+  const queryClient = getQueryClient();
+  const [friends, viewer, known] = await Promise.all([
+    queryClient.fetchQuery(trpc.recommendations.friends.queryOptions()),
     getViewer(),
+    queryClient.fetchQuery(trpc.discover.genres.queryOptions({})),
   ]);
-  // Anyone named in the address who is not a friend is passed over.
+  // Anyone named in the address who is not a friend is passed over, and so is an unknown genre.
   const chosen = asked.filter((name) => friends.some((friend) => friend.username === name));
-  const full = chosen.length >= MAX_FRIENDS;
+  const genre = genreNamed([...known], genreAsked) ? genreAsked : undefined;
+  const filters: ForUsFilters = { genre, seen };
 
   return (
     <div className="page">
@@ -57,73 +64,50 @@ export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) 
           </Link>
         </div>
       ) : (
-        <nav className="choose" aria-label="Who it is for">
-          {/* The person themselves: in unless they step out, and set apart from their friends. */}
-          <Link
-            className="choose__one choose__one--me"
-            href={withTypes(forUsPath(chosen, !withMe), types)}
-            aria-current={withMe ? "true" : undefined}
-            scroll={false}
-          >
-            <Avatar
-              username={viewer?.username ?? ""}
-              name={viewer?.name}
-              picture={viewer?.picture}
-              size={26}
-            />
-            Me
-            {withMe && <Icon name="check" size="sm" />}
-          </Link>
-          {friends.map(({ username, name, picture }) => {
-            const isChosen = chosen.includes(username);
-            const mark = (
-              <>
-                <Avatar username={username} name={name} picture={picture} size={26} />
-                {name ?? username}
-                {isChosen && <Icon name="check" size="sm" />}
-              </>
-            );
-            // Six people is the most it is worked out for, so the rest wait their turn.
-            return full && !isChosen ? (
-              <span key={username} className="choose__one" aria-disabled="true">
-                {mark}
-              </span>
-            ) : (
-              <Link
-                key={username}
-                className="choose__one"
-                href={withTypes(withToggled(chosen, username, withMe), types)}
-                aria-current={isChosen ? "true" : undefined}
-                scroll={false}
-              >
-                {mark}
-              </Link>
-            );
-          })}
-        </nav>
+        <FriendPicker
+          viewer={{
+            username: viewer?.username ?? "",
+            name: viewer?.name ?? null,
+            picture: viewer?.picture ?? null,
+          }}
+          friends={friends}
+          chosen={chosen}
+          withMe={withMe}
+          types={types}
+          filters={filters}
+        />
       )}
 
       {friends.length > 0 && chosen.length === 0 && (
         <div className="empty section--tight">
-          <p>Select friends above</p>
+          <p>Add a friend above</p>
         </div>
       )}
       {chosen.length > 0 && (
         <>
-          <div className="section--tight">
+          <div className="toolbar section--tight">
             <TypeFilter
               offered={MEDIA_TYPES}
               chosen={types}
-              hrefFor={(next) => withTypes(forUsPath(chosen, withMe), next)}
+              hrefFor={(next) => withTypes(forUsPath(chosen, withMe, filters), next)}
               label="Only some kinds of title"
             />
+            <Link
+              className="choose__one choose__one--type"
+              href={withTypes(forUsPath(chosen, withMe, { genre, seen: !seen }), types)}
+              aria-current={seen ? "true" : undefined}
+              scroll={false}
+            >
+              Include what we've seen
+              {seen && <Icon name="check" size="sm" />}
+            </Link>
           </div>
           {/* Keyed by the question, so changing it shows the placeholder, not the old answer. */}
           <Suspense
-            key={`${chosen.join(",")}/${types.join(",")}/${withMe}`}
+            key={`${chosen.join(",")}/${types.join(",")}/${withMe}/${genre}/${seen}`}
             fallback={<BecauseRowsPlaceholder />}
           >
-            <Together chosen={chosen} types={types} withMe={withMe} />
+            <Together chosen={chosen} types={types} withMe={withMe} filters={filters} />
           </Suspense>
         </>
       )}
@@ -163,17 +147,30 @@ async function Together({
   chosen,
   types,
   withMe,
+  filters,
 }: {
   chosen: string[];
   types: MediaType[];
   withMe: boolean;
+  filters: ForUsFilters;
 }) {
-  const [{ wanted, behind, suggested, withoutFavourites, incomplete }, viewer] = await Promise.all([
-    getQueryClient().fetchQuery(
-      trpc.recommendations.forUs.queryOptions({ usernames: chosen, types, withMe }),
-    ),
-    getViewer(),
-  ]);
+  const [{ wanted, behind, suggested, genres, withoutFavourites, incomplete }, viewer] =
+    await Promise.all([
+      getQueryClient().fetchQuery(
+        trpc.recommendations.forUs.queryOptions({ usernames: chosen, types, withMe, ...filters }),
+      ),
+      getViewer(),
+    ]);
+  const genreFilter = (
+    <GenreFilter
+      genres={genres}
+      chosen={filters.genre}
+      hrefFor={(genre) => withTypes(forUsPath(chosen, withMe, { ...filters, genre }), types)}
+    />
+  );
+  /** Who has seen a title already, where that is asked for: "ada finished it." */
+  const seenBy = (finishedBy: string[]) =>
+    finishedBy.length > 0 && <div>{alreadyLabel({ finishedBy, droppedBy: [] }, me)}.</div>;
   const me = viewer?.username ?? "";
   const group = withMe ? [me, ...chosen] : chosen;
   // "You" when the viewer is one of them, "They" when not, and the one name when it is one friend.
@@ -200,18 +197,24 @@ async function Together({
 
   if (wanted.length + behind.length + suggested.length === 0) {
     return (
-      <div className="empty section">
-        <p>
-          {incomplete
-            ? "Suggestions could not be loaded right now. Try again in a little while."
-            : `Nothing yet for ${namesOf(group.map((username) => whose(username, me)))}.`}
-        </p>
-      </div>
+      <>
+        {genreFilter}
+        <div className="empty section">
+          <p>
+            {incomplete
+              ? "Suggestions could not be loaded right now. Try again in a little while."
+              : filters.genre
+                ? "Nothing with this genre."
+                : `Nothing yet for ${namesOf(group.map((username) => whose(username, me)))}.`}
+          </p>
+        </div>
+      </>
     );
   }
 
   return (
     <>
+      {genreFilter}
       {suggested.length > 0 && (
         <section className="section" aria-labelledby="suggested-h">
           <SectionHead title={words.might} id="suggested-h" />
@@ -220,8 +223,18 @@ async function Together({
               <TitleCard
                 key={`${title.type}:${title.providerId}`}
                 title={title}
-                meta={<YearMeta title={title} />}
-                why={reasonFor(title.because, me)}
+                meta={
+                  <>
+                    <YearMeta title={title} />
+                    <HideSuggestion title={title} />
+                  </>
+                }
+                why={
+                  <>
+                    {reasonFor(title.because, me)}
+                    {seenBy(title.finishedBy)}
+                  </>
+                }
               />
             ))}
           </Shelf>
@@ -245,7 +258,12 @@ async function Together({
                 key={title.mediaId}
                 title={title}
                 meta={<YearMeta title={title} />}
-                why={wantedByLabel(title.wantedBy, title.everyone, me)}
+                why={
+                  <>
+                    {wantedByLabel(title.wantedBy, title.everyone, me)}
+                    {seenBy(title.finishedBy)}
+                  </>
+                }
               />
             ))}
             {/* Last: what some of them want and another has already been through. */}

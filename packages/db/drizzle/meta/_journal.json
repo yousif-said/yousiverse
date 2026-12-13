@@ -281,6 +281,13 @@
       "when": 1797118197825,
       "tag": "0039_acoustic_rockslide",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797121160150,
+      "tag": "0040_dapper_hellion",
+      "breakpoints": true
     }
   ]
 }

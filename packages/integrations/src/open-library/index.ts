@@ -1,8 +1,9 @@
-import type { CatalogBook, CatalogSearchResult } from "../catalog";
+import type { z } from "zod";
+import type { CatalogBook, CatalogSearchResult, ShelfKind } from "../catalog";
 import { ProviderError } from "../errors";
 import { requestJson } from "../http";
 import { AUTHOR_FIELDS, ENGLISH, FOUND_FIELDS, SEARCH_FIELDS, WORK_FIELDS } from "./fields";
-import { searchResponse, workResponse } from "./schemas";
+import { searchResponse, trendingResponse, workResponse } from "./schemas";
 import { inEnglish, plainDescription, readableSubjects } from "./text";
 
 const API_URL = "https://openlibrary.org";
@@ -46,20 +47,69 @@ export async function search(query: string): Promise<CatalogSearchResult[]> {
     SEARCH_TIMEOUT_MS,
   );
 
-  return docs.map((doc) => {
-    const { title, authors, otherNames, coverId } = inEnglish(doc);
-    return {
-      type: "book",
-      providerId: workIdOf(doc.key),
-      title,
-      releaseYear: doc.first_publish_year ?? null,
-      posterUrl: coverUrl(coverId, "M"),
-      backdropUrl: null,
-      authors,
-      otherNames,
-      popularity: doc.readinglog_count ?? 0,
-    };
-  });
+  return docs.map(found);
+}
+
+/** A work from the search index as a result, named as an English reader knows it. */
+function found(doc: z.infer<typeof searchResponse>["docs"][number]): CatalogSearchResult {
+  const { title, authors, otherNames, coverId } = inEnglish(doc);
+  return {
+    type: "book",
+    providerId: workIdOf(doc.key),
+    title,
+    releaseYear: doc.first_publish_year ?? null,
+    posterUrl: coverUrl(coverId, "M"),
+    backdropUrl: null,
+    authors,
+    otherNames,
+    popularity: doc.readinglog_count ?? 0,
+  };
+}
+
+const SHELF_SIZE = "20";
+/** A book needs this many ratings before its average says anything; fewer within one subject. */
+const ACCLAIMED_RATINGS = 500;
+const ACCLAIMED_RATINGS_IN_SUBJECT = 200;
+/** Early in a year few of its books are out or read yet, so last year's still count as new. */
+const LAST_YEAR_STILL_NEW_UNTIL_MONTH = 3;
+
+/**
+ * One of Discover's shelves of books, perhaps of one subject: what readers are picking up
+ * this week, the most read of the books first published this year, or the best rated. Open
+ * Library knows no release dates ahead of time, so there is nothing "coming soon". `today`
+ * is the US calendar day.
+ */
+export async function getShelf(
+  kind: Exclude<ShelfKind, "soon">,
+  { today, subject }: { today: string; subject?: string },
+): Promise<CatalogSearchResult[]> {
+  const ofSubject = subject === undefined ? "" : ` subject:"${subject.replaceAll('"', "")}"`;
+  const searched = async (q: string, sort: string) => {
+    const { docs } = await request("/search.json", searchResponse, {
+      q: `${q}${ofSubject}`.trim(),
+      sort,
+      fields: FOUND_FIELDS,
+      limit: SHELF_SIZE,
+      ...ENGLISH,
+    });
+    return docs;
+  };
+  const year = Number(today.slice(0, 4));
+  const since = Number(today.slice(5, 7)) <= LAST_YEAR_STILL_NEW_UNTIL_MONTH ? year - 1 : year;
+  const asked = {
+    trending: async () =>
+      subject === undefined
+        ? (await request("/trending/weekly.json", trendingResponse, { limit: SHELF_SIZE })).works
+        : searched("", "trending"),
+    new: () => searched(`first_publish_year:[${since} TO ${year}] language:eng`, "readinglog"),
+    acclaimed: () =>
+      searched(
+        `ratings_count:[${subject === undefined ? ACCLAIMED_RATINGS : ACCLAIMED_RATINGS_IN_SUBJECT} TO *] language:eng`,
+        "rating",
+      ),
+  };
+  const genres = subject === undefined ? [] : [subject];
+  return (await asked[kind]()).map((doc) => ({ ...found(doc), genres }));
 }
 
 // A book with more credited authors than this is an anthology, not the author's own work.

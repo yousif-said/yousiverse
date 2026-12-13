@@ -5,9 +5,11 @@ import type {
   CatalogSearchResult,
   CatalogSeason,
   CatalogTvShow,
+  ShelfKind,
 } from "../catalog";
 import { env } from "../env";
 import { requestJson } from "../http";
+import { genreId, genreNames } from "./genres";
 import {
   appendedSeasonsResponse,
   findResponse,
@@ -281,35 +283,43 @@ const ALIKE_WEIGHT = 0.6;
 
 type Rated = { found: CatalogSearchResult; votes: number; average: number };
 
-async function similarList(type: "movie" | "tv", path: string): Promise<Rated[]> {
-  if (type === "movie") {
-    const { results } = await request(path, movieSearchResponse);
-    return results.map((movie) => ({
-      found: {
-        type,
-        providerId: String(movie.id),
-        title: movie.title,
-        releaseYear: yearOf(movie.release_date),
-        posterUrl: imageUrl(movie.poster_path, "w342"),
-        backdropUrl: imageUrl(movie.backdrop_path, "w1280"),
-      },
-      votes: movie.vote_count ?? 0,
-      average: movie.vote_average ?? 0,
-    }));
-  }
-  const { results } = await request(path, tvListResponse);
-  return results.map((show) => ({
+/** A list of movies or of shows as TMDB gives it, each with the votes it has and their average. */
+async function listOf(
+  type: "movie" | "tv",
+  path: string,
+  params?: Record<string, string>,
+): Promise<Rated[]> {
+  const rated = (
+    summary: {
+      id: number;
+      poster_path?: string | null;
+      backdrop_path?: string | null;
+      vote_count?: number | null;
+      vote_average?: number | null;
+      genre_ids: number[];
+    },
+    title: string,
+    date: string | null,
+  ): Rated => ({
     found: {
       type,
-      providerId: String(show.id),
-      title: show.name,
-      releaseYear: yearOf(show.first_air_date),
-      posterUrl: imageUrl(show.poster_path, "w342"),
-      backdropUrl: imageUrl(show.backdrop_path, "w1280"),
+      providerId: String(summary.id),
+      title,
+      releaseYear: yearOf(date),
+      releaseDate: date,
+      posterUrl: imageUrl(summary.poster_path, "w342"),
+      backdropUrl: imageUrl(summary.backdrop_path, "w1280"),
+      genres: genreNames(type, summary.genre_ids),
     },
-    votes: show.vote_count ?? 0,
-    average: show.vote_average ?? 0,
-  }));
+    votes: summary.vote_count ?? 0,
+    average: summary.vote_average ?? 0,
+  });
+  if (type === "movie") {
+    const { results } = await request(path, movieSearchResponse, params);
+    return results.map((movie) => rated(movie, movie.title, movie.release_date));
+  }
+  const { results } = await request(path, tvListResponse, params);
+  return results.map((show) => rated(show, show.name, show.first_air_date));
 }
 
 /**
@@ -325,8 +335,8 @@ export async function getSimilar(
 ): Promise<CatalogSearchResult[]> {
   const base = `/${type}/${encodeURIComponent(providerId)}`;
   const [recommended, alike] = await Promise.all([
-    similarList(type, `${base}/recommendations`),
-    similarList(type, `${base}/similar`),
+    listOf(type, `${base}/recommendations`),
+    listOf(type, `${base}/similar`),
   ]);
   const blended = new Map<string, { found: CatalogSearchResult; score: number }>();
   const add = (list: Rated[], weight: number) =>
@@ -340,6 +350,72 @@ export async function getSimilar(
   add(recommended, 1);
   add(alike, ALIKE_WEIGHT);
   return [...blended.values()].sort((a, b) => b.score - a.score).map(({ found }) => found);
+}
+
+const SHELF_SIZE = 20;
+/** How far back "new" reaches and how far ahead "coming soon" does, in days. */
+const NEW_WITHIN_DAYS = 45;
+const SOON_WITHIN_DAYS = 120;
+/** A title needs this many votes before its average says anything. */
+const ACCLAIMED_VOTES = { movie: 5000, tv: 2000 };
+/** Something just out with fewer votes than this is not out where anyone is watching. */
+const NEW_VOTES = 10;
+
+function daysFrom(day: string, days: number): string {
+  const date = new Date(`${day}T00:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/**
+ * One of Discover's shelves of movies or of shows, perhaps of one genre (in TMDB's own word
+ * for it). `today` is the US calendar day, which "new" and "coming soon" are counted from.
+ */
+export async function getShelf(
+  type: "movie" | "tv",
+  kind: ShelfKind,
+  { today, genre }: { today: string; genre?: string },
+): Promise<CatalogSearchResult[]> {
+  const genreNumber = genre === undefined ? undefined : genreId(type, genre);
+  if (genre !== undefined && genreNumber === undefined) return [];
+  const ofGenre: Record<string, string> =
+    genreNumber === undefined ? {} : { with_genres: String(genreNumber) };
+  const date = type === "movie" ? "primary_release_date" : "first_air_date";
+  // Theatrical releases in the US, for movies; shows have no such thing to go by.
+  const inUs: Record<string, string> =
+    type === "movie" ? { region: "US", with_release_type: "2|3" } : {};
+  const between = (from: string, to: string) => ({ [`${date}.gte`]: from, [`${date}.lte`]: to });
+
+  const asked: Record<ShelfKind, () => Promise<Rated[]>> = {
+    // TMDB's own trending list cannot be narrowed to a genre; the most popular of one stands in.
+    trending: () =>
+      genreNumber === undefined
+        ? listOf(type, `/trending/${type}/week`)
+        : listOf(type, `/discover/${type}`, { sort_by: "popularity.desc", ...ofGenre }),
+    new: () =>
+      listOf(type, `/discover/${type}`, {
+        sort_by: "popularity.desc",
+        "vote_count.gte": String(NEW_VOTES),
+        ...between(daysFrom(today, -NEW_WITHIN_DAYS), today),
+        ...inUs,
+        ...ofGenre,
+      }),
+    soon: () =>
+      listOf(type, `/discover/${type}`, {
+        sort_by: "popularity.desc",
+        ...between(daysFrom(today, 1), daysFrom(today, SOON_WITHIN_DAYS)),
+        ...inUs,
+        ...ofGenre,
+      }),
+    acclaimed: () =>
+      listOf(type, `/discover/${type}`, {
+        sort_by: "vote_average.desc",
+        "vote_count.gte": String(ACCLAIMED_VOTES[type]),
+        ...ofGenre,
+      }),
+  };
+  const listed = await asked[kind]();
+  return listed.slice(0, SHELF_SIZE).map(({ found, votes }) => ({ ...found, popularity: votes }));
 }
 
 const THEATRICAL = 3;

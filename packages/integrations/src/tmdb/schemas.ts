@@ -137,6 +137,7 @@ const movieSummary = z.object({
   backdrop_path: imagePath,
   vote_average: z.number().nullish(),
   vote_count: z.number().nullish(),
+  genre_ids: z.array(z.number()).default([]),
 });
 const tvSummary = z.object({
   id: z.number(),
@@ -146,6 +147,7 @@ const tvSummary = z.object({
   backdrop_path: imagePath,
   vote_average: z.number().nullish(),
   vote_count: z.number().nullish(),
+  genre_ids: z.array(z.number()).default([]),
 });
 
 export const movieSearchResponse = z.object({ results: z.array(movieSummary) });

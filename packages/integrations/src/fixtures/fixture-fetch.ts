@@ -2,6 +2,7 @@ import igdb from "./igdb.json" with { type: "json" };
 import itad from "./itad.json" with { type: "json" };
 import openLibrary from "./open-library.json" with { type: "json" };
 import resend from "./resend.json" with { type: "json" };
+import shelves from "./shelves.json" with { type: "json" };
 import steam from "./steam.json" with { type: "json" };
 import tmdb from "./tmdb.json" with { type: "json" };
 import trakt from "./trakt.json" with { type: "json" };
@@ -15,6 +16,7 @@ const fixtures: Record<string, Fixture> = {
   ...itad,
   ...openLibrary,
   ...resend,
+  ...shelves,
   ...steam,
   ...tmdb,
   ...trakt,

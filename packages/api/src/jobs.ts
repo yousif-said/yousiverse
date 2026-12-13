@@ -2,6 +2,7 @@ import { db } from "@yousiverse/db";
 import { Inngest } from "inngest";
 import { runAlertCheck } from "./alerts/check";
 import { runCalendarRefresh } from "./calendar/refresh";
+import { runDiscoverRefresh } from "./discover/shelves";
 import type { StepRunner } from "./step-runner";
 
 /**
@@ -47,4 +48,15 @@ export const refreshCalendar = inngest.createFunction(
   ({ step }) => runCalendarRefresh(db, stepsOf(step)),
 );
 
-export const functions = [checkAlerts, refreshCalendar];
+/** Every morning at 4, US Eastern time: what is trending, new, coming soon, and acclaimed. */
+export const refreshDiscover = inngest.createFunction(
+  {
+    id: "refresh-discover",
+    triggers: [{ cron: "TZ=America/New_York 0 4 * * *" }],
+    retries: 2,
+    concurrency: 1,
+  },
+  ({ step }) => runDiscoverRefresh(db, stepsOf(step)),
+);
+
+export const functions = [checkAlerts, refreshCalendar, refreshDiscover];

@@ -860,6 +860,10 @@
     flex-wrap: wrap;
     margin: 20px 0 30px;
   }
+  /* A toolbar whose only filter has nothing to offer takes no room. */
+  .toolbar:empty {
+    display: none;
+  }
   /* Straight under the page's tabs, which already leave room. */
   .toolbar--first {
     margin-top: 0;
