@@ -8,14 +8,12 @@ import {
   ratings,
 } from "@yousiverse/db/schema";
 import * as openLibrary from "@yousiverse/integrations/open-library";
-import { and, asc, countDistinct, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, countDistinct, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { CREATOR_KINDS, ensureCreator, kindOf } from "../creators/store";
 import { remembered } from "../shared-cache";
-import { protectedProcedure, router } from "../trpc";
+import { adminProcedure, protectedProcedure, router } from "../trpc";
 
-const TITLES_TO_BE_LISTED = 3;
-const MOST_LISTED = 60;
 const NAME_KEPT_SECONDS = 24 * 60 * 60;
 
 const creatorInput = z.discriminatedUnion("kind", [
@@ -82,8 +80,7 @@ export const creatorsRouter = router({
     };
   }),
 
-  mine: protectedProcedure.query(async ({ ctx }) => {
-    const titles = countDistinct(libraryEntries.mediaId);
+  featured: protectedProcedure.query(async ({ ctx }) => {
     const listed = await ctx.db
       .select({
         provider: creators.provider,
@@ -91,18 +88,44 @@ export const creatorsRouter = router({
         name: creators.name,
         knownFor: creators.knownFor,
         photoUrl: creators.photoUrl,
-        titles,
-        finished: sql<number>`count(distinct ${libraryEntries.mediaId}) filter (where ${libraryEntries.status} = 'finished')::int`,
+        titles: countDistinct(creatorCredits.id),
+        finished: sql<number>`count(distinct ${creatorCredits.id}) filter (where ${libraryEntries.status} = 'finished')::int`,
       })
-      .from(libraryEntries)
-      .innerJoin(mediaCredits, eq(mediaCredits.mediaId, libraryEntries.mediaId))
-      .innerJoin(creators, eq(creators.id, mediaCredits.creatorId))
-      .where(eq(libraryEntries.userId, ctx.session.user.id))
+      .from(creators)
+      .leftJoin(creatorCredits, eq(creatorCredits.creatorId, creators.id))
+      .leftJoin(
+        media,
+        and(
+          eq(media.provider, creators.provider),
+          eq(media.type, creatorCredits.type),
+          eq(media.providerId, creatorCredits.providerId),
+        ),
+      )
+      .leftJoin(
+        libraryEntries,
+        and(eq(libraryEntries.mediaId, media.id), eq(libraryEntries.userId, ctx.session.user.id)),
+      )
+      .where(isNotNull(creators.featuredAt))
       .groupBy(creators.id)
-      .having(sql`${titles} >= ${TITLES_TO_BE_LISTED}`)
-      .orderBy(desc(titles), asc(creators.name))
-      .limit(MOST_LISTED);
+      .orderBy(asc(creators.name));
     return listed.map(({ provider, ...creator }) => ({ ...creator, kind: kindOf(provider) }));
+  }),
+
+  feature: adminProcedure.input(creatorInput).mutation(async ({ ctx, input }) => {
+    const creatorId = await ensureCreator(ctx.db, input.kind, input.id);
+    await ctx.db
+      .update(creators)
+      .set({ featuredAt: new Date() })
+      .where(and(eq(creators.id, creatorId), isNull(creators.featuredAt)));
+  }),
+
+  unfeature: adminProcedure.input(creatorInput).mutation(async ({ ctx, input }) => {
+    await ctx.db
+      .update(creators)
+      .set({ featuredAt: null })
+      .where(
+        and(eq(creators.provider, CREATOR_KINDS[input.kind]), eq(creators.providerId, input.id)),
+      );
   }),
 
   ofTitle: protectedProcedure

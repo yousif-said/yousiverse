@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import { ServiceMark } from "@/components/media/service-mark";
-import { Icon } from "@/components/ui/icon";
 import { usToday } from "@/lib/days";
 import { formatDay, formatPrice } from "@/lib/format";
 import { getQueryClient, trpc } from "@/trpc/server";
@@ -66,30 +65,33 @@ async function Prices({ title }: Props) {
           {standing.length > 0 && <p>{standing.join(" · ")}</p>}
         </div>
         <a className="btn btn--tone btn--lg" href={best.url} {...OUTBOUND}>
-          <Icon name="ext" />
-          Open {best.shop}
+          <ServiceMark name={best.shop} />
+          Buy on {best.shop}
           <NewTab />
         </a>
       </div>
 
-      {prices.deals.map((deal) => (
-        <a key={deal.id} className="deal" href={deal.url} {...OUTBOUND}>
-          <span className="svc">
-            <ServiceMark name={deal.shop} />
-            {deal.shop}
-            <NewTab />
-          </span>
-          {deal.priceCents < deal.regularPriceCents ? (
-            <span className="deal__was">
-              <span className="sr-only">Usually </span>
-              {formatPrice(deal.regularPriceCents)}
-            </span>
-          ) : (
-            <span />
-          )}
-          <span className="deal__price">{formatPrice(deal.priceCents)}</span>
-        </a>
-      ))}
+      <dl>
+        <div className="offers__row">
+          <dt>Buy</dt>
+          <dd>
+            {prices.deals.map((deal) => (
+              <a key={deal.id} className="svc" href={deal.url} {...OUTBOUND}>
+                <ServiceMark name={deal.shop} />
+                {deal.shop}
+                {deal.priceCents < deal.regularPriceCents && (
+                  <s className="mono">
+                    <span className="sr-only">Usually </span>
+                    {formatPrice(deal.regularPriceCents)}
+                  </s>
+                )}
+                <span className="mono">{formatPrice(deal.priceCents)}</span>
+                <NewTab />
+              </a>
+            ))}
+          </dd>
+        </div>
+      </dl>
 
       <PriceBar
         nowCents={best.priceCents}

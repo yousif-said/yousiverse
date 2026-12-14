@@ -309,6 +309,13 @@
       "when": 1797148341680,
       "tag": "0043_free_starfox",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797206278268,
+      "tag": "0044_green_bishop",
+      "breakpoints": true
     }
   ]
 }

@@ -103,22 +103,8 @@ function ReviewItem({ review }: { review: Review }) {
       <div>
         <div className="review__who">
           <MemberName username={review.author} />
-          {review.following && (
-            <>
-              {" "}
-              <span className="chip" style={{ marginLeft: 6 }}>
-                Following
-              </span>
-            </>
-          )}
-          {review.spoiler && (
-            <>
-              {" "}
-              <span className="chip" style={{ marginLeft: 6 }}>
-                Spoilers
-              </span>
-            </>
-          )}
+          {review.following && <span className="chip">Following</span>}
+          {review.spoiler && <span className="chip">Spoilers</span>}
         </div>
         <div className="review__when">{postedOn(review.createdAt)}</div>
       </div>

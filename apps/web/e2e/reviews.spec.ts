@@ -6,8 +6,8 @@ test("writes, edits, hides, and deletes a review of a book", async ({ page, brow
   await page.goto("/books/OL20893680W");
   const body = `The House is beautiful. ${Date.now()}`;
 
-  await page.getByLabel("Your review").fill(body);
-  await expect(page.getByRole("button", { name: "Post review" })).toBeDisabled();
+  await expect(page.getByText("Rate it above to write a review")).toBeVisible();
+  await expect(page.getByLabel("Your review")).toBeHidden();
   await writeReview(page, body);
   await expect(page.getByRole("button", { name: "Read", exact: true })).toHaveAttribute(
     "aria-pressed",

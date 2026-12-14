@@ -29,6 +29,7 @@ const INSIDE = [
   "/settings/data",
   "/admin",
   "/admin/links",
+  "/admin/creators",
   "/admin/reports",
   "/admin/reviewers",
   "/movies/603",

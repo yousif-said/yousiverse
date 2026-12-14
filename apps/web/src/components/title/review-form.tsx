@@ -85,83 +85,77 @@ export function ReviewForm({
   }
 
   return (
-    <form className="composer" onSubmit={submit}>
-      <Avatar username={username} name={name} picture={picture} size={40} />
-      <div className="min-w-0 flex-1">
-        <label className="sr-only" htmlFor={bodyId}>
-          Your review
-        </label>
-        <textarea
-          id={bodyId}
-          ref={bodyField}
-          name="body"
-          required
-          maxLength={MAX_REVIEW_LENGTH}
-          defaultValue={review?.body}
-          placeholder={placeholder}
-        />
-        <div className="composer__bar">
-          <div className="composer__who">
-            <label className="hint" htmlFor={visibilityId}>
-              Who can read this review
-            </label>
-            <select
-              className="select"
-              id={visibilityId}
-              name="visibility"
-              defaultValue={review?.visibility ?? usual}
-            >
-              {VISIBILITIES.map((visibility) => (
-                <option key={visibility} value={visibility}>
-                  {VISIBILITY[visibility].label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="composer__who">
-            <Switch id={spoilerId} checked={spoiler} onCheckedChange={setSpoiler} />
-            <label className="hint" htmlFor={spoilerId}>
-              Contains spoilers
-            </label>
-          </div>
-          {review ? (
-            <div className="composer__send">
-              <button type="button" className="btn btn--ghost btn--sm" onClick={onClose}>
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="btn btn--primary btn--sm"
-                disabled={pending || needsRating}
+    <>
+      {needsRating && (
+        <div className="composer composer--locked">
+          <Avatar username={username} name={name} picture={picture} size={40} />
+          <p>Rate it above to write a review</p>
+        </div>
+      )}
+      <form className="composer" onSubmit={submit} hidden={needsRating}>
+        <Avatar username={username} name={name} picture={picture} size={40} />
+        <div className="min-w-0 flex-1">
+          <label className="sr-only" htmlFor={bodyId}>
+            Your review
+          </label>
+          <textarea
+            id={bodyId}
+            ref={bodyField}
+            name="body"
+            required
+            maxLength={MAX_REVIEW_LENGTH}
+            defaultValue={review?.body}
+            placeholder={placeholder}
+          />
+          <div className="composer__bar">
+            <div className="composer__who">
+              <label className="hint" htmlFor={visibilityId}>
+                Who can read this review
+              </label>
+              <select
+                className="select"
+                id={visibilityId}
+                name="visibility"
+                defaultValue={review?.visibility ?? usual}
               >
-                Save changes
-              </button>
+                {VISIBILITIES.map((visibility) => (
+                  <option key={visibility} value={visibility}>
+                    {VISIBILITY[visibility].label}
+                  </option>
+                ))}
+              </select>
             </div>
-          ) : (
-            <div className="composer__send">
-              <button
-                type="submit"
-                className="btn btn--primary btn--sm"
-                disabled={pending || needsRating}
-              >
-                Post review
-              </button>
+            <div className="composer__who">
+              <Switch id={spoilerId} checked={spoiler} onCheckedChange={setSpoiler} />
+              <label className="hint" htmlFor={spoilerId}>
+                Contains spoilers
+              </label>
             </div>
+            {review ? (
+              <div className="composer__send">
+                <button type="button" className="btn btn--ghost btn--sm" onClick={onClose}>
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn--primary btn--sm" disabled={pending}>
+                  Save changes
+                </button>
+              </div>
+            ) : (
+              <div className="composer__send">
+                <button type="submit" className="btn btn--primary btn--sm" disabled={pending}>
+                  Post review
+                </button>
+              </div>
+            )}
+          </div>
+          {hint && !review && <p className="hint composer__hint">{hint}</p>}
+          {failed && (
+            <p role="alert" className="error">
+              Your review could not be saved. Check your connection and try again.
+            </p>
           )}
         </div>
-        {needsRating ? (
-          <p className="hint composer__hint">
-            Rate it above first. A review goes with your rating.
-          </p>
-        ) : (
-          hint && !review && <p className="hint composer__hint">{hint}</p>
-        )}
-        {failed && (
-          <p role="alert" className="error">
-            Your review could not be saved. Check your connection and try again.
-          </p>
-        )}
-      </div>
-    </form>
+      </form>
+    </>
   );
 }

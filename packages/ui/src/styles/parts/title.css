@@ -23,10 +23,6 @@
     color: var(--fg);
   }
 
-  .deal .svc {
-    padding-left: 0;
-    background: none;
-  }
   .offers__prices {
     padding: 16px 22px 6px;
     border-top: 1px solid var(--line);
@@ -100,6 +96,12 @@
   .composer:not(:focus-within):has(textarea:placeholder-shown)
     :is(.composer__bar, .composer__hint) {
     display: none;
+  }
+  .composer--locked {
+    align-items: center;
+    padding-block: 12px;
+    color: var(--fg-3);
+    font-size: 15px;
   }
   .composer .error {
     margin-top: 8px;

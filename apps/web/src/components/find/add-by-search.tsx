@@ -90,7 +90,7 @@ export function AddBySearch({ types, label, placeholder, added, onAdd }: Props) 
       )}
       {found && found.results.length === 0 && found.unavailable.length === 0 && (
         <p className="hint" role="status">
-          Nothing matches “{settled}”. Check the spelling, or try fewer words.
+          Nothing matches “{settled}”
         </p>
       )}
       {found && found.results.length > 0 && (

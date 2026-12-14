@@ -76,11 +76,7 @@ export function ReviewersForm({ reviewers }: { reviewers: Person[] }) {
           {problem}
         </p>
       )}
-      {reviewers.length === 0 ? (
-        <p className="dim" style={{ marginTop: 22 }}>
-          Nobody yet. Until you add someone, you are the only one who can review.
-        </p>
-      ) : (
+      {reviewers.length > 0 && (
         <ul style={{ marginTop: 22, maxWidth: 560 }}>
           {reviewers.map((person) => (
             <PersonRow key={person.username} person={person}>

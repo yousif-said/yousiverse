@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { KindChoice } from "@/components/find/kind-choice";
 import { SearchField } from "@/components/find/search-field";
 import { FollowButton } from "@/components/follow-button";
 import { Activity } from "@/components/people/activity";
@@ -177,6 +178,11 @@ export default async function PeoplePage({ searchParams }: PageProps<"/people">)
     <div className="page">
       <PageHeader title="People" />
       <SearchField initialQuery={query} people />
+      {query && (
+        <div className="mt-5">
+          <KindChoice query={query} current="users" />
+        </div>
+      )}
       <Suspense
         key={query || `${side}/${before ?? ""}`}
         fallback={query ? undefined : <PeopleBones />}

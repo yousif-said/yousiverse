@@ -1421,12 +1421,11 @@
   .thread,
   .rank,
   .wait,
-  .ep,
-  .deal {
+  .ep {
     position: relative;
     isolation: isolate;
   }
-  :is(.thread, .rank, .wait, .ep, .deal)::after {
+  :is(.thread, .rank, .wait, .ep)::after {
     content: "";
     position: absolute;
     inset: 3px 0;
@@ -1437,7 +1436,7 @@
     transition: opacity 0.15s;
     pointer-events: none;
   }
-  :is(.thread, .rank, .wait, .ep, .deal):hover::after {
+  :is(.thread, .rank, .wait, .ep):hover::after {
     opacity: 1;
   }
 
@@ -2037,25 +2036,8 @@
   .svc[aria-pressed="false"] {
     opacity: 0.86;
   }
-  .deal {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: 16px;
-    align-items: center;
-    padding: 13px 22px;
-    border-top: 1px solid var(--line);
-  }
-  .deal::after {
-    inset: 3px 8px;
-  }
-  .deal__price {
-    font: 600 16px / 1 var(--mono);
-    font-variant-numeric: tabular-nums;
-  }
-  .deal__was {
-    font: 400 12.5px / 1 var(--mono);
+  .svc s {
     color: var(--fg-3);
-    text-decoration: line-through;
   }
   .pricebar {
     position: relative;
@@ -2386,6 +2368,10 @@
     border-top: 0;
   }
   .review__who {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
     font-weight: 600;
     font-size: 14.5px;
   }
@@ -2431,8 +2417,7 @@
   .composer__bar {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    gap: 10px 20px;
     margin-top: 8px;
   }
 
@@ -3121,15 +3106,21 @@
     background: var(--surface);
     overflow: hidden;
   }
-  .taste > div {
+  .taste > :is(div, a) {
     padding: 20px 22px;
     border-left: 1px solid var(--line);
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
-  .taste > div:first-child {
+  .taste > :first-child {
     border-left: 0;
+  }
+  .taste > a {
+    transition: background 0.15s;
+  }
+  .taste > a:hover {
+    background: var(--surface-2);
   }
   .taste b {
     font: 380 40px / 1 var(--display);
@@ -4153,7 +4144,7 @@
     .taste {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .taste > div {
+    .taste > :is(div, a) {
       border-top: 1px solid var(--line);
     }
     .taste > div:last-child {

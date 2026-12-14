@@ -58,7 +58,7 @@ export async function TitleResults({ query, type, preview }: ResultsProps) {
     return (
       <div className="empty section--tight">
         <p>
-          No {plural} match “{query}”. Check the spelling, or try fewer words.
+          No {plural} match “{query}”
         </p>
         <Link className="btn btn--soft btn--sm" href={searchPath(query)}>
           Search everything
@@ -127,11 +127,7 @@ export async function NothingFound({ query }: { query: string }) {
   }
   return (
     <div className="empty section--tight">
-      <p>
-        {universes.length > 0
-          ? `No titles match “${query}”.`
-          : `Nothing matches “${query}”. Check the spelling, or try fewer words.`}
-      </p>
+      <p>{universes.length > 0 ? `No titles match “${query}”.` : `Nothing matches “${query}”`}</p>
     </div>
   );
 }
@@ -159,7 +155,7 @@ export async function UniverseResults({ query }: { query: string }) {
   );
 }
 
-async function searchCreators(query: string) {
+export async function searchCreators(query: string) {
   const [screen, page] = await Promise.all([
     searchTitles(query, "movie"),
     searchTitles(query, "book"),

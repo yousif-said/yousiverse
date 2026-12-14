@@ -7,7 +7,7 @@ type Props = {
   targetCents: number;
 };
 
-function anchor(position: number): string | undefined {
+export function anchor(position: number): string | undefined {
   if (position < 34) return "pricebar__pt--start";
   return position > 66 ? "pricebar__pt--end" : undefined;
 }

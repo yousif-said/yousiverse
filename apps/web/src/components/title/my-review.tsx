@@ -93,16 +93,12 @@ export function MyReview({ target, username, name, picture, review, when, placeh
       <Avatar username={username} name={name} picture={picture} size={40} linked />
       <div>
         <div className="review__who">
-          <MemberName username={username} />{" "}
-          <span className="chip" style={{ marginLeft: 6 }}>
+          <MemberName username={username} />
+          <span className="chip">
             <Icon name={mark.icon} size="sm" />
             {mark.label}
           </span>
-          {review.spoiler && (
-            <span className="chip" style={{ marginLeft: 6 }}>
-              Spoilers
-            </span>
-          )}
+          {review.spoiler && <span className="chip">Spoilers</span>}
         </div>
         <div className="review__when">{when}</div>
       </div>

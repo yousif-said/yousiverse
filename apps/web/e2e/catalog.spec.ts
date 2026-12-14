@@ -2,6 +2,8 @@ import type { Page } from "@playwright/test";
 import { signIn } from "./session";
 import { expect, test } from "./test";
 
+const OWNER = "e2e-reviewer@example.com";
+
 async function searchFromPalette(page: Page, query: string) {
   await page.getByRole("button", { name: "Search" }).click();
   await page
@@ -75,7 +77,7 @@ test("shows what a game costs in PC stores", async ({ page }) => {
   await page.goto("/games/113112");
 
   const whereToBuy = page.getByRole("region", { name: "Where to buy" });
-  const steam = whereToBuy.getByRole("link", { name: /^Steam .*\$24\.99$/ });
+  const steam = whereToBuy.getByRole("link", { name: /^Steam \$24\.99 \(/ });
   await expect(steam).toHaveAttribute("href", /^https:\/\//);
   await expect(steam).toHaveAttribute("target", "_blank");
   await expect(whereToBuy.getByText(/Lowest ever: \$6\.24/)).toBeVisible();
@@ -99,9 +101,7 @@ test("says so when nothing matches a search", async ({ page }) => {
   await signIn(page);
   await page.goto("/search?q=zzzzqqqqxxxx");
 
-  await expect(
-    page.getByText("Nothing matches “zzzzqqqqxxxx”. Check the spelling, or try fewer words."),
-  ).toBeVisible();
+  await expect(page.getByText("Nothing matches “zzzzqqqqxxxx”")).toBeVisible();
 
   for (const [type, plural] of [
     ["movie", "movies"],
@@ -110,9 +110,7 @@ test("says so when nothing matches a search", async ({ page }) => {
     ["book", "books"],
   ]) {
     await page.goto(`/search?q=zzzzqqqqxxxx&type=${type}`);
-    await expect(
-      page.getByText(`No ${plural} match “zzzzqqqqxxxx”. Check the spelling, or try fewer words.`),
-    ).toBeVisible();
+    await expect(page.getByText(`No ${plural} match “zzzzqqqqxxxx”`)).toBeVisible();
   }
 });
 
@@ -237,14 +235,47 @@ test("opens an author from their book, and from an address that names them", asy
   await expect(page).toHaveURL("/creators/author/OL1387961A");
 });
 
-test("lists creators apart from stories among the Youniverses", async ({ page }) => {
+test("lists the creators a reviewer chose among the Youniverses, for everyone", async ({
+  page,
+  browser,
+}) => {
+  const ownerContext = await browser.newContext();
+  const owner = await ownerContext.newPage();
+  await signIn(owner, OWNER);
+  await owner.goto("/admin");
+  await owner.getByRole("link", { name: /Choose creators/ }).click();
+  await expect(owner).toHaveURL("/admin/creators");
+  // Every run shares one list of chosen creators, so a run that stopped halfway may have left her on it.
+  const remove = owner.getByRole("button", { name: "Remove Lana Wachowski" });
+  if ((await remove.count()) > 0) {
+    await remove.click();
+    await expect(remove).toHaveCount(0);
+  }
+
+  await owner.getByLabel("Add a creator").fill("lana wachowski");
+  await owner.getByRole("main").getByRole("button", { name: "Search" }).click();
+  await expect(owner).toHaveURL("/admin/creators?q=lana+wachowski");
+  await owner
+    .getByRole("list", { name: "Results" })
+    .getByRole("listitem")
+    .filter({ hasText: "Director" })
+    .getByRole("button", { name: "Add Lana Wachowski" })
+    .click();
+  await expect(remove).toBeVisible();
+
   await signIn(page);
   await page.goto("/youniverses");
   await page
     .getByRole("navigation", { name: "Kind of Youniverse" })
     .getByRole("link", { name: "Creators" })
     .click();
-
   await expect(page).toHaveURL("/youniverses?tab=creators");
-  await expect(page.getByRole("heading", { name: "No creators yet" })).toBeVisible();
+  const chosen = page.getByRole("link", { name: /Lana Wachowski Director/ });
+  await expect(chosen).toHaveAttribute("href", "/creators/person/9340");
+
+  await remove.click();
+  await expect(remove).toHaveCount(0);
+  await page.reload();
+  await expect(chosen).toHaveCount(0);
+  await ownerContext.close();
 });

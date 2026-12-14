@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { KindChoice } from "@/components/find/kind-choice";
 import { SearchField } from "@/components/find/search-field";
 import {
-  CreatorCount,
   CreatorResults,
   NothingFound,
   ResultCount,
@@ -10,7 +10,7 @@ import {
   TitleResults,
   UniverseResults,
 } from "@/components/find/search-results";
-import { type LinkChoice, LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
+import { type LinkChoice, LinkTabs } from "@/components/ui/link-tabs";
 import {
   isMediaType,
   MEDIA,
@@ -18,7 +18,6 @@ import {
   type MediaType,
   type SearchView,
   searchPath,
-  userSearchPath,
 } from "@/lib/media";
 import { requireSession } from "@/lib/session";
 
@@ -28,26 +27,6 @@ const queryOf = (q: string | string[] | undefined) =>
 export async function generateMetadata({ searchParams }: PageProps<"/search">): Promise<Metadata> {
   const query = queryOf((await searchParams).q);
   return { title: query ? `“${query}”` : "Search" };
-}
-
-function KindChoice({ query, creators }: { query: string; creators: boolean }) {
-  const choices: LinkChoice[] = [
-    { href: searchPath(query), label: "Titles", current: !creators },
-    {
-      href: searchPath(query, "creators"),
-      label: (
-        <>
-          Creators
-          <Suspense key={query}>
-            <CreatorCount query={query} />
-          </Suspense>
-        </>
-      ),
-      current: creators,
-    },
-    { href: userSearchPath(query), label: "Users", current: false },
-  ];
-  return <LinkSegmented label="Search for" choices={choices} />;
 }
 
 function TypeTabs({ query, selected }: { query: string; selected: MediaType | undefined }) {
@@ -93,7 +72,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
 
       {query ? (
         <>
-          <KindChoice query={query} creators={creatorsOnly} />
+          <KindChoice query={query} current={creatorsOnly ? "creators" : "titles"} />
           {creatorsOnly ? (
             <Suspense key={`creators-${query}`}>
               <CreatorResults query={query} />

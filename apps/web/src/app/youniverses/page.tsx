@@ -55,15 +55,20 @@ export default async function YouniversesPage({ searchParams }: PageProps<"/youn
 }
 
 async function Creators() {
-  const creators = await getQueryClient().fetchQuery(trpc.creators.mine.queryOptions());
+  const queryClient = getQueryClient();
+  const [creators, canReview] = await Promise.all([
+    queryClient.fetchQuery(trpc.creators.featured.queryOptions()),
+    queryClient.fetchQuery(trpc.links.canReview.queryOptions()),
+  ]);
   if (creators.length === 0) {
     return (
       <div className="empty">
         <h2 className="d3">No creators yet</h2>
-        <p>Creators with 3 or more titles in your library appear here</p>
-        <Link className="btn btn--primary" href="/search">
-          Find a title
-        </Link>
+        {canReview && (
+          <Link className="btn btn--primary" href="/admin/creators">
+            Choose creators
+          </Link>
+        )}
       </div>
     );
   }
@@ -82,9 +87,8 @@ async function Creators() {
             <span className="min-w-0">
               <span className="row__title">{creator.name}</span>
               <span className="row__sub block">
-                {tradeOf(creator.knownFor) ?? "Creator"} · {pluralize(creator.titles, "title")} in
-                your library
-                {creator.finished > 0 && `, ${creator.finished} finished`}
+                {tradeOf(creator.knownFor) ?? "Creator"} · {pluralize(creator.titles, "title")}
+                {creator.finished > 0 && ` · ${creator.finished} finished`}
               </span>
             </span>
           </Link>

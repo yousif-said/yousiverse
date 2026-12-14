@@ -19,8 +19,9 @@ export default async function ReviewPage() {
   if (!viewer?.isReviewer) notFound();
 
   const queryClient = getQueryClient();
-  const [{ pendingCount }, reviewers] = await Promise.all([
+  const [{ pendingCount }, creators, reviewers] = await Promise.all([
     queryClient.fetchQuery(trpc.links.suggestions.queryOptions()),
+    queryClient.fetchQuery(trpc.creators.featured.queryOptions()),
     viewer.isOwner ? queryClient.fetchQuery(trpc.safety.reviewers.queryOptions()) : null,
   ]);
   const jobs: Job[] = [
@@ -30,6 +31,13 @@ export default async function ReviewPage() {
       title: "Check Youniverse links",
       what: "Approve and reject suggested links, or link two titles yourself.",
       waiting: `${pluralize(pendingCount, "suggestion")} waiting`,
+    },
+    {
+      href: "/admin/creators",
+      icon: "spark",
+      title: "Choose creators",
+      what: "Add and remove the creators on the Youniverses page.",
+      waiting: pluralize(creators.length, "creator"),
     },
     {
       href: "/admin/reports",

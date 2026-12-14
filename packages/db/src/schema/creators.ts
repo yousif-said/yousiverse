@@ -21,9 +21,10 @@ export const creators = pgTable(
     knownFor: text(),
     photoUrl: text(),
     syncedAt: timestamp({ withTimezone: true }),
+    featuredAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [unique().on(table.provider, table.providerId)],
+  (table) => [unique().on(table.provider, table.providerId), index().on(table.featuredAt)],
 );
 
 export const creatorCredits = pgTable(
