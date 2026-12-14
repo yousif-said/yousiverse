@@ -20,12 +20,10 @@ type Entry = InProgress["others"][number];
 
 function LeadTitle({ lead, today }: { lead: Lead; today: string }) {
   const titleHref = mediaPath(lead.type, lead.providerId);
-
   const wide = lead.backdropUrl ?? null;
   const cover = wide ? null : lead.posterUrl;
   const line = lead.progress && progressLine(lead.progress, today);
   const next = lead.progress?.kind === "episodes" ? lead.progress.next : null;
-
   const episodeOut =
     next?.airDate && next.airDate <= today && lead.nextEpisode
       ? { ...next, ...lead.nextEpisode }

@@ -41,7 +41,6 @@ export function EntryMenu({ entry }: Props) {
 
   async function moveTo(status: LibraryStatus) {
     if (status === entry.status) return;
-
     if (status === "finished" && entry.rating === null) {
       setFinishing(true);
       return;
@@ -72,7 +71,6 @@ export function EntryMenu({ entry }: Props) {
       });
       return;
     }
-
     if (removed === undefined) return;
     const gone = removed;
     toast(

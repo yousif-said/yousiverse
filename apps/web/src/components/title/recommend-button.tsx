@@ -20,7 +20,6 @@ import { CheckRow } from "./check-row";
 
 const MAX_NOTE_LENGTH = 280;
 const MAX_FRIENDS_AT_ONCE = 10;
-
 const SEARCH_FROM = 8;
 
 type Props = { mediaId: string; title: string };

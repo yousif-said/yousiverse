@@ -49,7 +49,6 @@ describe("wantedByLabel", () => {
   it("says when everyone wants it", () => {
     expect(wantedByLabel(["ada", "me"], true, "me")).toBe("You both want it");
     expect(wantedByLabel(["ada", "grace", "me"], true, "me")).toBe("All of you want it");
-
     expect(wantedByLabel(["ada", "grace"], true, "me")).toBe("They both want it");
     expect(wantedByLabel(["ada", "grace", "linus"], true, "me")).toBe("They all want it");
     expect(wantedByLabel(["ada"], true, "me")).toBe("ada wants it");

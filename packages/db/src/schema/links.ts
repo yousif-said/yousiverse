@@ -41,7 +41,6 @@ export const mediaLinks = pgTable(
   },
   (table) => [
     check("media_links_not_self", sql`${table.fromMediaId} <> ${table.toMediaId}`),
-
     uniqueIndex("media_links_pair_unique").on(
       sql`least(${table.fromMediaId}, ${table.toMediaId})`,
       sql`greatest(${table.fromMediaId}, ${table.toMediaId})`,
@@ -67,9 +66,7 @@ export const linkSuggestions = pgTable(
     targetProviderId: text().notNull(),
     targetTitle: text().notNull(),
     kind: linkKind().notNull(),
-
     reversed: boolean().notNull().default(false),
-
     franchise: text(),
     state: suggestionState().notNull().default("pending"),
     reviewedBy: text().references(() => users.id, { onDelete: "set null" }),
@@ -84,7 +81,6 @@ export const linkSuggestions = pgTable(
 
 export const universes = pgTable("universes", {
   id: uuid().primaryKey().defaultRandom(),
-
   mediaId: uuid()
     .notNull()
     .unique()

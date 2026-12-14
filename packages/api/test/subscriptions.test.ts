@@ -52,15 +52,12 @@ describe("subscriptions", () => {
 
     expect(services.slice(0, 2).map((service) => service.name)).toEqual(["Netflix", "Hulu"]);
     expect(services.every((service) => !service.subscribed)).toBe(true);
-
     const names = services.map((service) => service.name);
     const popular = POPULAR_SERVICES.filter((name) => names.includes(name));
     expect(popular.length).toBeGreaterThan(2);
     expect(names.slice(0, popular.length)).toEqual(popular);
-
     expect(names.indexOf("Discovery+")).toBeLessThan(names.indexOf("Kanopy"));
     expect(names.indexOf("Kanopy")).toBeLessThan(names.indexOf("Topic"));
-
     expect(services.map((service) => service.name)).not.toContain("Pluto TV");
     expect(services.map((service) => service.name)).not.toContain("Amazon");
   });
@@ -129,7 +126,6 @@ describe("subscriptions", () => {
       { id: expect.any(String), name: "AppleTV+", logoUrl: expect.any(String) },
     ]);
     expect(await grace.subscriptions.mine()).toEqual([]);
-
     expect(getStreamingServices).not.toHaveBeenCalled();
     await expect(anonymous.subscriptions.mine()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });

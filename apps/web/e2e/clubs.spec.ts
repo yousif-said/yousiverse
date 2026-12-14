@@ -6,7 +6,6 @@ async function startClub(page: Page, name: string, covers: string[], inviteOnly 
   await page.getByRole("button", { name: "Start a club" }).click();
   const dialog = page.getByRole("dialog", { name: "Start a club" });
   await dialog.getByLabel("Name").fill(name);
-
   for (const kind of covers) {
     await dialog.getByRole("button", { name: kind, exact: true }).click();
   }
@@ -209,7 +208,6 @@ test("members discuss in a club: start a discussion, reply, and delete", async (
 
   await expect(page).toHaveURL(/\/clubs\/[0-9a-f-]{36}\/discussions\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1, name: "Chapter one" })).toBeVisible();
-
   await expect(
     page
       .getByRole("main")
@@ -229,7 +227,6 @@ test("members discuss in a club: start a discussion, reply, and delete", async (
   const joined = guest.waitForResponse(/clubs\.join/);
   await guest.getByRole("button", { name: "Join club" }).click();
   await joined;
-
   await expect(guest.getByRole("button", { name: "Leave club" })).toBeVisible();
   await guest
     .getByRole("region", { name: "Discussions" })
@@ -239,7 +236,6 @@ test("members discuss in a club: start a discussion, reply, and delete", async (
   await guest.getByRole("button", { name: "Reply", exact: true }).click();
   await expect(guest.getByText("1 reply")).toBeVisible();
   await expect(guest.getByText("Unsettling, in a good way.")).toBeVisible();
-
   await guest.getByRole("button", { name: "Edit your reply" }).click();
   const editing = guest.getByRole("dialog", { name: "Edit reply" });
   await editing.getByLabel("Your reply").fill("Unsettling, in the best way.");
@@ -249,7 +245,6 @@ test("members discuss in a club: start a discussion, reply, and delete", async (
   await expect(guest.getByText("Unsettling, in the best way.")).toBeVisible();
   await expect(guest.getByText("· edited")).toBeVisible();
   await expect(guest.getByRole("button", { name: "Edit this discussion" })).toHaveCount(0);
-
   await expect(guest.getByRole("button", { name: "Delete this discussion" })).toHaveCount(0);
   await expect(
     guest.getByRole("button", { name: `Delete the reply by talk_guest_${stamp}` }),
@@ -259,7 +254,6 @@ test("members discuss in a club: start a discussion, reply, and delete", async (
   await page.goto(clubUrl);
   await expect(discussions.getByText(`talk_host_${stamp} ·`)).toContainText("last reply");
   await discussions.getByRole("link", { name: "Chapter one" }).click();
-
   await page.getByRole("button", { name: `Delete the reply by talk_guest_${stamp}` }).click();
   await confirm(page, "Delete");
   await expect(page.getByText("0 replies")).toBeVisible();

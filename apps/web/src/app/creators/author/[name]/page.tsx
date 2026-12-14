@@ -21,7 +21,6 @@ async function getAuthor(params: Props["params"]) {
     getQueryClient().fetchQuery(trpc.creators.get.queryOptions({ kind: "author", id: named })),
     authorPath(named),
   );
-
   if (author.id !== named) redirect(authorPath(author.id));
   return author;
 }

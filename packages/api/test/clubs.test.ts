@@ -281,7 +281,6 @@ describe("clubs", () => {
     await grace.caller.clubs.leave({ id });
 
     expect(await ada.caller.clubs.get({ id })).toMatchObject({ memberCount: 1 });
-
     await expect(grace.caller.clubs.get({ id })).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 

@@ -30,21 +30,15 @@ export const alerts = pgTable(
       .notNull()
       .references(() => media.id, { onDelete: "cascade" }),
     kind: alertKind().notNull(),
-
     targetCents: integer(),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
-
     triggeredAt: timestamp({ withTimezone: true }),
-
     outcome: text(),
-
     notifiedAt: timestamp({ withTimezone: true }),
-
     seenAt: timestamp({ withTimezone: true }),
   },
   (table) => [
     unique().on(table.userId, table.mediaId, table.kind),
-
     index().on(table.mediaId, table.triggeredAt),
     check(
       "alerts_price_has_target",

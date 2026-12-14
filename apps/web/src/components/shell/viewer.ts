@@ -5,33 +5,20 @@ import { getQueryClient, trpc } from "@/trpc/server";
 
 export type Viewer = {
   name: string;
-
   username: string | null;
-
   picture: string | null;
-
   needsSetup: boolean;
-
   defaultVisibility: Visibility | null;
   isReviewer: boolean;
-
   isOwner: boolean;
-
   openReports: number;
   clubs: { id: string; name: string; hue: number | null }[];
-
   lists: { id: string; name: string }[];
-
   alertsCameThrough: number;
-
   newFollowers: number;
-
   clubInvitations: number;
-
   newClubPosts: number;
-
   newRecommendations: number;
-
   newReplies: number;
 };
 

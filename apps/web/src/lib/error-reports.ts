@@ -1,5 +1,4 @@
 import type { BrowserOptions } from "@sentry/nextjs";
-
 import * as z from "zod/mini";
 
 const dsn = z.optional(z.url()).parse(process.env.NEXT_PUBLIC_SENTRY_DSN || undefined);
@@ -7,7 +6,6 @@ const dsn = z.optional(z.url()).parse(process.env.NEXT_PUBLIC_SENTRY_DSN || unde
 export const errorReports = {
   dsn,
   enabled: Boolean(dsn),
-
   environment: process.env.NEXT_PUBLIC_VERCEL_ENV ?? process.env.NODE_ENV,
   tracesSampleRate: 0,
   dataCollection: {

@@ -109,7 +109,6 @@ describe("choosing a picture", () => {
       picture: "https://image.tmdb.org/t/p/w500/matrix.jpg",
       pictureFrom: { type: "movie", providerId: "603", title: "The Matrix" },
     });
-
     await expect(
       grace.caller.profiles.setPicture({ kind: "poster", mediaId }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
@@ -133,7 +132,6 @@ describe("uploading a picture", () => {
       /^https:\/\/store\.public\.blob\.vercel-storage\.com\/pictures\/[0-9a-f-]{36}\.webp$/,
     );
     expect(picture).not.toContain("ada");
-
     expect([...stored]).toEqual([picture]);
   });
 

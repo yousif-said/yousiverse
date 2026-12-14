@@ -16,7 +16,6 @@ type Props = {
 async function Prices({ title }: Props) {
   const queryClient = getQueryClient();
   const alertsQuery = trpc.alerts.forTitle.queryOptions({ mediaId: title.mediaId });
-
   void queryClient.prefetchQuery(alertsQuery);
   const prices = await queryClient.fetchQuery(
     trpc.availability.gamePrices.queryOptions({ mediaId: title.mediaId }),

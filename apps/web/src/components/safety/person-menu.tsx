@@ -25,7 +25,6 @@ import { ReportDialog } from "./report-dialog";
 type Props = {
   username: string;
   name: string;
-
   hasPicture: boolean;
 };
 
@@ -45,7 +44,6 @@ export function PersonMenu({ username, name, hasPicture }: Props) {
       return;
     }
     toast(`Blocked ${name}`);
-
     router.push("/people");
     router.refresh();
   }

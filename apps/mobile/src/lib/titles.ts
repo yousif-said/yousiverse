@@ -13,7 +13,6 @@ export type TitleArt = {
   backdropUrl?: string | null;
   artHue?: number | null;
   artSaturation?: number | null;
-
   posterAspect?: number | null;
 };
 

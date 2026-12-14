@@ -81,7 +81,6 @@ describe("feed.following", () => {
     expect(feed.followedCount).toBe(1);
     expect(feed.items).toMatchObject([
       { kind: "list", username: "grace", name: "Weekend" },
-
       { kind: "library", username: "grace", title: "Severance", status: "in_progress" },
       {
         kind: "review",
@@ -120,7 +119,6 @@ describe("feed.following", () => {
       artSaturation: 60,
       posterAspect: null,
     };
-
     expect((await ada.caller.feed.following()).items).toMatchObject([
       { kind: "library", title: "Hades" },
       { kind: "review", ...artwork },
@@ -201,7 +199,6 @@ describe("feed.following", () => {
     const ada = await signedInAs("Ada");
     const grace = await signedInAs("Grace");
     await ada.caller.follows.follow({ username: "grace" });
-
     await db.insert(lists).values(
       Array.from({ length: 45 }, (_, index) => ({
         userId: grace.user.id,
@@ -233,7 +230,6 @@ describe("feed.following", () => {
     const grace = await signedInAs("Grace");
     const linus = await signedInAs("Linus");
     await ada.caller.follows.follow({ username: "grace" });
-
     await linus.caller.follows.follow({ username: "ada" });
 
     await ada.caller.library.save({ mediaId: ids.matrix, status: "want" });
@@ -287,7 +283,6 @@ describe("feed.following", () => {
     await grace.caller.follows.follow({ username: "ada" });
     const { items } = await ada.caller.feed.following();
     expect(items.map((item) => item.kind).sort()).toEqual(["list", "review"]);
-
     expect(items.find((item) => item.kind === "list")).toMatchObject({
       name: "Friends list",
       artwork: [{ title: "Severance" }],

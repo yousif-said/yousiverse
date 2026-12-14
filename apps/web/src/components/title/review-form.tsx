@@ -16,20 +16,13 @@ const MAX_REVIEW_LENGTH = 10_000;
 
 type Props = {
   target: Target;
-
   username: string | null;
-
   name: string | null;
-
   picture?: string | null;
   placeholder: string;
-
   hint?: string;
-
   rated: boolean;
-
   review?: { body: string; visibility: Visibility; spoiler: boolean };
-
   onClose?: () => void;
 };
 
@@ -51,7 +44,6 @@ export function ReviewForm({
   const spoilerId = useId();
   const [spoiler, setSpoiler] = useState(review?.spoiler ?? false);
   const [failed, setFailed] = useState(false);
-
   const [pending, startTransition] = useTransition();
   const save = useMutation(trpc.reviews.save.mutationOptions());
   const bodyField = useRef<HTMLTextAreaElement>(null);

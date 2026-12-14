@@ -43,7 +43,6 @@ describe("traktRows", () => {
       title({ type: "tv", traktId, title: `Show ${traktId}`, plays, airedEpisodes: 10 });
     const { rows } = traktRows({
       watched: [show(1, 4), show(2, 10), show(3, 25)],
-
       rated: [{ ...show(1, 4), plays: null, rating: 10 }],
       watchlist: [],
     });

@@ -108,7 +108,6 @@ describe("ranked, when what was typed is not quite the name", () => {
     expect(
       first("teh matrix", [title("Matrix Resurrections", 900), title("The Matrix", 900)]),
     ).toBe("The Matrix");
-
     expect(ranked("dane", [title("Dune", 900)])[0]?.score).toBeLessThan(0.35);
   });
 

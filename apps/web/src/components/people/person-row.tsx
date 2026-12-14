@@ -25,10 +25,8 @@ export function relationOf(following: boolean, followsYou: boolean): Relation | 
 
 type Props = {
   person: { username: string; name: string; picture?: string | null };
-
   note?: string;
   relation?: Relation;
-
   children?: React.ReactNode;
 };
 

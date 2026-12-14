@@ -12,12 +12,10 @@ export const ratings = pgTable(
     userId: text()
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-
     mediaId: uuid()
       .notNull()
       .references(() => media.id, { onDelete: "cascade" }),
     episodeId: uuid().references(() => episodes.id, { onDelete: "cascade" }),
-
     value: integer().notNull(),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp({ withTimezone: true })
@@ -27,7 +25,6 @@ export const ratings = pgTable(
   },
   (table) => [
     unique().on(table.userId, table.mediaId, table.episodeId).nullsNotDistinct(),
-
     index().on(table.mediaId, table.episodeId),
     check("ratings_value_range", sql`${table.value} between 0 and ${sql.raw(String(MAX_RATING))}`),
   ],

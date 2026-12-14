@@ -12,7 +12,6 @@ export function UsualVisibility({ initial }: { initial: Visibility | null }) {
   const trpc = useTRPC();
   const router = useRouter();
   const [chosen, setChosen] = useState<Visibility>(initial ?? "public");
-
   const [lastKnown, setLastKnown] = useState(initial);
   if (initial !== lastKnown) {
     setLastKnown(initial);

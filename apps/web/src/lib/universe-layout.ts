@@ -65,9 +65,7 @@ export function mapColumns(titles: UniverseTitle[]): MapColumn[] {
 export type Series = {
   id: string;
   type: MediaType;
-
   name: string;
-
   titles: UniverseTitle[];
 };
 
@@ -125,9 +123,7 @@ export function seriesOf(universe: Universe): Series[] {
 
 export type Place = {
   series: Series;
-
   index: number;
-
   short: string;
 };
 

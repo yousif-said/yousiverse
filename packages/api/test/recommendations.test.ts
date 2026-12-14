@@ -110,7 +110,6 @@ describe("recommendations.forYou", () => {
       provider: "tmdb",
       providerId: "604",
     });
-
     const gameId = await addTitle({
       type: "game",
       title: "Same id, another medium",
@@ -136,7 +135,6 @@ describe("recommendations.forYou", () => {
     const { picks, rows } = await caller.recommendations.forYou();
 
     expect(picks.map((pick) => pick.type)).toEqual(["tv", "game", "book", "tv", "game", "book"]);
-
     expect(picks[0]).toMatchObject({
       title: "Emergence",
       because: ["Severance"],
@@ -144,12 +142,10 @@ describe("recommendations.forYou", () => {
     });
     expect(rows.map((row) => row.seed.title)).toEqual(["Severance", "Hades", "Piranesi"]);
     expect(rows[1]?.titles.every((game) => game.backdropUrl === null)).toBe(true);
-
     expect(rows.map((row) => row.seed.author)).toEqual([null, null, "Susanna Clarke"]);
     expect([...picks, ...(rows[1]?.titles ?? [])]).toContainEqual(
       expect.objectContaining({ type: "game", title: "Hades II" }),
     );
-
     const books = [...picks, ...(rows[2]?.titles ?? [])].filter((title) => title.type === "book");
     expect(books.map((book) => book.title)).toEqual([
       "Jonathan Strange and Mr. Norrell",
@@ -224,7 +220,6 @@ describe("recommendations.forYou", () => {
     await rate(caller, matrixId, 10);
     await rate(caller, severanceId, 9);
     await caller.recommendations.forYou();
-
     await db.delete(similarTitles).where(eq(similarTitles.mediaId, severanceId));
     await db.insert(similarTitles).values({
       mediaId: severanceId,
@@ -289,7 +284,6 @@ describe("recommendations.forYou", () => {
   it("says so when a provider cannot be reached, and still shows the rest", async () => {
     const { caller } = await signedInAs("Ada");
     await rate(caller, await addTitle(MATRIX), 9);
-
     await rate(
       caller,
       await addTitle({ type: "movie", title: "Offline", provider: "tmdb", providerId: "424242" }),
@@ -331,7 +325,6 @@ describe("narrowing, hiding, and linking suggestions", () => {
     const games = await caller.recommendations.forYou({ types: ["game"] });
     expect(suggestions(games).length).toBeGreaterThan(0);
     expect(suggestions(games).every((title) => title.type === "game")).toBe(true);
-
     expect(games.types).toEqual(everything.types);
     expect(games.genres).toEqual(everything.genres);
 
@@ -362,7 +355,6 @@ describe("narrowing, hiding, and linking suggestions", () => {
     const { average: _average, ...shown } = first;
 
     await ada.caller.recommendations.hide(shown);
-
     await ada.caller.recommendations.hide(shown);
 
     expect(keys(suggestions(await ada.caller.recommendations.forYou()))).not.toContain(
@@ -442,7 +434,6 @@ describe("narrowing, hiding, and linking suggestions", () => {
       { fromMediaId: sequel, toMediaId: film, kind: "sequel_of", source: "manual" },
       { fromMediaId: game, toMediaId: film, kind: "same_franchise", source: "manual" },
     ]);
-
     await db.insert(linkSuggestions).values({
       mediaId: film,
       targetType: "tv",
@@ -453,7 +444,6 @@ describe("narrowing, hiding, and linking suggestions", () => {
     await rate(caller, film, 8);
 
     const { linked } = await caller.recommendations.forYou();
-
     expect(linked.map((title) => [title.title, title.because]).sort()).toEqual([
       ["Dune (the book)", "Dune"],
       ["Dune II", "Dune"],
@@ -496,7 +486,6 @@ describe("recommendations.like", () => {
       backdropUrl: expect.stringContaining("https://"),
       status: null,
     });
-
     expect(await db.select().from(media)).toHaveLength(1);
 
     const reloaded = await addTitle({
@@ -547,7 +536,6 @@ describe("recommendations.friends and forUs", () => {
     const mara = await signedInAs("Mara");
     await befriend(ada, mara);
     await befriend(ada, grace);
-
     await ada.caller.follows.follow({ username: "linus" });
 
     expect(await ada.caller.recommendations.friends()).toEqual([
@@ -660,7 +648,6 @@ describe("recommendations.friends and forUs", () => {
     await want(grace, shown);
     await want(grace, forFriends, "friends");
     await want(grace, hidden, "private");
-
     await want(ada, hidden, "private");
 
     const { wanted } = await ada.caller.recommendations.forUs({ usernames: ["grace"] });
@@ -699,7 +686,6 @@ describe("recommendations.friends and forUs", () => {
         because: [{ title: "Hades", username: "ada", rating: 32 }],
       }),
     );
-
     const keys = suggested.map((title) => `${title.type}:${title.providerId}`);
     expect(new Set(keys).size).toBe(keys.length);
     expect(keys).not.toContain("movie:603");
@@ -715,7 +701,6 @@ describe("recommendations.friends and forUs", () => {
     await rate(ada.caller, matrix, 10);
     await rate(grace.caller, severance, 9);
     await ada.caller.recommendations.forUs({ usernames: ["grace"] });
-
     const deep = (
       await db.select().from(similarTitles).where(eq(similarTitles.mediaId, matrix))
     ).sort((a, b) => b.position - a.position)[0];
@@ -753,7 +738,6 @@ describe("recommendations.friends and forUs", () => {
         and(eq(similarTitles.mediaId, matrix), eq(similarTitles.providerId, first.providerId)),
       );
     if (!listed) throw new Error("The suggestion is not on the movie's list.");
-
     await db
       .insert(similarTitles)
       .values({ ...listed, id: undefined, mediaId: severance, position: 0 });
@@ -861,7 +845,6 @@ describe("recommendations.friends and forUs", () => {
     expect(ids(await ada.caller.recommendations.forUs({ usernames: ["grace"] }))).not.toContain(
       second.providerId,
     );
-
     expect(ids(await grace.caller.recommendations.forUs({ usernames: ["ada"] }))).toContain(
       second.providerId,
     );

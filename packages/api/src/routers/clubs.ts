@@ -43,7 +43,6 @@ import { areFriends, isBlockedBetween, notBlocked, visibleToOthers } from "../vi
 
 const MAX_CLUBS_LISTED = 50;
 const MAX_CLUBS_FOUND = 8;
-
 const TILE_PICKS = 4;
 const TILE_MEMBERS = 4;
 
@@ -53,7 +52,6 @@ const details = {
   name: z.string().trim().min(1).max(80),
   description: z.string().trim().max(500).optional(),
   access: z.enum(clubAccessLevels),
-
   mediaTypes: z
     .array(z.enum(mediaTypes))
     .min(1)
@@ -143,7 +141,6 @@ export const summaryFields = {
   mediaTypes: clubs.mediaTypes,
   memberCount,
   discussionCount,
-
   owner: profiles.username,
   ownerName: shownName,
   ownerPicture: shownPicture,
@@ -224,15 +221,12 @@ export async function withTileDetails<Summary extends { id: string }>(
     const latest = discussions.find((discussion) => discussion.clubId === club.id);
     return {
       ...club,
-
       hue: newestPicks[0]?.artHue ?? null,
       picks: newestPicks,
-
       members: members
         .filter((member) => member.clubId === club.id)
         .map(({ username, name, picture }) => ({ username, name, picture })),
       latestDiscussion: latest ? { id: latest.id, title: latest.title } : null,
-
       currentPick: currentPicks.find((pick) => pick.clubId === club.id)?.title ?? null,
     };
   });
@@ -302,7 +296,6 @@ export const clubsRouter = router({
     .input(z.object({ id: clubId, invite: z.string().max(100).optional() }))
     .query(async ({ ctx, input }) => {
       const userId = ctx.session.user.id;
-
       const [club, member, invitations] = await Promise.all([
         findClub(ctx.db, input.id),
         isMember(ctx.db, input.id, userId),
@@ -327,7 +320,6 @@ export const clubsRouter = router({
           .from(profiles)
           .where(eq(profiles.userId, club.ownerId)),
         ctx.db.select({ count: count() }).from(clubMembers).where(eq(clubMembers.clubId, club.id)),
-
         inside
           ? ctx.db
               .select({
@@ -335,7 +327,6 @@ export const clubsRouter = router({
                 username: profiles.username,
                 name: users.name,
                 picture: shownPicture,
-
                 isFollowing: sql<boolean>`${follows.id} is not null`,
                 followsYou: sql<boolean>`${followsBack.id} is not null`,
               })
@@ -368,7 +359,6 @@ export const clubsRouter = router({
         access: club.access,
         mediaTypes: club.mediaTypes,
         owner: owner?.username ?? null,
-
         invitation: invitation ?? null,
         memberCount: members?.count ?? 0,
         members: people.map(({ userId: memberId, ...person }) => ({
@@ -377,9 +367,7 @@ export const clubsRouter = router({
         })),
         isMember: member,
         isOwner,
-
         canJoin: !member && (club.access === "public" || invited),
-
         inviteCode: isOwner ? club.inviteCode : null,
       };
     }),
@@ -473,7 +461,6 @@ export const clubsRouter = router({
         description: clubs.description,
         mediaTypes: clubs.mediaTypes,
         memberCount,
-
         by: profiles.username,
         byName: shownName,
         byPicture: shownPicture,
@@ -601,9 +588,7 @@ export const clubsRouter = router({
         isCurrent: pickId === club.currentPickId,
 
         genres: genresOf(pick.genres),
-
         clubRating: rating ? { average: rating.average, count: rating.count } : null,
-
         canRemove: userId !== undefined && (club.ownerId === userId || addedById === userId),
       };
     });
@@ -624,7 +609,6 @@ export const clubsRouter = router({
         covers,
         picked: sql<boolean>`${clubPicks.id} is not null and ${covers}`,
         memberCount,
-
         average: sql<
           number | null
         >`(select avg("ratings"."value")::float from "ratings" inner join "club_members" as "raters" on "raters"."user_id" = "ratings"."user_id" where "raters"."club_id" = "clubs"."id" and "ratings"."media_id" = ${input.mediaId} and "ratings"."episode_id" is null)`,
@@ -759,7 +743,6 @@ export const clubsRouter = router({
     return {
       ...title,
       setAt: club.currentPickSetAt,
-
       clubRating:
         average && average.average !== null
           ? { average: average.average, count: average.count }

@@ -3,9 +3,7 @@ import { GenreMenu } from "./genre-menu";
 
 type Props = {
   genres: string[];
-
   chosen: string | undefined;
-
   hrefFor: (genre: string | undefined) => string;
 };
 

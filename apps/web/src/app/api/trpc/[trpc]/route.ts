@@ -10,11 +10,9 @@ const handler = (req: Request) =>
     endpoint: "/api/trpc",
     req,
     router: appRouter,
-
     maxBatchSize: MAX_BATCH_SIZE,
     createContext: ({ resHeaders }) =>
       createTRPCContext({ headers: req.headers, resHeaders, later: after }),
-
     onError: ({ error, path }) => {
       if (isFault(error.code)) Sentry.captureException(error, { tags: { procedure: path } });
     },

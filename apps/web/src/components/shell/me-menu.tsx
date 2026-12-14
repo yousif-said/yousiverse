@@ -17,9 +17,7 @@ import { profilePath } from "@/lib/profile";
 
 type Props = {
   name: string;
-
   username: string | null;
-
   picture: string | null;
 };
 
@@ -65,7 +63,6 @@ export function MeMenu({ name, username, picture }: Props) {
             Settings
           </Link>
         </DropdownMenuItem>
-
         <DropdownMenuItem onSelect={() => requestAnimationFrame(() => openTour())}>
           <Icon name="help" />
           Help

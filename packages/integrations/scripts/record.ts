@@ -79,7 +79,6 @@ const openLibraryAuthor = (author: string) =>
     limit: "20",
     ...ENGLISH,
   });
-
 const openLibraryAuthorByKey = (key: string) => [
   openLibrary(`/authors/${key}.json`),
   openLibrary("/search.json", {
@@ -183,7 +182,6 @@ const handWritten: Record<string, Record<string, { status: number; body: unknown
     ]),
     ...traktList("fixturewatcher", "watchlist/shows", []),
   },
-
   steam: {
     [`${steamApi}/ISteamUser/ResolveVanityURL/v1/?vanityurl=fixtureplayer`]: {
       status: 200,
@@ -206,12 +204,9 @@ const handWritten: Record<string, Record<string, { status: number; body: unknown
         },
       },
     },
-
     [ownedGames("76561198000000002")]: { status: 200, body: { response: {} } },
-
     [ownedGames("76561198000000003")]: { status: 400, body: "Bad Request" },
   },
-
   resend: {
     "POST api.resend.com/emails": { status: 200, body: { id: "fixture-email" } },
   },
@@ -279,7 +274,6 @@ const recordings: Record<string, Recording[]> = {
     tmdb("/tv/95396/similar"),
     tmdb("/movie/999999999/recommendations"),
     tmdb("/movie/999999999/similar"),
-
     tmdb("/movie/604", { append_to_response: "release_dates,credits" }),
     tmdb("/tv/95396", { append_to_response: "credits" }),
     tmdb("/tv/95396", { append_to_response: "season/0,season/1,season/2,season/3" }),
@@ -294,28 +288,23 @@ const recordings: Record<string, Recording[]> = {
     ...[...SEARCHES, ...PEOPLE_SEARCHES].flatMap(igdbSearches),
     igdb(gameQuery("113112")),
     igdb(gameQuery("999999999")),
-
     igdb(steamGamesQuery(["1145360", "620", "999999999"]), "external_games"),
     igdb(similarGamesQuery("113112")),
     igdb(similarGamesQuery("999999999")),
     igdb(slugQuery("113112")),
     igdb(slugQuery("999999999")),
     igdb(gamesBySlugQuery(["hades-ii"])),
-
     igdb(gamesBySlugQuery(MATRIX_GAME_SLUGS)),
   ],
   "open-library": [
     ...[...SEARCHES, ...PEOPLE_SEARCHES].flatMap(openLibrarySearches),
     ...openLibraryWork("OL20893680W"),
-
     ...openLibraryWork("OL893415W"),
-
     ...openLibraryWork("OL82565W"),
     ...openLibraryWork("OL893414W"),
     ...openLibraryWork("OL99999999999W"),
     openLibraryAuthor("Susanna Clarke"),
     openLibraryAuthor("Zzzzqqqqxxxx Nobody"),
-
     ...openLibraryAuthorByKey("OL1387961A"),
     ...openLibraryAuthorByKey("OL382524A"),
     openLibrary("/authors/OL99999999999A.json"),
@@ -357,7 +346,6 @@ const OMITTED_KEYS = new Set([
   "crew",
   "guest_stars",
   "assets",
-
   "regions",
   "ios_appstore_url",
   "android_playstore_url",
@@ -368,10 +356,8 @@ const OMITTED_KEYS = new Set([
 ]);
 
 const withoutAppId = (text: string) => text.replace(/([?&]app=)\w+/, "$1fixture");
-
 const isOmitted = (key: string, parent: object) =>
   OMITTED_KEYS.has(key) && !(key === "crew" && "cast" in parent);
-
 const NAMED_JOBS = new Set(["Director", "Writer", "Screenplay", "Story", "Novel", "Producer"]);
 const isTitleCrew = (key: string, value: unknown): value is { job?: string }[] =>
   key === "crew" && Array.isArray(value) && value.every((member) => !("media_type" in member));
@@ -397,7 +383,6 @@ async function recordShelves() {
   globalThis.fetch = async (input, init) => {
     const response = await real(input, init);
     const url = new URL(input instanceof Request ? input.url : input);
-
     if (url.host !== "id.twitch.tv") {
       const key = fixtureKey(url, init);
       console.info(response.status, key);
@@ -413,7 +398,6 @@ async function recordShelves() {
       await tmdbClient.getShelf("tv", kind, { today });
       await igdbClient.getShelf(kind, { now });
       if (kind !== "soon") await openLibraryClient.getShelf(kind, { today });
-
       await tmdbClient.getShelf("movie", kind, { today, genre: "Science Fiction" });
     }
     await igdbClient.getShelf("trending", { now, genre: "Shooter" });
@@ -439,7 +423,6 @@ if (unknownProviders.length > 0) {
 for (const [provider, requests] of Object.entries(recordings)) {
   if (onlyProviders.length > 0 && !onlyProviders.includes(provider)) continue;
   const file = new URL(`../src/fixtures/${provider}.json`, import.meta.url);
-
   const asked = new Set(requests.map(({ url, init }) => fixtureKey(new URL(url), init)));
   const before: Record<string, { status: number; body: unknown }> = onlyMissing
     ? JSON.parse(await readFile(file, "utf8"))
@@ -451,7 +434,6 @@ for (const [provider, requests] of Object.entries(recordings)) {
     if (key in fixtures) continue;
     const response = await fetch(url, { ...init, headers: { ...init?.headers, ...headers } });
     console.info(response.status, key);
-
     if (response.status >= 500) continue;
     fixtures[key] = { status: response.status, body: await response.json() };
   }

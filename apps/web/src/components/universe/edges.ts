@@ -6,7 +6,6 @@ export type Box = {
   top: number;
   x: number;
   y: number;
-
   bottom: number;
 };
 
@@ -38,7 +37,6 @@ export function edgePaths(links: UniverseLink[], boxOf: (mediaId: string) => Box
     }
     const [upper, lower] = a.y < b.y ? [a, b] : [b, a];
     const [y1, y2] = [upper.bottom + GAP, lower.top - GAP];
-
     const turn = drops.findIndex((drop) => drop.link === link) + 1;
     const middle = y1 + ((y2 - y1) * turn) / (drops.length + 1);
     const d = `M${upper.x} ${y1} C${upper.x} ${middle}, ${lower.x} ${middle}, ${lower.x} ${y2}`;

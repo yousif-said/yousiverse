@@ -6,7 +6,6 @@ import { Text } from "./text";
 
 type Props = {
   title: string;
-
   refreshing?: boolean;
   onRefresh?: () => void;
   children: ReactNode;

@@ -11,7 +11,6 @@ import { RemoveAlertButton } from "./remove-alert-button";
 export type CameThrough = {
   id: string;
   kind: "on_my_subscriptions" | "streamable" | "price_at_most";
-
   outcome: string | null;
   triggeredAt: Date | null;
   title: TitleArt & { mediaId: string };
@@ -19,7 +18,6 @@ export type CameThrough = {
 
 type Props = {
   alert: CameThrough;
-
   removable?: boolean;
 };
 

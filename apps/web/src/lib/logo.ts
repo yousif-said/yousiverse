@@ -5,17 +5,13 @@ type Mark = {
   d: string;
   cap: "butt" | "round";
   width: number;
-
   at?: string;
 };
 
 type Arm = {
   color: string;
-
   turn: number;
-
   mark: Mark;
-
   bold: Mark;
 };
 

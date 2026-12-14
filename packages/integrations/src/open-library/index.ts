@@ -76,7 +76,6 @@ function found(doc: z.infer<typeof searchResponse>["docs"][number]): CatalogSear
     posterUrl: coverUrl(coverId, "M"),
     backdropUrl: null,
     authors,
-
     ...(doc.author_key.length === authors.length ? { authorKeys: doc.author_key } : {}),
     otherNames,
     popularity: doc.readinglog_count ?? 0,
@@ -84,10 +83,8 @@ function found(doc: z.infer<typeof searchResponse>["docs"][number]): CatalogSear
 }
 
 const SHELF_SIZE = "20";
-
 const ACCLAIMED_RATINGS = 500;
 const ACCLAIMED_RATINGS_IN_SUBJECT = 200;
-
 const LAST_YEAR_STILL_NEW_UNTIL_MONTH = 3;
 
 export async function getShelf(
@@ -166,7 +163,6 @@ export async function getByAuthor(author: string): Promise<CatalogSearchResult[]
 }
 
 const MAX_MERGES_FOLLOWED = 3;
-
 const MOST_BOOKS = "60";
 
 export async function getAuthor(key: string, mergesFollowed = 0): Promise<CatalogCreator> {
@@ -260,7 +256,6 @@ export async function findBook(book: {
       fields: SEARCH_FIELDS,
       limit: "1",
     });
-
     const [doc] = byIsbn.docs;
     if (doc) {
       const [found, wanted] = [comparable(doc.title), comparable(book.title)];
@@ -278,7 +273,6 @@ export async function findBook(book: {
   });
   const exact = byTitle.docs.filter((doc) => comparable(doc.title) === comparable(book.title));
   const [found] = exact;
-
   if (!found || (exact.length > 1 && !book.author)) return null;
   return toResult(found);
 }
@@ -297,14 +291,12 @@ export async function getBook(providerId: string, mergesFollowed = 0): Promise<C
       ...ENGLISH,
     }),
   ]);
-
   const movedTo = work.location ? workIdOf(work.location) : null;
   if (movedTo && movedTo !== providerId && mergesFollowed < MAX_MERGES_FOLLOWED) {
     return getBook(movedTo, mergesFollowed + 1);
   }
 
   const indexed = index.docs[0];
-
   const english = indexed && inEnglish(indexed);
   const title = english?.title ?? work.title;
   if (!title) throw new ProviderError("open_library", "invalid_response", "work has no title");
@@ -313,7 +305,6 @@ export async function getBook(providerId: string, mergesFollowed = 0): Promise<C
     providerId: workIdOf(work.key),
     title,
     overview: plainDescription(work.description),
-
     releaseDate: null,
     releaseYear: indexed?.first_publish_year ?? null,
     posterUrl: coverUrl(work.covers[0] ?? indexed?.cover_i, "L"),

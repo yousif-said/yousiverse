@@ -16,7 +16,6 @@ import { type Context, protectedProcedure, router } from "../trpc";
 
 const providerId = z.string().regex(/^\d{1,12}$/);
 const openLibraryWorkId = z.string().regex(/^OL\d{1,12}W$/);
-
 const positionNumber = z.number().int().min(0).max(10_000);
 
 function titleId(ctx: Context, type: MediaType, providerId: string) {
@@ -71,7 +70,6 @@ export const mediaRouter = router({
       .where(isNotNull(media.providerId))
       .orderBy(desc(media.createdAt), media.title)
       .limit(24);
-
     return items.flatMap((item) =>
       item.providerId ? { ...item, providerId: item.providerId } : [],
     );
@@ -256,7 +254,6 @@ export const mediaRouter = router({
       return {
         ...found,
         show: { ...show, providerId: input.providerId },
-
         previous,
         next,
       };

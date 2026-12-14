@@ -27,7 +27,6 @@ export async function generateMetadata({ params }: PageProps<"/tv/[id]">): Promi
 export default async function TvShowPage({ params, searchParams }: PageProps<"/tv/[id]">) {
   const [{ id }, { season }] = await Promise.all([params, searchParams]);
   const show = await getTvShow(id);
-
   const seasonCount = show.seasons.filter((each) => each.seasonNumber > 0).length;
   const running =
     !OVER.includes(show.status ?? "") && show.releaseDate !== null && show.releaseDate <= usToday();

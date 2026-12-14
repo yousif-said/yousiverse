@@ -35,7 +35,6 @@ const headingId = (type: MediaType) => `${type}-results`;
 type ResultsProps = {
   query: string;
   type: MediaType;
-
   preview: boolean;
 };
 

@@ -5,15 +5,11 @@ export type MediaType = RouterOutputs["media"]["shelf"][number]["type"];
 
 type MediaInfo = {
   label: string;
-
   one: string;
   icon: IconName;
-
   singular: string;
-
   plural: string;
   color: string;
-
   accent: string;
   path: string;
 };

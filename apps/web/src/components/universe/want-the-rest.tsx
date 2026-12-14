@@ -12,9 +12,7 @@ const TITLES_PER_REQUEST = 60;
 
 type RestProps = {
   universeName: string;
-
   mediaIds: string[];
-
   label: string;
 };
 
@@ -36,7 +34,6 @@ export function WantTheRest({ universeName, mediaIds, label }: RestProps) {
     } catch {
       setFailed(true);
     }
-
     router.refresh();
   }
 

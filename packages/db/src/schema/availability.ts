@@ -21,13 +21,9 @@ export const streamingServices = pgTable("streaming_services", {
   id: uuid().primaryKey().defaultRandom(),
   watchmodeId: integer().notNull().unique(),
   name: text().notNull(),
-
   logoUrl: text(),
-
   subscription: boolean().notNull().default(false),
-
   rank: integer(),
-
   listedAt: timestamp({ withTimezone: true }),
 });
 
@@ -57,7 +53,6 @@ export const streamingOffers = pgTable(
       .notNull()
       .references(() => streamingServices.id, { onDelete: "cascade" }),
     kind: offerKind().notNull(),
-
     priceCents: integer(),
     url: text().notNull(),
   },
@@ -69,7 +64,6 @@ export const availabilityChecks = pgTable("availability_checks", {
     .primaryKey()
     .references(() => media.id, { onDelete: "cascade" }),
   checkedAt: timestamp({ withTimezone: true }).notNull(),
-
   lowestPriceCents: integer(),
 });
 
@@ -82,7 +76,6 @@ export const gameDeals = pgTable(
       .references(() => media.id, { onDelete: "cascade" }),
     shop: text().notNull(),
     priceCents: integer().notNull(),
-
     regularPriceCents: integer().notNull(),
     url: text().notNull(),
   },

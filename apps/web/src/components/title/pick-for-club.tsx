@@ -24,16 +24,13 @@ type OwnClub = {
   id: string;
   name: string;
   memberCount: number;
-
   covers: boolean;
-
   picked: boolean;
 };
 
 type Props = {
   mediaId: string;
   type: MediaType;
-
   clubs: OwnClub[];
 };
 
@@ -70,7 +67,6 @@ export function PickForClub({ mediaId, type, clubs }: Props) {
       setOpen(false);
     } catch (error) {
       const { data, message } = error as { data?: { code?: string }; message?: string };
-
       setProblem(
         data?.code === "FORBIDDEN" && message
           ? message

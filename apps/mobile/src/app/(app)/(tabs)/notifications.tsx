@@ -113,7 +113,6 @@ export default function Notifications() {
       recommended.data.length +
       replies.data.length ===
     0;
-
   const onTheWeb = (path: string) => () => void Linking.openURL(`${API_URL}${path}`);
 
   return (

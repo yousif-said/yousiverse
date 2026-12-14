@@ -135,13 +135,11 @@ describe("follows", () => {
     const marie = await signedInAs("Marie");
     await signedInAs("Alan");
     await signedInAs("Barbara");
-
     await ada.caller.follows.follow({ username: "grace" });
     await ada.caller.follows.follow({ username: "linus" });
     await grace.caller.follows.follow({ username: "alan" });
     await linus.caller.follows.follow({ username: "alan" });
     await linus.caller.follows.follow({ username: "barbara" });
-
     await marie.caller.follows.follow({ username: "ada" });
 
     expect(await ada.caller.follows.suggestions()).toEqual([
@@ -156,7 +154,6 @@ describe("follows", () => {
     const grace = await signedInAs("Grace");
     const linus = await signedInAs("Linus");
     await signedInAs("Marie");
-
     await ada.caller.follows.follow({ username: "grace" });
     await grace.caller.follows.follow({ username: "ada" });
     await grace.caller.follows.follow({ username: "linus" });
@@ -177,7 +174,6 @@ describe("follows", () => {
     await quiet.caller.follows.follow({ username: "ada" });
 
     expect(await grace.caller.follows.suggestions()).toEqual([]);
-
     expect(await ada.caller.follows.suggestions()).toEqual([]);
     expect(JSON.stringify(await ada.caller.follows.suggestions())).not.toContain("example.com");
     await expect(anonymous.follows.suggestions()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
@@ -212,7 +208,6 @@ describe("profiles.search", () => {
     expect(await signedIn.profiles.search({ query: "race" })).toEqual([
       { username: "grace", name: "Grace", picture: null },
     ]);
-
     expect(await signedIn.profiles.search({ query: "hidden" })).toEqual([]);
   });
 
@@ -243,7 +238,6 @@ describe("profiles.search", () => {
       { username: "linus", name: "Linus", isNew: true, isFollowing: false },
       { username: "grace", name: "Grace", isNew: true, isFollowing: true },
     ]);
-
     expect(await grace.caller.follows.news()).toMatchObject([{ username: "ada" }]);
 
     await ada.caller.follows.markSeen();

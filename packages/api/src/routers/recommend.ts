@@ -10,7 +10,6 @@ import { protectedProcedure, router } from "../trpc";
 import { notBlocked } from "../visibility";
 
 export const MAX_NOTE_LENGTH = 280;
-
 const MAX_FRIENDS_AT_ONCE = 10;
 const MAX_SHOWN = 50;
 

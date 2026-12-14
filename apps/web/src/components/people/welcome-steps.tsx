@@ -9,7 +9,6 @@ import { SubscriptionTiles } from "./subscription-tiles";
 
 type Props = {
   profile: RouterOutputs["profiles"]["me"];
-
   services: RouterOutputs["subscriptions"]["services"];
 };
 

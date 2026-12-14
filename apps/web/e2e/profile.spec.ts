@@ -13,7 +13,6 @@ test("asks someone new for a name and a username before anything else", async ({
   await expect(page.getByRole("heading", { name: "Who are you here?" })).toBeVisible();
   await page.getByLabel("Username").fill(username.toUpperCase());
   await page.getByLabel("Last name").fill("Tester");
-
   await page.getByLabel("First name").fill("");
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "Who are you here?" })).toBeVisible();
@@ -41,7 +40,6 @@ test("asks someone new for a name and a username before anything else", async ({
   await setDial(page, 8);
   await page.getByLabel("Your review").fill(body);
   await page.getByRole("button", { name: "Post review" }).click();
-
   await page.getByRole("button", { name: "Save and continue" }).click();
   await expect(page.getByRole("heading", { name: "Your review", exact: true })).toBeVisible();
   const visitor = await browser.newPage();
@@ -96,7 +94,6 @@ test("chooses a drawing as a picture, shown on the profile, and goes back to ini
   await page.getByRole("button", { name: "Change picture" }).click();
   const dialog = page.getByRole("dialog", { name: "Your picture" });
   await expect(dialog.getByRole("button", { name: "Save picture" })).toBeDisabled();
-
   await dialog
     .locator("label")
     .filter({ has: page.getByRole("radio", { name: "Detective" }) })

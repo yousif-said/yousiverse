@@ -36,7 +36,6 @@ const alertFields = {
   targetCents: alerts.targetCents,
   triggeredAt: alerts.triggeredAt,
   outcome: alerts.outcome,
-
   isNew: sql<boolean>`${alerts.triggeredAt} is not null and ${alerts.seenAt} is null`,
 };
 
@@ -61,7 +60,6 @@ export const alertsRouter = router({
       z.object({
         mediaId: z.uuid(),
         kind: z.enum(alertKinds),
-
         targetCents: z.number().int().min(1).max(MAX_TARGET_CENTS).optional(),
       }),
     )
@@ -191,7 +189,6 @@ export const alertsRouter = router({
     return {
       alerts: mine.flatMap(({ title, nowCents, regularCents, lowestCents, ...alert }) => {
         if (!title.providerId) return [];
-
         const price =
           alert.kind === "price_at_most" && nowCents !== null && regularCents !== null
             ? { nowCents, regularCents, lowestCents }
@@ -199,9 +196,7 @@ export const alertsRouter = router({
         return { ...alert, title: { ...title, providerId: title.providerId }, price };
       }),
       emails: preferences?.alertEmails ?? true,
-
       limit: MAX_ALERTS_PER_PERSON,
-
       checkedPerDay: STREAMING_REFRESHES_PER_RUN,
     };
   }),

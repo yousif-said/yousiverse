@@ -74,7 +74,6 @@ test("rates one episode in a dialog from its season, which marks it watched", as
   await page.getByRole("button", { name: "Rate episode 2" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("Season 1, episode 2")).toBeVisible();
-
   await expect(dialog.getByRole("button", { name: "Save rating" })).toBeDisabled();
   await rate(page, 2);
   await expect(dialog).toBeHidden();
@@ -114,7 +113,6 @@ test("marks a whole season watched without asking for ratings, and steps across 
   await expect(page.getByRole("button", { name: "Watched: episode 1" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Unmark season 1" })).toBeVisible();
   await expect(page.getByRole("dialog")).toHaveCount(0);
-
   await expect(page.getByRole("button", { name: "Watching" })).toHaveAttribute(
     "aria-pressed",
     "true",

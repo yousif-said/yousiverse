@@ -168,7 +168,6 @@ export async function exportOf(db: Database, userId: string) {
       .from(hiddenSuggestions)
       .where(eq(hiddenSuggestions.userId, userId))
       .orderBy(asc(hiddenSuggestions.hiddenAt)),
-
     db
       .select({ ...titleFields, body: reviewReplies.body, writtenAt: reviewReplies.createdAt })
       .from(reviewReplies)

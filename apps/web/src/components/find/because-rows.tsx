@@ -34,7 +34,6 @@ export function forYouPath(type?: MediaType, genre?: string): string {
 
 type Props = {
   type?: MediaType;
-
   genre?: string;
 };
 

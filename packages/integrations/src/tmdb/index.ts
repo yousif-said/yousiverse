@@ -27,7 +27,6 @@ import {
 
 const API_URL = "https://api.themoviedb.org/3";
 const IMAGE_URL = "https://image.tmdb.org/t/p";
-
 const SEASONS_PER_REQUEST = 20;
 
 type ImageSize = "w185" | "w342" | "w500" | "w1280";
@@ -199,7 +198,6 @@ export async function findMovie(
   });
   const wanted = comparable(title);
   const exact = results.filter((result) => comparable(result.title) === wanted);
-
   const close = year
     ? results.filter((result) => {
         const found = comparable(result.title);
@@ -249,9 +247,7 @@ export async function findByImdbId(imdbId: string): Promise<CatalogSearchResult 
 }
 
 const MIN_VOTES = 30;
-
 const MIN_AVERAGE = 6.5;
-
 const ALIKE_WEIGHT = 0.6;
 
 type Rated = { found: CatalogSearchResult; votes: number; average: number };
@@ -318,12 +314,9 @@ export async function getSimilar(
 }
 
 const SHELF_SIZE = 20;
-
 const NEW_WITHIN_DAYS = 45;
 const SOON_WITHIN_DAYS = 120;
-
 const ACCLAIMED_VOTES = { movie: 5000, tv: 2000 };
-
 const NEW_VOTES = 10;
 
 function daysFrom(day: string, days: number): string {
@@ -342,7 +335,6 @@ export async function getShelf(
   const ofGenre: Record<string, string> =
     genreNumber === undefined ? {} : { with_genres: String(genreNumber) };
   const date = type === "movie" ? "primary_release_date" : "first_air_date";
-
   const inUs: Record<string, string> =
     type === "movie" ? { region: "US", with_release_type: "2|3" } : {};
   const between = (from: string, to: string) => ({ [`${date}.gte`]: from, [`${date}.lte`]: to });
@@ -425,7 +417,6 @@ function makersOf(
     ...crewWith("producer", (job) => job === "Producer").slice(0, MOST_PRODUCERS),
     ...credits.cast.slice(0, LEADING_CAST).map((p) => maker(p, "cast", p.character)),
   ];
-
   return makers.filter(
     (one, index) =>
       makers.findIndex((other) => other.id === one.id && other.job === one.job) === index,
@@ -443,7 +434,6 @@ export async function getMovie(providerId: string): Promise<CatalogMovie> {
     overview: movie.overview,
     tagline: movie.tagline,
     releaseDate: usReleaseDate(movie.release_date, movie.release_dates),
-
     releaseYear: yearOf(movie.release_date),
     runtimeMinutes: movie.runtime || null,
     posterUrl: imageUrl(movie.poster_path, "w500"),

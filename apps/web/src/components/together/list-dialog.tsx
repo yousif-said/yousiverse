@@ -32,7 +32,6 @@ type List = Pick<
 
 type FormProps = {
   list?: List;
-
   onSaved: () => void;
 };
 

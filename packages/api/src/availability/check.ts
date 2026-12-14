@@ -9,7 +9,6 @@ export type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 export type AvailabilityCheck = {
   checkedAt: Date;
-
   outOfDate: boolean;
   lowestPriceCents: number | null;
 };
@@ -44,7 +43,6 @@ export async function ensureChecked(
   db: Database,
   mediaId: string,
   refresh: () => Promise<void>,
-
   maxAgeMs = RECHECK_AFTER_MS,
 ): Promise<AvailabilityCheck | null> {
   const [stored] = await readCheck(db, mediaId);

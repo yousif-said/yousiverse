@@ -45,12 +45,9 @@ export function gamesBySlugQuery(slugs: string[]): string {
 const SHELF_FIELDS = "name,first_release_date,cover.image_id,total_rating_count,genres.name";
 const SHELF_SIZE = 20;
 const DAY_SECONDS = 24 * 60 * 60;
-
 const NEW_WITHIN_DAYS = 90;
 const SOON_WITHIN_DAYS = 180;
-
 const ACCLAIMED_RATINGS = 800;
-
 const ACCLAIMED_RATINGS_IN_GENRE = 300;
 
 export function shelfQuery(

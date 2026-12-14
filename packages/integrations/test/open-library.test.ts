@@ -163,7 +163,6 @@ describe("openLibrary.getAuthor and findAuthor", () => {
     expect(author.credits).toContainEqual(
       expect.objectContaining({ providerId: "OL20893680W", title: "Piranesi", roles: ["Author"] }),
     );
-
     const titles = author.credits.map((book) => book.title);
     expect(new Set(titles).size).toBe(titles.length);
     expect(titles.some((title) => title.includes("Bay Norrell"))).toBe(false);

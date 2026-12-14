@@ -10,9 +10,7 @@ import { useTRPC } from "@/trpc/client";
 
 type Props = {
   alertId: string;
-
   label: string;
-
   restore?: { mediaId: string; kind: AlertKind; targetCents: number | null };
 };
 

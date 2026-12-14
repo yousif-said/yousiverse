@@ -6,7 +6,6 @@ export type AlertNews = {
   title: string;
   type: MediaType;
   providerId: string;
-
   outcome: string;
 };
 

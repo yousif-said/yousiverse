@@ -10,17 +10,11 @@ import { ArtLink } from "./art-link";
 
 type Props = {
   title: TitleArt;
-
   size?: ImageSize;
-
   link?: boolean;
-
   decorative?: boolean;
-
   status?: LibraryStatus | null;
-
   priority?: boolean;
-
   arrives?: boolean;
   className?: string;
   style?: CSSProperties;
@@ -45,7 +39,6 @@ export function Artwork({
     !source && title.artHue == null && "art--generic",
     className,
   );
-
   const unmeasured = source && title.artHue == null;
   const measuring = unmeasured ? { "data-measure": imageAt(source, "small") } : {};
   const styles = {

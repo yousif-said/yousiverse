@@ -73,7 +73,6 @@ const people = PEOPLE.map((name) => {
 await db
   .insert(users)
   .values(people.map(({ id, name, email }) => ({ id, name, email, emailVerified: true })));
-
 const DEMO_DRAWINGS = ["astronaut", null, "detective", "witch", null, "robot"];
 await db.insert(profiles).values(
   people.map(({ id, username }, index) => {
@@ -117,7 +116,6 @@ for (const person of people) {
     finished.map((entry) => ({
       userId: person.id,
       mediaId: entry.mediaId,
-
       value: 24 + Math.floor(random() * 17),
     })),
   );

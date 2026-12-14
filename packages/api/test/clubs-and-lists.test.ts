@@ -56,7 +56,6 @@ describe("inviting friends to a club", () => {
       { username: "grace", name: "Grace", picture: null, isMember: false, invited: false },
     ]);
     await ada.caller.clubs.invite({ id: club.id, username: "grace" });
-
     await ada.caller.clubs.invite({ id: club.id, username: "grace" });
     expect(await db.$count(clubInvites)).toBe(1);
     expect(await ada.caller.clubs.friendsToInvite({ id: club.id })).toMatchObject([
@@ -76,7 +75,6 @@ describe("inviting friends to a club", () => {
         byPicture: null,
       },
     ]);
-
     const seen = await grace.caller.clubs.get({ id: club.id });
     expect(seen).toMatchObject({
       isMember: false,
@@ -121,7 +119,6 @@ describe("inviting friends to a club", () => {
 
   it("invites friends only: not a follower, not a stranger, and never across a block", async () => {
     const club = await ada.caller.clubs.create(CLOSED);
-
     await linus.caller.follows.follow({ username: "ada" });
     await befriend(ada, grace);
     await grace.caller.safety.block({ username: "ada" });
@@ -169,7 +166,6 @@ describe("a club's details and its discussions", () => {
       name: "Readers",
       access: "public",
       mediaTypes: ["book"],
-
       ...{ banner: "eclipse" },
     });
     expect(await ada.caller.clubs.get({ id: club.id })).not.toHaveProperty("banner");
@@ -228,7 +224,6 @@ describe("a club's details and its discussions", () => {
     await expect(
       ada.caller.clubs.addFoundPick({ id: films.id, type: "tv", providerId: "95396" }),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
-
     expect(getMovie).not.toHaveBeenCalled();
     expect(await db.$count(media)).toBe(2);
 
@@ -250,7 +245,6 @@ describe("lists for some kinds of title", () => {
     const any = await ada.caller.lists.create({ name: "Everything" });
     const games = await ada.caller.lists.create({ name: "Games", mediaTypes: ["book", "game"] });
     expect(await ada.caller.lists.get({ id: any.id })).toMatchObject({ mediaTypes: [] });
-
     expect(await ada.caller.lists.get({ id: games.id })).toMatchObject({
       mediaTypes: ["game", "book"],
     });
@@ -287,7 +281,6 @@ describe("lists for some kinds of title", () => {
 
     await ada.caller.lists.removeItem({ listId: list.id, mediaId: titles.hades });
     await ada.caller.lists.update({ id: list.id, name: "Books", mediaTypes: ["book"] });
-
     await ada.caller.lists.update({ id: list.id, name: "Books still" });
     expect(await ada.caller.lists.get({ id: list.id })).toMatchObject({ mediaTypes: ["book"] });
     await ada.caller.lists.update({ id: list.id, name: "Open", mediaTypes: [] });
@@ -342,7 +335,6 @@ describe("the clubs on a person's profile", () => {
     expect(await ada.caller.profiles.stats({ username: "grace" })).toMatchObject({
       counts: { clubs: 2 },
     });
-
     expect(await linus.caller.profiles.clubs({ username: "grace" })).toMatchObject([
       { name: "Open Shelf" },
     ]);

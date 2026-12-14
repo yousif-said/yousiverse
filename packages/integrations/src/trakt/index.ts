@@ -3,9 +3,7 @@ import { env } from "../env";
 import { requestJson } from "../http";
 
 const API_URL = "https://api.trakt.tv";
-
 const PAGE_SIZE = 250;
-
 const MAX_PAGES = 60;
 
 const title = z.object({
@@ -39,7 +37,6 @@ function request<Schema extends Parameters<typeof requestJson>[2]>(
   return requestJson("trakt", url, schema, {
     headers: {
       "Content-Type": "application/json",
-
       "User-Agent": "Yousiverse/1.0",
       "trakt-api-key": env.TRAKT_CLIENT_ID,
       "trakt-api-version": "2",
@@ -61,17 +58,13 @@ export async function getTraktProfile(username: string): Promise<{ private: bool
 
 export type TraktTitle = {
   type: "movie" | "tv";
-
   traktId: number;
   title: string;
   year: number | null;
   tmdbId: string | null;
   imdbId: string | null;
-
   plays: number | null;
-
   airedEpisodes: number | null;
-
   rating: number | null;
 };
 
@@ -81,7 +74,6 @@ async function readList(username: string, list: string): Promise<TraktTitle[]> {
     const items = await request(`/users/${encodeURIComponent(username)}/${list}`, listResponse, {
       page: String(page),
       limit: String(PAGE_SIZE),
-
       extended: "noseasons",
     });
     if (items.length === 0) break;

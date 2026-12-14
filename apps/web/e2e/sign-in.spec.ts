@@ -11,7 +11,6 @@ test("signs in with an emailed link, reaches Settings, and signs out", async ({ 
   await page.getByRole("button", { name: "Send sign-in link" }).click();
   await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
   await expect(page.getByText(email)).toBeVisible();
-
   await expect(page.getByRole("button", { name: "Send sign-in link" })).toBeHidden();
   await expect(page.getByRole("button", { name: /Send again in \d+s/ })).toBeDisabled();
 
@@ -64,7 +63,6 @@ test("signs in by typing the code from the email, and refuses a wrong one", asyn
 
   await page.getByLabel("Code from the email").fill(code as string);
   await page.getByRole("button", { name: "Sign in with code" }).click();
-
   await expect(page.getByRole("heading", { name: "Who are you here?" })).toBeVisible();
 });
 

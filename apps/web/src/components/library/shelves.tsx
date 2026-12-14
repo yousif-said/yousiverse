@@ -9,12 +9,9 @@ import { EntryMenu } from "./entry-menu";
 
 type Props = {
   entries: LibraryListEntry[];
-
   status?: LibraryStatus;
   today: string;
-
   totals: Record<LibraryStatus, number>;
-
   seeAll: Record<LibraryStatus, string>;
 };
 

@@ -27,7 +27,6 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
-
   devIndicators: { position: "bottom-right" },
   transpilePackages: [
     "@yousiverse/api",
@@ -37,11 +36,9 @@ const nextConfig: NextConfig = {
     "@yousiverse/integrations",
     "@yousiverse/ui",
   ],
-
   async redirects() {
     return [
       { source: "/feed", destination: "/people", permanent: true },
-
       { source: "/alerts", destination: "/notifications", permanent: true },
       { source: "/account", destination: "/settings", permanent: true },
       { source: "/account/:path*", destination: "/settings/:path*", permanent: true },

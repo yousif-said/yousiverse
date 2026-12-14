@@ -29,7 +29,6 @@ export function startErrorReports(): void {
     removeEventListener("unhandledrejection", keepRejection);
     for (const error of early) Sentry.captureException(error);
   };
-
   const whenIdle = () =>
     "requestIdleCallback" in window ? requestIdleCallback(start) : setTimeout(start, 1500);
   if (document.readyState === "complete") whenIdle();

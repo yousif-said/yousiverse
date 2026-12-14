@@ -6,10 +6,8 @@ export type LinkChoice = {
   href: string;
   label: React.ReactNode;
   current: boolean;
-
   count?: number;
   icon?: IconName;
-
   iconClassName?: string;
 };
 

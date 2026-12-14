@@ -18,7 +18,6 @@ import { protectedProcedure, router } from "../trpc";
 import { visibleToOthers } from "../visibility";
 
 const MAX_TITLES_ASKED = 300;
-
 const HALF_POINTS = MAX_RATING / 2 + 1;
 
 function ratingsOf(target: Target) {

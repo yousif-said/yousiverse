@@ -6,7 +6,6 @@ import { Icon } from "./icon";
 type Props = {
   offered: MediaType[];
   chosen: MediaType[];
-
   hrefFor: (types: MediaType[]) => string;
   label: string;
 };

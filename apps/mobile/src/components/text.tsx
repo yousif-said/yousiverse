@@ -15,7 +15,6 @@ const KINDS: Record<Kind, { fontFamily: string; fontSize: number; lineHeight: nu
 
 type Props = TextProps & {
   kind?: Kind;
-
   tone?: "fg" | "fg2" | "fg3" | "warn";
 };
 

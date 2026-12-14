@@ -14,11 +14,9 @@ export const searchResponse = z.object({
   results: z.array(
     z.object({
       id: z.number(),
-
       media_type: z.string(),
       title: text,
       name: text,
-
       original_title: text,
       original_name: text,
       release_date: isoDate,
@@ -27,7 +25,6 @@ export const searchResponse = z.object({
       backdrop_path: imagePath,
       vote_count: z.number().nullish(),
       popularity: z.number().nullish(),
-
       known_for_department: text,
       profile_path: imagePath,
       known_for: z.array(z.object({ title: text, name: text })).default([]),
@@ -45,9 +42,7 @@ const credit = z.object({
   poster_path: imagePath,
   backdrop_path: imagePath,
   vote_count: z.number().nullish(),
-
   character: text,
-
   job: text,
 });
 

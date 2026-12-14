@@ -93,7 +93,6 @@ test("recommends a title to a friend, who adds it to their want list", async ({
   await dialog.getByLabel("Note (optional)").fill("You will love this.");
   await andStore(page, /recommend\.send/, dialog.getByRole("button", { name: "Send" }).click());
   await expect(dialog).toBeHidden();
-
   await page.getByRole("button", { name: "Recommend", exact: true }).click();
   await expect(dialog.getByText("Already recommended")).toBeVisible();
 

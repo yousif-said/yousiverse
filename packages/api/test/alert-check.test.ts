@@ -51,7 +51,6 @@ describe("runAlertCheck", () => {
 
   it("refreshes, triggers, and emails in one run, then has nothing left to do", async () => {
     const ada = await signedInAs("Ada");
-
     const [matrix] = await db
       .insert(media)
       .values({ type: "movie", title: "The Matrix", provider: "tmdb", providerId: "603" })
@@ -87,14 +86,12 @@ describe("runAlertCheck", () => {
     const people = await Promise.all(
       Array.from({ length: 12 }, (_, index) => signedInAs(`Person${index}`)),
     );
-
     const titles = await addMovies(12, 910_000);
     await db.insert(alerts).values(
       titles.map(({ id }, index) => ({
         userId: people[index]?.user.id ?? "",
         mediaId: id,
         kind: "streamable" as const,
-
         triggeredAt: new Date(),
         outcome: "now streaming on Tubi",
       })),

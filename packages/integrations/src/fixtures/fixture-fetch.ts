@@ -25,7 +25,6 @@ const fixtures: Record<string, Fixture> = {
 };
 
 const CREDENTIAL_PARAMS = ["api_key", "apiKey", "key"];
-
 const BODY_IGNORED_HOSTS = new Set(["api.resend.com"]);
 
 export function fixtureKey(url: URL, init?: RequestInit): string {

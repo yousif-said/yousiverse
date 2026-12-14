@@ -8,7 +8,6 @@ import { useTRPC } from "@/trpc/client";
 
 type Props = {
   threadId: string;
-
   username: string | null;
   name: string | null;
   picture?: string | null;

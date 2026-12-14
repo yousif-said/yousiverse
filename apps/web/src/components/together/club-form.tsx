@@ -19,12 +19,9 @@ export type ClubDetails = {
 
 type Props = {
   heading: string;
-
   club?: Pick<Club, "name" | "description" | "access" | "mediaTypes">;
   submitLabel: string;
-
   save: (details: ClubDetails) => Promise<void>;
-
   children?: React.ReactNode;
 };
 

@@ -25,7 +25,6 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       </>
     );
   }
-
   if (viewer.needsSetup) {
     return (
       <>

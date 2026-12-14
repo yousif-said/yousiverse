@@ -10,7 +10,6 @@ import { type LibraryStatus, STATUS_ICONS, statusLabel } from "@/lib/library";
 type Props = {
   day: Day;
   today: string;
-
   statuses: Map<string, LibraryStatus>;
 };
 

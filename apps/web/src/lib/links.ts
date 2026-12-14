@@ -53,7 +53,6 @@ type Link = Pick<UniverseLink, "fromMediaId" | "toMediaId" | "kind">;
 export function relationTo(links: Link[], here: string, other: string): Relation {
   for (const { fromMediaId, toMediaId, kind } of links) {
     if (kind === "same_franchise") continue;
-
     if (fromMediaId === here && toMediaId === other) {
       return kind === "adaptation_of" ? "Based on" : "Before this";
     }

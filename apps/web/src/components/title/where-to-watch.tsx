@@ -38,7 +38,6 @@ async function Offers({ title }: Props) {
   const queryClient = getQueryClient();
   const { mediaId } = title;
   const isShow = title.type === "tv";
-
   const comingOn = title.releaseDate && title.releaseDate > usToday() ? title.releaseDate : null;
   const [alerts, availability] = await Promise.all([
     queryClient.fetchQuery(trpc.alerts.forTitle.queryOptions({ mediaId })),
@@ -74,7 +73,6 @@ async function Offers({ title }: Props) {
 
   const { offers } = availability;
   const ofKind = (kind: Offer["kind"]) => offers.filter((offer) => offer.kind === kind);
-
   const mine = offers.filter((offer) => offer.included);
   const elsewhere = ofKind("subscription").filter((offer) => !offer.included);
   const hasSubscriptions = availability.subscriptionCount > 0;
@@ -98,9 +96,7 @@ async function Offers({ title }: Props) {
   ) : (
     alertToggle("streamable")
   );
-
   const alsoStreamable = hasSubscriptions && mine.length === 0 && !canBeStreamed;
-
   const accountLinked = hasSubscriptions || !canBeStreamed;
   const accountLink = (
     <Link className="link" href="/settings/subscriptions">

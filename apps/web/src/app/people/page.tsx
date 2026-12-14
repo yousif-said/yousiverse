@@ -93,7 +93,6 @@ type CircleProps = { side: Side; all: boolean; me: string; before: string | unde
 
 async function Circle({ side, all, me, before }: CircleProps) {
   const queryClient = getQueryClient();
-
   void queryClient.prefetchQuery(trpc.feed.following.queryOptions({ before }));
   const [following, followers, suggestions] = await Promise.all([
     queryClient.fetchQuery(trpc.follows.mine.queryOptions()),

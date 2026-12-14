@@ -20,14 +20,10 @@ import { inBatches, type StepRunner } from "../step-runner";
 import { addDays, usToday } from "./dates";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-
 const REFRESH_OLDER_THAN_MS = 3 * DAY_MS;
-
 export const TITLES_PER_RUN = 150;
 const TITLES_PER_STEP = 5;
-
 const FINISHED_SHOW_STATES = ["Ended", "Canceled"];
-
 const DATE_SETTLES_AFTER_DAYS = 30;
 
 export async function findTitlesToRefresh(db: Database): Promise<CatalogRef[]> {
@@ -78,7 +74,6 @@ export async function refreshTitles(db: Database, titles: CatalogRef[]) {
       if (!(error instanceof ProviderError)) throw error;
       console.warn(`Could not refresh ${title.type} ${title.providerId} for the calendar.`, error);
       result.failed += 1;
-
       if (error.kind === "not_found") {
         await db
           .update(media)

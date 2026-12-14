@@ -4,9 +4,7 @@ type Props = {
   checked: boolean;
   onChange: (checked: boolean) => void;
   name: string;
-
   sub: React.ReactNode;
-
   disabled?: boolean;
 };
 

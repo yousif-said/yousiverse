@@ -9,7 +9,6 @@ const CURRENCY = "USD";
 export type GameDeal = {
   shop: string;
   priceCents: number;
-
   regularPriceCents: number;
   url: string;
 };

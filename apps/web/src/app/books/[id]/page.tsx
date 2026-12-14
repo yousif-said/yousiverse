@@ -14,7 +14,6 @@ async function getBook(providerId: string) {
     getQueryClient().fetchQuery(trpc.media.book.queryOptions({ providerId })),
     mediaPath("book", providerId),
   );
-
   if (book.providerId && book.providerId !== providerId) {
     redirect(mediaPath("book", book.providerId));
   }
@@ -34,7 +33,6 @@ export default async function BookPage({ params }: PageProps<"/books/[id]">) {
   const { id } = await params;
   const book = await getBook(id);
   const length = book.pageCount ? pluralize(book.pageCount, "page") : null;
-
   const authors = await getQueryClient().fetchQuery(
     trpc.creators.ofTitle.queryOptions({ mediaId: book.id }),
   );

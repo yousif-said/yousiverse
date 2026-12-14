@@ -9,7 +9,6 @@ import {
 } from "./run";
 
 const TITLES_PER_STEP = 5;
-
 const MAX_NOTIFY_STEPS = 50;
 
 export async function runAlertCheck(db: Database, runStep: StepRunner) {

@@ -44,7 +44,6 @@ async function readUpload(chosen: File[]): Promise<{ files: Upload } | { problem
   if (tooLarge) {
     return { problem: `${tooLarge.name} is too large to import. Files can be up to about 3 MB.` };
   }
-
   const totalCharacters = files.reduce((sum, file) => sum + file.text.length, 0);
   if (totalCharacters > MAX_UPLOAD_CHARACTERS) {
     return { problem: "Those files are too large to send together. Import them a few at a time." };

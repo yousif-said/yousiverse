@@ -26,7 +26,6 @@ export function PhoneBar() {
     const side = document.getElementById(SIDE_ID);
     const main = document.getElementById("main");
     document.body.toggleAttribute("data-nav-open", open);
-
     main?.toggleAttribute("inert", open);
     if (!open || !side) return;
 
@@ -36,7 +35,6 @@ export function PhoneBar() {
       setOpen(false);
       menuButton.current?.focus();
     };
-
     const onClick = (event: MouseEvent) => {
       if ((event.target as HTMLElement).closest("a")) setOpen(false);
     };
@@ -69,7 +67,6 @@ export function PhoneBar() {
           <Icon name="search" size="lg" />
         </button>
       </header>
-
       {open && (
         <button
           type="button"

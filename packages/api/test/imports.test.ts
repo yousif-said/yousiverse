@@ -219,7 +219,6 @@ describe("imports", () => {
     const library = (await caller.library.list()).entries;
     expect(library.map((entry) => `${entry.type} ${entry.title}: ${entry.status}`).sort()).toEqual([
       "movie The Matrix: finished",
-
       "tv Severance: in_progress",
     ]);
     const matrix = library.find((entry) => entry.title === "The Matrix");
@@ -227,7 +226,6 @@ describe("imports", () => {
     expect(await caller.ratings.summary({ target: { mediaId: matrix.mediaId } })).toMatchObject({
       mine: 36,
     });
-
     expect(matrix.posterUrl).toEqual(expect.stringContaining("image.tmdb.org"));
   });
 

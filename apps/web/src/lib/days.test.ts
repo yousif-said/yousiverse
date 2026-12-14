@@ -7,7 +7,6 @@ describe("daysBetween", () => {
   it("counts whole calendar days, negative when the second day is earlier", () => {
     expect(daysBetween("2026-11-26", "2026-12-03")).toBe(7);
     expect(daysBetween("2026-11-26", "2026-11-25")).toBe(-1);
-
     expect(daysBetween("2026-10-31", "2026-11-02")).toBe(2);
   });
 });

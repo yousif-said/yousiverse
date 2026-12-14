@@ -13,7 +13,6 @@ import { getRelatedTitles, type WikidataRelation } from "@yousiverse/integration
 import { and, count, desc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 
 const RECHECK_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
-
 const MAX_SUGGESTIONS_PER_TITLE = 30;
 
 const LINK_FOR: Record<WikidataRelation, { kind: LinkKind; reversed: boolean }> = {
@@ -152,11 +151,8 @@ async function saveCheck(db: Database, title: Title, suggestions: Suggestion[]):
 
 export type CheckResult = {
   checked: number;
-
   suggested: number;
-
   unreadable: number;
-
   remaining: number;
 };
 

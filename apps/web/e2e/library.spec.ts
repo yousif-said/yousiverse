@@ -74,7 +74,6 @@ test("adds titles to the library, filters it, changes a status, and removes a ti
     "aria-pressed",
     "true",
   );
-
   await finish(page, "Finished");
   const visibility = page.getByRole("button", { name: /^Who can see this in your library: / });
   await expect(visibility).toHaveAccessibleName("Who can see this in your library: Everyone");

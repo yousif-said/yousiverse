@@ -17,7 +17,6 @@ import { ReviewReplies } from "./review-replies";
 
 type Props = {
   target: Target;
-
   username: string | null;
   name: string | null;
   picture?: string | null;
@@ -27,12 +26,9 @@ type Props = {
     visibility: Visibility;
     spoiler: boolean;
     rating: number | null;
-
     replies: number;
   };
-
   when: string;
-
   placeholder: string;
 };
 
@@ -41,7 +37,6 @@ export function MyReview({ target, username, name, picture, review, when, placeh
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [failed, setFailed] = useState(false);
-
   const [deleting, startTransition] = useTransition();
   const remove = useMutation(trpc.reviews.remove.mutationOptions());
   const mark = VISIBILITY[review.visibility];

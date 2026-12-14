@@ -29,14 +29,11 @@ describe("what a search should find", () => {
     ["daddy daycare", "movie", "Daddy Day Care"],
     ["spiderman", "movie", "Spider-Man"],
     ["eldenring", "game", "Elden Ring"],
-
     ["intersteller", "movie", "Interstellar"],
     ["harry poter", "movie", "Harry Potter and the Philosopher's Stone"],
     ["harry poter", "book", "Harry Potter and the Philosopher's Stone"],
-
     ["kafka on the shore", "book", "Kafka on the Shore"],
     ["crime and punishment", "book", "Crime and Punishment"],
-
     ["hades", "game", "Hades"],
     ["severance", "tv", "Severance"],
     ["piranesi", "book", "Piranesi"],
@@ -77,7 +74,6 @@ describe("what a search should find", () => {
 
     await caller.catalog.search({ query: "eldenring", types: ["game"] });
     expect(searchGameNames).toHaveBeenCalledTimes(1);
-
     await caller.catalog.search({ query: "eldenring", types: ["game"] });
     expect(searchGameNames).toHaveBeenCalledTimes(1);
   });
@@ -107,7 +103,6 @@ describe("what a search should find", () => {
       providerId: "1942",
       title: "The Witcher 3: Wild Hunt",
     });
-
     expect(results.every((result) => result.type === "game")).toBe(true);
   });
 

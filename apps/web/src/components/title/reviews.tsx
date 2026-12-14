@@ -19,9 +19,7 @@ const postedOn = (createdAt: Review["createdAt"]) => agoLabel(dayOf(new Date(cre
 
 type Props = {
   target: Target;
-
   heading?: string;
-
   hint?: string;
 };
 

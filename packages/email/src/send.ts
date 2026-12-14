@@ -9,10 +9,8 @@ const DAY_MS = 24 * 60 * MINUTE_MS;
 
 export const DAILY_LIMIT = 95;
 export const ALERTS_DAILY_LIMIT = 60;
-
 export const SIGN_IN_LIMIT = 3;
 export const SIGN_IN_WINDOW_MS = 15 * MINUTE_MS;
-
 const KEEP_LOG_MS = 2 * DAY_MS;
 
 export type EmailLimit = "address" | "daily";

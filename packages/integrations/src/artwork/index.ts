@@ -7,9 +7,7 @@ export { dominantColor } from "./color";
 
 export type ArtworkMeasure = {
   hue: number;
-
   saturation: number;
-
   aspect: number;
 };
 

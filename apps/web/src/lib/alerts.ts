@@ -4,9 +4,7 @@ import { formatPrice } from "./format";
 export type TitleAlerts = RouterOutputs["alerts"]["forTitle"];
 export type Alert = TitleAlerts["alerts"][number];
 export type AlertKind = Alert["kind"];
-
 export type MyAlert = RouterOutputs["alerts"]["mine"]["alerts"][number];
-
 export type StoredPrice = NonNullable<MyAlert["price"]>;
 
 export function alertCondition(kind: AlertKind, targetCents: number | null): string {

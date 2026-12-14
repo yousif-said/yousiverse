@@ -12,20 +12,16 @@ type Rating = { average: number | null; mine: number | null };
 type Props = {
   showPath: string;
   seasons: { seasonNumber: number; episodes: Episode[] }[];
-
   ratings: Map<string, Rating>;
-
   today: string;
 };
 
 const DARKEST_AT = 7.2;
 const BRIGHTEST_AT = 9.6;
-
 const DARK_TEXT_ABOVE = 0.52;
 
 type CellProps = {
   href: string;
-
   place: string;
   episode: Episode;
   rating: Rating | undefined;

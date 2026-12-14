@@ -13,7 +13,6 @@ import { problemFrom } from "./problem";
 type Props = {
   club: Pick<Club, "id" | "name" | "access">;
   isMember: boolean;
-
   invite?: string;
 };
 
@@ -42,7 +41,6 @@ export function ClubMembership({ club, isMember, invite }: Props) {
       if (isMember) {
         await leave.mutateAsync({ id: club.id });
         toast(`You left ${club.name}`);
-
         if (inviteOnly) router.push("/clubs");
       } else {
         await join.mutateAsync({ id: club.id, invite });

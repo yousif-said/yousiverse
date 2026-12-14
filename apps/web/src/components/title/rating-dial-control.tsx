@@ -20,20 +20,13 @@ import { percentAlong, RatingScale } from "./rating-scale";
 
 type Props = {
   target: Target;
-
   initialValue: number | null;
-
   bars: number[];
-
   following: { username: string; name: string | null; picture: string | null; value: number }[];
-
   average: number | null;
   count: number;
-
   alsoDone: string;
-
   keptBy: "status" | "review" | null;
-
   inDialog?: { aside: ReactNode; onSaved: () => void };
 };
 

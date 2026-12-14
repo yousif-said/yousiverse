@@ -30,9 +30,7 @@ type Props = {
   username: string;
   side: ProfilePeopleSide;
   count: number;
-
   viewer: string | null;
-
   initiallyOpen: boolean;
 };
 
@@ -45,7 +43,6 @@ function forgetOpenedPeople() {
 
 export function ProfilePeopleCount({ username, side, count, viewer, initiallyOpen }: Props) {
   const [open, setOpen] = useState(initiallyOpen);
-
   const [lastKnown, setLastKnown] = useState(initiallyOpen);
   if (initiallyOpen !== lastKnown) {
     setLastKnown(initiallyOpen);
@@ -84,7 +81,6 @@ function PeopleList({ username, side, viewer }: Omit<Props, "initiallyOpen" | "c
   const trpc = useTRPC();
   const [shown, setShown] = useState(PROFILE_STEP);
   const list = side === "followers" ? trpc.follows.followers : trpc.follows.following;
-
   const found = useQuery({
     ...list.queryOptions({ username, limit: shown + 1 }),
     placeholderData: keepPreviousData,

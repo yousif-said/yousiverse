@@ -6,7 +6,6 @@ import { useTheme } from "@/lib/theme";
 export default function TabsLayout() {
   const theme = useTheme();
   const trpc = useTRPC();
-
   const { data: shell } = useQuery(trpc.home.shell.queryOptions());
   const waiting = shell
     ? shell.alertsCameThrough +

@@ -18,7 +18,6 @@ function useWatched({ episodeId, episodeNumber, watched: initiallyWatched }: Pro
   const setWatched = useMutation(trpc.library.setWatched.mutationOptions());
   const rate = useMutation(trpc.ratings.save.mutationOptions());
   const [watched, setShown] = useState(initiallyWatched);
-
   const [lastKnown, setLastKnown] = useState(initiallyWatched);
   if (initiallyWatched !== lastKnown) {
     setLastKnown(initiallyWatched);
@@ -49,7 +48,6 @@ function useWatched({ episodeId, episodeNumber, watched: initiallyWatched }: Pro
     else if (removedRating === null) toast(`Episode ${episodeNumber} unmarked`);
     else {
       const rating = removedRating;
-
       toast(`Episode ${episodeNumber} unmarked, and its rating removed`, {
         action: { label: "Undo", run: () => restore(rating) },
       });

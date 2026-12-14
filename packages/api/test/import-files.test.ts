@@ -96,17 +96,14 @@ describe("parseLetterboxd", () => {
       externalId: null,
       externalKind: null,
       status: "finished",
-
       rating: 36,
       review: "Whoa.\nStill holds up.",
-
       finishedOn: "2024-01-04",
     });
     expect(rows).toContainEqual(
       expect.objectContaining({ title: "Heat", finishedOn: "2024-01-06" }),
     );
     expect(rows).toContainEqual(expect.objectContaining({ title: "Dune", finishedOn: null }));
-
     expect(rows).toContainEqual(expect.objectContaining({ title: "Heat", status: "finished" }));
     expect(rows).toContainEqual(
       expect.objectContaining({ title: "Dune", status: "want", rating: null, review: null }),

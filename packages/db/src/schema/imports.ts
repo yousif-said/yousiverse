@@ -46,9 +46,7 @@ export const imports = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     source: importSource().notNull(),
-
     visibility: visibility().notNull(),
-
     skippedCount: integer().notNull().default(0),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
@@ -66,19 +64,14 @@ export const importItems = pgTable(
     type: mediaType().notNull(),
     title: text().notNull(),
     year: integer(),
-
     creator: text(),
-
     externalId: text(),
     externalKind: externalIdKind(),
     status: libraryStatus(),
-
     rating: integer(),
     review: text(),
-
     finishedOn: date(),
     state: importItemState().notNull().default("pending"),
-
     mediaId: uuid().references(() => media.id, { onDelete: "set null" }),
   },
   (table) => [

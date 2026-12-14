@@ -11,11 +11,8 @@ import { useTRPC } from "@/trpc/client";
 
 type Props = {
   seasonId: string;
-
   name: string;
-
   allWatched: boolean;
-
   ratedCount: number;
 };
 
@@ -42,7 +39,6 @@ export function SeasonWatched({ seasonId, name, allWatched, ratedCount }: Props)
         watched
           ? `${name}: ${pluralize(changed, "episode")} marked watched`
           : `${name}: ${pluralize(changed, "episode")} unmarked`,
-
         watched && changed > 0 ? { action: { label: "Undo", run: () => mark(false) } } : undefined,
       );
     } catch {

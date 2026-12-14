@@ -23,9 +23,7 @@ type Props = {
   types?: MediaType[];
   label: string;
   placeholder: string;
-
   added: string[];
-
   onAdd: (title: FoundTitle) => Promise<void>;
 };
 
@@ -34,7 +32,6 @@ export function AddBySearch({ types, label, placeholder, added, onAdd }: Props) 
   const id = useId();
   const [typed, setTyped] = useState("");
   const [isAdding, setIsAdding] = useState(false);
-
   const [justAdded, setJustAdded] = useState<string[]>([]);
   const query = typed.trim();
   const settled = useSettled(query, DEBOUNCE_MS);

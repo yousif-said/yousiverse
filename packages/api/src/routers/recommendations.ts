@@ -29,10 +29,8 @@ import { notBlocked } from "../visibility";
 import { withStatus } from "./catalog";
 
 const MAX_LIKED_TITLES = 12;
-
 const MAX_DISLIKED_TITLES = 2;
 const TITLES_PER_ROW = 6;
-
 const MAX_PICKS = 10;
 
 const MAX_ALIKE = 12;
@@ -144,7 +142,6 @@ export const recommendationsRouter = router({
               ),
             ),
           ),
-
         ctx.db
           .select({ mediaId: books.mediaId, authors: books.authors })
           .from(books)
@@ -173,7 +170,6 @@ export const recommendationsRouter = router({
       const ranked = [...scored.values()]
         .filter((entry) => entry.score > 0)
         .sort((a, b) => b.score - a.score || keyOf(a.title).localeCompare(keyOf(b.title)));
-
       const best = liked.length > 1 ? topPicks(ranked, MAX_PICKS) : [];
       const picked = new Set(best.map((entry) => keyOf(entry.title)));
       const rowOf = new Map<
@@ -212,7 +208,6 @@ export const recommendationsRouter = router({
               .where(and(isNull(ratings.episodeId), inArray(media.providerId, providerIds)))
               .groupBy(media.type, media.providerId);
       const averageOf = new Map(rated.map((title) => [keyOf(title), title.average]));
-
       const withAverage = <Title extends { type: string; providerId: string }>(title: Title) => ({
         ...title,
         average: averageOf.get(keyOf(title)) ?? null,
@@ -220,7 +215,6 @@ export const recommendationsRouter = router({
 
       const picks = best.map((entry) => ({
         ...withAverage(entry.title),
-
         because: entry.vouches.map(({ seed }) => seed.title),
       }));
       const rows = suggested.map(({ seed, titles }) => ({ seed, titles: titles.map(withAverage) }));
@@ -254,7 +248,6 @@ export const recommendationsRouter = router({
         picks,
         rows,
         linked,
-
         genres: genresAmong(open),
         types: mediaTypes.filter((type) => open.some((title) => title.type === type)),
         hasLikedTitles: true,
@@ -328,13 +321,9 @@ export const recommendationsRouter = router({
           .array(z.string().max(100))
           .min(1)
           .max(MAX_GROUP - 1),
-
         types: z.array(z.enum(mediaTypes)).max(mediaTypes.length).default([]),
-
         withMe: z.boolean().default(true),
-
         genre: genreInput,
-
         seen: z.boolean().default(false),
       }),
     )

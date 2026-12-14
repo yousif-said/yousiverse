@@ -12,7 +12,6 @@ import { howMany, profileOf, requireProfileOwner } from "./profiles";
 const MAX_PEOPLE_SHOWN = 200;
 const MAX_SUGGESTIONS = 6;
 const MAX_NEWS = 50;
-
 const RECENT_MS = 30 * 24 * 60 * 60 * 1000;
 
 const listOf = profileOf.extend({ limit: howMany });
@@ -53,7 +52,6 @@ export function findLatestFollowers(db: Database, userId: string, limit = MAX_NE
       name: users.name,
       picture: shownPicture,
       at: follows.createdAt,
-
       isNew: sql<boolean>`${follows.seenAt} is null`,
       isFollowing: sql<boolean>`${back.id} is not null`,
     })

@@ -5,7 +5,6 @@ export type ImportProgress = RouterOutputs["imports"]["get"]["progress"];
 
 type SourceInfo = {
   name: string;
-
   steps: string[];
 };
 

@@ -52,7 +52,6 @@ export async function keepCover(
       error,
     );
   }
-
   if (!replaced) return;
   try {
     await del(replaced, { token: pictureStoreToken });

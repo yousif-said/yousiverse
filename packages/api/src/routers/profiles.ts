@@ -63,7 +63,6 @@ const MAX_PEOPLE_FOUND = 12;
 const MAX_PEOPLE_ASKED = 200;
 const MAX_POSTERS_OFFERED = 48;
 const HIGHEST_RATED_SHOWN = 10;
-
 const HALF_POINTS = MAX_RATING / 2 + 1;
 
 async function profileVisibility(
@@ -108,7 +107,6 @@ const username = z
 function clubsShown(viewerId: string, ownerId: string, asOthers?: boolean): SQL {
   const isPublic = eq(clubs.access, "public");
   if (viewerId === ownerId) return asOthers ? isPublic : sql`true`;
-
   const viewerIsMember = sql`exists (select 1 from "club_members" as "viewer_clubs" where "viewer_clubs"."club_id" = "clubs"."id" and "viewer_clubs"."user_id" = ${viewerId})`;
   return or(isPublic, viewerIsMember) as SQL;
 }
@@ -116,7 +114,6 @@ function clubsShown(viewerId: string, ownerId: string, asOthers?: boolean): SQL 
 export async function requireProfileOwner(
   db: Database,
   name: string,
-
   viewerId: string | undefined,
 ): Promise<string> {
   const [profile] = await db
@@ -128,9 +125,7 @@ export async function requireProfileOwner(
 }
 
 export const profileOf = z.object({ username: z.string().max(100) });
-
 const profileSeen = profileOf.extend({ asOthers: z.boolean().optional() });
-
 export const howMany = z.number().int().min(1).max(3001).optional();
 
 type RatingColumns = Record<"userId" | "mediaId" | "episodeId", AnyPgColumn>;
@@ -151,7 +146,6 @@ export const profilesRouter = router({
         name: users.name,
         joinedAt: users.createdAt,
         picture: shownPicture,
-
         keepsTo: sql<Visibility>`coalesce(${profiles.defaultVisibility}, 'public')`,
         posterType: media.type,
         posterProviderId: media.providerId,
@@ -182,7 +176,6 @@ export const profilesRouter = router({
     ]);
     return {
       ...profile,
-
       pictureFrom:
         posterType && posterProviderId && posterTitle
           ? { type: posterType, providerId: posterProviderId, title: posterTitle }
@@ -190,7 +183,6 @@ export const profilesRouter = router({
       isOwner,
       followerCount: followers?.count ?? 0,
       followingCount: following?.count ?? 0,
-
       isFollowing: Boolean(viewerFollows),
       followsYou: Boolean(followsViewer),
     };
@@ -450,7 +442,6 @@ export const profilesRouter = router({
           spoiler: reviews.spoiler,
           kept: spoilerKeptFrom(ctx.session.user.id),
           createdAt: reviews.createdAt,
-
           rating: ratings.value,
           episodeName: episodes.name,
           episodeNumber: episodes.episodeNumber,
@@ -474,7 +465,6 @@ export const profilesRouter = router({
       return found.flatMap(
         ({ providerId, episodeName, episodeNumber, seasonNumber, ...review }) => {
           if (!providerId) return [];
-
           const episode =
             episodeName !== null && episodeNumber !== null && seasonNumber !== null
               ? { name: episodeName, episodeNumber, seasonNumber }
@@ -491,9 +481,7 @@ export const profilesRouter = router({
         username: profiles.username,
         firstName: sql<string>`coalesce(${profiles.firstName}, '')`,
         lastName: profiles.lastName,
-
         defaultVisibility: profiles.defaultVisibility,
-
         picture: shownPicture,
         pictureKind: sql<PictureKind>`coalesce(${profiles.pictureKind}, 'initials')`,
         pictureDrawing: profiles.pictureDrawing,
@@ -503,7 +491,6 @@ export const profilesRouter = router({
       .leftJoin(profiles, eq(profiles.userId, users.id))
       .where(eq(users.id, ctx.session.user.id));
     if (!me) throw new TRPCError({ code: "NOT_FOUND" });
-
     return { ...me, canUploadPicture: canUploadPictures };
   }),
 
@@ -584,7 +571,6 @@ export const profilesRouter = router({
         .set({ defaultVisibility: input.visibility })
         .where(eq(profiles.userId, ctx.session.user.id))
         .returning({ userId: profiles.userId });
-
       if (!saved) throw new TRPCError({ code: "PRECONDITION_FAILED" });
     }),
 
@@ -639,7 +625,6 @@ export const profilesRouter = router({
         if (heir) await tx.update(clubs).set({ ownerId: heir.userId }).where(eq(clubs.id, club.id));
       }
       await tx.delete(sentEmails).where(eq(sentEmails.recipient, email.toLowerCase()));
-
       await tx.delete(users).where(eq(users.id, userId));
     });
     await forgetUpload(profile?.pictureUrl);

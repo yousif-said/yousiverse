@@ -21,6 +21,5 @@ const parsed = z
 
 export const env = {
   ...parsed,
-
   BETTER_AUTH_URL: parsed.BETTER_AUTH_URL ?? `https://${parsed.VERCEL_URL}`,
 };

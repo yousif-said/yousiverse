@@ -4,7 +4,6 @@ export function hueOf(text: string): number {
     hash ^= text.charCodeAt(i);
     hash = Math.imul(hash, 16777619);
   }
-
   hash ^= hash >>> 15;
   hash = Math.imul(hash, 2246822507);
   hash ^= hash >>> 13;

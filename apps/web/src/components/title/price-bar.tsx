@@ -3,11 +3,8 @@ import { priceScale } from "./offers-prices";
 
 type Props = {
   nowCents: number;
-
   regularCents: number;
-
   lowestEverCents: number | null;
-
   targetCents: number | null;
 };
 

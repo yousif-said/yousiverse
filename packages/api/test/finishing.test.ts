@@ -20,7 +20,6 @@ const day = (offset: number) => new Date(Date.now() + offset * DAY_MS).toISOStri
 let movie: string;
 let show: string;
 let season: string;
-
 let aired: string[];
 let upcoming: string;
 
@@ -203,9 +202,7 @@ describe("episodes", () => {
       { changed: 2 },
     );
     expect(await ada.caller.library.watchedEpisodes({ mediaId: show })).toEqual([]);
-
     expect(await db.$count(ratings)).toBe(1);
-
     expect(await grace.caller.library.watchedEpisodes({ mediaId: show })).toEqual([aired[0]]);
   });
 

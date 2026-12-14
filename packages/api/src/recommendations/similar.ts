@@ -9,7 +9,6 @@ import { asc, eq, inArray } from "drizzle-orm";
 import { ensureImported, PROVIDER_FOR } from "../catalog/import";
 
 const REFRESH_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
-
 const MADE_THIS_WAY_SINCE = new Date("2026-12-13T00:00:00Z");
 const MAX_SIMILAR_TITLES = 20;
 
@@ -31,7 +30,6 @@ async function fetchSimilar(db: Database, title: SimilarSource): Promise<Catalog
         .where(eq(books.mediaId, bookId));
       const [author] = book?.authors ?? [];
       if (!author) return [];
-
       const genres = book?.genres ?? [];
       return (await openLibrary.getByAuthor(author)).map((other) => ({ ...other, genres }));
     }
@@ -85,7 +83,6 @@ async function refreshSimilar(
     return true;
   } catch (error) {
     if (!(error instanceof ProviderError)) throw error;
-
     if (error.kind === "not_found") {
       await saveSimilar(db, title, []);
       return true;
@@ -99,7 +96,6 @@ const providerOf = (type: MediaType) => PROVIDER_FOR[type];
 
 export async function ensureSimilarAll(db: Database, titles: SimilarSource[]): Promise<boolean> {
   if (titles.length === 0) return true;
-
   const checks = await db
     .select({ mediaId: similarChecks.mediaId, checkedAt: similarChecks.checkedAt })
     .from(similarChecks)

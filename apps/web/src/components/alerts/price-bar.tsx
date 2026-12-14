@@ -4,7 +4,6 @@ import { formatPrice } from "@/lib/format";
 
 type Props = {
   price: StoredPrice;
-
   targetCents: number;
 };
 

@@ -20,9 +20,7 @@ import { visibleToOthers } from "../visibility";
 import { itemCount, withArtwork } from "./lists";
 
 const FEED_LENGTH = 40;
-
 const PER_KIND = FEED_LENGTH + 1;
-
 const LIST_TITLES_SHOWN = 5;
 
 const KINDS = ["library", "review", "list"] as const;

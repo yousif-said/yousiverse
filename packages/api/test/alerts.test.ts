@@ -154,7 +154,6 @@ describe("alerts", () => {
           targetCents: null,
           triggeredAt: null,
           outcome: null,
-
           isNew: false,
         },
       ]);
@@ -287,7 +286,6 @@ describe("alerts", () => {
               artSaturation: 40,
               posterAspect: null,
             },
-
             checkedAt: expect.any(Date),
             price: null,
           },
@@ -326,7 +324,6 @@ describe("alerts", () => {
       const ada = await signedInAs("Ada");
       const gameId = await addHades();
       const movieId = await addTitle(OBSCURE);
-
       await db
         .insert(alerts)
         .values({ userId: ada.user.id, mediaId: gameId, kind: "price_at_most", targetCents: 500 });
@@ -349,7 +346,6 @@ describe("alerts", () => {
       const ada = await signedInAs("Ada");
       const gameId = await addHades();
       await ada.caller.alerts.set({ mediaId: gameId, kind: "price_at_most", targetCents: 1000 });
-
       await db.insert(alerts).values({ userId: ada.user.id, mediaId: gameId, kind: "streamable" });
 
       const { alerts: mine } = await ada.caller.alerts.mine();
@@ -492,7 +488,6 @@ describe("alerts", () => {
           notifiedAt: null,
         },
       ]);
-
       expect(await triggerMetAlerts(db)).toBe(0);
     });
 
@@ -535,7 +530,6 @@ describe("alerts", () => {
       const ada = await signedInAs("Ada");
       const matrixId = await addTitle(MATRIX);
       const obscureId = await addTitle(OBSCURE);
-
       await waitingAlert(ada, matrixId, "streamable");
       await waitingAlert(ada, obscureId, "streamable");
 
@@ -557,7 +551,6 @@ describe("alerts", () => {
         outcome: "now streaming on Pluto TV and YouTube TV",
       });
       expect(waits).toMatchObject({ title: { title: "Obscure" }, triggeredAt: null });
-
       expect(await notifyNextPeople(db)).toMatchObject({ emailed: 0, muted: 0, finished: true });
       expect(await db.select().from(sentEmails)).toHaveLength(1);
     });
@@ -662,11 +655,9 @@ describe("alerts", () => {
 
       const waiting = await db.select().from(alerts).where(isNull(alerts.notifiedAt));
       expect(waiting).toMatchObject([{ userId: ada.user.id }]);
-
       expect(await db.select().from(sentEmails)).toMatchObject([
         { recipient: "grace@example.com" },
       ]);
-
       expect(await notifyNextPeople(db, 1)).toMatchObject({
         emailed: 0,
         failed: 0,
@@ -688,7 +679,6 @@ describe("alerts", () => {
       );
 
       await notifyNextPeople(db);
-
       await db.update(alerts).set({ notifiedAt: null });
       await notifyNextPeople(db);
 

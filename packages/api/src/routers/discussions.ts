@@ -51,7 +51,6 @@ export const discussionsRouter = router({
       .limit(MAX_THREADS_LISTED);
     return threads.map((thread) => ({
       ...thread,
-
       about: thread.about ? (withPages([thread.about])[0] ?? null) : null,
     }));
   }),
@@ -62,7 +61,6 @@ export const discussionsRouter = router({
     const { club, member } = await requireVisibleClub(ctx.db, thread.clubId, viewerId);
     const mayRemove = (authorId: string | null) =>
       member && viewerId !== undefined && (viewerId === authorId || viewerId === club.ownerId);
-
     const mayEdit = (authorId: string | null) => member && viewerId === authorId;
 
     const [[author], about, replies] = await Promise.all([
@@ -95,7 +93,6 @@ export const discussionsRouter = router({
       club: { id: club.id, name: club.name },
       title: thread.title,
       body: thread.body,
-
       about: withPages(about)[0] ?? null,
       author: author?.username ?? null,
       authorName: author?.name ?? null,
@@ -104,7 +101,6 @@ export const discussionsRouter = router({
       editedAt: thread.editedAt,
       canEdit: mayEdit(thread.authorId),
       canRemove: mayRemove(thread.authorId),
-
       isMember: member,
       replies: replies.map(({ authorId, ...reply }) => ({
         ...reply,

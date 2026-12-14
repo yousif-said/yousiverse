@@ -156,7 +156,6 @@ test("sends a merged book to the page of the book it was merged into", async ({ 
 test("narrows a search to one media type and keeps the filter while typing", async ({ page }) => {
   await signIn(page);
   await page.goto("/search?q=hades");
-
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([
     "Movies",
     "TV",
@@ -193,9 +192,7 @@ test("finds a director by name and opens what they made", async ({ page }) => {
   await expect(page).toHaveURL("/search?q=lana+wachowski&type=creators");
 
   const creators = page.getByRole("region", { name: "Creators" });
-
   await expect(creators.locator('img[src*="image.tmdb.org"]').first()).toBeVisible();
-
   const director = creators.getByRole("link", { name: /Lana Wachowski Director/ });
   await expect(director).toContainText("The Matrix");
   await director.click();

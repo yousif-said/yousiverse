@@ -24,7 +24,6 @@ export type PaletteItem = {
 export type PaletteGroup = {
   label: string;
   items: PaletteItem[];
-
   note?: string;
 };
 
@@ -32,7 +31,6 @@ export type TitlesFound = {
   results: (TitleArt & {
     authors?: string[];
     status: LibraryStatus | null;
-
     score?: number;
   })[];
   unavailable: MediaType[];
@@ -44,7 +42,6 @@ export type TitlesFound = {
       photoUrl?: string | null;
       titles: string[];
     }[];
-
     authors: { name: string; key: string | null }[];
   };
 };
@@ -64,16 +61,12 @@ export function titlesTogether(answers: TitlesFound[]): TitlesFound {
 
 export type PaletteSources = {
   titles?: TitlesFound;
-
   people?: { username: string; name: string; picture?: string | null }[];
   universes?: { id: string; name: string; titles: unknown[] }[];
-
   lists?: { id: string; name: string; itemCount: number }[];
   clubs?: { id: string; name: string; memberCount: number }[];
-
   foundLists?: { id: string; name: string; owner: string; mine: boolean }[];
   foundClubs?: { id: string; name: string; memberCount: number }[];
-
   underWay?: (TitleArt & { progress: LibraryEntry["progress"] })[];
 };
 

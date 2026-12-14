@@ -22,7 +22,6 @@ const MAX_REVIEW_LENGTH = 10_000;
 
 type Props = {
   title: { mediaId: string; type: MediaType; title: string } | null;
-
   onClose: (finished: boolean) => void;
 };
 

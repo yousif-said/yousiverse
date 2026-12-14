@@ -76,7 +76,6 @@ export async function setPicture(db: Database, userId: string, choice: PictureCh
     await tx.update(profiles).set(columns).where(eq(profiles.userId, userId));
     return before;
   });
-
   if (!replaced) throw new TRPCError({ code: "PRECONDITION_FAILED" });
   if (replaced.url !== columns.pictureUrl) await forgetUpload(replaced.url);
 }

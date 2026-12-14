@@ -46,7 +46,6 @@ function plainText(html: string | null): string | null {
 
 type BookColumns = {
   service: string;
-
   required: [string, string];
   shelf: string;
   author: string[];
@@ -54,7 +53,6 @@ type BookColumns = {
   rating: string;
   review: string;
   year: string[];
-
   id?: string;
   cleanTitle: (title: string) => string;
 };
@@ -74,7 +72,6 @@ function parseBooks(files: UploadedFile[], columns: BookColumns): ParsedImport {
     for (const record of table.records) {
       const row = toRow(record, columns);
       if (!row) continue;
-
       if (!row.status && row.rating === null) {
         skipped++;
         continue;
@@ -97,14 +94,12 @@ function toRow(record: CsvRecord, columns: BookColumns): ImportRow | null {
     type: "book",
     title: columns.cleanTitle(rawTitle),
     year: columns.year.map((column) => toYear(cell(record, column))).find(Boolean) ?? null,
-
     creator:
       cell(record, ...columns.author)
         ?.split(",")[0]
         ?.trim() || null,
     externalId: isbn,
     externalKind: isbn ? "isbn" : null,
-
     status: STATUS_FOR[shelf] ?? (rating === null ? null : "finished"),
     rating,
     review: toReview(plainText(cell(record, columns.review))),

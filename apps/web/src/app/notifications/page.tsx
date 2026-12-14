@@ -49,7 +49,6 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/no
   const { show } = await searchParams;
   const asked = TABS.find((tab) => tab === show);
   await requireSession(asked ? tabPath(asked) : "/notifications");
-
   if (!asked) {
     const shell = await getQueryClient().fetchQuery(trpc.home.shell.queryOptions());
     const fresh: Record<Tab, number> = {

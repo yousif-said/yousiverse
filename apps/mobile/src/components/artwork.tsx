@@ -20,7 +20,6 @@ const CORNERS = {
 
 type Props = {
   title: TitleArt;
-
   height: number;
   size?: "small" | "medium" | "large";
 };

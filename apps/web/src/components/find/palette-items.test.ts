@@ -147,7 +147,6 @@ describe("paletteGroups with text typed", () => {
       groups.find((group) => group.label === label)?.items.map((item) => [item.href, item.sub]);
     expect(rows("Creators")).toEqual([
       ["/creators/person/137427", "Director · Dune, Arrival"],
-
       ["/creators/person/9", "Creator"],
       ["/creators/author/OL79034A", "Author"],
     ]);

@@ -152,7 +152,6 @@ describe("home.summary", () => {
         },
         nextEpisode: { id: secondEpisode, runtimeMinutes: 51 },
       });
-
       expect(inProgress.others).toMatchObject([
         { title: "Hades", progress: null },
         { title: "Piranesi", progress: null },
@@ -302,7 +301,6 @@ describe("home.summary", () => {
 
     it("never looks availability up: a wanted title with no stored offers is left out", async () => {
       const ada = await signedInAs("Ada");
-
       const matrix = await addTitle(MATRIX);
       const other = await addTitle({ ...MATRIX, title: "Other", providerId: "604" });
       await subscribe(ada, await offerOn(other, "YouTube TV"));
@@ -355,10 +353,8 @@ describe("home.summary", () => {
       }
 
       expect(await seen(ada)).toEqual(["grace finished Hades", "grace finished The Matrix"]);
-
       expect(await seen(linus)).toEqual(["grace finished The Matrix"]);
       expect((await linus.caller.home.summary()).followingCount).toBe(1);
-
       expect(await seen(marie)).toEqual([]);
       expect(await seen(grace)).toEqual([]);
     });
@@ -395,7 +391,6 @@ describe("home.summary", () => {
       await db.update(reviews).set({ createdAt: minutesAgo(5) });
 
       expect(await seen(ada)).toEqual(["grace reviewed The Matrix: Still holds up."]);
-
       expect(await seen(linus)).toEqual(["grace finished The Matrix"]);
 
       await grace.caller.library.save({ mediaId: titles.public, status: "dropped" });
@@ -421,7 +416,6 @@ describe("home.summary", () => {
       await touched(grace, piranesi, minutesAgo(40));
       await touched(grace, hades, minutesAgo(30));
       await touched(grace, matrix, minutesAgo(20));
-
       await grace.caller.library.save({ mediaId: show.id, status: "in_progress" });
       await touched(grace, show.id, minutesAgo(50));
       await grace.caller.reviews.save({
@@ -613,7 +607,6 @@ describe("home.wall", () => {
         posterUrl: poster("opened"),
         artSaturation: 90,
       },
-
       {
         type: "movie",
         title: "Same id, another medium",

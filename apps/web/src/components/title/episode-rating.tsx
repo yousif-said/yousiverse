@@ -16,13 +16,9 @@ import { RatingDialControl } from "./rating-dial-control";
 
 type Props = {
   episodeId: string;
-
   name: string;
-
   place: string;
-
   href: string;
-
   children: ReactElement;
 };
 
@@ -36,7 +32,6 @@ export function EpisodeRating({ episodeId, name, place, href, children }: Props)
 
   function changeOpen(next: boolean) {
     setOpen(next);
-
     if (!next) void queryClient.invalidateQueries(trpc.ratings.pathFilter());
   }
 

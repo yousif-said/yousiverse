@@ -20,9 +20,7 @@ export type LibraryChoices = {
   type?: MediaType;
   status?: LibraryStatus;
   sort?: LibrarySort;
-
   show?: number;
-
   genre?: string;
 };
 
@@ -56,7 +54,6 @@ export const LIMITED_TO: Record<
 
 type ProgressLine = {
   text: string;
-
   percent: number;
 };
 

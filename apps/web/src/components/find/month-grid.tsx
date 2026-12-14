@@ -10,10 +10,8 @@ const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Frida
 
 type Props = {
   month: Month;
-
   byDay: Map<string, CalendarEntry[]>;
   today: string;
-
   until: string;
 };
 

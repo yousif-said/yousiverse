@@ -84,7 +84,6 @@ export default async function UniversePage({
 }: PageProps<"/youniverses/[id]">) {
   const { id } = await params;
   const { types, view } = await searchParams;
-
   await requireSession(`/youniverses/${id}`);
   const queryClient = getQueryClient();
   const [universe, canReview] = await Promise.all([
@@ -98,7 +97,6 @@ export default async function UniversePage({
     queryClient.fetchQuery(trpc.ratings.averages.queryOptions({ mediaIds })),
   ]);
   const offered = MEDIA_TYPES.filter((type) => titles.some((title) => title.type === type));
-
   const chosen = typesFrom(types).filter((type) => offered.includes(type));
   const shown =
     chosen.length === 0 ? titles : titles.filter((title) => chosen.includes(title.type));

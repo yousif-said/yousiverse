@@ -21,7 +21,6 @@ import { useTRPC } from "@/trpc/client";
 
 type Props = {
   mediaId: string;
-
   name: string;
   description: string | null;
 };

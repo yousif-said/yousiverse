@@ -57,17 +57,14 @@ import { findReplyNews } from "./reviews";
 
 const DAYS_AHEAD = 90;
 const COMING_UP_SHOWN = 8;
-
 const IN_PROGRESS_CONSIDERED = 12;
 const UNDER_THE_LEAD = 8;
 const READY_SHOWN = 12;
 const ACTIVITY_SHOWN = 3;
-
 const ACTIVITY_READ = ACTIVITY_SHOWN * 2;
 const CAME_THROUGH_SHOWN = 3;
 const DISCUSSIONS_SHOWN = 3;
 const NEW_FOLLOWERS_SHOWN = 3;
-
 const NEWS_SHOWN = 3;
 
 const newestPickHue = sql<number | null>`(
@@ -255,7 +252,6 @@ async function findFollowedActivity(db: Database, viewerId: string) {
         personName: shownName,
         personPicture: shownPicture,
         status: libraryEntries.status,
-
         rating: ratings.value,
         title: titleSummary,
       })
@@ -321,7 +317,6 @@ async function findFollowedActivity(db: Database, viewerId: string) {
   const reviewed = withTitlePages(newReviews).map(({ seasonNumber, episodeNumber, ...review }) => ({
     kind: "review" as const,
     ...review,
-
     episode:
       seasonNumber !== null && episodeNumber !== null ? { seasonNumber, episodeNumber } : null,
   }));
@@ -479,11 +474,9 @@ export const homeRouter = router({
       activity,
       cameThrough,
       discussions,
-
       newFollowers: latestFollowers
         .filter((follower) => follower.isNew)
         .slice(0, NEW_FOLLOWERS_SHOWN),
-
       newCurrentPicks: currentPicks.filter((pick) => pick.isNew).slice(0, NEWS_SHOWN),
       newRecommendations: recommended.filter((each) => each.isNew).slice(0, NEWS_SHOWN),
       newReplies: replies.filter((reply) => reply.isNew).slice(0, NEWS_SHOWN),

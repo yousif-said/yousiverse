@@ -15,9 +15,7 @@ import { SeasonWatched } from "./season-watched";
 
 type Props = {
   show: { mediaId: string; providerId: string; title: string };
-
   season?: number;
-
   linkTo?: "show" | "season";
 };
 

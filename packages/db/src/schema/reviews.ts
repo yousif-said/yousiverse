@@ -10,13 +10,11 @@ export const reviews = pgTable(
     userId: text()
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-
     mediaId: uuid()
       .notNull()
       .references(() => media.id, { onDelete: "cascade" }),
     episodeId: uuid().references(() => episodes.id, { onDelete: "cascade" }),
     body: text().notNull(),
-
     spoiler: boolean().notNull().default(false),
     visibility: visibility().notNull().default("public"),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
@@ -44,7 +42,6 @@ export const reviewReplies = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     body: text().notNull(),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
-
     seenAt: timestamp({ withTimezone: true }),
   },
   (table) => [index().on(table.reviewId, table.createdAt), index().on(table.userId)],

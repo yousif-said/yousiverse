@@ -41,7 +41,6 @@ export default function SignIn() {
     setProblem(null);
     const { error } = await authClient.signIn.emailOtp({ email: sentTo, otp: code });
     setBusy(false);
-
     if (error) setProblem("That code did not work. Check it, or send a new email.");
   };
 

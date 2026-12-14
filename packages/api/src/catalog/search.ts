@@ -12,7 +12,6 @@ type Found = { titles: CatalogSearchResult[]; people: CatalogPerson[] };
 type SearchProvider = {
   types: MediaType[];
   search: (query: string) => Promise<Found>;
-
   loosely: (cut: Shortened) => { asked: string; search: () => Promise<CatalogSearchResult[]> };
 };
 
@@ -22,7 +21,6 @@ export const searchProviders: SearchProvider[] = [
   {
     types: ["movie", "tv"],
     search: (query) => tmdb.searchAll(query),
-
     loosely: ({ before, start }) => {
       const asked = joined(...before, start);
       return { asked, search: () => tmdb.search(asked) };
@@ -31,7 +29,6 @@ export const searchProviders: SearchProvider[] = [
   {
     types: ["game"],
     search: async (query) => ({ titles: await igdb.search(query), people: [] }),
-
     loosely: ({ before, start }) => {
       const asked = joined(...before, start);
       return { asked: `named ${asked}`, search: () => igdb.searchNames(asked) };
@@ -40,7 +37,6 @@ export const searchProviders: SearchProvider[] = [
   {
     types: ["book"],
     search: async (query) => ({ titles: await openLibrary.search(query), people: [] }),
-
     loosely: ({ before, start, after }) => {
       const asked = joined(...before, `${start}*`, ...after);
       return { asked, search: () => openLibrary.search(asked) };
@@ -62,7 +58,6 @@ function askedOnce<Answer>(key: string, ask: () => Promise<Answer>): Promise<Ans
   found.catch(() => {
     if (answers.get(key)?.found === found) answers.delete(key);
   });
-
   const [oldest] = answers.keys();
   if (answers.size > MOST_KEPT && oldest !== undefined) answers.delete(oldest);
   return found;
@@ -107,7 +102,6 @@ function closeness(asked: string, name: string): number {
 
   const nameWords = name.split(" ");
   const typed = asked.split(" ");
-
   const numbers = typed.filter((part) => /^\d+$/.test(part));
   if (!numbers.every((number) => nameWords.includes(number))) return 0;
 
@@ -135,13 +129,11 @@ function closeness(asked: string, name: string): number {
 }
 
 const CLOSE = 0.5;
-
 const OTHER_NAME = 0.95;
 
 function nameCloseness(query: string, name: string): number {
   const [asked, named] = [spelled(query), spelled(name)];
   const bare = closeness(withoutArticle(asked), withoutArticle(named));
-
   return named === withoutArticle(named) ? bare : Math.max(bare, closeness(asked, named));
 }
 
@@ -190,7 +182,6 @@ export function folded(results: CatalogSearchResult[]): CatalogSearchResult[] {
         ? `book:${comparable(result.title)}:${comparable(result.authors?.[0] ?? "")}`
         : `${result.type}:${result.providerId}`;
     const before = kept.get(key);
-
     const better = result.type === "book" && (result.popularity ?? 0) > (before?.popularity ?? 0);
     if (!before || better) kept.set(key, result);
   }
@@ -227,7 +218,6 @@ export async function searchThoroughly(provider: SearchProvider, query: string):
 }
 
 const MOST_STORED = 10;
-
 const STORED_ALIKE = 0.5;
 
 export async function storedTitlesLike(

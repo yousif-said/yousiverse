@@ -16,7 +16,6 @@ export default function You() {
   const [problem, setProblem] = useState(false);
 
   const username = shell.data?.username;
-
   const share = () => Share.share({ url: `${API_URL}/u/${username}` }).catch(() => undefined);
 
   const signOut = async () => {
@@ -28,7 +27,6 @@ export default function You() {
       setProblem(true);
       return;
     }
-
     queryClient.clear();
   };
 

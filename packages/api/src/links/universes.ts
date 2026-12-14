@@ -24,14 +24,10 @@ type Title = Awaited<ReturnType<typeof titlesOf>>[number];
 
 export type Universe = {
   id: string;
-
   name: string;
   description: string | null;
-
   named: boolean;
-
   titles: Title[];
-
   links: Link[];
 };
 
@@ -106,7 +102,6 @@ export async function findUniverse(db: Database, mediaId: string): Promise<Unive
 
   const [titles, links, namings] = await Promise.all([
     titlesOf(db, memberIds),
-
     db.select(linkFields).from(mediaLinks).where(inArray(mediaLinks.fromMediaId, memberIds)),
     namingsOf(db, memberIds),
   ]);
@@ -129,7 +124,6 @@ function connectedGroups(links: Link[]): { mediaIds: string[]; links: Link[] }[]
     if (seen.has(start)) continue;
     seen.add(start);
     const group = { mediaIds: [start], links: [] as Link[] };
-
     for (const mediaId of group.mediaIds) {
       for (const link of linksAt.get(mediaId) ?? []) {
         const outgoing = link.fromMediaId === mediaId;

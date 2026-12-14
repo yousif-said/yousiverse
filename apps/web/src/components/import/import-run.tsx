@@ -9,10 +9,8 @@ import { useTRPC } from "@/trpc/client";
 
 type Props = {
   importId: string;
-
   sourceName: string;
   initialProgress: ImportProgress;
-
   children?: React.ReactNode;
 };
 
@@ -26,7 +24,6 @@ export function ImportRun({ importId, sourceName, initialProgress, children }: P
   const trpc = useTRPC();
   const router = useRouter();
   const [progress, setProgress] = useState(initialProgress);
-
   const [lastKnown, setLastKnown] = useState(initialProgress);
   if (initialProgress !== lastKnown) {
     setLastKnown(initialProgress);
@@ -119,7 +116,6 @@ export function ImportRun({ importId, sourceName, initialProgress, children }: P
           <span>Could not be matched</span>
         </div>
       </div>
-
       <p className="sr-only" role="status">
         {(finished || stalled) && state.heading}
       </p>

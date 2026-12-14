@@ -3,9 +3,7 @@ import { env } from "../env";
 import { requestJson } from "../http";
 
 const API_URL = "https://api.steampowered.com";
-
 const VANITY_FOUND = 1;
-
 const NOT_FOUND_STATUSES = [400];
 
 const vanityResponse = z.object({

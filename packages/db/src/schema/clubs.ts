@@ -22,18 +22,14 @@ export const clubs = pgTable(
   "clubs",
   {
     id: uuid().primaryKey().defaultRandom(),
-
     ownerId: text()
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     name: text().notNull(),
     description: text(),
     access: clubAccess().notNull(),
-
     mediaTypes: mediaType().array().notNull(),
-
     inviteCode: text().notNull().unique(),
-
     currentPickId: uuid().references((): AnyPgColumn => clubPicks.id, { onDelete: "set null" }),
     currentPickSetAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
@@ -70,7 +66,6 @@ export const clubPicks = pgTable(
     mediaId: uuid()
       .notNull()
       .references(() => media.id, { onDelete: "cascade" }),
-
     addedBy: text().references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
@@ -87,7 +82,6 @@ export const clubInvites = pgTable(
     userId: text()
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-
     invitedBy: text().references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
@@ -101,16 +95,12 @@ export const clubThreads = pgTable(
     clubId: uuid()
       .notNull()
       .references(() => clubs.id, { onDelete: "cascade" }),
-
     authorId: text().references(() => users.id, { onDelete: "set null" }),
     title: text().notNull(),
     body: text().notNull(),
-
     mediaId: uuid().references(() => media.id, { onDelete: "set null" }),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
-
     editedAt: timestamp({ withTimezone: true }),
-
     activeAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [index().on(table.clubId, table.activeAt), index().on(table.mediaId)],

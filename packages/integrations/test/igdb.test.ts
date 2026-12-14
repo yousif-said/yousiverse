@@ -12,7 +12,6 @@ describe("igdb.search", () => {
       releaseYear: 2020,
       posterUrl: expect.stringMatching(/^https:\/\/images\.igdb\.com\/.+\/t_cover_big\/.+\.jpg$/),
       backdropUrl: null,
-
       popularity: expect.any(Number),
       otherNames: expect.any(Array),
     });

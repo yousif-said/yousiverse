@@ -112,7 +112,6 @@ describe("club picks", () => {
     await ada.caller.clubs.addPick({ id: bookClub, mediaId: titles.dune });
     await ada.caller.ratings.save({ target: { mediaId: titles.dune }, value: 40 });
     await grace.caller.ratings.save({ target: { mediaId: titles.dune }, value: 30 });
-
     await linus.caller.ratings.save({ target: { mediaId: titles.dune }, value: 0 });
 
     expect(await signedIn.clubs.picks({ id: bookClub })).toMatchObject([
@@ -281,12 +280,10 @@ describe("club picks", () => {
       { id: films.id },
       { id: bookClub, average: 34 },
     ]);
-
     expect(await grace.caller.clubs.forTitle({ mediaId: titles.hades })).toMatchObject([
       { id: films.id, covers: false, picked: false },
       { id: bookClub, covers: false, picked: false },
     ]);
-
     expect(await linus.caller.clubs.forTitle({ mediaId: titles.dune })).toEqual([]);
     await expect(anonymous.clubs.forTitle({ mediaId: titles.dune })).rejects.toMatchObject({
       code: "UNAUTHORIZED",

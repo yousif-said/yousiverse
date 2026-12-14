@@ -18,9 +18,7 @@ import { findMetAlerts } from "./conditions";
 import { alertsEmail } from "./email";
 
 const HOUR_MS = 60 * 60 * 1000;
-
 const REFRESH_OLDER_THAN_MS = 20 * HOUR_MS;
-
 export const STREAMING_REFRESHES_PER_RUN = 60;
 export const GAME_REFRESHES_PER_RUN = 100;
 export const PEOPLE_PER_BATCH = 10;
@@ -170,7 +168,6 @@ async function notifyPerson(db: Database, userId: string): Promise<Notified> {
     });
   } catch (error) {
     if (error instanceof EmailLimitError) return "deferred";
-
     if (error instanceof ProviderError) {
       console.error("Could not send one person's alert email.", error);
       return "failed";

@@ -14,7 +14,6 @@ const SHOWN_FIRST = 16;
 
 type Props = {
   initialServices: Service[];
-
   settingUp?: boolean;
 };
 
@@ -22,7 +21,6 @@ export function SubscriptionTiles({ initialServices, settingUp = false }: Props)
   const trpc = useTRPC();
   const router = useRouter();
   const [services, setServices] = useState(initialServices);
-
   const [lastKnown, setLastKnown] = useState(initialServices);
   if (initialServices !== lastKnown) {
     setLastKnown(initialServices);

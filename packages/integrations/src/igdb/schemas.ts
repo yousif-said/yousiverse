@@ -20,9 +20,7 @@ export const searchResponse = z.array(
     name: z.string(),
     first_release_date: z.number().optional(),
     cover: image.optional(),
-
     total_rating_count: z.number().optional(),
-
     alternative_names: z.array(z.object({ name: z.string() })).default([]),
   }),
 );
@@ -53,7 +51,6 @@ export const gamesResponse = z.array(
     involved_companies: z
       .array(z.object({ company: named, developer: z.boolean(), publisher: z.boolean() }))
       .default([]),
-
     external_games: z
       .array(z.object({ uid: z.string().optional(), external_game_source: z.number().optional() }))
       .default([]),
@@ -65,7 +62,6 @@ export type GameReleaseDate = z.infer<typeof releaseDate>;
 export const steamGamesResponse = z.array(
   z.object({
     uid: z.string(),
-
     game: z
       .object({
         id: z.number(),
@@ -84,7 +80,6 @@ export const similarGamesResponse = z.array(
       .array(
         z.object({
           id: z.number(),
-
           name: z.string().optional(),
           first_release_date: z.number().optional(),
           cover: image.optional(),

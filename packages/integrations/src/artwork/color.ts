@@ -1,10 +1,7 @@
 export const SAMPLE = 32;
 const BINS = 36;
-
 const MIN_CHROMA = 0.08;
-
 const MIN_COLORED_SHARE = 0.04;
-
 const NEIGHBORHOOD = 25;
 
 type Pixel = { hue: number; saturation: number; chroma: number };
@@ -43,7 +40,6 @@ export function dominantColor(rgb: Uint8Array): { hue: number; saturation: numbe
     const bin = Math.floor(pixel.hue / (360 / BINS)) % BINS;
     bins[bin] = (bins[bin] as number) + pixel.chroma;
   }
-
   const smoothed = bins.map(
     (weight, bin) =>
       weight + ((bins[(bin + 1) % BINS] as number) + (bins[(bin + BINS - 1) % BINS] as number)) / 2,

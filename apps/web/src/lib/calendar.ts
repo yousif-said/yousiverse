@@ -4,12 +4,10 @@ import type { MediaType } from "./media";
 
 export type CalendarEntry = RouterOutputs["calendar"]["upcoming"]["entries"][number];
 export type CalendarDay = { date: string; entries: CalendarEntry[] };
-
 export type CalendarWeek = { name: string; days: CalendarDay[] };
 export type MonthGrid = {
   name: string;
   year: number;
-
   leading: number;
   days: string[];
 };
@@ -19,7 +17,6 @@ const format = (isoDate: string, options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" }).format(asDate(isoDate));
 
 export const shortWeekday = (isoDate: string) => format(isoDate, { weekday: "short" });
-
 export const monthAndDay = (isoDate: string) => format(isoDate, { month: "long", day: "numeric" });
 const monthName = (isoDate: string) => format(isoDate, { month: "long" });
 

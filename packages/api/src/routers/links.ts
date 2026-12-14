@@ -105,7 +105,6 @@ export const linksRouter = router({
             artSaturation: media.artSaturation,
             posterAspect: media.posterAspect,
           },
-
           target: {
             type: linkSuggestions.targetType,
             providerId: linkSuggestions.targetProviderId,
@@ -155,9 +154,7 @@ export const linksRouter = router({
         return {
           ...suggestion,
           title: { ...title, providerId: title.providerId },
-
           joins: joins.filter((one, at) => joins.findIndex((other) => other.id === one.id) === at),
-
           adds:
             joins.length === 1
               ? universeOf.has(mediaId)

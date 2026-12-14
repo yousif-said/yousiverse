@@ -49,7 +49,6 @@ describe("creators.get", () => {
       rating: 34,
     });
     expect(person.credits.filter((credit) => credit.status !== null)).toHaveLength(1);
-
     expect(await db.$count(media)).toBe(titlesStored);
   });
 
@@ -231,9 +230,7 @@ describe("creators.mine", () => {
       titles: 3,
       finished: 1,
     });
-
     expect(mine.every((creator) => creator.titles >= 3)).toBe(true);
-
     expect(await grace.caller.creators.mine()).toEqual([]);
   });
 });

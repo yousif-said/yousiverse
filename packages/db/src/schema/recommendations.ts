@@ -9,7 +9,6 @@ export const similarTitles = pgTable(
     mediaId: uuid()
       .notNull()
       .references(() => media.id, { onDelete: "cascade" }),
-
     position: integer().notNull(),
     type: mediaType().notNull(),
     providerId: text().notNull(),
@@ -17,7 +16,6 @@ export const similarTitles = pgTable(
     releaseYear: integer(),
     posterUrl: text(),
     backdropUrl: text(),
-
     genres: text().array().notNull().default([]),
   },
   (table) => [
@@ -37,7 +35,6 @@ export const discoverTitles = pgTable(
   "discover_titles",
   {
     id: uuid().primaryKey().defaultRandom(),
-
     shelf: text().notNull(),
     position: integer().notNull(),
     type: mediaType().notNull(),

@@ -124,7 +124,6 @@ test("tells a link preview what kind of page a shared club, profile, or list is,
     expect(html).toContain(`<meta property="og:title" content="${words}"`);
     expect(html).toMatch(/<meta property="og:image" content="[^"]*\/preview"/);
   }
-
   const all = await stranger.request.get("/clubs");
   expect(await all.text()).not.toContain("Join this club");
   await stranger.close();

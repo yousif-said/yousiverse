@@ -46,7 +46,6 @@ export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) 
     getViewer(),
     queryClient.fetchQuery(trpc.discover.genres.queryOptions({})),
   ]);
-
   const chosen = asked.filter((name) => friends.some((friend) => friend.username === name));
   const genre = genreNamed([...known], genreAsked) ? genreAsked : undefined;
   const filters: ForUsFilters = { genre, seen };
@@ -103,7 +102,6 @@ export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) 
               {seen && <Icon name="check" size="sm" />}
             </Link>
           </div>
-
           <Suspense
             key={`${chosen.join(",")}/${types.join(",")}/${withMe}/${genre}/${seen}`}
             fallback={<BecauseRowsPlaceholder />}
@@ -168,12 +166,10 @@ async function Together({
       />
     </div>
   );
-
   const seenBy = (finishedBy: string[]) =>
     finishedBy.length > 0 && <div>{alreadyLabel({ finishedBy, droppedBy: [] }, me)}.</div>;
   const me = viewer?.username ?? "";
   const group = withMe ? [me, ...chosen] : chosen;
-
   const words = withMe
     ? {
         might: group.length === 2 ? "You might both like" : "You might all like",
@@ -266,7 +262,6 @@ async function Together({
                 }
               />
             ))}
-
             {behind.map((title) => (
               <TitleCard
                 key={title.mediaId}

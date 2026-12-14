@@ -19,7 +19,6 @@ export default async function ImportDetailPage({ params }: PageProps<"/import/[i
   return (
     <div className="page page--narrow">
       <ImportHeader />
-
       <ImportRun
         key={job.id}
         importId={job.id}

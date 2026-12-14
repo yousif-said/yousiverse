@@ -27,16 +27,12 @@ type Props = {
   title: TitleArt & {
     mediaId: string;
     overview: string | null;
-
     releaseDate: string | null;
   };
-
   meta: (string | number | null | undefined | false)[];
-
   by?: React.ReactNode;
   tagline?: string | null;
   facts: Fact[];
-
   season?: number;
 };
 

@@ -16,7 +16,6 @@ import { protectedProcedure, router } from "../trpc";
 
 const TITLES_TO_BE_LISTED = 3;
 const MOST_LISTED = 60;
-
 const NAME_KEPT_SECONDS = 24 * 60 * 60;
 
 const creatorInput = z.discriminatedUnion("kind", [

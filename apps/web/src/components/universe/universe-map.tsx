@@ -83,7 +83,6 @@ export function UniverseMap({ universe, status }: Props) {
         {way?.id === title.mediaId && <span className="map__flag">{way.label}</span>}
         <span className="map__pic">
           <Artwork title={title} size="small" link={false} />
-
           <span className={cn("map__n", mark && `is-${mark}`)} aria-hidden="true">
             {numbered ? place.index + 1 : ""}
           </span>

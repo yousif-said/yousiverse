@@ -13,16 +13,13 @@ export type ImportRow = {
   externalId: string | null;
   externalKind: ExternalIdKind | null;
   status: LibraryStatus | null;
-
   rating: number | null;
   review: string | null;
-
   finishedOn?: string | null;
 };
 
 export type ParsedImport = {
   rows: ImportRow[];
-
   skipped: number;
 };
 

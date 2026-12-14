@@ -22,10 +22,8 @@ import { protectedProcedure, router } from "../trpc";
 import { notBlocked, visibleToOthers } from "../visibility";
 
 const MAX_REVIEWS_SHOWN = 50;
-
 export const MAX_REPLY_LENGTH = 1000;
 const MAX_REPLIES_SHOWN = 100;
-
 const RECENT_MS = 14 * 24 * 60 * 60 * 1000;
 const MAX_REPLY_NEWS = 30;
 
@@ -104,9 +102,7 @@ export const reviewsRouter = router({
         target,
         body: z.string().trim().min(1).max(MAX_REVIEW_LENGTH),
         visibility: z.enum(visibilities).optional(),
-
         spoiler: z.boolean().optional(),
-
         rating: ratingValue.optional(),
       }),
     )
@@ -173,7 +169,6 @@ export const reviewsRouter = router({
               spoiler: reviews.spoiler,
               replies: replyCountFor(viewerId),
               visibility: reviews.visibility,
-
               rating: ratings.value,
               createdAt: reviews.createdAt,
             })
@@ -184,7 +179,6 @@ export const reviewsRouter = router({
       ctx.db
         .select({
           id: reviews.id,
-
           author: profiles.username,
           authorName: shownName,
           authorPicture: shownPicture,
@@ -192,12 +186,9 @@ export const reviewsRouter = router({
           spoiler: reviews.spoiler,
           kept: spoilerKeptFrom(viewerId),
           replies: replyCountFor(viewerId),
-
           rating: ratings.value,
           createdAt: reviews.createdAt,
-
           following: followed ?? sql<boolean>`false`,
-
           total: sql<number>`(count(*) over ())::int`,
         })
         .from(reviews)
@@ -259,7 +250,6 @@ export const reviewsRouter = router({
         reviewId: review.id,
         userId,
         body: input.body,
-
         seenAt: review.userId === userId ? new Date() : null,
       });
     }),

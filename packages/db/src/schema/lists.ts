@@ -14,7 +14,6 @@ export const lists = pgTable(
     name: text().notNull(),
     description: text(),
     visibility: visibility().notNull().default("public"),
-
     mediaTypes: mediaType().array().notNull().default(sql`'{}'`),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp({ withTimezone: true })
@@ -35,7 +34,6 @@ export const listItems = pgTable(
     mediaId: uuid()
       .notNull()
       .references(() => media.id, { onDelete: "cascade" }),
-
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [unique().on(table.listId, table.mediaId), index().on(table.mediaId)],

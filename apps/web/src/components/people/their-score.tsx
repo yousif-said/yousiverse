@@ -3,9 +3,7 @@ import { formatRating } from "@/lib/format";
 
 type Props = {
   value: number | null;
-
   username: string;
-
   mine?: boolean;
 };
 

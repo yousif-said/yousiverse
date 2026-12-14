@@ -66,11 +66,8 @@ function Problem({ children }: { children: string | undefined }) {
 type ToggleProps = {
   mediaId: string;
   kind: "on_my_subscriptions" | "streamable";
-
   label: string;
-
   setLabel?: string;
-
   alertId: string | null;
 };
 
@@ -103,9 +100,7 @@ export function AlertToggle({ mediaId, kind, label, setLabel, alertId }: ToggleP
 
 type PriceProps = {
   mediaId: string;
-
   alert: { id: string; targetCents: number } | null;
-
   suggestedCents: number | null;
 };
 
@@ -113,7 +108,6 @@ export function PriceAlert({ mediaId, alert, suggestedCents }: PriceProps) {
   const alerts = useAlerts();
   const fieldId = useId();
   const [choosing, setChoosing] = useState(false);
-
   const fieldOpen = choosing || (!alert && suggestedCents === null);
   const field = useRef<HTMLInputElement>(null);
   const chooser = useRef<HTMLButtonElement>(null);

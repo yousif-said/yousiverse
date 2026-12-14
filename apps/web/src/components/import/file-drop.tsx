@@ -52,7 +52,6 @@ export function FileDrop({ files, onChange }: Props) {
           className="sr-only"
           onChange={(event) => {
             void add([...(event.target.files ?? [])]);
-
             event.target.value = "";
           }}
         />

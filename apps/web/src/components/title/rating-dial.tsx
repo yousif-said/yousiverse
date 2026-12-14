@@ -4,9 +4,7 @@ import { RatingDialControl } from "./rating-dial-control";
 
 type Props = {
   target: Target;
-
   alsoDone: string;
-
   friends?: boolean;
 };
 
@@ -19,7 +17,6 @@ export async function RatingDial({ target, alsoDone, friends = true }: Props) {
     "mediaId" in target
       ? queryClient.fetchQuery(trpc.library.entry.queryOptions({ mediaId: target.mediaId }))
       : null,
-
     queryClient.fetchQuery(trpc.reviews.list.queryOptions({ target })),
   ]);
 

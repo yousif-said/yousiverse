@@ -12,7 +12,6 @@ type Props = {
   list: RouterOutputs["lists"]["mine"][number] & {
     owner?: string;
   };
-
   lead?: boolean;
 };
 

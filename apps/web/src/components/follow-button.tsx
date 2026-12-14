@@ -10,11 +10,8 @@ import { useTRPC } from "@/trpc/client";
 type Props = {
   username: string;
   initiallyFollowing: boolean;
-
   followsYou?: boolean;
-
   name?: string;
-
   size?: "sm" | "default";
 };
 
@@ -28,7 +25,6 @@ export function FollowButton({
   const trpc = useTRPC();
   const router = useRouter();
   const [following, setFollowing] = useState(initiallyFollowing);
-
   const [lastKnown, setLastKnown] = useState(initiallyFollowing);
   if (initiallyFollowing !== lastKnown) {
     setLastKnown(initiallyFollowing);

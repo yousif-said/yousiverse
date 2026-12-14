@@ -41,7 +41,6 @@ export const test = base.extend<object, { browser: Browser }>({
   page: async ({ page }, use) => {
     await use(await prepare(page));
   },
-
   browser: [
     async ({ browser }, use) => {
       const newPage = browser.newPage.bind(browser);

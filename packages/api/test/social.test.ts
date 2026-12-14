@@ -48,7 +48,6 @@ describe("spoilers", () => {
     });
 
     expect(await gracesReview(ada)).toMatchObject({ spoiler: true, kept: true });
-
     await ada.caller.library.save({ mediaId, status: "want" });
     expect((await gracesReview(ada)).kept).toBe(true);
     await ada.caller.ratings.save({ target: { mediaId }, value: 30 });
@@ -218,7 +217,6 @@ describe("review replies", () => {
     const { caller: asOwner } = await signedInAs("Reviewer");
     const [listed] = await asOwner.safety.reports();
     expect(listed).toMatchObject({ subject: "reply", replyId, about: "ada", title: "The Matrix" });
-
     await asOwner.safety.resolve({ id: listed?.id ?? "", removeReview: true, removeReply: true });
     expect(await grace.caller.reviews.replies({ reviewId })).toEqual([]);
     expect((await grace.caller.reviews.list({ target: { mediaId } })).mine).not.toBeNull();
@@ -265,7 +263,6 @@ describe("recommending a title to a friend", () => {
         providerId: "603",
       },
     ]);
-
     expect(await linus.caller.recommend.received()).toEqual([]);
     expect(await ada.caller.recommend.received()).toEqual([]);
   });
@@ -349,12 +346,10 @@ describe("a club's current pick", () => {
       rating: 28,
       visibility: "private",
     });
-
     const outsider = await signedInAs("Margaret");
     await outsider.caller.ratings.save({ target: { mediaId }, value: 4 });
 
     const toLinus = await linus.caller.clubs.currentPick({ id: clubId });
-
     expect(toLinus?.clubRating).toEqual({ average: 32, count: 2 });
     expect(toLinus?.ratings).toMatchObject([{ username: "ada", value: 36, isViewer: false }]);
     const toGrace = await grace.caller.clubs.currentPick({ id: clubId });

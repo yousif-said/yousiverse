@@ -4,7 +4,6 @@ export type StarterTitle = {
   key?: string;
   type: MediaType;
   providerId: string;
-
   title: string;
   year: number | null;
 };

@@ -81,7 +81,6 @@ export function SignInForm({ methods, redirectTo }: Props) {
       setErrorMessage("That code did not work. Check it, or send a new email.");
       return;
     }
-
     window.location.assign(redirectTo);
   }
 
@@ -184,7 +183,6 @@ export function SignInForm({ methods, redirectTo }: Props) {
           placeholder="you@example.com"
           required
         />
-
         <button
           className={cn("btn btn--lg", methods.google ? "btn--soft" : "btn--primary")}
           type="submit"

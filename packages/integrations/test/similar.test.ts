@@ -19,7 +19,6 @@ describe("tmdb.getSimilar", () => {
       posterUrl: expect.stringMatching(/^https:\/\/image\.tmdb\.org\/t\/p\/w342\/.+/),
       backdropUrl: expect.stringMatching(/^https:\/\/image\.tmdb\.org\/t\/p\/w1280\/.+/),
       releaseDate: "2003-05-15",
-
       genres: ["Action", "Thriller", "Science Fiction"],
     });
   });

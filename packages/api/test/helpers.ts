@@ -34,7 +34,6 @@ export async function signedInAs(
       lastName: rest.join(" ") || null,
     });
   }
-
   const session = { user } as NonNullable<Context["session"]>;
   return { user: { id, name }, caller: appRouter.createCaller({ db, session }) };
 }

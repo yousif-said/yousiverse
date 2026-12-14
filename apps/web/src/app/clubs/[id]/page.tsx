@@ -48,7 +48,6 @@ async function getClub({ params, searchParams }: Pick<Props, "params" | "searchP
   const code = typeof invite === "string" ? invite : undefined;
   const club = await orNotFound(
     getQueryClient().fetchQuery(trpc.clubs.get.queryOptions({ id, invite: code })),
-
     code ? `/clubs/${id}?invite=${encodeURIComponent(code)}` : `/clubs/${id}`,
   );
   return {

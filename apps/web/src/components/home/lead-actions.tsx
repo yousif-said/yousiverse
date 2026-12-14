@@ -12,7 +12,6 @@ import { useTRPC } from "@/trpc/client";
 type Props = {
   episodeId: string;
   episodeNumber: number;
-
   episodeHref: string;
 };
 

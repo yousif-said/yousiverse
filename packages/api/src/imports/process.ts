@@ -18,7 +18,6 @@ import { ensureImported, ensureListed } from "../catalog/import";
 
 const BATCH_SIZE = 8;
 const BATCH_SIZE_ONE_AT_A_TIME = 4;
-
 const BATCH_SIZE_STEAM = 40;
 
 const ONE_AT_A_TIME = new Set<ImportSource>(["goodreads", "storygraph"]);

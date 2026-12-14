@@ -78,7 +78,6 @@ export const subscriptionsRouter = router({
       )
       .where(and(eq(streamingServices.subscription, true), isNotNull(streamingServices.rank)))
       .orderBy(asc(streamingServices.rank));
-
     const place = (name: string) => {
       const index = SERVICE_ORDER.indexOf(name);
       return index === -1 ? SERVICE_ORDER.length : index;

@@ -18,7 +18,6 @@ export const titleRecommendations = pgTable(
       .references(() => media.id, { onDelete: "cascade" }),
     note: text(),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
-
     seenAt: timestamp({ withTimezone: true }),
     dismissedAt: timestamp({ withTimezone: true }),
   },

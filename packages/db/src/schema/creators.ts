@@ -16,13 +16,10 @@ export const creators = pgTable(
   {
     id: uuid().primaryKey().defaultRandom(),
     provider: provider().notNull(),
-
     providerId: text().notNull(),
     name: text().notNull(),
-
     knownFor: text(),
     photoUrl: text(),
-
     syncedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
@@ -43,7 +40,6 @@ export const creatorCredits = pgTable(
     releaseDate: date(),
     posterUrl: text(),
     backdropUrl: text(),
-
     roles: text().array().notNull().default([]),
   },
   (table) => [unique().on(table.creatorId, table.type, table.providerId)],
@@ -65,9 +61,7 @@ export const mediaCredits = pgTable(
       .notNull()
       .references(() => creators.id, { onDelete: "cascade" }),
     job: creditJob().notNull(),
-
     character: text(),
-
     position: integer().notNull(),
   },
   (table) => [unique().on(table.mediaId, table.creatorId, table.job), index().on(table.creatorId)],

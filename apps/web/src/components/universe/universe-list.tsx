@@ -12,7 +12,6 @@ import { basedOn, placeLine, placesOf, type Statuses, wayIn } from "@/lib/univer
 
 type Props = {
   universe: Universe;
-
   shown: UniverseTitle[];
   status: Statuses;
   rating: Record<string, number>;

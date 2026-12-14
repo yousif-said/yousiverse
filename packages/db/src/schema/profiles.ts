@@ -17,22 +17,15 @@ export const profiles = pgTable("profiles", {
   userId: text()
     .primaryKey()
     .references(() => users.id, { onDelete: "cascade" }),
-
   username: text().notNull().unique(),
-
   firstName: text().notNull().default(""),
   lastName: text(),
   role: memberRole().notNull().default("member"),
-
   defaultVisibility: visibility(),
   pictureKind: pictureKind().notNull().default("initials"),
-
   pictureDrawing: text(),
-
   pictureUrl: text(),
-
   pictureMediaId: uuid().references(() => media.id, { onDelete: "set null" }),
-
   clubPostsSeenAt: timestamp({ withTimezone: true }),
   createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
 });

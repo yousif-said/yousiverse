@@ -211,7 +211,6 @@ describe("calendar.upcoming", () => {
       provider: "igdb",
       providerId: "77",
     });
-
     await show("A Show", [inDays(5), inDays(5), inDays(5), inDays(12), inDays(-3)]);
     await ada.caller.library.save({ mediaId: mine, status: "want" });
 
@@ -353,7 +352,6 @@ describe("calendar refresh", () => {
 
   it("refreshes what is due, tolerating a provider failure, and then has nothing left", async () => {
     const { user } = await signedInAs("Ada");
-
     const matrixId = await addTitle({
       type: "movie",
       title: "The Matrix",
@@ -373,13 +371,11 @@ describe("calendar refresh", () => {
 
     const [matrix] = await db.select().from(media).where(eq(media.id, matrixId));
     expect(matrix).toMatchObject({ releaseDate: "1999-03-31", syncedAt: expect.any(Date) });
-
     expect(await findTitlesToRefresh(db)).toEqual([{ type: "movie", providerId: "424242" }]);
   });
 
   it("sends a title its provider has removed to the back of the line", async () => {
     const { user } = await signedInAs("Ada");
-
     const goneId = await addTitle({
       type: "movie",
       title: "Removed",

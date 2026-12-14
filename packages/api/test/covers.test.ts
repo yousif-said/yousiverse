@@ -37,7 +37,6 @@ beforeEach(async () => {
   stored.clear();
   vi.restoreAllMocks();
   vi.spyOn(artwork, "fetchCover").mockResolvedValue(Buffer.from("a cover"));
-
   vi.spyOn(artwork, "measureArtwork").mockResolvedValue(null);
 });
 
@@ -74,7 +73,6 @@ describe("a book's cover", () => {
   it("is copied again when Open Library has a new one, and the old copy is deleted", async () => {
     const mediaId = await ensureImported(db, PIRANESI);
     const before = await storedBook();
-
     await db
       .update(books)
       .set({ coverSource: "https://covers.openlibrary.org/b/id/1-L.jpg" })

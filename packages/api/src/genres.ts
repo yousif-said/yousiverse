@@ -7,13 +7,10 @@ export { genreSlug };
 
 type GenreDefinition = {
   name: string;
-
   pattern: string;
-
   movie?: string;
   tv?: string;
   game?: string;
-
   book?: string;
 };
 

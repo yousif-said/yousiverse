@@ -40,15 +40,11 @@ function Ruler() {
 
 type Props = {
   value: number | null;
-
   onChange: (next: number) => void;
-
   onEnter?: () => void;
-
   onEscape?: () => void;
   ref?: React.Ref<HTMLDivElement>;
   className?: string;
-
   children?: React.ReactNode;
 };
 
@@ -75,7 +71,6 @@ export function RatingScale({
 
   function drag(event: React.PointerEvent<HTMLDivElement>) {
     if (!dragging) return;
-
     if ((event.buttons & 1) === 0) setDragging(false);
     else onChange(ratingUnder(event));
   }

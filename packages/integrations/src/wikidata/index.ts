@@ -2,10 +2,8 @@ import { z } from "zod";
 import { requestJson } from "../http";
 
 const SPARQL_URL = "https://query.wikidata.org/sparql";
-
 const USER_AGENT = "Yousiverse/1.0 (https://yousiverse.com)";
 const ENTITY_PREFIX = "http://www.wikidata.org/entity/";
-
 const TIMEOUT_MS = 25_000;
 
 const TMDB_MOVIE_ID = "P4947";
@@ -25,9 +23,7 @@ export type WikidataRelation = (typeof wikidataRelations)[number];
 
 export type WikidataTitle = {
   type: "movie" | "tv" | "game" | "book";
-
   providerId: string;
-
   igdbSlug?: string | null;
 };
 
@@ -35,10 +31,8 @@ export type RelatedTitle = {
   relation: WikidataRelation;
   title: string;
   type: WikidataTitle["type"];
-
   providerId: string | null;
   igdbSlug: string | null;
-
   franchise: string | null;
 };
 
@@ -116,14 +110,12 @@ export function relatedTitlesQuery(title: WikidataTitle): string {
   ];
   return [
     "SELECT ?relation ?other ?otherLabel ?groupLabel ?tmdbMovie ?tmdbTv ?igdb ?igdbSlug ?openLibrary WHERE {",
-
     `${connectedWorks(item, direct, 100)} UNION ${connectedWorks(item, shared, 300)}`,
     `OPTIONAL { ?other wdt:${TMDB_MOVIE_ID} ?tmdbMovie }`,
     `OPTIONAL { ?other wdt:${TMDB_TV_ID} ?tmdbTv }`,
     `OPTIONAL { ?other wdt:${IGDB_NUMERIC_ID} ?igdb }`,
     `OPTIONAL { ?other wdt:${IGDB_SLUG} ?igdbSlug }`,
     `OPTIONAL { ?other wdt:${OPEN_LIBRARY_ID} ?openLibrary }`,
-
     'SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul". }',
     "}",
   ].join("\n");
@@ -145,7 +137,6 @@ function catalogEntry(row: Binding): Pick<RelatedTitle, "type" | "providerId" | 
   const gameId = row.igdb && NUMERIC_ID.test(row.igdb.value) ? row.igdb.value : null;
   const slug = row.igdbSlug && SLUG.test(row.igdbSlug.value) ? row.igdbSlug.value : null;
   if (gameId || slug) return { type: "game", providerId: gameId, igdbSlug: slug };
-
   if (row.openLibrary && OPEN_LIBRARY_WORK.test(row.openLibrary.value)) {
     return { type: "book", providerId: row.openLibrary.value, igdbSlug: null };
   }
@@ -164,7 +155,6 @@ export async function getRelatedTitles(title: WikidataTitle): Promise<RelatedTit
   const franchiseOf = new Map<string, string>();
   for (const { other, groupLabel } of results.bindings) {
     const known = franchiseOf.get(other.value);
-
     const named = groupLabel && !/^Q\d+$/.test(groupLabel.value) ? groupLabel.value : null;
     if (named && (!known || named.length < known.length)) franchiseOf.set(other.value, named);
   }
@@ -174,7 +164,6 @@ export async function getRelatedTitles(title: WikidataTitle): Promise<RelatedTit
     const relation = wikidataRelations.find((name) => name === row.relation.value);
     const name = row.otherLabel?.value;
     const entry = catalogEntry(row);
-
     if (!relation || !entry || !name || name === row.other.value.replace(ENTITY_PREFIX, "")) {
       continue;
     }

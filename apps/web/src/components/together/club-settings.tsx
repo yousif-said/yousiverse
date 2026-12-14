@@ -15,7 +15,6 @@ import { type ClubDetails, ClubForm } from "./club-form";
 
 type Props = {
   club: Club;
-
   inviteLink: string;
 };
 

@@ -4,7 +4,6 @@ import { MEDIA, type MediaType } from "@/lib/media";
 
 type Props = {
   type: MediaType;
-
   label?: boolean;
   className?: string;
 };

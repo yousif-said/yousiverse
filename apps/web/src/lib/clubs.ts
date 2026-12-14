@@ -7,7 +7,6 @@ export type ClubAccess = Club["access"];
 
 type AccessInfo = {
   label: string;
-
   choice: string;
   icon: IconName;
 };

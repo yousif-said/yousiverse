@@ -31,7 +31,6 @@ export function usePaletteGroups(typed: string): { groups: PaletteGroup[]; pendi
   const query = typed.trim();
   const settled = useSettled(query, DEBOUNCE_MS);
   const searching = query.length >= MIN_SEARCH_LENGTH && settled.length >= MIN_SEARCH_LENGTH;
-
   const whileTyping = { placeholderData: keepPreviousData, trpc: { abortOnUnmount: true } };
 
   const asked = searching ? { query: settled } : skipToken;

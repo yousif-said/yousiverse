@@ -16,7 +16,6 @@ export const blocks = pgTable(
   },
   (table) => [
     unique().on(table.blockerId, table.blockedId),
-
     index().on(table.blockedId),
     check("blocks_not_self", sql`${table.blockerId} <> ${table.blockedId}`),
   ],
@@ -33,13 +32,9 @@ export const reports = pgTable(
     id: uuid().primaryKey().defaultRandom(),
     reporterId: text().references(() => users.id, { onDelete: "set null" }),
     subject: reportSubject().notNull(),
-
     aboutUserId: text().references(() => users.id, { onDelete: "set null" }),
-
     reviewId: uuid(),
-
     replyId: uuid(),
-
     quoted: text(),
     reason: text().notNull(),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),

@@ -45,7 +45,6 @@ export default async function EpisodePage({ params }: Props) {
   type Neighbor = { seasonNumber: number; episodeNumber: number };
   const episodePath = (to: Neighbor) =>
     `${showPath}/seasons/${to.seasonNumber}/episodes/${to.episodeNumber}`;
-
   const neighborLabel = (to: Neighbor) =>
     to.seasonNumber === season.seasonNumber
       ? `Episode ${to.episodeNumber}`

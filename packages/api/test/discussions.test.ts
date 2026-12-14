@@ -106,7 +106,6 @@ describe("discussions", () => {
       });
       await expect(outsider.discussions.get({ id })).rejects.toMatchObject({ code: "NOT_FOUND" });
     }
-
     await expect(
       visitor.caller.discussions.start({ clubId: club.id, ...OPENING }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
@@ -128,7 +127,6 @@ describe("discussions", () => {
     await grace.caller.clubs.leave({ id: club.id });
 
     await expect(grace.caller.discussions.get({ id })).rejects.toMatchObject({ code: "NOT_FOUND" });
-
     expect(await ada.caller.discussions.get({ id })).toMatchObject({ author: "grace" });
   });
 
@@ -239,7 +237,6 @@ describe("discussions", () => {
       editedAt: null,
       replies: [{ canEdit: true, editedAt: null }],
     });
-
     expect(await ada.caller.discussions.get({ id })).toMatchObject({
       canEdit: false,
       canRemove: true,

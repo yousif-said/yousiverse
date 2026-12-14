@@ -28,7 +28,6 @@ export function OffersNote({ children }: { children: React.ReactNode }) {
 type ComingOutProps = {
   label: string;
   date: string;
-
   note: string;
   action?: React.ReactNode;
 };

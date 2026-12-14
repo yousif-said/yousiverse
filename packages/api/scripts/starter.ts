@@ -7,7 +7,6 @@ import { ensureImported, PROVIDER_FOR } from "../src/catalog/import";
 import { STARTER_LINKS, STARTER_TITLES, type StarterTitle } from "./starter-data";
 
 const write = process.argv.includes("--write");
-
 const BOOK_PAUSE_MS = 1100;
 const PAUSE_MS = 150;
 const RETRY_PAUSE_MS = 5000;

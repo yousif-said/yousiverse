@@ -13,7 +13,6 @@ import { Together } from "./together";
 
 export async function Dashboard({ name }: { name: string }) {
   const queryClient = getQueryClient();
-
   void queryClient.prefetchQuery(trpc.recommendations.forYou.queryOptions());
   const summary = await queryClient.fetchQuery(trpc.home.summary.queryOptions());
   if (summary.librarySize === 0) return <FirstRun name={name} summary={summary} />;

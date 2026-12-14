@@ -6,7 +6,6 @@ type Named = { labelledBy: string } | { label: string };
 
 type Props<Value extends string> = Named & {
   options: readonly Option<Value>[];
-
   value: Value | undefined;
   onChange: (value: Value) => void;
 };

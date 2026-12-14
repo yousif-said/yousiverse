@@ -39,7 +39,6 @@ export const availabilityRouter = router({
             kind: streamingOffers.kind,
             serviceId: streamingServices.id,
             service: streamingServices.name,
-
             logoUrl: streamingServices.logoUrl,
             priceCents: streamingOffers.priceCents,
             url: streamingOffers.url,
@@ -50,7 +49,6 @@ export const availabilityRouter = router({
           .orderBy(asc(streamingServices.name)),
         subscriptionsOf(ctx.db, ctx.session.user.id),
       ]);
-
       found.sort(
         (a, b) =>
           offerKinds.indexOf(a.kind) - offerKinds.indexOf(b.kind) ||
@@ -58,14 +56,12 @@ export const availabilityRouter = router({
       );
       const offers = found.map(({ serviceId, ...offer }) => ({
         ...offer,
-
         included: offer.kind === "subscription" && subscribed.has(serviceId),
       }));
       return {
         offers,
         checkedAt: check.checkedAt,
         outOfDate: check.outOfDate,
-
         subscriptionCount: subscribed.size,
       };
     }),
@@ -92,7 +88,6 @@ export const availabilityRouter = router({
         .orderBy(asc(gameDeals.priceCents), asc(gameDeals.shop));
       return {
         deals,
-
         onSteam: game.steamAppId !== null,
         lowestEverCents: check.lowestPriceCents,
         checkedAt: check.checkedAt,

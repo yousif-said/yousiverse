@@ -19,7 +19,6 @@ export async function requestJson<Schema extends z.ZodType>(
   init?: RequestInit,
   options: {
     notFoundStatuses?: number[];
-
     timeoutMs?: number;
   } = {},
 ): Promise<z.output<Schema>> {

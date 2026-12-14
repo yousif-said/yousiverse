@@ -10,7 +10,6 @@ export const env = z
     STEAM_API_KEY: z.string().min(1),
     TRAKT_CLIENT_ID: z.string().min(1),
     RESEND_API_KEY: z.string().min(1),
-
     EMAIL_FROM: z.string().regex(/^[^<>]*<[^<>\s@]+@[^<>\s@]+>$|^[^<>\s@]+@[^<>\s@]+$/, {
       message: "EMAIL_FROM must be an address, or a name followed by an address in <>.",
     }),

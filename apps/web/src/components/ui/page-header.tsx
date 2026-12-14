@@ -4,16 +4,11 @@ import { Icon } from "./icon";
 
 type Props = {
   title: React.ReactNode;
-
   eyebrow?: React.ReactNode;
-
   lede?: React.ReactNode;
-
   actions?: React.ReactNode;
-
   size?: "page" | "item";
   className?: string;
-
   children?: React.ReactNode;
 };
 

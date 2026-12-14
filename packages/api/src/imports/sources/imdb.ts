@@ -27,7 +27,6 @@ export function parseImdb(files: UploadedFile[]): ParsedImport {
       if (!imdbId || !title) continue;
 
       const kind = (cell(record, "title type") ?? "").toLowerCase();
-
       if (kind.includes("episode") || kind.includes("game")) {
         skipped++;
         continue;
@@ -43,7 +42,6 @@ export function parseImdb(files: UploadedFile[]): ParsedImport {
         status: rating === null ? "want" : "finished",
         rating,
         review: null,
-
         finishedOn: rating === null ? null : toDay(cell(record, "date rated")),
       });
     }

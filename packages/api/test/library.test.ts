@@ -122,7 +122,6 @@ describe("library", () => {
     await caller.ratings.save({ target: { mediaId }, value: 30 });
     const first = await finishedAt();
     expect(first).toBeInstanceOf(Date);
-
     await caller.library.save({ mediaId, status: "finished", visibility: "private" });
     expect(await finishedAt()).toEqual(first);
 

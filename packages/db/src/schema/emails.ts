@@ -9,7 +9,6 @@ export const sentEmails = pgTable(
   "sent_emails",
   {
     id: uuid().primaryKey().defaultRandom(),
-
     recipient: text().notNull(),
     kind: emailKind().notNull(),
     sentAt: timestamp({ withTimezone: true }).defaultNow().notNull(),

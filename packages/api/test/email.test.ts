@@ -53,7 +53,6 @@ describe("sendEmail", () => {
     await expect(
       sendEmail(db, { to: "ADA@example.com", kind: "sign_in", content }),
     ).rejects.toMatchObject({ limit: "address" });
-
     await sendEmail(db, { to: "grace@example.com", kind: "sign_in", content });
     await db.delete(sentEmails);
     await alreadySent(3, "sign_in", 16, "ada@example.com");
@@ -137,7 +136,6 @@ describe("sendEmail", () => {
     await sendEmail(db, email);
 
     expect(keys.slice(0, 2)).toEqual(["alerts-1", "alerts-1"]);
-
     expect(keys[2]).not.toBe(keys[3]);
   });
 

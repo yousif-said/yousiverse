@@ -3,17 +3,11 @@ import { Icon } from "./icon";
 
 type Props = {
   title: React.ReactNode;
-
   id?: string;
-
   sub?: React.ReactNode;
-
   more?: { href: string; label: React.ReactNode };
-
   action?: React.ReactNode;
-
   eyebrow?: React.ReactNode;
-
   art?: React.ReactNode;
 };
 

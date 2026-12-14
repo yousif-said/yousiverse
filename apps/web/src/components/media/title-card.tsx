@@ -8,11 +8,8 @@ import { Medium } from "./medium";
 
 type Props = {
   title: TitleArt;
-
   meta?: React.ReactNode;
-
   why?: React.ReactNode;
-
   status?: LibraryStatus | null;
 };
 
@@ -38,7 +35,6 @@ export function TitleCard({ title, meta, why, status }: Props) {
         )}
         <div className="card__meta">
           {meta ?? <YearMeta title={title} />}
-
           {status && !isShow && <span className="sr-only">{statusLabel(status, title.type)}</span>}
         </div>
         {why && <div className="card__why">{why}</div>}

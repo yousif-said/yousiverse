@@ -57,7 +57,6 @@ async function accessToken(): Promise<string> {
   if (cachedToken && Date.now() < cachedToken.expiresAt - TOKEN_EXPIRY_MARGIN_MS) {
     return cachedToken.value;
   }
-
   const token = await requestJson("igdb", new URL(TOKEN_URL), tokenResponse, {
     method: "POST",
     body: new URLSearchParams({
@@ -113,7 +112,6 @@ export async function findBySteamIds(
   if (ids.length === 0) return found;
 
   const listings = await queryGames(steamGamesQuery(ids), steamGamesResponse, EXTERNAL_GAMES_URL);
-
   listings.sort(
     (a, b) => Number(b.game?.game_type === MAIN_GAME) - Number(a.game?.game_type === MAIN_GAME),
   );
@@ -180,7 +178,6 @@ async function mostVisited() {
   if (ranking.length === 0) return [];
   const ids = ranking.map((entry) => entry.game_id);
   const games = await queryGames(shelfGamesQuery(ids), shelfResponse);
-
   const placeOf = new Map(ids.map((id, place) => [id, place]));
   return games.sort((a, b) => (placeOf.get(a.id) ?? 0) - (placeOf.get(b.id) ?? 0)).slice(0, 20);
 }
@@ -226,7 +223,6 @@ export function usReleaseDate(
 
 export async function getGame(providerId: string): Promise<CatalogGame> {
   const [game] = await queryGames(gameQuery(providerId), gamesResponse);
-
   if (!game) throw new ProviderError("igdb", "not_found", `no game with id ${providerId}`);
 
   const releaseDate = usReleaseDate(game.first_release_date, game.release_dates);
@@ -244,7 +240,6 @@ export async function getGame(providerId: string): Promise<CatalogGame> {
     title: game.name,
     overview: game.summary?.trim() || null,
     releaseDate,
-
     releaseYear: yearOf(isoDate(game.first_release_date)),
     posterUrl: imageUrl(game.cover, "cover_big_2x"),
     backdropUrl: imageUrl(game.artworks[0], "1080p"),

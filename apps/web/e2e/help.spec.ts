@@ -8,7 +8,6 @@ test("shows the tour as the help page, without an account", async ({ page }) => 
   await expect(page).toHaveURL("/help");
   await expect(page.getByRole("heading", { level: 1, name: "How Yousiverse works" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Step 1 of 11" })).toBeVisible();
-
   await expect(page.getByRole("link", { name: "Search the catalog" })).toHaveCount(0);
 
   await page.getByRole("button", { name: "Step 6: Youniverses" }).focus();

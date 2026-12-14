@@ -7,7 +7,6 @@ import { useTRPC } from "@/trpc/client";
 
 type Props = {
   clubId: string;
-
   mediaId: string | null;
   title: string;
 };

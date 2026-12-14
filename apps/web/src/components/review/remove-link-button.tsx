@@ -10,7 +10,6 @@ import { useTRPC } from "@/trpc/client";
 
 type Props = {
   linkId: string;
-
   summary: string;
 };
 

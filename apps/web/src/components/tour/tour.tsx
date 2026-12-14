@@ -8,20 +8,16 @@ import { Icon } from "@/components/ui/icon";
 import { TOUR_STEPS } from "./steps";
 
 const LAST = TOUR_STEPS.length - 1;
-
 const seenKey = (userId: string) => `yousiverse:tour-seen:${userId}`;
-
 const RETURN_KEY = "yousiverse:tour-return";
 
 type State = {
   open: number | null;
-
   returnTo: number | null;
 };
 
 const CLOSED: State = { open: null, returnTo: null };
 let state: State = CLOSED;
-
 let focusBefore: Element | null = null;
 const listeners = new Set<() => void>();
 
@@ -116,9 +112,7 @@ export function Tour({ userId }: { userId: string }) {
 type StepProps = {
   index: number;
   onGo: (step: number) => void;
-
   onTry?: (step: number) => void;
-
   finish: React.ReactNode;
   nextRef?: React.Ref<HTMLButtonElement>;
 };
@@ -271,7 +265,6 @@ export function HelpTour({ signedIn }: { signedIn: boolean }) {
 
   function go(step: number) {
     setIndex(step);
-
     window.history.replaceState(window.history.state, "", `#${TOUR_STEPS[step]?.id}`);
   }
 

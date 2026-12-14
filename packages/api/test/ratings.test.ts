@@ -220,7 +220,6 @@ describe("ratings", () => {
       }
       await grace.caller.ratings.save({ target: { mediaId: ids.movie }, value: 30 });
       await linus.caller.ratings.save({ target: { mediaId: ids.movie }, value: 38 });
-
       await marie.caller.ratings.save({ target: { mediaId: ids.movie }, value: 40 });
 
       expect(await fromFollowing(ada.caller)).toEqual([
@@ -254,7 +253,6 @@ describe("ratings", () => {
         rating: 30,
         visibility: "private",
       });
-
       await db.insert(ratings).values({ userId: linus.user.id, mediaId: ids.movie, value: 38 });
 
       expect(await fromFollowing(ada.caller)).toEqual([]);

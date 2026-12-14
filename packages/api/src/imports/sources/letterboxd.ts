@@ -12,7 +12,6 @@ import type { UploadedFile } from "./index";
 
 export function parseLetterboxd(files: UploadedFile[]): ParsedImport {
   const collection = new RowCollection();
-
   const loggedOn = new Map<string, string>();
 
   const ordered = [...files].sort(

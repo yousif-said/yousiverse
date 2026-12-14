@@ -16,9 +16,7 @@ export function seasonsToShow<S extends Season>(seasons: S[], asked: number | un
 
 type Choice = {
   asked: number | undefined;
-
   upTo: number | undefined;
-
   today: string;
 };
 

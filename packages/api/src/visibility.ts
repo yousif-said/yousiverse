@@ -45,7 +45,6 @@ export async function visibleFrom(
   visibility: AnyPgColumn,
 ): Promise<SQL> {
   if (!viewerId) return inArray(visibility, ["public"]);
-
   const [blocked, friends] = await Promise.all([
     isBlockedBetween(db, viewerId, ownerId),
     areFriends(db, viewerId, ownerId),

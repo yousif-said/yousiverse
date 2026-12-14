@@ -7,7 +7,6 @@ export function parseCsv(text: string): string[][] {
   const endRow = () => {
     row.push(field);
     field = "";
-
     if (row.length > 1 || row[0] !== "") rows.push(row);
     row = [];
   };

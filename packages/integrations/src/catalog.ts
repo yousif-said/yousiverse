@@ -6,29 +6,20 @@ export type CatalogSearchResult = {
   title: string;
   releaseYear: number | null;
   posterUrl: string | null;
-
   backdropUrl: string | null;
-
   otherNames?: string[];
-
   genres?: string[];
-
   releaseDate?: string | null;
-
   authors?: string[];
-
   authorKeys?: string[];
-
   popularity?: number;
 };
 
 export type CatalogPerson = {
   id: string;
   name: string;
-
   knownFor: string | null;
   photoUrl: string | null;
-
   titles: string[];
 };
 
@@ -39,11 +30,9 @@ export type MakerJob = "director" | "writer" | "producer" | "creator" | "cast" |
 export type CatalogMaker = {
   id: string;
   name: string;
-
   knownFor: string | null;
   photoUrl: string | null;
   job: MakerJob;
-
   character: string | null;
 };
 
@@ -59,7 +48,6 @@ export type CatalogItem = {
   providerId: string;
   title: string;
   overview: string | null;
-
   releaseDate: string | null;
   releaseYear: number | null;
   posterUrl: string | null;
@@ -77,7 +65,6 @@ export type CatalogGame = CatalogItem & {
   platforms: string[];
   developers: string[];
   publishers: string[];
-
   steamAppId: string | null;
 };
 

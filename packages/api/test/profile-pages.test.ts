@@ -158,7 +158,6 @@ describe("public profiles", () => {
         status: "finished",
         rating: 36,
       },
-
       expect.objectContaining({ title: "Severance", status: "in_progress", rating: null }),
     ]);
   });
@@ -385,7 +384,6 @@ describe("public profiles", () => {
       const ada = await signedInAs("Ada");
       await ada.caller.library.save({ mediaId: ids.show, status: "in_progress" });
       await ada.caller.ratings.save({ target: { episodeId: ids.episode }, value: 40 });
-
       await ada.caller.ratings.save({ target: { mediaId: ids.matrix }, value: 40 });
       await ada.caller.library.remove({ mediaId: ids.matrix });
 

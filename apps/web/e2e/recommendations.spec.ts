@@ -33,7 +33,6 @@ test("suggests titles like one rated highly, and none before anything is rated",
     "/books/OL20893680W",
   );
   await expect(row.getByRole("article")).toHaveCount(3);
-
   await expect(row.getByRole("article").filter({ hasText: "Piranesi" })).toHaveCount(0);
   await row.getByRole("link", { name: /Jonathan Strange and Mr\. Norrell/ }).click();
   await expect(page).toHaveURL("/books/OL5703422W");
@@ -132,7 +131,6 @@ test("finds something for a group of friends: what they all want, then what they
   await expect(wanted.getByRole("article")).toHaveCount(1);
   await expect(wanted.getByRole("article")).toContainText("Hades");
   await expect(wanted.getByRole("article")).toContainText("You both want it");
-
   await expect(page.getByRole("link", { name: "The Matrix", exact: true })).toHaveCount(0);
   const suggested = page.getByRole("region", { name: "You might both like" });
   await expect(suggested.getByText("Like Piranesi, which you rated 8.5").first()).toBeVisible();

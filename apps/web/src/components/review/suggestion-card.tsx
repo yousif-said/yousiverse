@@ -9,9 +9,7 @@ import { useTRPC } from "@/trpc/client";
 
 type Props = {
   suggestionId: string;
-
   summary: string;
-
   children: React.ReactNode;
 };
 
@@ -30,7 +28,6 @@ export function SuggestionCard({ suggestionId, summary, children }: Props) {
   const reject = useMutation(trpc.links.reject.mutationOptions());
   const [settled, setSettled] = useState(false);
   const [problem, setProblem] = useState<string>();
-
   const deciding = useRef(false);
   const busy = approve.isPending || reject.isPending;
 

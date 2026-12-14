@@ -10,7 +10,6 @@ const DEBOUNCE_MS = 300;
 type Props = {
   initialQuery: string;
   type?: SearchView;
-
   people?: boolean;
 };
 

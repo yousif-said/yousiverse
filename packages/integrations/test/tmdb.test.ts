@@ -55,9 +55,7 @@ describe("tmdb.searchAll and getPerson", () => {
     const matrix = person.credits.find((credit) => credit.providerId === "603");
     expect(matrix).toMatchObject({ type: "movie", title: "The Matrix", releaseYear: 1999 });
     expect(matrix?.roles).toContain("Director");
-
     expect(person.credits[0]?.roles).toContain("Director");
-
     const keys = person.credits.map((credit) => `${credit.type}:${credit.providerId}`);
     expect(new Set(keys).size).toBe(keys.length);
     expect(person.credits.flatMap((credit) => credit.roles).join(" ")).not.toMatch(/as Self/i);
@@ -92,7 +90,6 @@ describe("tmdb.getMovie", () => {
       "Lana Wachowski",
       "Lilly Wachowski",
     ]);
-
     expect(named("writer").map((maker) => maker.name)).toEqual([
       "Lana Wachowski",
       "Lilly Wachowski",

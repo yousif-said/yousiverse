@@ -5,7 +5,6 @@ import { storeGlyph } from "@/lib/store-glyphs";
 
 type Props = {
   name: string;
-
   logoUrl?: string | null;
 };
 

@@ -23,7 +23,6 @@ import { areFriends, isBlockedBetween, visibleToOthers } from "../visibility";
 
 const MAX_LISTS_FROM_FOLLOWING = 24;
 const MAX_LISTS_FOUND = 8;
-
 const TILE_TITLES = 4;
 
 const listId = z.uuid();
@@ -32,7 +31,6 @@ const details = {
   name: z.string().trim().min(1).max(100),
   description: z.string().trim().max(500).optional(),
   visibility: z.enum(visibilities).optional(),
-
   mediaTypes: z
     .array(z.enum(mediaTypes))
     .optional()
@@ -59,7 +57,6 @@ function requireCovered(list: { mediaTypes: MediaType[] }, type: MediaType) {
 
 async function putOnList(db: Database, listId: string, mediaId: string) {
   await db.insert(listItems).values({ listId, mediaId }).onConflictDoNothing();
-
   await db.update(lists).set({ updatedAt: sql`now()` }).where(eq(lists.id, listId));
 }
 
@@ -202,7 +199,6 @@ export const listsRouter = router({
         description: lists.description,
         visibility: lists.visibility,
         mediaTypes: lists.mediaTypes,
-
         owner: profiles.username,
         ownerName: shownName,
         ownerPicture: shownPicture,
@@ -233,7 +229,6 @@ export const listsRouter = router({
     return {
       ...publicFields,
       isOwner,
-
       items: withPages(items).map((item) => ({ ...item, genres: genresOf(item.genres) })),
     };
   }),

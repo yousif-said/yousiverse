@@ -4,15 +4,12 @@ const parsed = z
   .object({
     ADMIN_EMAILS: z.string().default(""),
     CONTACT_EMAIL: z.email().optional(),
-
     INNGEST_SIGNING_KEY: z.string().min(1).optional(),
     INNGEST_EVENT_KEY: z.string().min(1).optional(),
-
     UPSTASH_REDIS_REST_URL: z.url().optional(),
     UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
     KV_REST_API_URL: z.url().optional(),
     KV_REST_API_TOKEN: z.string().min(1).optional(),
-
     BLOB_READ_WRITE_TOKEN: z.string().min(1).optional(),
   })
   .parse(process.env);
@@ -27,7 +24,6 @@ export const contactEmail = parsed.CONTACT_EMAIL ?? null;
 
 const redisUrl = parsed.UPSTASH_REDIS_REST_URL ?? parsed.KV_REST_API_URL;
 const redisToken = parsed.UPSTASH_REDIS_REST_TOKEN ?? parsed.KV_REST_API_TOKEN;
-
 export const sharedCacheConfig =
   redisUrl && redisToken ? { url: redisUrl, token: redisToken } : null;
 

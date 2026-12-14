@@ -22,7 +22,6 @@ export default function GlobalError({ error, retry }: ErrorInfo) {
               <button type="button" className="btn btn--primary" onClick={retry}>
                 Try again
               </button>
-
               <a className="btn btn--soft" href="/">
                 Back to Home
               </a>

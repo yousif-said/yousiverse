@@ -31,13 +31,9 @@ export async function findSignInLink(email: string): Promise<string | undefined>
 
 type NewPerson = {
   username?: string;
-
   name?: string;
-
   setUp?: boolean;
-
   privacyChosen?: boolean;
-
   tour?: boolean;
 };
 
@@ -62,7 +58,6 @@ async function fillProfile(page: Page, username: string, name: string) {
 export async function signIn(page: Page, email?: string, person: NewPerson = {}): Promise<void> {
   const address =
     email ?? `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
-
   const earlierLinks = (await findSignInLinks(address)).length;
   if (!person.tour) await skipTour(page);
   await page.goto("/sign-in");

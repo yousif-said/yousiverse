@@ -16,12 +16,10 @@ const isProduction = env.NODE_ENV === "production";
 const SIGN_IN_LINKS_PER_VISITOR = 10;
 const SIGN_IN_LINKS_WINDOW_SECONDS = 60 * 60;
 const SESSION_COPY_MINUTES = 5;
-
 const PHONE_APP_SCHEME = "yousiverse://";
 
 export const signInMethods = {
   google: Boolean(google),
-
   linkIsPrinted: !isProduction,
   linkMinutes: SIGN_IN_LINK_MINUTES,
 };
@@ -31,7 +29,6 @@ let newSignInCode: (email: string) => Promise<string>;
 
 const emailSignIn = magicLink({
   expiresIn: SIGN_IN_LINK_MINUTES * 60,
-
   storeToken: "hashed",
   sendMagicLink: async ({ email, url }) => {
     const code = await newSignInCode(email);
@@ -42,9 +39,7 @@ const emailSignIn = magicLink({
 
 const emailCode = emailOTP({
   expiresIn: SIGN_IN_LINK_MINUTES * 60,
-
   storeOTP: "hashed",
-
   sendVerificationOTP: async () => {},
 });
 
@@ -53,12 +48,9 @@ export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
   database: drizzleAdapter(db, { provider: "pg", usePlural: true }),
   socialProviders: { ...(google && { google }) },
-
   trustedOrigins: [PHONE_APP_SCHEME, ...(isProduction ? [] : ["exp://**"])],
   plugins: [emailSignIn, emailCode, expo()],
-
   session: { cookieCache: { enabled: true, maxAge: SESSION_COPY_MINUTES * 60 } },
-
   user: { changeEmail: { enabled: true } },
   emailVerification: {
     sendVerificationEmail: async ({ user, url }) => {
@@ -66,7 +58,6 @@ export const auth = betterAuth({
       console.info(`\nConfirm-email link for ${user.email}:\n${url}\n`);
     },
   },
-
   rateLimit: {
     enabled: isProduction,
     storage: "database",

@@ -35,6 +35,5 @@ test("a title's page lists more like it", async ({ page }) => {
   await page.goto("/movies/603");
   const alike = page.getByRole("region", { name: "More like this" });
   await expect(alike.getByRole("article").first()).toBeVisible();
-
   await expect(alike.getByRole("link", { name: "The Matrix", exact: true })).toHaveCount(0);
 });

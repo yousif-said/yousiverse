@@ -4,11 +4,8 @@ import { dayAndCountdown, episodeLabel, greeting, longDay, wallColumns, weekdayD
 describe("greeting", () => {
   it("goes by the time of day in the US, whatever the server's clock says", () => {
     expect(greeting("Sam Rivera", new Date("2026-11-26T14:30:00Z"))).toBe("Good morning, Sam.");
-
     expect(greeting("Sam Rivera", new Date("2026-11-26T19:00:00Z"))).toBe("Good afternoon, Sam.");
-
     expect(greeting("Sam Rivera", new Date("2026-11-27T02:00:00Z"))).toBe("Good evening, Sam.");
-
     expect(greeting("Sam Rivera", new Date("2026-11-26T07:00:00Z"))).toBe("Good evening, Sam.");
   });
 

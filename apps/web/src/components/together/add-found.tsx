@@ -18,11 +18,8 @@ import { useTRPC } from "@/trpc/client";
 
 type SearchProps = {
   heading: string;
-
   small?: boolean;
-
   types: MediaType[];
-
   added: string[];
   onAdd: (title: FoundTitle) => Promise<void>;
 };

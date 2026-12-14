@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 type Props = {
   src: string;
   priority: boolean;
-
   title: string | null;
 };
 
@@ -21,7 +20,6 @@ export function ArtImage({ src, priority, title }: Props) {
       if (picture?.naturalWidth === 0) setState("failed");
       return;
     }
-
     let timer: ReturnType<typeof setTimeout> | undefined;
     const near = new IntersectionObserver(
       ([entry]) => {

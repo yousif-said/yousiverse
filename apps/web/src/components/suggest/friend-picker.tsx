@@ -14,7 +14,6 @@ type Person = { username: string; name: string | null; picture: string | null };
 type Props = {
   viewer: Person;
   friends: Person[];
-
   chosen: string[];
   withMe: boolean;
   types: MediaType[];

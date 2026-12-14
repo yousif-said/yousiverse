@@ -31,7 +31,6 @@ import { protectedProcedure, router } from "../trpc";
 const mediaId = z.uuid();
 const MAX_TITLES_ASKED = 300;
 const MAX_TITLES_ADDED = 60;
-
 const PER_STATUS = 60;
 const MAX_PER_STATUS = 3000;
 
@@ -43,7 +42,6 @@ export const librarySorts = ["recent", "title", "rating", "year"] as const;
 export const libraryRouter = router({
   entry: protectedProcedure.input(z.object({ mediaId })).query(async ({ ctx, input }) => {
     const userId = ctx.session.user.id;
-
     const [[entry], progress] = await Promise.all([
       ctx.db
         .select({ status: libraryEntries.status, visibility: libraryEntries.visibility })
@@ -61,7 +59,6 @@ export const libraryRouter = router({
         mediaId,
         status: z.enum(libraryStatuses),
         visibility: z.enum(visibilities).optional(),
-
         rating: ratingValue.optional(),
       }),
     )
@@ -117,7 +114,6 @@ export const libraryRouter = router({
             set: {
               status: input.status,
               visibility: input.visibility,
-
               finishedAt:
                 input.status === "finished"
                   ? sql`coalesce(${libraryEntries.finishedAt}, now())`
@@ -395,9 +391,7 @@ export const libraryRouter = router({
           type: z.enum(mediaTypes).optional(),
           status: z.enum(libraryStatuses).optional(),
           sort: z.enum(librarySorts).optional(),
-
           genre: genreInput,
-
           perStatus: z.number().int().min(1).max(MAX_PER_STATUS).optional(),
         })
         .optional(),
@@ -415,7 +409,6 @@ export const libraryRouter = router({
       const perStatus = input?.perStatus ?? PER_STATUS;
       const genre = genreOfSlug(input?.genre);
       const ofGenre = genre && holdsGenre(media.genres, genre);
-
       const ranked = ctx.db
         .select({
           position:
@@ -429,7 +422,6 @@ export const libraryRouter = router({
           status: libraryEntries.status,
           visibility: libraryEntries.visibility,
           updatedAt: libraryEntries.updatedAt,
-
           rating: ratings.value,
         })
         .from(libraryEntries)

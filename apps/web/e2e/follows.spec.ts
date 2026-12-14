@@ -42,7 +42,6 @@ test("finds a person on the People page, follows them, and is followed back from
   );
   await expect(followers.getByText("You", { exact: true })).toBeVisible();
   await expect(page).toHaveURL(`/u/${grace}`);
-
   await page.keyboard.press("Escape");
   await expect(followers).toHaveCount(0);
   await expect(followerCount).toBeFocused();
@@ -55,7 +54,6 @@ test("finds a person on the People page, follows them, and is followed back from
 
   await other.goto("/");
   await expect(other.getByRole("link", { name: /Notifications\s*1 new/ })).toBeVisible();
-
   await other.goto("/notifications");
   await expect(other).toHaveURL("/notifications?show=followers");
   const news = other.getByRole("region", { name: "New followers" });
@@ -63,7 +61,6 @@ test("finds a person on the People page, follows them, and is followed back from
   const followedBack = other.waitForResponse(/follows\.follow/);
   await news.getByRole("button", { name: "Follow back", exact: true }).click();
   await followedBack;
-
   await expect(other.getByRole("link", { name: /Notifications\s*1 new/ })).toHaveCount(0);
   await expect(news.getByRole("link", { name: /Ada Follower/ })).toBeVisible();
   await expect(other).toHaveURL("/notifications?show=followers");

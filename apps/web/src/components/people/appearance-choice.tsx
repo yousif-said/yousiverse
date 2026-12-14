@@ -8,7 +8,6 @@ const never = () => () => {};
 
 export function AppearanceChoice() {
   const { resolvedTheme, setTheme } = useTheme();
-
   const live = useSyncExternalStore(
     never,
     () => true,

@@ -8,10 +8,8 @@ export type TitleArt = {
   releaseYear?: number | null;
   posterUrl: string | null;
   backdropUrl?: string | null;
-
   artHue?: number | null;
   artSaturation?: number | null;
-
   posterAspect?: number | null;
 };
 

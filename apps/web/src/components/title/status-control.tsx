@@ -26,17 +26,14 @@ type Removed = NonNullable<RouterOutputs["library"]["remove"]>;
 type Props = {
   mediaId: string;
   type: MediaType;
-
   title: string;
   entry: Entry | null;
-
   rated: boolean;
 };
 
 export function StatusControl({ mediaId, type, title, entry, rated }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
-
   const [shown, setShown] = useOptimistic(entry);
   const [failed, setFailed] = useState(false);
   const [finishing, setFinishing] = useState(false);
@@ -68,7 +65,6 @@ export function StatusControl({ mediaId, type, title, entry, rated }: Props) {
 
   function takeOut() {
     setFailed(false);
-
     statuses.current?.querySelector("button")?.focus();
     startTransition(async () => {
       setShown(null);
@@ -77,7 +73,6 @@ export function StatusControl({ mediaId, type, title, entry, rated }: Props) {
           remove.mutateAsync({ mediaId, deleteReview }),
         );
         if (removed === undefined) return;
-
         toast(
           <>
             <cite>{title}</cite>: removed from your library
@@ -181,7 +176,6 @@ export function StatusControl({ mediaId, type, title, entry, rated }: Props) {
         onClose={(finished) => {
           setFinishing(false);
           if (!finished) return;
-
           startTransition(() => {
             setShown({ status: "finished", visibility: shown?.visibility ?? usual });
             router.refresh();

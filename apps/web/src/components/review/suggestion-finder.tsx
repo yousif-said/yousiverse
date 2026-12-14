@@ -9,7 +9,6 @@ import { useTRPC } from "@/trpc/client";
 type Props = { uncheckedTitles: number };
 
 const RETRY_DELAY_MS = 3000;
-
 const MAX_FAILURES_IN_A_ROW = 4;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -50,7 +49,6 @@ export function SuggestionFinder({ uncheckedTitles }: Props) {
           );
           break;
         }
-
         if (failures % 2 === 0) skip += 1;
         await wait(RETRY_DELAY_MS);
       }

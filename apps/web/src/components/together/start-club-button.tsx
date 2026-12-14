@@ -21,7 +21,6 @@ export function StartClubButton() {
     setOpen(false);
     toast("Club started");
     router.push(clubPath(id));
-
     router.refresh();
   }
 

@@ -167,7 +167,6 @@ describe("lists", () => {
     const grace = await signedInAs("Grace");
     const linus = await signedInAs("Linus");
     await ada.caller.follows.follow({ username: "grace" });
-
     await linus.caller.follows.follow({ username: "ada" });
     await ada.caller.lists.create({ name: "Ada's own" });
     await linus.caller.lists.create({ name: "Linus's list" });
@@ -199,7 +198,6 @@ describe("lists", () => {
       { id: expect.any(String), name: "Rainy day films", owner: "ada", mine: true },
       { id: expect.any(String), name: "Films for a rainy day", owner: "grace", mine: false },
     ]);
-
     expect(await ada.caller.lists.search({ query: "%" })).toMatchObject([
       { name: "100% favourites" },
     ]);

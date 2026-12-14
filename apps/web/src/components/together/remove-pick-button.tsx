@@ -10,7 +10,6 @@ type Props = {
   clubId: string;
   mediaId: string;
   title: string;
-
   mine: boolean;
 };
 
@@ -25,7 +24,6 @@ export function RemovePickButton({ clubId, mediaId, title, mine }: Props) {
     setFailed(false);
     try {
       await removePick.mutateAsync({ id: clubId, mediaId });
-
       toast(
         <>
           <cite>{title}</cite>: removed from the club's picks

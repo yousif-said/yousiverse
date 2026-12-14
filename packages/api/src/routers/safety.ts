@@ -184,15 +184,11 @@ export const safetyRouter = router({
         quoted: reports.quoted,
         createdAt: reports.createdAt,
         resolvedAt: reports.resolvedAt,
-
         about: profiles.username,
         aboutName: users.name,
-
         pictureStillShown: sql<boolean>`${reports.subject} = 'picture' and ${reports.quoted} = ${shownPicture}`,
         reporter: reporter.username,
-
         reviewId: reviews.id,
-
         replyId: reviewReplies.id,
         titleType: media.type,
         titleProviderId: media.providerId,
@@ -252,7 +248,6 @@ export const safetyRouter = router({
             .set(resolved)
             .where(and(eq(reports.replyId, report.replyId), isNull(reports.resolvedAt)));
         }
-
         if (input.removeReview && report.subject === "review" && report.reviewId) {
           await tx.delete(reviews).where(eq(reviews.id, report.reviewId));
           await tx

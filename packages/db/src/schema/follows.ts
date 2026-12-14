@@ -13,12 +13,10 @@ export const follows = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
-
     seenAt: timestamp({ withTimezone: true }),
   },
   (table) => [
     unique().on(table.followerId, table.followedId),
-
     index().on(table.followedId),
     check("follows_not_self", sql`${table.followerId} <> ${table.followedId}`),
   ],

@@ -7,7 +7,6 @@ import { Icon } from "@/components/ui/icon";
 
 type Props = {
   href: string;
-
   exact?: boolean;
   children: React.ReactNode;
 };
@@ -25,11 +24,8 @@ export function NavLink({ href, exact = false, children }: Props) {
 
 type BranchProps = {
   href: string;
-
   link: React.ReactNode;
-
   what: string;
-
   children: React.ReactNode;
 };
 

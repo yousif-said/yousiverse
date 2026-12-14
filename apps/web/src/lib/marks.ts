@@ -3,7 +3,6 @@ import { getQueryClient, trpc } from "@/trpc/server";
 
 export type Marks = {
   status: Map<string, LibraryStatus>;
-
   rating: Map<string, number>;
 };
 

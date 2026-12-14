@@ -4,10 +4,8 @@ import { Text } from "./text";
 
 type Props = Omit<PressableProps, "children" | "style"> & {
   label: string;
-
   kind?: "primary" | "soft";
   busy?: boolean;
-
   selected?: boolean;
 };
 

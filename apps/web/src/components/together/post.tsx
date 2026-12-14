@@ -15,9 +15,7 @@ type FeedItem = RouterOutputs["feed"]["following"]["items"][number];
 
 type HeadProps = {
   username: string;
-
   verb: string;
-
   children: React.ReactNode;
 };
 

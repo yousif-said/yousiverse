@@ -24,7 +24,6 @@ async function getThread(params: Props["params"]) {
     getQueryClient().fetchQuery(trpc.discussions.get.queryOptions({ id: threadId })),
     `/clubs/${id}/discussions/${threadId}`,
   );
-
   if (thread.club.id !== id) notFound();
   return thread;
 }
@@ -38,13 +37,10 @@ type MessageProps = {
   author: string | null;
   authorName: string | null;
   authorPicture: string | null;
-
   at: string | Date;
   edited: boolean;
   body: string;
-
   first?: boolean;
-
   children?: React.ReactNode;
 };
 

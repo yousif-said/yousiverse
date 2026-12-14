@@ -11,9 +11,7 @@ import { Icon } from "./icon";
 
 type Props = {
   choices: { name: string; href: string }[];
-
   chosen?: string;
-
   anyHref: string;
 };
 

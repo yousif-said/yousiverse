@@ -110,7 +110,6 @@ export const catalogRouter = router({
         }
       });
       const books = titles.filter((title) => title.type === "book");
-
       const found = folded([...titles, ...stored]).filter((title) => wanted.has(title.type));
 
       return {

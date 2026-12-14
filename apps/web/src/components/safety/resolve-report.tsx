@@ -8,7 +8,6 @@ import { useTRPC } from "@/trpc/client";
 
 type Props = {
   reportId: string;
-
   removes: "review" | "reply" | "picture" | null;
 };
 

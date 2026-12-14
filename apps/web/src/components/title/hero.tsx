@@ -27,22 +27,15 @@ const RELEASE_LABELS: Record<MediaType, string> = {
 
 type Props = {
   title: TitleArt & { mediaId: string };
-
   meta: string[];
-
   by: React.ReactNode;
   tagline: string | null;
-
   comingOn: string | null;
-
   average: number | null;
   ratingCount: number;
-
   followed: FollowedRating[];
   universe: { id: string; name: string } | null;
-
   entry: LibraryEntry | null;
-
   rated: boolean;
 };
 

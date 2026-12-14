@@ -24,7 +24,6 @@ export const libraryEntries = pgTable(
       .references(() => media.id, { onDelete: "cascade" }),
     status: libraryStatus().notNull(),
     visibility: visibility().notNull().default("public"),
-
     finishedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp({ withTimezone: true })

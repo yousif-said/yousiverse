@@ -11,9 +11,7 @@ import { useSyncExternalStore } from "react";
 
 type Question = {
   title: string;
-
   body?: string;
-
   confirm: string;
 };
 type Asked = Question & { answer: (yes: boolean) => void };

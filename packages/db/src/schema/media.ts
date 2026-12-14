@@ -32,27 +32,20 @@ export const media = pgTable(
     releaseYear: integer(),
     posterUrl: text(),
     backdropUrl: text(),
-
     artHue: integer(),
     artSaturation: integer(),
-
     posterAspect: integer(),
     genres: text().array().notNull().default([]),
-
     provider: provider(),
     providerId: text(),
-
     syncedAt: timestamp({ withTimezone: true }),
-
     creditedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
     unique().on(table.provider, table.type, table.providerId),
-
     index().on(table.releaseDate),
     index().on(table.createdAt),
-
     index("media_title_trgm_idx").using("gin", sql`${table.title} gin_trgm_ops`),
   ],
 );
@@ -72,7 +65,6 @@ export const games = pgTable("games", {
   platforms: text().array().notNull().default([]),
   developers: text().array().notNull().default([]),
   publishers: text().array().notNull().default([]),
-
   steamAppId: text(),
 });
 
@@ -82,7 +74,6 @@ export const books = pgTable("books", {
     .references(() => media.id, { onDelete: "cascade" }),
   authors: text().array().notNull().default([]),
   pageCount: integer(),
-
   coverSource: text(),
 });
 

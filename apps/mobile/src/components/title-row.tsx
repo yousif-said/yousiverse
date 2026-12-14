@@ -8,12 +8,10 @@ import { Text } from "./text";
 
 type Props = {
   title: TitleArt & { releaseYear?: number | null };
-
   note?: ReactNode;
 };
 
 const ART_HEIGHT = 84;
-
 const ART_COLUMN = 64;
 
 export function TitleRow({ title, note }: Props) {

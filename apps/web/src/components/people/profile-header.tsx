@@ -11,9 +11,7 @@ import { ProfilePeopleCount } from "./profile-people";
 
 type Props = {
   profile: RouterOutputs["profiles"]["get"];
-
   viewer: string | null;
-
   open?: ProfilePeopleSide;
 };
 

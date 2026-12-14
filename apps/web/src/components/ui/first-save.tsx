@@ -57,7 +57,6 @@ export function FirstSave({ usual: stored, children }: Props) {
     () => waiting !== null,
     () => false,
   );
-
   const [seen, setSeen] = useState(stored);
   if (seen !== stored) {
     setSeen(stored);

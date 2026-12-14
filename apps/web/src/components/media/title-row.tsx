@@ -6,9 +6,7 @@ import { Thumb } from "./artwork";
 
 type Props = {
   title: TitleArt;
-
   sub?: React.ReactNode;
-
   end?: React.ReactNode;
   className?: string;
 } & Omit<React.ComponentProps<"div">, "title">;

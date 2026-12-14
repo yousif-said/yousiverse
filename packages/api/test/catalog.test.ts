@@ -38,7 +38,6 @@ describe("catalog.search", () => {
     const { results, unavailable } = await caller.catalog.search({ query: "severance" });
 
     expect(unavailable).toEqual([]);
-
     expect(results).toContainEqual({
       type: "tv",
       providerId: SEVERANCE,
@@ -47,7 +46,6 @@ describe("catalog.search", () => {
       posterUrl: expect.stringContaining("/w342/"),
       backdropUrl: expect.stringContaining("/w1280/"),
       popularity: expect.any(Number),
-
       score: expect.any(Number),
       status: null,
     });
@@ -59,7 +57,6 @@ describe("catalog.search", () => {
     expect(results).toContainEqual(
       expect.objectContaining({ type: "game", providerId: HADES, title: "Hades" }),
     );
-
     expect(new Set(results.slice(0, 3).map((result) => result.type)).has("game")).toBe(true);
   });
 
@@ -67,7 +64,6 @@ describe("catalog.search", () => {
     const { results } = await caller.catalog.search({ query: "hades", types: ["game"] });
 
     expect(results[0]).toMatchObject({ providerId: HADES, title: "Hades" });
-
     expect(results[1]?.title).toBe("Hades II");
     expect(results[2]?.title).toBe("Hades");
     const scores = results.map((result) => result.score);
@@ -85,7 +81,6 @@ describe("catalog.search", () => {
       name: "Lana Wachowski",
       knownFor: "Directing",
     });
-
     const games = await caller.catalog.search({ query: "lana wachowski", types: ["game"] });
     expect(games.creators.people).toEqual([]);
 
@@ -133,7 +128,6 @@ describe("catalog.search", () => {
     const ada = await signedInAs("Ada");
     const grace = await signedInAs("Grace");
     const { id: mediaId } = await ada.caller.media.game({ providerId: HADES });
-
     const [sameId] = await db
       .insert(media)
       .values({ type: "movie", title: "Same id", provider: "tmdb", providerId: HADES })
@@ -229,7 +223,6 @@ describe("signed out", () => {
 
   it("previews nothing for a title nobody has opened, and stores nothing", async () => {
     expect(await anonymous.catalog.preview({ type: "tv", providerId: SEVERANCE })).toBeNull();
-
     await caller.media.movie({ providerId: MATRIX });
     expect(await anonymous.catalog.preview({ type: "tv", providerId: MATRIX })).toBeNull();
     expect(await db.$count(media)).toBe(1);

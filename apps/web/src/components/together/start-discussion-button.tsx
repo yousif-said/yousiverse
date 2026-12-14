@@ -19,7 +19,6 @@ import { useTRPC } from "@/trpc/client";
 
 type Props = {
   clubId: string;
-
   picks: { mediaId: string; title: string }[];
 };
 

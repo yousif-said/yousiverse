@@ -16,7 +16,6 @@ type Job = { href: string; icon: IconName; title: string; what: string; waiting:
 export default async function ReviewPage() {
   await requireSession("/admin");
   const viewer = await getViewer();
-
   if (!viewer?.isReviewer) notFound();
 
   const queryClient = getQueryClient();

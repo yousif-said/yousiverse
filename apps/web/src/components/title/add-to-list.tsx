@@ -28,15 +28,12 @@ type OwnList = {
   name: string;
   visibility: Visibility;
   itemCount: number;
-
   mediaTypes: MediaType[];
-
   contains: boolean;
 };
 
 type Props = {
   mediaId: string;
-
   title: string;
   type: MediaType;
   lists: OwnList[];
@@ -52,7 +49,6 @@ export function AddToList({ mediaId, title, type, lists: stored }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const [open, setOpen] = useState(false);
-
   const [made, setMade] = useState<OwnList[]>([]);
   const [creating, setCreating] = useState(false);
   const [problem, setProblem] = useState<string>();

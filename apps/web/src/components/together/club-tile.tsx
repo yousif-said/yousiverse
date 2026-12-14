@@ -12,7 +12,6 @@ import { AccessChip } from "./club-parts";
 
 type Props = {
   club: RouterOutputs["clubs"]["discover"][number];
-
   joined: boolean;
 };
 

@@ -107,7 +107,6 @@ export const calendarRouter = router({
                 kind: "release" as const,
                 date,
                 title: { ...title, providerId },
-
                 platforms: platforms ?? [],
               }
             : [],
@@ -125,7 +124,6 @@ export const calendarRouter = router({
             firstEpisode: episodeNumber,
             lastEpisode: last.seasonNumber === seasonNumber ? last.episodeNumber : null,
             count: sameDay.length,
-
             episodeName: sameDay.length === 1 ? episodeName : null,
           };
         }),

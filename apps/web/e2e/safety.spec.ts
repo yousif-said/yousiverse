@@ -69,7 +69,6 @@ test("reports a person to the reviewers, and the owner chooses who reviews", asy
   await expect(owner.getByRole("main")).toContainText("Rex Reported");
   await other.goto("/admin");
   await expect(other.getByRole("heading", { level: 1, name: "Moderation" })).toBeVisible();
-
   await expect(other.getByRole("link", { name: /Choose reviewers/ })).toHaveCount(0);
   expect((await other.goto("/admin/reviewers"))?.status()).toBe(404);
 
@@ -108,7 +107,6 @@ test("changes the sign-in email once the new address is confirmed", async ({ pag
   await page.getByLabel("Change your email").fill(newEmail);
   await page.getByRole("button", { name: "Send link" }).click();
   await expect(page.getByRole("status").filter({ hasText: newEmail })).toBeVisible();
-
   await page.reload();
   await expect(page.getByText(newEmail)).toHaveCount(0);
 

@@ -212,7 +212,6 @@ describe("library progress", () => {
     }
     await caller.ratings.save({ target: { mediaId: ids.game }, value: 38 });
     await caller.ratings.save({ target: { mediaId: ids.movie }, value: 36 });
-
     await caller.ratings.save({ target: { episodeId: ids.s1e1 }, value: 40 });
 
     const titles = async (sort: "rating" | "title" | "year") =>

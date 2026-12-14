@@ -13,7 +13,6 @@ import { Icon } from "@/components/ui/icon";
 import { searchPath, userSearchPath } from "@/lib/media";
 
 let isOpen = false;
-
 let opener: Element | null = null;
 const listeners = new Set<() => void>();
 
@@ -46,7 +45,6 @@ function useShortcuts() {
         return;
       }
       const plainSlash = event.key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey;
-
       const overlaid = document.querySelector('[role="dialog"], [role="menu"]');
       if (plainSlash && !isField(event.target) && !overlaid) {
         event.preventDefault();

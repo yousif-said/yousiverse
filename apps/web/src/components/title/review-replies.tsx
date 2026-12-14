@@ -16,9 +16,7 @@ const MAX_REPLY_LENGTH = 1000;
 
 type Props = {
   reviewId: string;
-
   count: number;
-
   author: string | null;
 };
 

@@ -6,7 +6,6 @@ async function addToList(page: Page, path: string, listName: string) {
   await page.goto(path);
   await page.getByRole("button", { name: "Add to a list" }).click();
   await page.getByRole("checkbox", { name: new RegExp(`^${listName}`) }).click();
-
   const stored = page.waitForResponse(/lists\.addItem/);
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   await stored;
@@ -36,7 +35,6 @@ test("makes a list, fills it from title pages, shares it, then hides and deletes
   await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
 
   await page.goto("/lists");
-
   await page
     .getByRole("region", { name: "Your lists" })
     .getByRole("link", { name: /Weekend picks.*2 titles/ })

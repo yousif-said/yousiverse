@@ -9,9 +9,7 @@ import { toneStyle } from "@/lib/titles";
 
 type Props = {
   universe: UniverseSummary;
-
   finished: number;
-
   heading?: "h2" | "h3";
 };
 

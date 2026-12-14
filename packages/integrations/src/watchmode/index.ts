@@ -20,7 +20,6 @@ export type StreamingOffer = {
   serviceId: number;
   serviceName: string;
   kind: OfferKind;
-
   priceCents: number | null;
   url: string;
 };
@@ -62,9 +61,7 @@ export async function getStreamingOffers(
 export type StreamingService = {
   id: number;
   name: string;
-
   logoUrl: string | null;
-
   subscription: boolean;
 };
 

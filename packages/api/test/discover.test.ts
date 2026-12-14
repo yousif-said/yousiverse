@@ -22,7 +22,6 @@ beforeEach(async () => {
   await db.delete(discoverChecks);
   await db.delete(media);
   await db.delete(users);
-
   vi.useFakeTimers({ now: new Date(`${SHELVES_RECORDED_ON}T17:00:00Z`), toFake: ["Date"] });
 });
 

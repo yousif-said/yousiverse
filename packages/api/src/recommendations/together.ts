@@ -29,12 +29,9 @@ import { ensureSimilarAll, readSimilar } from "./similar";
 export const MAX_GROUP = 6;
 const MAX_WANTED = 12;
 const MAX_SUGGESTED = 12;
-
 const MAX_SEEDS = 16;
 const MIN_SEEDS_EACH = 2;
-
 const DISLIKED_EACH = 2;
-
 const REASONS_SHOWN = 2;
 
 const keyOf = (title: { type: string; providerId: string | null }) =>
@@ -163,7 +160,6 @@ export async function titlesForUs(
     if (status === "dropped") standing.droppedBy.push(username);
     standings.set(mediaId, standing);
   }
-
   const allWanted = [...standings].filter(([, { wantedBy }]) => wantedBy.length > 0);
   const mostWanted = allWanted
     .filter(([, standing]) => ofGenre(standing))
@@ -171,7 +167,6 @@ export async function titlesForUs(
       ([, a], [, b]) =>
         b.wantedBy.length - a.wantedBy.length || b.keen - a.keen || a.name.localeCompare(b.name),
     );
-
   const isOver = ([, { finishedBy, droppedBy }]: (typeof mostWanted)[number]) =>
     (seen ? 0 : finishedBy.length) + droppedBy.length > 0;
   const open = mostWanted.filter((entry) => !isOver(entry)).slice(0, MAX_WANTED);
@@ -223,7 +218,6 @@ export async function titlesForUs(
       ]),
   );
   const complete = await ensureSimilarAll(db, [...sources.values()]);
-
   const [listed, written] = await Promise.all([
     readSimilar(db, [...sources.keys()]),
     db
@@ -239,7 +233,6 @@ export async function titlesForUs(
     finishedBy.set(keyOf(entry), [...(finishedBy.get(keyOf(entry)) ?? []), entry.username]);
   }
   const seenByAll = (key: string) => (finishedBy.get(key)?.length ?? 0) === group.length;
-
   const taken = new Set([
     ...entries
       .filter((entry) => !(seen && entry.status === "finished" && !seenByAll(keyOf(entry))))
@@ -277,7 +270,6 @@ export async function titlesForUs(
       const fits = each.map((entry, index) =>
         entry ? Math.max(-1, Math.min(1, entry.score / (bestFor[index] || 1))) : 0,
       );
-
       const because = each
         .flatMap((entry, index) =>
           (entry?.vouches ?? []).map(({ seed, weight }) => ({
@@ -300,9 +292,7 @@ export async function titlesForUs(
     .slice(0, MAX_SUGGESTED)
     .map(({ title: { genres: _genres, ...title }, because }) => ({
       ...title,
-
       because,
-
       finishedBy: (finishedBy.get(keyOf(title)) ?? []).sort(),
     }));
 
@@ -310,7 +300,6 @@ export async function titlesForUs(
     wanted,
     behind,
     suggested,
-
     genres: genresAmong([...allWanted.map(([, standing]) => standing), ...unseen]),
     withoutFavourites,
     incomplete: !complete,

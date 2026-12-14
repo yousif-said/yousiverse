@@ -22,7 +22,6 @@ function measure(grid: Element, mediaId: string): Box | null {
 
 type Props = {
   links: UniverseLink[];
-
   active: string | null;
 };
 
@@ -34,7 +33,6 @@ export function MapLines({ links, active }: Props) {
     const grid = svg.current?.parentElement;
     if (!grid) return;
     const byKey = new Map(links.map((link) => [`${link.fromMediaId}-${link.toMediaId}`, link]));
-
     const observer = new ResizeObserver(() =>
       setEdges(
         edgePaths(links, (mediaId) => measure(grid, mediaId)).flatMap((edge) => {
@@ -44,7 +42,6 @@ export function MapLines({ links, active }: Props) {
       ),
     );
     observer.observe(grid);
-
     for (const node of grid.querySelectorAll("[data-node]")) observer.observe(node);
     return () => observer.disconnect();
   }, [links]);

@@ -13,9 +13,7 @@ import { useTRPC } from "@/trpc/client";
 
 type Props = {
   initialProfile: RouterOutputs["profiles"]["me"];
-
   host: string | null;
-
   onWelcomed?: () => void;
 };
 

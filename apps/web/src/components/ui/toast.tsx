@@ -13,12 +13,10 @@ type Toast = {
 };
 type Options = {
   failed?: boolean;
-
   action?: Action;
 };
 
 const SHOWN_MS = 2600;
-
 const SHOWN_LONGER_MS = 7000;
 const LEAVING_MS = 400;
 

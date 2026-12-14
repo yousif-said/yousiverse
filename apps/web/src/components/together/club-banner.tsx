@@ -21,7 +21,6 @@ const OBJECTS: Record<MediaType, ReactNode> = {
       <circle className="lit" cx="50" cy="50" r="5" />
     </>
   ),
-
   tv: (
     <>
       <path className="dark" d="M50 26 L30 4 M50 26 L72 6" strokeWidth="3" />
@@ -34,7 +33,6 @@ const OBJECTS: Record<MediaType, ReactNode> = {
       <rect className="dark" x="70" y="86" width="10" height="6" rx="2" />
     </>
   ),
-
   game: (
     <>
       <path d="M22 30 C26 26 34 27 38 28 H62 C66 27 74 26 78 30 C86 38 94 62 92 74 C90 84 80 84 74 76 L66 64 H34 L26 76 C20 84 10 84 8 74 C6 62 14 38 22 30 Z" />
@@ -50,7 +48,6 @@ const OBJECTS: Record<MediaType, ReactNode> = {
       <circle className="lit" cx="70" cy="53" r="4" />
     </>
   ),
-
   book: (
     <>
       <path

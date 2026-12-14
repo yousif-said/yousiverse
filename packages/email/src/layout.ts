@@ -3,12 +3,9 @@ export type EmailContent = { subject: string; html: string; text: string };
 export type EmailParts = {
   subject: string;
   heading: string;
-
   paragraphs: string[];
-
   items?: { text: string; url?: string }[];
   action?: { label: string; url: string };
-
   footnotes?: { text: string; url?: string; linkLabel?: string }[];
 };
 
