@@ -95,7 +95,6 @@ export function RecommendButton({ mediaId, title }: Props) {
             </p>
           ) : everyone.length === 0 ? (
             <p className="dim">
-              Friends are users who follow each other.{" "}
               <Link className="link" href="/people">
                 Find users
               </Link>

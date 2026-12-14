@@ -65,11 +65,9 @@ describe("reviews", () => {
 
     await caller.reviews.save({ target: episode, body: "Great pilot.", rating: 36 });
     expect(await caller.library.watchedEpisodes(show)).toEqual([episode.episodeId]);
-    await expect(caller.library.setWatched({ ...episode, watched: false })).rejects.toMatchObject({
-      code: "CONFLICT",
+    await expect(caller.ratings.remove({ target: episode })).rejects.toMatchObject({
+      code: "PRECONDITION_FAILED",
     });
-    await caller.library.setWatched({ ...episode, watched: false, deleteReview: true });
-    expect((await caller.reviews.list({ target: episode })).mine).toBeNull();
   });
 
   it("has no reviews for a title nobody has reviewed", async () => {

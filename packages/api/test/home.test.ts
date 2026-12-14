@@ -130,7 +130,7 @@ describe("home.summary", () => {
       const game = await addTitle(HADES);
       const [firstEpisode, secondEpisode] = show.episodes as [string, string];
 
-      await ada.caller.library.setWatched({ episodeId: firstEpisode, watched: true });
+      await ada.caller.ratings.save({ target: { episodeId: firstEpisode }, value: 30 });
       await ada.caller.library.save({ mediaId: book, status: "in_progress" });
       await ada.caller.library.save({ mediaId: game, status: "in_progress" });
       await touched(ada, show.id, minutesAgo(30));
@@ -162,9 +162,9 @@ describe("home.summary", () => {
       const ada = await signedInAs("Ada");
       const upcoming = await addShow("Slow Horses", "95480", ["2022-04-01", addDays(today, 3)]);
       const game = await addTitle(HADES);
-      await ada.caller.library.setWatched({
-        episodeId: upcoming.episodes[0] as string,
-        watched: true,
+      await ada.caller.ratings.save({
+        target: { episodeId: upcoming.episodes[0] as string },
+        value: 30,
       });
       await ada.caller.library.save({ mediaId: game, status: "in_progress" });
       await touched(ada, upcoming.id, minutesAgo(20));

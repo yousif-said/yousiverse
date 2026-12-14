@@ -148,11 +148,6 @@ describe("the genre filter on a library, a profile, a list, and a club's picks",
     await ada.caller.library.save({ mediaId: alien, status: "want" });
     await ada.caller.library.save({ mediaId: doom, status: "want", visibility: "private" });
 
-    expect(await grace.caller.profiles.libraryGenres({ username: "ada" })).toEqual(["Horror"]);
-    expect(await ada.caller.profiles.libraryGenres({ username: "ada" })).toEqual([
-      "Horror",
-      "Shooter",
-    ]);
     const shooters = await grace.caller.profiles.library({ username: "ada", genre: "shooter" });
     expect(shooters).toEqual([]);
     const horror = await grace.caller.profiles.library({ username: "ada", genre: "horror" });

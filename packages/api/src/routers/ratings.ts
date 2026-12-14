@@ -1,18 +1,22 @@
 import { TRPCError } from "@trpc/server";
+import type { Database } from "@yousiverse/db";
 import {
   episodes,
+  episodeWatches,
   follows,
   libraryEntries,
   MAX_RATING,
   profiles,
   ratings,
   reviews,
+  seasonRatings,
   seasons,
 } from "@yousiverse/db/schema";
-import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, lte, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
+import { usToday } from "../calendar/dates";
 import { shownName, shownPicture } from "../people";
-import { finish, ratingValue, saveRating } from "../saving";
+import { finish, ratingValue, saveRating, startShow } from "../saving";
 import { resolveTarget, type Target, target } from "../targets";
 import { protectedProcedure, router } from "../trpc";
 import { visibleToOthers } from "../visibility";
@@ -26,19 +30,88 @@ function ratingsOf(target: Target) {
     : and(eq(ratings.mediaId, target.mediaId), isNull(ratings.episodeId));
 }
 
-function summaryFields(userId: string) {
+const seasonTarget = z.object({ seasonId: z.uuid() });
+const rated = z.union([target, seasonTarget]);
+type Rated = z.infer<typeof rated>;
+
+function ratingsFor(target: Rated) {
+  return "seasonId" in target
+    ? { table: seasonRatings, where: eq(seasonRatings.seasonId, target.seasonId) }
+    : { table: ratings, where: ratingsOf(target) };
+}
+
+function summaryFields(userId: string, table: typeof ratings | typeof seasonRatings = ratings) {
   return {
-    average: sql<number | null>`avg(${ratings.value})::float`,
-    count: count(ratings.id),
-    mine: sql<number | null>`max(${ratings.value}) filter (where ${ratings.userId} = ${userId})`,
+    average: sql<number | null>`avg(${table.value})::float`,
+    count: count(table.id),
+    mine: sql<number | null>`max(${table.value}) filter (where ${table.userId} = ${userId})`,
   };
+}
+
+const episodesOf = (db: Pick<Database, "select">, seasonId: string) =>
+  db.select({ id: episodes.id }).from(episodes).where(eq(episodes.seasonId, seasonId));
+
+async function rateSeason(db: Database, userId: string, seasonId: string, value: number) {
+  const [season] = await db
+    .select({ mediaId: seasons.mediaId })
+    .from(seasons)
+    .where(eq(seasons.id, seasonId));
+  if (!season) throw new TRPCError({ code: "NOT_FOUND" });
+  const aired = await db
+    .select({ id: episodes.id })
+    .from(episodes)
+    .where(and(eq(episodes.seasonId, seasonId), lte(episodes.airDate, usToday())));
+  return db.transaction(async (tx) => {
+    await tx
+      .insert(seasonRatings)
+      .values({ userId, seasonId, value })
+      .onConflictDoUpdate({
+        target: [seasonRatings.userId, seasonRatings.seasonId],
+        set: { value, updatedAt: new Date() },
+      });
+    const marked =
+      aired.length === 0
+        ? []
+        : await tx
+            .insert(episodeWatches)
+            .values(aired.map((episode) => ({ userId, episodeId: episode.id })))
+            .onConflictDoNothing({ target: [episodeWatches.userId, episodeWatches.episodeId] })
+            .returning({ id: episodeWatches.episodeId });
+    await startShow(tx, userId, season.mediaId);
+    return { finished: false, watched: marked.length > 0 };
+  });
+}
+
+async function unrateSeason(db: Database, userId: string, seasonId: string) {
+  await db.transaction(async (tx) => {
+    await tx
+      .delete(seasonRatings)
+      .where(and(eq(seasonRatings.userId, userId), eq(seasonRatings.seasonId, seasonId)));
+    const ratedByMe = tx
+      .select({ id: ratings.episodeId })
+      .from(ratings)
+      .innerJoin(episodes, eq(episodes.id, ratings.episodeId))
+      .where(and(eq(ratings.userId, userId), eq(episodes.seasonId, seasonId)));
+    await tx
+      .delete(episodeWatches)
+      .where(
+        and(
+          eq(episodeWatches.userId, userId),
+          inArray(episodeWatches.episodeId, episodesOf(tx, seasonId)),
+          notInArray(episodeWatches.episodeId, ratedByMe),
+        ),
+      );
+  });
 }
 
 export const ratingsRouter = router({
   save: protectedProcedure
-    .input(z.object({ target, value: ratingValue }))
+    .input(z.object({ target: rated, value: ratingValue }))
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id;
+      if ("seasonId" in input.target) {
+        return rateSeason(ctx.db, userId, input.target.seasonId, input.value);
+      }
       const ids = await resolveTarget(ctx.db, input.target);
       return ctx.db.transaction(async (tx) => {
         await saveRating(tx, userId, ids, input.value);
@@ -46,9 +119,10 @@ export const ratingsRouter = router({
       });
     }),
 
-  remove: protectedProcedure.input(z.object({ target })).mutation(async ({ ctx, input }) => {
+  remove: protectedProcedure.input(z.object({ target: rated })).mutation(async ({ ctx, input }) => {
     const userId = ctx.session.user.id;
     const { target } = input;
+    if ("seasonId" in target) return unrateSeason(ctx.db, userId, target.seasonId);
     const reviewed = await ctx.db.$count(
       reviews,
       and(
@@ -64,12 +138,12 @@ export const ratingsRouter = router({
         message: "A review keeps its rating. Delete the review first, then clear it.",
       });
     }
-    if ("mediaId" in input.target) {
+    if ("mediaId" in target) {
       const finished = await ctx.db.$count(
         libraryEntries,
         and(
           eq(libraryEntries.userId, userId),
-          eq(libraryEntries.mediaId, input.target.mediaId),
+          eq(libraryEntries.mediaId, target.mediaId),
           eq(libraryEntries.status, "finished"),
         ),
       );
@@ -80,28 +154,41 @@ export const ratingsRouter = router({
         });
       }
     }
-    await ctx.db.delete(ratings).where(and(eq(ratings.userId, userId), ratingsOf(input.target)));
+    await ctx.db.transaction(async (tx) => {
+      await tx.delete(ratings).where(and(eq(ratings.userId, userId), ratingsOf(target)));
+      if ("episodeId" in target) {
+        await tx
+          .delete(episodeWatches)
+          .where(
+            and(eq(episodeWatches.userId, userId), eq(episodeWatches.episodeId, target.episodeId)),
+          );
+      }
+    });
   }),
 
-  summary: protectedProcedure.input(z.object({ target })).query(async ({ ctx, input }) => {
+  summary: protectedProcedure.input(z.object({ target: rated })).query(async ({ ctx, input }) => {
+    const { table, where } = ratingsFor(input.target);
     const [summary] = await ctx.db
-      .select(summaryFields(ctx.session.user.id))
-      .from(ratings)
-      .where(ratingsOf(input.target));
+      .select(summaryFields(ctx.session.user.id, table))
+      .from(table)
+      .where(where);
     return summary ?? { average: null, count: 0, mine: null };
   }),
 
-  distribution: protectedProcedure.input(z.object({ target })).query(async ({ ctx, input }) => {
-    const halfPoint = sql<number>`floor(${ratings.value} / 2.0)::int`;
-    const rows = await ctx.db
-      .select({ halfPoint, count: count() })
-      .from(ratings)
-      .where(ratingsOf(input.target))
-      .groupBy(halfPoint);
-    const bars = new Array<number>(HALF_POINTS).fill(0);
-    for (const row of rows) bars[row.halfPoint] = row.count;
-    return bars;
-  }),
+  distribution: protectedProcedure
+    .input(z.object({ target: rated }))
+    .query(async ({ ctx, input }) => {
+      const { table, where } = ratingsFor(input.target);
+      const halfPoint = sql<number>`floor(${table.value} / 2.0)::int`;
+      const rows = await ctx.db
+        .select({ halfPoint, count: count() })
+        .from(table)
+        .where(where)
+        .groupBy(halfPoint);
+      const bars = new Array<number>(HALF_POINTS).fill(0);
+      for (const row of rows) bars[row.halfPoint] = row.count;
+      return bars;
+    }),
 
   fromFollowing: protectedProcedure.input(z.object({ target })).query(async ({ ctx, input }) => {
     const viewerId = ctx.session?.user.id;

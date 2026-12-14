@@ -116,7 +116,7 @@ export function AddToList({ mediaId, title, type, lists: stored }: Props) {
               <DialogDescription>{title}</DialogDescription>
             </div>
             {lists.length === 0 ? (
-              <p className="dim">You have no lists yet. Make the first one for this.</p>
+              <p className="dim">You have no lists yet.</p>
             ) : (
               <ul className="rows">
                 {lists.map((list) => {

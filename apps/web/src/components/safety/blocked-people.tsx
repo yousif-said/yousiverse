@@ -27,7 +27,13 @@ export function BlockedPeople({ people }: { people: Person[] }) {
     router.refresh();
   }
 
-  if (people.length === 0) return <p className="dim">You have not blocked anyone.</p>;
+  if (people.length === 0) {
+    return (
+      <div className="empty">
+        <p>No blocked users</p>
+      </div>
+    );
+  }
   return (
     <>
       <ul>

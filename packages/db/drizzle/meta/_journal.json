@@ -316,6 +316,13 @@
       "when": 1797206278268,
       "tag": "0044_green_bishop",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797216334760,
+      "tag": "0045_damp_wraith",
+      "breakpoints": true
     }
   ]
 }

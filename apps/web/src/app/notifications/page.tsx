@@ -315,10 +315,11 @@ async function Notifications({ tab }: { tab: Tab }) {
       )}
 
       {tab === "recommended" && (
-        <section className="section--tight" aria-label="Recommended by friends">
+        <section className="section--tight" aria-labelledby="recommended-heading">
+          <SectionHead title="Recommended by friends" id="recommended-heading" />
           {recommended.length === 0 ? (
             <div className="empty">
-              <p>Nothing recommended yet</p>
+              <p>No recommendations yet</p>
             </div>
           ) : (
             <ul>
@@ -331,7 +332,7 @@ async function Notifications({ tab }: { tab: Tab }) {
                     </Link>
                     <div className="row__sub">
                       <span>
-                        From <MemberName username={each.from} />
+                        Recommended by <MemberName username={each.from} />
                       </span>
                       <span>{midSentence(agoLabel(dayOf(new Date(each.createdAt))))}</span>
                       {each.isNew && <span className="chip">New</span>}

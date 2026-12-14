@@ -67,7 +67,7 @@ test("asks for a rating before marking a title watched, and saves nothing if it 
   );
 });
 
-test("rates one episode in a dialog from its season, which marks it watched", async ({ page }) => {
+test("rates one episode in a dialog from its season, and clears it there", async ({ page }) => {
   await signIn(page);
   await page.goto("/tv/95396/seasons/1");
 
@@ -77,21 +77,20 @@ test("rates one episode in a dialog from its season, which marks it watched", as
   await expect(dialog.getByRole("button", { name: "Save rating" })).toBeDisabled();
   await rate(page, 2);
   await expect(dialog).toBeHidden();
-  await expect(page.getByText("Episode marked watched")).toBeVisible();
+  await expect(page.getByText("Rating saved")).toBeVisible();
 
   await expect(page).toHaveURL("/tv/95396/seasons/1");
   await expect(page.getByText("Your rating: 9.5")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Watched: episode 2" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Rate episode 1" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Watched/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Rate episode 1", exact: true })).toBeVisible();
 
-  await page.getByRole("button", { name: "Watched: episode 2" }).click();
-  const unmarked = page
-    .getByRole("status")
-    .filter({ hasText: "Episode 2 unmarked, and its rating removed" });
+  await page.getByRole("button", { name: "Change your rating of episode 2" }).click();
+  const cleared = page.waitForResponse(/ratings\.remove/);
+  await dialog.getByRole("button", { name: "Clear rating" }).click();
+  await cleared;
+  await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByText("Your rating: 9.5")).toHaveCount(0);
-  await unmarked.getByRole("button", { name: "Undo" }).click();
-  await expect(page.getByText("Your rating: 9.5")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Watched: episode 2" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Rate episode 2", exact: true })).toBeVisible();
 
   await page.goto("/tv/95396");
   await expect(page.getByRole("slider", { name: "Your rating" })).toHaveAttribute(
@@ -100,23 +99,29 @@ test("rates one episode in a dialog from its season, which marks it watched", as
   );
 });
 
-test("marks a whole season watched without asking for ratings, and steps across seasons", async ({
+test("rates a season, stays on the season it was opened on, and steps across seasons", async ({
   page,
 }) => {
   await signIn(page);
-  await page.goto("/tv/95396?season=1");
+  await page.goto("/tv/95396");
 
-  const marked = page.waitForResponse(/library\.setSeasonWatched/);
-  await page.getByRole("button", { name: "Mark season 1 watched" }).click();
-  await marked;
-  await expect(page.getByText(/Season 1: \d+ episodes marked watched/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Watched: episode 1" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Unmark season 1" })).toBeVisible();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Rate season 2" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("heading", { name: "Season 2" })).toBeVisible();
+  await rate(page, 4);
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL("/tv/95396?season=2");
+  await expect(page.getByRole("button", { name: "Change your rating of season 2" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Watching" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
+
+  await page.getByRole("button", { name: "Rate episode 1", exact: true }).click();
+  await rate(page, 2);
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL("/tv/95396?season=2");
+  await expect(page.getByRole("button", { name: "Change your rating of episode 1" })).toBeVisible();
 
   await page.goto("/tv/95396/seasons/1/episodes/9");
   const onward = page.getByRole("navigation", { name: "Episodes either side of this one" });

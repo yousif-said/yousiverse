@@ -65,22 +65,10 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
     : await Promise.all([genresPromise, fetchList()]);
   const genre = genreNamed(genres, choices.genre) ? choices.genre : undefined;
 
-  const totals = Object.fromEntries(
-    LIBRARY_STATUSES.map((each) => [
-      each,
-      counts
-        .filter((row) => row.status === each && (!type || row.type === type))
-        .reduce((sum, row) => sum + row.count, 0),
-    ]),
-  ) as Record<(typeof LIBRARY_STATUSES)[number], number>;
-
   const countOf = (ofType: (typeof MEDIA_TYPES)[number]) =>
     counts.filter((row) => row.type === ofType).reduce((sum, row) => sum + row.count, 0);
   const total = counts.reduce((sum, row) => sum + row.count, 0);
   const pathWith = (change: LibraryChoices) => libraryViewPath({ ...choices, genre, ...change });
-  const seeAll = Object.fromEntries(
-    LIBRARY_STATUSES.map((each) => [each, pathWith({ status: each })]),
-  ) as Record<(typeof LIBRARY_STATUSES)[number], string>;
 
   if (total === 0 && !genre) {
     return (
@@ -159,13 +147,7 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
         <NothingMatches everythingHref={libraryViewPath({ sort })} />
       ) : (
         <>
-          <LibraryShelves
-            entries={entries}
-            status={status}
-            today={usToday()}
-            totals={totals}
-            seeAll={seeAll}
-          />
+          <LibraryShelves entries={entries} status={status} today={usToday()} />
           {status && more.includes(status) && (
             <ShowMore href={pathWith({ show: perStatus + SHOW_STEP })} />
           )}

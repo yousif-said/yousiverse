@@ -11,31 +11,33 @@ import {
 } from "@yousiverse/ui/components/dialog";
 import Link from "next/link";
 import { type ReactElement, useState } from "react";
+import type { RatingTarget } from "@/lib/targets";
 import { useTRPC } from "@/trpc/client";
 import { RatingDialControl } from "./rating-dial-control";
 
 type Props = {
-  episodeId: string;
+  target: Exclude<RatingTarget, { mediaId: string }>;
   name: string;
   place: string;
-  href: string;
+  href?: string;
+  stayAt?: string;
   children: ReactElement;
 };
 
-export function EpisodeRating({ episodeId, name, place, href, children }: Props) {
+export function RatingInDialog({ target, name, place, href, stayAt, children }: Props) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
-  const target = { episodeId };
   const summary = useQuery({ ...trpc.ratings.summary.queryOptions({ target }), enabled: open });
   const bars = useQuery({ ...trpc.ratings.distribution.queryOptions({ target }), enabled: open });
 
   function changeOpen(next: boolean) {
     setOpen(next);
+    if (next && stayAt) window.history.replaceState(null, "", stayAt);
     if (!next) void queryClient.invalidateQueries(trpc.ratings.pathFilter());
   }
 
-  const reviewsLink = (
+  const reviewsLink = href && (
     <Link className="btn btn--ghost mr-auto" href={href} prefetch={false}>
       Reviews and more
     </Link>
@@ -58,7 +60,7 @@ export function EpisodeRating({ episodeId, name, place, href, children }: Props)
             following={[]}
             average={summary.data.average}
             count={summary.data.count}
-            alsoDone="Episode marked watched"
+            alsoDone="Rating saved"
             keptBy={null}
             inDialog={{ aside: reviewsLink, onSaved: () => changeOpen(false) }}
           />

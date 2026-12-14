@@ -13,17 +13,10 @@ import {
 } from "@yousiverse/db/schema";
 import { and, asc, count, desc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import { z } from "zod";
-import { usToday } from "../calendar/dates";
 import { ensureImported } from "../catalog/import";
 import { eachWord, genreInput, genreOfSlug, genresOf, holdsGenre } from "../genres";
 import { progressFor } from "../progress";
-import {
-  MAX_REVIEW_LENGTH,
-  ratingValue,
-  startShow,
-  usualVisibility,
-  watchEpisode,
-} from "../saving";
+import { MAX_REVIEW_LENGTH, ratingValue, usualVisibility } from "../saving";
 import { resolveTarget } from "../targets";
 import { hasPage, titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
@@ -262,95 +255,6 @@ export const libraryRouter = router({
       );
     return watched.map((watch) => watch.episodeId);
   }),
-
-  setWatched: protectedProcedure
-    .input(
-      z.object({
-        episodeId: z.uuid(),
-        watched: z.boolean(),
-        deleteReview: z.boolean().default(false),
-      }),
-    )
-    .mutation(async ({ ctx, input }) => {
-      const userId = ctx.session.user.id;
-      const [episode] = await ctx.db
-        .select({ mediaId: seasons.mediaId })
-        .from(episodes)
-        .innerJoin(seasons, eq(seasons.id, episodes.seasonId))
-        .where(eq(episodes.id, input.episodeId));
-      if (!episode) throw new TRPCError({ code: "NOT_FOUND" });
-
-      if (!input.watched) {
-        return ctx.db.transaction(async (tx) => {
-          const deleted = await tx
-            .delete(reviews)
-            .where(and(eq(reviews.userId, userId), eq(reviews.episodeId, input.episodeId)))
-            .returning({ id: reviews.id });
-          if (deleted.length > 0 && !input.deleteReview) throw reviewInTheWay();
-          await tx
-            .delete(episodeWatches)
-            .where(
-              and(eq(episodeWatches.userId, userId), eq(episodeWatches.episodeId, input.episodeId)),
-            );
-          const [removed] = await tx
-            .delete(ratings)
-            .where(and(eq(ratings.userId, userId), eq(ratings.episodeId, input.episodeId)))
-            .returning({ value: ratings.value });
-          return { rating: removed?.value ?? null };
-        });
-      }
-      await ctx.db.transaction((tx) =>
-        watchEpisode(tx, userId, { id: input.episodeId, mediaId: episode.mediaId }),
-      );
-      return { rating: null };
-    }),
-
-  setSeasonWatched: protectedProcedure
-    .input(z.object({ seasonId: z.uuid(), watched: z.boolean() }))
-    .mutation(async ({ ctx, input }) => {
-      const userId = ctx.session.user.id;
-      const [season] = await ctx.db
-        .select({ mediaId: seasons.mediaId })
-        .from(seasons)
-        .where(eq(seasons.id, input.seasonId));
-      if (!season) throw new TRPCError({ code: "NOT_FOUND" });
-      const ofSeason = ctx.db
-        .select({ id: episodes.id })
-        .from(episodes)
-        .where(eq(episodes.seasonId, input.seasonId));
-
-      if (!input.watched) {
-        return ctx.db.transaction(async (tx) => {
-          const cleared = await tx
-            .delete(episodeWatches)
-            .where(
-              and(eq(episodeWatches.userId, userId), inArray(episodeWatches.episodeId, ofSeason)),
-            )
-            .returning({ id: episodeWatches.episodeId });
-          await tx
-            .delete(ratings)
-            .where(and(eq(ratings.userId, userId), inArray(ratings.episodeId, ofSeason)));
-          await tx
-            .delete(reviews)
-            .where(and(eq(reviews.userId, userId), inArray(reviews.episodeId, ofSeason)));
-          return { changed: cleared.length };
-        });
-      }
-      const aired = await ctx.db
-        .select({ id: episodes.id })
-        .from(episodes)
-        .where(and(eq(episodes.seasonId, input.seasonId), lte(episodes.airDate, usToday())));
-      if (aired.length === 0) return { changed: 0 };
-      return ctx.db.transaction(async (tx) => {
-        const marked = await tx
-          .insert(episodeWatches)
-          .values(aired.map((episode) => ({ userId, episodeId: episode.id })))
-          .onConflictDoNothing({ target: [episodeWatches.userId, episodeWatches.episodeId] })
-          .returning({ id: episodeWatches.episodeId });
-        await startShow(tx, userId, season.mediaId);
-        return { changed: marked.length };
-      });
-    }),
 
   statuses: protectedProcedure
     .input(z.object({ mediaIds: z.array(mediaId).max(MAX_TITLES_ASKED) }))

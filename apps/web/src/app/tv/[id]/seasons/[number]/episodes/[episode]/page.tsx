@@ -3,7 +3,6 @@ import { cn } from "cn";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { WatchedButton } from "@/components/title/episodes-watched";
 import { RatingDial } from "@/components/title/rating-dial";
 import { RatingDraft } from "@/components/title/rating-draft";
 import { Reviews } from "@/components/title/reviews";
@@ -53,12 +52,6 @@ export default async function EpisodePage({ params }: Props) {
   const aired = episode.airDate !== null && episode.airDate <= usToday();
   const picture = episode.stillUrl ?? show.backdropUrl;
 
-  const watched = aired
-    ? await getQueryClient().fetchQuery(
-        trpc.library.watchedEpisodes.queryOptions({ mediaId: show.mediaId }),
-      )
-    : null;
-
   return (
     <>
       <Ambient src={picture} />
@@ -81,15 +74,6 @@ export default async function EpisodePage({ params }: Props) {
                   : `Season ${season.seasonNumber}, episode ${episode.episodeNumber}`}
               </span>
             }
-            actions={
-              watched && (
-                <WatchedButton
-                  episodeId={episode.id}
-                  episodeNumber={episode.episodeNumber}
-                  watched={watched.includes(episode.id)}
-                />
-              )
-            }
           >
             <p className="dim">
               {episode.airDate ? (
@@ -109,7 +93,7 @@ export default async function EpisodePage({ params }: Props) {
           {aired ? (
             <RatingDraft>
               <div className="verdict">
-                <RatingDial target={target} alsoDone="Episode marked watched" friends={false} />
+                <RatingDial target={target} alsoDone="Rating saved" friends={false} />
                 <Reviews
                   target={target}
                   heading="Reviews of this episode"

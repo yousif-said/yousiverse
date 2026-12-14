@@ -54,14 +54,14 @@ export function ReviewersForm({ reviewers }: { reviewers: Person[] }) {
   return (
     <>
       <form onSubmit={add} className="field" style={{ maxWidth: 420 }}>
-        <label htmlFor="reviewer-username">Make someone a reviewer</label>
+        <label htmlFor="reviewer-username">Add a reviewer</label>
         <div style={{ display: "flex", gap: 10 }}>
           <Input
             id="reviewer-username"
             name="username"
             required
             maxLength={21}
-            placeholder="Their username"
+            placeholder="Username"
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}

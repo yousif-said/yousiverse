@@ -13,6 +13,7 @@ import {
   ratings,
   reviewReplies,
   reviews,
+  seasonRatings,
   seasons,
   titleRecommendations,
   users,
@@ -212,11 +213,25 @@ export async function exportOf(db: Database, userId: string) {
     listsById.set(listId, list);
   }
 
+  const seasonsRated = await db
+    .select({
+      ...titleFields,
+      season: seasons.seasonNumber,
+      rating: seasonRatings.value,
+      ratedAt: seasonRatings.updatedAt,
+    })
+    .from(seasonRatings)
+    .innerJoin(seasons, eq(seasons.id, seasonRatings.seasonId))
+    .innerJoin(media, eq(media.id, seasons.mediaId))
+    .where(eq(seasonRatings.userId, userId))
+    .orderBy(asc(media.title), asc(seasons.seasonNumber));
+
   return {
     exportedAt: new Date(),
     profile: profile ?? null,
     library: library.map((entry) => ({ ...entry, rating: outOfTen(entry.rating) })),
     episodeRatings: episodeRatings.map((row) => ({ ...row, rating: outOfTen(row.rating) })),
+    seasonRatings: seasonsRated.map((row) => ({ ...row, rating: outOfTen(row.rating) })),
     episodesWatched: watched,
     reviews: written,
     lists: [...listsById.values()],

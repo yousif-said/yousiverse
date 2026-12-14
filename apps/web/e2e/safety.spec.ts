@@ -27,7 +27,7 @@ test("blocks a person, which hides each from the other, and unblocks them", asyn
   const blocked = page.getByRole("region", { name: "Blocked" });
   await expect(blocked).toContainText("Grace Blocked");
   await blocked.getByRole("button", { name: "Unblock Grace Blocked" }).click();
-  await expect(blocked).toContainText("You have not blocked anyone.");
+  await expect(blocked).toContainText("No blocked users");
   expect((await other.goto(`/u/${ada}`))?.status()).toBe(200);
   await other.close();
 });
@@ -64,7 +64,7 @@ test("reports a person to the reviewers, and the owner chooses who reviews", asy
   await expect(report).toContainText("Closed today");
 
   await owner.goto("/admin/reviewers");
-  await owner.getByLabel("Make someone a reviewer").fill(reported);
+  await owner.getByLabel("Add a reviewer").fill(reported);
   await owner.getByRole("button", { name: "Add" }).click();
   await expect(owner.getByRole("main")).toContainText("Rex Reported");
   await other.goto("/admin");

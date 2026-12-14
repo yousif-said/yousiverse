@@ -41,7 +41,7 @@ import { z } from "zod";
 import { containing } from "../containing";
 import { DRAWINGS } from "../drawings";
 import { exportOf } from "../export";
-import { eachWord, genreInput, genreOfSlug, genresOf, holdsGenre } from "../genres";
+import { genreInput, genreOfSlug, holdsGenre } from "../genres";
 import { shownPicture } from "../people";
 import {
   canUploadPictures,
@@ -249,31 +249,6 @@ export const profilesRouter = router({
         .orderBy(...order)
         .limit(input.limit ?? MAX_ENTRIES_SHOWN);
       return withPages(entries);
-    }),
-
-  libraryGenres: protectedProcedure
-    .input(profileSeen.extend({ type: z.enum(mediaTypes).optional() }))
-    .query(async ({ ctx, input }) => {
-      const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
-      const words = await ctx.db
-        .selectDistinct({ word: eachWord(media.genres) })
-        .from(libraryEntries)
-        .innerJoin(media, eq(media.id, libraryEntries.mediaId))
-        .where(
-          and(
-            eq(libraryEntries.userId, userId),
-            await shownOnProfile(
-              ctx.db,
-              ctx.session.user.id,
-              userId,
-              libraryEntries.visibility,
-              input.asOthers,
-            ),
-            hasPage,
-            input.type && eq(media.type, input.type),
-          ),
-        );
-      return genresOf(words.map(({ word }) => word));
     }),
 
   stats: protectedProcedure.input(profileSeen).query(async ({ ctx, input }) => {

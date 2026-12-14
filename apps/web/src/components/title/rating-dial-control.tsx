@@ -12,14 +12,14 @@ import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import { formatRating, pluralize } from "@/lib/format";
 import { profilePath } from "@/lib/profile";
-import type { Target } from "@/lib/targets";
+import type { RatingTarget } from "@/lib/targets";
 import { useTRPC } from "@/trpc/client";
 import { MAX_RATING } from "./rating-dial-scale";
 import { useRatingDraft } from "./rating-draft";
 import { percentAlong, RatingScale } from "./rating-scale";
 
 type Props = {
-  target: Target;
+  target: RatingTarget;
   initialValue: number | null;
   bars: number[];
   following: { username: string; name: string | null; picture: string | null; value: number }[];

@@ -18,7 +18,7 @@ export default async function ReviewersPage() {
       <Crumb href="/admin">Moderation</Crumb>
       <PageHeader
         title="Reviewers"
-        lede="A reviewer can approve franchise links and read reports. They cannot choose other reviewers; only you can."
+        lede="A reviewer can approve franchise links and read reports."
       />
       <ReviewersForm reviewers={reviewers} />
     </div>

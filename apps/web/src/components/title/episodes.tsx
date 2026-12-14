@@ -7,11 +7,9 @@ import { untilLabel, usToday } from "@/lib/days";
 import { formatDate, formatRuntime, pluralize } from "@/lib/format";
 import { mediaPath } from "@/lib/media";
 import { getQueryClient, trpc } from "@/trpc/server";
-import { EpisodeRating } from "./episode-rating";
+import { RatingInDialog } from "./episode-rating";
 import { hasAired, openingSeason, seasonsToShow } from "./episodes-season";
-import { WatchedTick } from "./episodes-watched";
 import { Heatmap } from "./heatmap";
-import { SeasonWatched } from "./season-watched";
 
 type Props = {
   show: { mediaId: string; providerId: string; title: string };
@@ -27,10 +25,9 @@ const seasonLabel = (seasonNumber: number) =>
 export async function Episodes({ show, season, linkTo = "show" }: Props) {
   const queryClient = getQueryClient();
   const { mediaId } = show;
-  const [stored, ratings, watchedIds, entry] = await Promise.all([
+  const [stored, ratings, entry] = await Promise.all([
     queryClient.fetchQuery(trpc.media.episodes.queryOptions({ mediaId })),
     queryClient.fetchQuery(trpc.ratings.forShow.queryOptions({ mediaId })),
-    queryClient.fetchQuery(trpc.library.watchedEpisodes.queryOptions({ mediaId })),
     queryClient.fetchQuery(trpc.library.entry.queryOptions({ mediaId })),
   ]);
 
@@ -49,12 +46,18 @@ export async function Episodes({ show, season, linkTo = "show" }: Props) {
       ? `${showPath}?season=${seasonNumber}`
       : `${showPath}/seasons/${seasonNumber}`;
   const ratingOf = new Map(ratings.map((rating) => [rating.episodeId, rating]));
-  const watched = new Set(watchedIds);
   const charted = seasons.filter(({ episodes }) => episodes.length > 0);
   const counted = charted.filter(({ seasonNumber }) => seasonNumber > 0);
   const episodeCount = counted.reduce((count, { episodes }) => count + episodes.length, 0);
   const hasStills = selected.episodes.some((episode) => episode.stillUrl);
-  const airedInSeason = selected.episodes.filter((episode) => hasAired(episode, today));
+  const seasonOut = selected.episodes.some((episode) => hasAired(episode, today));
+  const seasonName = seasonLabel(selected.seasonNumber);
+  const seasonRating = seasonOut
+    ? await queryClient.fetchQuery(
+        trpc.ratings.summary.queryOptions({ target: { seasonId: selected.id } }),
+      )
+    : null;
+  const stayAt = linkTo === "show" ? seasonPath(selected.seasonNumber) : undefined;
 
   return (
     <section aria-labelledby="episodes-h">
@@ -65,7 +68,13 @@ export async function Episodes({ show, season, linkTo = "show" }: Props) {
       />
 
       {charted.length > 0 && charted.length <= MOST_SEASONS_IN_HEATMAP && (
-        <Heatmap showPath={showPath} seasons={charted} ratings={ratingOf} today={today} />
+        <Heatmap
+          showPath={showPath}
+          seasons={charted}
+          ratings={ratingOf}
+          today={today}
+          stayAt={stayAt}
+        />
       )}
 
       <div className="toolbar" style={{ margin: "28px 0 6px" }}>
@@ -78,15 +87,30 @@ export async function Episodes({ show, season, linkTo = "show" }: Props) {
             current: seasonNumber === selected.seasonNumber,
           }))}
         />
-        {airedInSeason.length > 0 && (
-          <SeasonWatched
-            seasonId={selected.id}
-            name={seasonLabel(selected.seasonNumber)}
-            allWatched={airedInSeason.every((episode) => watched.has(episode.id))}
-            ratedCount={
-              selected.episodes.filter((episode) => ratingOf.get(episode.id)?.mine != null).length
-            }
-          />
+        {seasonRating && (
+          <div className="season-rating">
+            {seasonRating.mine != null && <span className="hint">Your rating</span>}
+            <RatingInDialog
+              target={{ seasonId: selected.id }}
+              name={seasonName}
+              place={show.title}
+              stayAt={stayAt}
+            >
+              {seasonRating.mine != null ? (
+                <button
+                  type="button"
+                  className="ep__rated"
+                  aria-label={`Change your rating of ${seasonName.toLowerCase()}`}
+                >
+                  <Score value={seasonRating.mine} large />
+                </button>
+              ) : (
+                <button type="button" className="btn btn--sm btn--soft">
+                  Rate {seasonName.toLowerCase()}
+                </button>
+              )}
+            </RatingInDialog>
+          </div>
         )}
       </div>
 
@@ -146,11 +170,12 @@ export async function Episodes({ show, season, linkTo = "show" }: Props) {
                 </div>
                 <div className="ep__end">
                   {out ? (
-                    <EpisodeRating
-                      episodeId={episode.id}
+                    <RatingInDialog
+                      target={{ episodeId: episode.id }}
                       name={episode.name}
-                      place={`${seasonLabel(selected.seasonNumber)}, episode ${episodeNumber}`}
+                      place={`${seasonName}, episode ${episodeNumber}`}
                       href={href}
+                      stayAt={stayAt}
                     >
                       {rating?.mine != null ? (
                         <button
@@ -165,18 +190,11 @@ export async function Episodes({ show, season, linkTo = "show" }: Props) {
                           Rate<span className="sr-only"> episode {episodeNumber}</span>
                         </button>
                       )}
-                    </EpisodeRating>
+                    </RatingInDialog>
                   ) : (
                     <span className="chip chip--line">
                       {episode.airDate ? untilLabel(episode.airDate, today) : "To be announced"}
                     </span>
-                  )}
-                  {out && (
-                    <WatchedTick
-                      episodeId={episode.id}
-                      episodeNumber={episodeNumber}
-                      watched={watched.has(episode.id)}
-                    />
                   )}
                 </div>
               </li>

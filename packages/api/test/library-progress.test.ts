@@ -72,7 +72,7 @@ describe("library progress", () => {
   it("puts a show in progress when its first episode is watched", async () => {
     const { caller } = await signedInAs("Ada");
 
-    await caller.library.setWatched({ episodeId: ids.s1e1, watched: true });
+    await caller.ratings.save({ target: { episodeId: ids.s1e1 }, value: 30 });
 
     expect(await caller.library.entry({ mediaId: ids.show })).toMatchObject({
       status: "in_progress",
@@ -84,7 +84,7 @@ describe("library progress", () => {
   it("moves a wanted show to in progress, but leaves a finished or dropped one alone", async () => {
     const ada = await signedInAs("Ada");
     await ada.caller.library.save({ mediaId: ids.show, status: "want", visibility: "private" });
-    await ada.caller.library.setWatched({ episodeId: ids.s1e1, watched: true });
+    await ada.caller.ratings.save({ target: { episodeId: ids.s1e1 }, value: 30 });
     expect(await ada.caller.library.entry({ mediaId: ids.show })).toMatchObject({
       status: "in_progress",
       visibility: "private",
@@ -92,14 +92,14 @@ describe("library progress", () => {
 
     const grace = await signedInAs("Grace");
     await grace.caller.library.save({ mediaId: ids.show, status: "dropped" });
-    await grace.caller.library.setWatched({ episodeId: ids.s1e1, watched: true });
+    await grace.caller.ratings.save({ target: { episodeId: ids.s1e1 }, value: 30 });
     expect((await grace.caller.library.entry({ mediaId: ids.show }))?.status).toBe("dropped");
   });
 
   it("says which episode is next, counting within its season and leaving out specials", async () => {
     const { caller } = await signedInAs("Ada");
-    await caller.library.setWatched({ episodeId: ids.special, watched: true });
-    await caller.library.setWatched({ episodeId: ids.s1e1, watched: true });
+    await caller.ratings.save({ target: { episodeId: ids.special }, value: 30 });
+    await caller.ratings.save({ target: { episodeId: ids.s1e1 }, value: 30 });
 
     expect((await caller.library.entry({ mediaId: ids.show }))?.progress).toEqual({
       kind: "episodes",
@@ -119,7 +119,7 @@ describe("library progress", () => {
   it("has nothing next once every episode is watched, and forgets an episode unmarked", async () => {
     const { caller } = await signedInAs("Ada");
     for (const episodeId of [ids.s1e1, ids.s1e2, ids.s2e1]) {
-      await caller.library.setWatched({ episodeId, watched: true });
+      await caller.ratings.save({ target: { episodeId }, value: 30 });
     }
     expect((await caller.library.entry({ mediaId: ids.show }))?.progress).toMatchObject({
       watched: 3,
@@ -127,8 +127,8 @@ describe("library progress", () => {
       next: null,
     });
 
-    await caller.library.setWatched({ episodeId: ids.s2e1, watched: false });
-    await caller.library.setWatched({ episodeId: ids.s2e1, watched: false });
+    await caller.ratings.remove({ target: { episodeId: ids.s2e1 } });
+    await caller.ratings.remove({ target: { episodeId: ids.s2e1 } });
 
     expect((await caller.library.entry({ mediaId: ids.show }))?.progress).toMatchObject({
       watched: 2,
@@ -139,7 +139,7 @@ describe("library progress", () => {
   it("keeps each person's watched episodes to themselves", async () => {
     const ada = await signedInAs("Ada");
     const grace = await signedInAs("Grace");
-    await ada.caller.library.setWatched({ episodeId: ids.s1e1, watched: true });
+    await ada.caller.ratings.save({ target: { episodeId: ids.s1e1 }, value: 30 });
 
     expect(await grace.caller.library.watchedEpisodes({ mediaId: ids.show })).toEqual([]);
     expect(await grace.caller.library.entry({ mediaId: ids.show })).toBeNull();
@@ -149,7 +149,7 @@ describe("library progress", () => {
     const { caller } = await signedInAs("Ada");
 
     await expect(
-      caller.library.setWatched({ episodeId: missingId, watched: true }),
+      caller.ratings.save({ target: { episodeId: missingId }, value: 30 }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 

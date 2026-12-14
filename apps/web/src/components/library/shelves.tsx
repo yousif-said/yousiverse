@@ -11,8 +11,6 @@ type Props = {
   entries: LibraryListEntry[];
   status?: LibraryStatus;
   today: string;
-  totals: Record<LibraryStatus, number>;
-  seeAll: Record<LibraryStatus, string>;
 };
 
 function EntryMeta({ entry, today }: { entry: LibraryListEntry; today: string }) {
@@ -40,7 +38,7 @@ function cards(entries: LibraryListEntry[], today: string) {
   ));
 }
 
-export function LibraryShelves({ entries, status, today, totals, seeAll }: Props) {
+export function LibraryShelves({ entries, status, today }: Props) {
   if (status) return <Wall>{cards(entries, today)}</Wall>;
 
   return SHELF_ORDER.map((group) => {
@@ -61,15 +59,6 @@ export function LibraryShelves({ entries, status, today, totals, seeAll }: Props
               {STATUS_LABELS[group]}
             </span>
           }
-          more={{
-            href: seeAll[group],
-            label: (
-              <>
-                See all {totals[group].toLocaleString("en-US")}
-                <span className="sr-only"> {STATUS_LABELS[group]}</span>
-              </>
-            ),
-          }}
         />
         <Shelf>{cards(onShelf, today)}</Shelf>
       </section>

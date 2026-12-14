@@ -71,6 +71,8 @@ function LeadTitle({ lead, today }: { lead: Lead; today: string }) {
           <LeadActions
             episodeId={episodeOut.id}
             episodeNumber={episodeOut.episodeNumber}
+            name={episodeOut.name}
+            place={`${lead.title}, ${episodeLabel(episodeOut.seasonNumber, episodeOut.episodeNumber)}`}
             episodeHref={`${titleHref}/seasons/${episodeOut.seasonNumber}/episodes/${episodeOut.episodeNumber}`}
           />
         )}

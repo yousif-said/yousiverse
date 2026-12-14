@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { shortDate } from "@/lib/days";
 import { formatRating } from "@/lib/format";
-import { EpisodeRating } from "./episode-rating";
+import { RatingInDialog } from "./episode-rating";
 import { hasAired } from "./episodes-season";
 
 type Episode = { id: string; episodeNumber: number; name: string; airDate: string | null };
@@ -14,6 +14,7 @@ type Props = {
   seasons: { seasonNumber: number; episodes: Episode[] }[];
   ratings: Map<string, Rating>;
   today: string;
+  stayAt?: string;
 };
 
 const DARKEST_AT = 7.2;
@@ -22,13 +23,14 @@ const DARK_TEXT_ABOVE = 0.52;
 
 type CellProps = {
   href: string;
+  stayAt?: string;
   place: string;
   episode: Episode;
   rating: Rating | undefined;
   aired: boolean;
 };
 
-function Cell({ href, place, episode, rating, aired }: CellProps) {
+function Cell({ href, stayAt, place, episode, rating, aired }: CellProps) {
   const average = rating?.average == null ? null : rating.average / 4;
   const mine = rating?.mine ?? null;
   const strength =
@@ -66,7 +68,13 @@ function Cell({ href, place, episode, rating, aired }: CellProps) {
     );
   }
   return (
-    <EpisodeRating episodeId={episode.id} name={episode.name} place={place} href={href}>
+    <RatingInDialog
+      target={{ episodeId: episode.id }}
+      name={episode.name}
+      place={place}
+      href={href}
+      stayAt={stayAt}
+    >
       <button
         type="button"
         className={className}
@@ -76,11 +84,11 @@ function Cell({ href, place, episode, rating, aired }: CellProps) {
       >
         {shown}
       </button>
-    </EpisodeRating>
+    </RatingInDialog>
   );
 }
 
-export function Heatmap({ showPath, seasons, ratings, today }: Props) {
+export function Heatmap({ showPath, seasons, ratings, today, stayAt }: Props) {
   const columns = Math.max(...seasons.map((season) => season.episodes.length));
 
   return (
@@ -106,6 +114,7 @@ export function Heatmap({ showPath, seasons, ratings, today }: Props) {
                     ? `Special ${episode.episodeNumber}`
                     : `Season ${seasonNumber}, episode ${episode.episodeNumber}`
                 }
+                stayAt={stayAt}
                 episode={episode}
                 rating={ratings.get(episode.id)}
                 aired={hasAired(episode, today)}
