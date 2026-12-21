@@ -5,7 +5,7 @@ test("shows the front door to a visitor, with the sign-in form and no shell", as
   await page.goto("/");
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Everything you watch, play, and read. One universe.",
+    "Everything you watch, play, and read. Your youniverse.",
   );
   await expect(page.getByLabel("Email")).toBeVisible();
   await expect(page.getByRole("button", { name: "Send sign-in link" })).toBeVisible();

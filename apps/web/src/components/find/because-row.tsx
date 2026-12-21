@@ -58,7 +58,7 @@ export function BecauseRow({ seed, children }: Props) {
       router.refresh();
     } catch {
       setHidden(false);
-      toast("Could not hide this row", { failed: true });
+      toast("Couldn't hide this row", { failed: true });
     }
   }
 

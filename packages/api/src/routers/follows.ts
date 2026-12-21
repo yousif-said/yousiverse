@@ -74,7 +74,7 @@ export const followsRouter = router({
     const followedId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
     const followerId = ctx.session.user.id;
     if (followedId === followerId) {
-      throw new TRPCError({ code: "BAD_REQUEST", message: "You cannot follow yourself." });
+      throw new TRPCError({ code: "BAD_REQUEST", message: "You can't follow yourself" });
     }
     await ctx.db.insert(follows).values({ followerId, followedId }).onConflictDoNothing();
   }),

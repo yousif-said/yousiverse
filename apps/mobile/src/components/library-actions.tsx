@@ -53,8 +53,7 @@ export function LibraryActions({
       }),
     ]);
   };
-  const failed = (error: unknown) =>
-    setProblem(messageOf(error, "Could not save. Check your connection and try again."));
+  const failed = (error: unknown) => setProblem(messageOf(error, "Couldn't save. Try again."));
 
   const saveStatus = useMutation(
     trpc.library.save.mutationOptions({ onSuccess: saved, onError: failed }),
@@ -65,6 +64,9 @@ export function LibraryActions({
   const saveRating = useMutation(
     trpc.ratings.save.mutationOptions({ onSuccess: saved, onError: failed }),
   );
+  const clearRating = useMutation(
+    trpc.ratings.remove.mutationOptions({ onSuccess: saved, onError: failed }),
+  );
   const setVisibility = useMutation(
     trpc.profiles.setDefaultVisibility.mutationOptions({ onError: failed }),
   );
@@ -72,6 +74,7 @@ export function LibraryActions({
     saveStatus.isPending ||
     removeStatus.isPending ||
     saveRating.isPending ||
+    clearRating.isPending ||
     setVisibility.isPending;
 
   const afterAsking = (save: () => void) => {
@@ -151,6 +154,13 @@ export function LibraryActions({
               </Text>
             )}
             <View style={styles.ends}>
+              {rating != null && status !== "finished" && (
+                <Button
+                  label="Clear"
+                  disabled={busy}
+                  onPress={() => clearRating.mutate({ target: { mediaId } })}
+                />
+              )}
               <Button label="Cancel" onPress={() => setAsking({ kind: "nothing" })} />
               <Button
                 label="Save"
@@ -173,8 +183,8 @@ export function LibraryActions({
       <Sheet
         open={asking.kind === "visibility"}
         onClose={() => setAsking({ kind: "nothing" })}
-        title="Who should see what you add?"
-        description="Your default for your library, reviews, and lists"
+        title="Default privacy"
+        description="Who can see your library, reviews, and lists"
       >
         {asking.kind === "visibility" &&
           VISIBILITIES.map((visibility) => (

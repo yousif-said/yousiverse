@@ -44,9 +44,9 @@ export function ProfileStep({ source, playedStatus, onPlayedStatus }: Props) {
       )}
       {source === "steam" && (
         <div className="mt-5">
-          <p className="flabel mb-2">Games you have played go in as</p>
+          <p className="flabel mb-2">Import played games as</p>
           <Segmented
-            label="Games you have played go in as"
+            label="Import played games as"
             options={PLAYED_CHOICES}
             value={playedStatus}
             onChange={onPlayedStatus}

@@ -21,12 +21,7 @@ export default function AppLayout() {
 
   if (shell.isPending || signedOut) return <Loading />;
   if (shell.isError) {
-    return (
-      <Failed
-        message="Could not reach Yousiverse. Check your connection."
-        onRetry={() => shell.refetch()}
-      />
-    );
+    return <Failed message="Couldn't reach Yousiverse" onRetry={() => shell.refetch()} />;
   }
 
   const { needsSetup } = shell.data;

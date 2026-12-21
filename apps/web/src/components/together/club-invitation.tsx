@@ -8,7 +8,7 @@ import { problemFrom } from "./problem";
 
 type Props = { club: { id: string; name: string } };
 
-const NOT_DONE = "That did not go through. Check your connection and try again.";
+const NOT_DONE = "Something went wrong. Try again.";
 
 export function AcceptInvitationButton({ club }: Props) {
   const trpc = useTRPC();

@@ -14,8 +14,8 @@ export default async function UnsubscribePage({ searchParams }: PageProps<"/aler
         title="Stop alert emails"
         lede={
           hasToken
-            ? "Stop alert emails from Yousiverse. Sign-in emails are unaffected."
-            : "This link is missing its code. Open it from an alert email, or turn off emails in Notifications."
+            ? "Turn off alert emails from Yousiverse. You'll still receive sign-in emails."
+            : "Invalid unsubscribe link. Open the link from an alert email, or turn off emails in Notifications."
         }
       />
       {hasToken && <UnsubscribeButton token={token} />}

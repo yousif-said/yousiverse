@@ -10,9 +10,9 @@ export function TestErrorReport() {
     trpc.safety.failOnPurpose.mutationOptions({
       onError: (error) => {
         if (error.data?.code === "INTERNAL_SERVER_ERROR") {
-          toast("Test error sent. It should show in Sentry within a minute.");
+          toast("Test error sent. Check Sentry in a minute.");
         } else {
-          toast("The test error could not be sent. Check your connection and try again.", {
+          toast("Couldn't send the test error. Try again.", {
             failed: true,
           });
         }

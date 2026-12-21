@@ -126,7 +126,7 @@ export const reviewsRouter = router({
           if (rated.length === 0) {
             throw new TRPCError({
               code: "PRECONDITION_FAILED",
-              message: "Rate it to review it.",
+              message: "Rate this title before writing a review",
             });
           }
         }

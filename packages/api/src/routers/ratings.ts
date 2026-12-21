@@ -135,7 +135,7 @@ export const ratingsRouter = router({
     if (reviewed > 0) {
       throw new TRPCError({
         code: "PRECONDITION_FAILED",
-        message: "A review keeps its rating. Delete the review first, then clear it.",
+        message: "Delete your review before clearing this rating",
       });
     }
     if ("mediaId" in target) {
@@ -150,7 +150,7 @@ export const ratingsRouter = router({
       if (finished > 0) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
-          message: "A finished title keeps its rating. Change its status first, then clear it.",
+          message: "Change the status from finished before clearing this rating",
         });
       }
     }

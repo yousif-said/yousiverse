@@ -106,7 +106,7 @@ export async function requireVisibleClub(db: Database, id: string, userId: strin
 export async function requireMembership(db: Database, id: string, userId: string) {
   const { club, member } = await requireVisibleClub(db, id, userId);
   if (!member) {
-    throw new TRPCError({ code: "FORBIDDEN", message: "Join the club to do that." });
+    throw new TRPCError({ code: "FORBIDDEN", message: "Join this club first" });
   }
   return club;
 }
@@ -121,7 +121,7 @@ function requireCovered(club: Club, type: Club["mediaTypes"][number]) {
   if (!club.mediaTypes.includes(type)) {
     throw new TRPCError({
       code: "BAD_REQUEST",
-      message: "This club does not cover that kind of title.",
+      message: "This club doesn't include that media type",
     });
   }
 }
@@ -134,7 +134,7 @@ async function requireUsername(db: Database, userId: string) {
   if (!profile) {
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
-      message: "Choose a username in Settings first. Clubs show members by username.",
+      message: "Set a username in Settings before using clubs",
     });
   }
 }
@@ -469,7 +469,7 @@ export const clubsRouter = router({
       ) {
         throw new TRPCError({
           code: "FORBIDDEN",
-          message: "You can invite people who follow you and whom you follow.",
+          message: "You can only invite friends",
         });
       }
       if (await isMember(ctx.db, club.id, friend.userId)) return;
@@ -513,7 +513,7 @@ export const clubsRouter = router({
     if (club.ownerId === userId) {
       throw new TRPCError({
         code: "BAD_REQUEST",
-        message: "You are this club's admin, so you cannot leave it. Delete it instead.",
+        message: "As club admin, you can't leave. Delete the club instead.",
       });
     }
     await ctx.db
@@ -558,7 +558,7 @@ export const clubsRouter = router({
       if (!canUploadPictures) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
-          message: "Uploading a picture is not available here.",
+          message: "Picture uploads aren't enabled",
         });
       }
       await requireOwnClub(ctx.db, input.id, ctx.session.user.id);
@@ -731,7 +731,7 @@ export const clubsRouter = router({
           .innerJoin(media, eq(media.id, clubPicks.mediaId))
           .where(and(eq(clubPicks.clubId, club.id), eq(clubPicks.mediaId, input.mediaId)));
         if (!pick)
-          throw new TRPCError({ code: "NOT_FOUND", message: "The club has no such pick." });
+          throw new TRPCError({ code: "NOT_FOUND", message: "Pick not found in this club" });
         requireCovered(club, pick.type);
         pickId = pick.id;
       }
@@ -830,7 +830,7 @@ export const clubsRouter = router({
       if (club.ownerId !== userId && pick.addedBy !== userId) {
         throw new TRPCError({
           code: "FORBIDDEN",
-          message: "Only the member who picked it, or the club's admin, can remove a pick.",
+          message: "Only the picker or club admin can remove this pick",
         });
       }
       await ctx.db.delete(clubPicks).where(eq(clubPicks.id, pick.id));

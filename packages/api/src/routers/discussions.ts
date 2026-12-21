@@ -130,7 +130,7 @@ export const discussionsRouter = router({
         if (picked === 0) {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: "A discussion can be about one of the club's picks.",
+            message: "Discussions can only be linked to a club pick",
           });
         }
       }

@@ -50,7 +50,7 @@ export function ReplyComposer({ threadId, username, name, picture }: Props) {
         />
         {failed && (
           <p className="error" role="alert">
-            Your reply was not posted. Check your connection and try again.
+            Couldn't post your reply. Try again.
           </p>
         )}
         <div className="composer__bar">

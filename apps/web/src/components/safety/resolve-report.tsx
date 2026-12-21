@@ -68,7 +68,7 @@ export function ResolveReport({ reportId, removes }: Props) {
       )}
       {failed && (
         <span className="error" role="alert">
-          That did not go through. Try again.
+          Something went wrong. Try again.
         </span>
       )}
     </div>

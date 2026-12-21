@@ -25,7 +25,7 @@ async function Prices({ title }: Props) {
     return <ComingOut label="Out" date={title.releaseDate} note="Store prices appear at release" />;
   }
   if (!prices.deals) {
-    return <OffersNote>Could not check prices right now</OffersNote>;
+    return <OffersNote>Couldn't check prices</OffersNote>;
   }
   if (!best) {
     return (

@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/ui/page-header";
 import { SectionHead } from "@/components/ui/section-head";
 import { getSession } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Privacy", description: "Privacy information." };
+export const metadata: Metadata = { title: "Privacy", description: "Privacy information" };
 
 const UPDATED = "December 12, 2026";
 
@@ -95,9 +95,9 @@ export default async function PrivacyPage() {
         <SectionHead title="Export or delete" id="yours-h" />
         <ul className="points">
           <li>
-            Download everything you have put here:{" "}
+            Export all your data anytime from{" "}
             <Link className="link" href="/settings/data">
-              Settings, Your data
+              Settings → Your data
             </Link>
           </li>
           <li>
@@ -107,14 +107,11 @@ export default async function PrivacyPage() {
             </Link>
           </li>
           <li>
-            Deleting removes your library, ratings, reviews, lists, follows, and uploaded picture at
-            once and for good
+            Deleting your account permanently removes your library, ratings, reviews, lists,
+            follows, and uploaded picture
           </li>
-          <li>A club you run passes to its longest-standing member</li>
-          <li>
-            An uploaded picture is also deleted when you choose another, or when a reviewer removes
-            it after a report
-          </li>
+          <li>Any club you run transfers to its oldest member</li>
+          <li>Uploaded pictures are also deleted when replaced or removed by moderation</li>
           {contactEmail && (
             <li>
               Questions:{" "}
@@ -124,7 +121,7 @@ export default async function PrivacyPage() {
             </li>
           )}
         </ul>
-        <p className="mt-4 hint">Last changed {UPDATED}.</p>
+        <p className="mt-4 hint">Last changed {UPDATED}</p>
       </section>
     </div>
   );

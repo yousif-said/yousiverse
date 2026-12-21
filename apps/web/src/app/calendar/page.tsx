@@ -13,7 +13,7 @@ import { getQueryClient, trpc } from "@/trpc/server";
 
 export const metadata: Metadata = {
   title: "Calendar",
-  description: "Movies, games, and episodes coming out in the next 90 days.",
+  description: "Movies, games, and episodes coming out in the next 90 days",
 };
 
 const CALENDAR_TYPES = ["movie", "tv", "game"] as const;

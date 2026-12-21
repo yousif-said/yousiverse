@@ -163,7 +163,7 @@ export default async function UniversePage({
                   next,
                 )
               }
-              label="Show only some kinds of title"
+              label="Filter by media type"
             />
             <UniverseList
               universe={universe}

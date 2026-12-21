@@ -70,7 +70,7 @@ export function RemovePickButton({ clubId, mediaId, title, mine }: Props) {
       </button>
       {failed && (
         <span className="error block" role="alert">
-          Could not remove it. Try again.
+          Couldn't remove it. Try again.
         </span>
       )}
     </>

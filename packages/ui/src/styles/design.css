@@ -1317,7 +1317,7 @@
   .act:hover .art,
   .review:hover .art,
   .stop:hover .art,
-  .tile:hover .art,
+  .tile:where(:not(.tile--club)):hover .art,
   .map__node:hover .art,
   .map__node.is-active .art {
     box-shadow:

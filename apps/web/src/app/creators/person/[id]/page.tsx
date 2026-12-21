@@ -15,7 +15,7 @@ async function getPerson(params: Props["params"]) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const person = await getPerson(params);
-  return { title: person.name, description: `Movies and shows ${person.name} worked on.` };
+  return { title: person.name, description: `Movies and shows ${person.name} worked on` };
 }
 
 export default async function PersonPage({ params, searchParams }: Props) {

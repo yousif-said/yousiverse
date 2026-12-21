@@ -33,7 +33,7 @@ test("signs in with an emailed link, reaches Settings, and signs out", async ({ 
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL("/");
-  await expect(page.getByRole("heading", { level: 1, name: /One universe\./ })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: /Your youniverse\./ })).toBeVisible();
   await expect(page.getByRole("button", { name: "Send sign-in link" })).toBeVisible();
 
   await page.goto("/settings");

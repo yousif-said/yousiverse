@@ -80,7 +80,7 @@ test("imports a Steam library and explains a profile it cannot read", async ({ p
     .getByLabel("Steam profile address or ID")
     .fill("https://steamcommunity.com/id/fixtureplayer");
   await steam
-    .getByRole("group", { name: "Games you have played go in as" })
+    .getByRole("group", { name: "Import played games as" })
     .getByRole("button", { name: "Finished" })
     .click();
   await steam.getByRole("button", { name: "Start import" }).click();

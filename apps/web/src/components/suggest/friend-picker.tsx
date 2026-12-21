@@ -69,7 +69,7 @@ export function FriendPicker({ viewer, friends, chosen, withMe, types, filters }
         ))}
 
       {full ? (
-        <p className="choose__note">Five friends at most.</p>
+        <p className="choose__note">Five friends at most</p>
       ) : (
         others.length > 0 && (
           <div className="choose__add">
@@ -99,7 +99,7 @@ export function FriendPicker({ viewer, friends, chosen, withMe, types, filters }
                 {name ?? username}
               </Link>
             ))}
-            {text && found.length === 0 && <p className="choose__note">No friend by that name.</p>}
+            {text && found.length === 0 && <p className="choose__note">No friend by that name</p>}
           </div>
         )
       )}

@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Button } from "@/components/button";
 import { Field } from "@/components/field";
+import { Logo } from "@/components/logo";
 import { Text } from "@/components/text";
 import { authClient } from "@/lib/auth-client";
 import { API_URL } from "@/lib/config";
@@ -28,7 +29,7 @@ export default function SignIn() {
       setProblem(
         error.status === 429
           ? "Too many requests. Wait a few minutes and try again."
-          : "Could not send email. Check the address and try again.",
+          : "Couldn't send email. Check the address and try again.",
       );
       return;
     }
@@ -41,7 +42,7 @@ export default function SignIn() {
     setProblem(null);
     const { error } = await authClient.signIn.emailOtp({ email: sentTo, otp: code });
     setBusy(false);
-    if (error) setProblem("That code did not work. Check it, or send a new email.");
+    if (error) setProblem("That code didn't work. Check it, or send a new email.");
   };
 
   return (
@@ -49,17 +50,20 @@ export default function SignIn() {
       <KeyboardAvoidingView behavior="padding" style={styles.screen}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={styles.head}>
-            <Text kind="label" tone="fg2">
-              Yousiverse
-            </Text>
+            <View style={styles.brand}>
+              <Logo size={54} />
+              <Text kind="label" tone="fg2">
+                Yousiverse
+              </Text>
+            </View>
             <Text kind="display" accessibilityRole="header">
-              Everything you watch, play, and read.
+              Everything you watch, play, and read. Your youniverse.
             </Text>
           </View>
 
           {sentTo ? (
             <View style={styles.form}>
-              <Text tone="fg2">Enter the code sent to {sentTo}.</Text>
+              <Text tone="fg2">Enter the code sent to {sentTo}</Text>
               <Field
                 label="Code"
                 value={code}
@@ -127,6 +131,7 @@ export default function SignIn() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   content: { flexGrow: 1, justifyContent: "center", padding: GUTTER, gap: 28 },
-  head: { gap: 10 },
+  head: { gap: 14 },
+  brand: { flexDirection: "row", alignItems: "center", gap: 12 },
   form: { gap: 14 },
 });

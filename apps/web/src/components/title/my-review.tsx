@@ -135,7 +135,7 @@ export function MyReview({ target, username, name, picture, review, when, placeh
       </div>
       {failed && (
         <p role="alert" className="error">
-          Your review could not be deleted. Check your connection and try again.
+          Couldn't delete your review. Try again.
         </p>
       )}
       <div className="review__body">

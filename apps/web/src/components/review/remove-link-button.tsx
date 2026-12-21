@@ -31,7 +31,7 @@ export function RemoveLinkButton({ linkId, summary }: Props) {
       setFailed(true);
       return;
     }
-    toast("Link removed. It no longer shows on either title.");
+    toast("Link removed from both titles");
     router.refresh();
   }
 
@@ -39,7 +39,7 @@ export function RemoveLinkButton({ linkId, summary }: Props) {
     <span className="row__end">
       {failed && (
         <span role="alert" className="error">
-          That did not go through. Try again.
+          Something went wrong. Try again.
         </span>
       )}
       <button

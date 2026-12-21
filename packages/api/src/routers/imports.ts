@@ -73,7 +73,7 @@ export async function createImport(
   parsed: ParsedImport,
 ): Promise<{ id: string }> {
   if (parsed.rows.length === 0) {
-    throw new TRPCError({ code: "BAD_REQUEST", message: "There were no titles to import." });
+    throw new TRPCError({ code: "BAD_REQUEST", message: "No titles to import" });
   }
   if (parsed.rows.length > MAX_TITLES) {
     throw new TRPCError({
@@ -181,14 +181,14 @@ export const importsRouter = router({
       if (!username || !profile) {
         throw new TRPCError({
           code: "BAD_REQUEST",
-          message: "No Trakt profile matches that. Enter your Trakt username.",
+          message: "Trakt profile not found. Check your username and try again.",
         });
       }
       if (profile.private) {
         throw new TRPCError({
           code: "BAD_REQUEST",
           message:
-            "That Trakt profile is private. In Trakt's settings, turn off Private under Privacy, then try again. You can turn it back on afterwards.",
+            "That Trakt profile is private. Temporarily disable Private in Trakt's Privacy settings, then try again.",
         });
       }
 

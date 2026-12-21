@@ -101,9 +101,9 @@ export function PickForClub({ mediaId, title, type, clubs }: Props) {
               <DialogDescription>{title}</DialogDescription>
             </div>
             <p className="dim">
-              You are not in a club yet.{" "}
+              You're not in any clubs yet.{" "}
               <Link className="link" href="/clubs">
-                Find one to join, or start your own
+                Join one or start your own
               </Link>
               .
             </p>

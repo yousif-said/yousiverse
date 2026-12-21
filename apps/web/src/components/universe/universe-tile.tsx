@@ -49,7 +49,7 @@ export function UniverseTile({ universe, finished, heading: Heading = "h3" }: Pr
             ))}
             <span>{pluralize(titles.length, "title")}</span>
           </span>
-          <span className="score score--mine" title="Titles you have finished">
+          <span className="score score--mine" title="Completed titles">
             <Meter value={(finished / titles.length) * 100} />
             You: {finished} of {titles.length}
             <span className="sr-only"> finished</span>

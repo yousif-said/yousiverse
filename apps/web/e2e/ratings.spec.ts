@@ -136,7 +136,7 @@ test("asks once who should see what a person adds, at their first save", async (
   await page.goto("/movies/603");
 
   await page.getByRole("button", { name: "Want to watch" }).click();
-  const question = page.getByRole("dialog", { name: "Who should see what you add?" });
+  const question = page.getByRole("dialog", { name: "Default privacy" });
   await question.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("button", { name: "Want to watch" })).toHaveAttribute(
     "aria-pressed",
@@ -160,7 +160,7 @@ test("asks once who should see what a person adds, at their first save", async (
   await expect(
     page.getByRole("button", { name: "Who can see this in your library: Friends" }),
   ).toBeVisible();
-  await expect(page.getByLabel("Who can read this review")).toHaveValue("friends");
+  await expect(page.getByLabel("Review visibility")).toHaveValue("friends");
 
   await page.goto("/settings/privacy");
   const choice = page.getByRole("group", { name: "Who sees what you add" });

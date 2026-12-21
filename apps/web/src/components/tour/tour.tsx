@@ -98,7 +98,7 @@ export function Tour({ userId }: { userId: string }) {
           <button
             type="button"
             className="tour-return__x"
-            aria-label="Dismiss the way back to the tour"
+            aria-label="Dismiss tour reminder"
             onClick={() => change({ returnTo: null })}
           >
             <Icon name="x" size="sm" />

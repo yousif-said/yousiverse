@@ -29,7 +29,7 @@ export function HideSuggestion({ title }: { title: Suggested }) {
       await restore.mutateAsync({ type, providerId });
       router.refresh();
     } catch {
-      toast(<>{name} could not be put back. Check your connection and try again.</>, {
+      toast(<>{name} couldn't be restored. Try again.</>, {
         failed: true,
       });
     }
@@ -46,13 +46,13 @@ export function HideSuggestion({ title }: { title: Suggested }) {
         backdropUrl: title.backdropUrl ?? null,
       });
     } catch {
-      toast(<>{name} could not be hidden. Check your connection and try again.</>, {
+      toast(<>{name} couldn't be hidden. Try again.</>, {
         failed: true,
       });
       return;
     }
     router.refresh();
-    toast(<>{name} will not be suggested again</>, {
+    toast(<>{name} won't be suggested again</>, {
       action: { label: "Undo", run: putBack },
     });
   }
@@ -83,7 +83,7 @@ export function RestoreSuggestion({ title }: { title: Suggested }) {
     } catch {
       toast(
         <>
-          <cite>{title.title}</cite> could not be restored. Check your connection and try again.
+          <cite>{title.title}</cite> couldn't be restored. Try again.
         </>,
         { failed: true },
       );

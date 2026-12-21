@@ -37,7 +37,7 @@ async function findPerson(db: Database, username: string) {
 async function requireOther(db: Database, username: string, viewerId: string) {
   const userId = await findPerson(db, username);
   if (userId === viewerId) {
-    throw new TRPCError({ code: "BAD_REQUEST", message: "That is your own account." });
+    throw new TRPCError({ code: "BAD_REQUEST", message: "You can't do that to your own account" });
   }
   return userId;
 }
@@ -97,7 +97,7 @@ export const safetyRouter = router({
       if (open >= MAX_OPEN_REPORTS_PER_PERSON) {
         throw new TRPCError({
           code: "TOO_MANY_REQUESTS",
-          message: "You have many reports waiting to be read. Wait until some have been.",
+          message: "You have too many open reports. Wait until some are reviewed.",
         });
       }
 
@@ -297,12 +297,12 @@ export const safetyRouter = router({
         .innerJoin(users, eq(users.id, profiles.userId))
         .where(eq(profiles.username, input.username.toLowerCase()));
       if (!person) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "Nobody has that username." });
+        throw new TRPCError({ code: "NOT_FOUND", message: "User not found" });
       }
       if (adminEmails.has(person.email.toLowerCase())) {
         throw new TRPCError({
           code: "BAD_REQUEST",
-          message: "The owner can already do everything a reviewer can.",
+          message: "The owner already has all reviewer permissions",
         });
       }
       await ctx.db

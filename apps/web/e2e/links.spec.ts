@@ -33,15 +33,15 @@ test("a reviewer links two titles, which then point at each other, and removes t
   }
 
   const form = page.getByRole("region", { name: "Link two titles yourself" });
-  await form.getByLabel("First title's page address").fill("http://localhost:3000/movies/604");
-  await form.getByLabel("Second title's page address").fill("/movies/603");
+  await form.getByLabel("First title URL").fill("http://localhost:3000/movies/604");
+  await form.getByLabel("Second title URL").fill("/movies/603");
   await form.getByRole("radio", { name: "The first title is a sequel to the second" }).check();
   await form.getByRole("button", { name: "Link titles" }).click();
   await expect(form.getByRole("status")).toContainText("Linked.");
   await expect(verified.getByRole("listitem")).toContainText([LINK]);
 
-  await form.getByLabel("First title's page address").fill("/movies/603");
-  await form.getByLabel("Second title's page address").fill("/movies/604");
+  await form.getByLabel("First title URL").fill("/movies/603");
+  await form.getByLabel("Second title URL").fill("/movies/604");
   await form.getByRole("button", { name: "Link titles" }).click();
   await expect(form.getByRole("alert")).toHaveText("These two titles are already linked.");
 

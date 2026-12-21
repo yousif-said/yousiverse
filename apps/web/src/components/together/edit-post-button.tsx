@@ -92,7 +92,7 @@ export function EditPostButton(props: Props) {
           </div>
           {failed && (
             <p className="error" role="alert">
-              Your changes were not saved. Check your connection and try again.
+              Changes weren't saved. Try again.
             </p>
           )}
           <DialogFooter>

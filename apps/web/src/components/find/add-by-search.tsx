@@ -80,7 +80,7 @@ export function AddBySearch({ types, label, placeholder, added, onAdd }: Props) 
       />
       {searching && search.isError && (
         <p className="hint" role="status">
-          Titles could not be searched right now. Try again in a minute.
+          Search isn't available. Try again.
         </p>
       )}
       {found && found.unavailable.length > 0 && (

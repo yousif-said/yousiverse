@@ -64,13 +64,13 @@ export const recommendRouter = router({
           .where(and(eq(media.id, input.mediaId), hasPage)),
         friendsOf(ctx.db, fromId),
       ]);
-      if (!title) throw new TRPCError({ code: "NOT_FOUND", message: "No such title." });
+      if (!title) throw new TRPCError({ code: "NOT_FOUND", message: "Title not found" });
       const named = [...new Set(input.usernames.map((username) => username.toLowerCase()))];
       const chosen = friends.filter((friend) => named.includes(friend.username));
       if (chosen.length < named.length) {
         throw new TRPCError({
           code: "FORBIDDEN",
-          message: "You can recommend a title only to your friends.",
+          message: "You can only recommend titles to friends",
         });
       }
       const sent = await ctx.db

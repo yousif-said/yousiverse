@@ -27,7 +27,7 @@ async function getAuthor(params: Props["params"]) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const author = await getAuthor(params);
-  return { title: author.name, description: `Books by ${author.name}.` };
+  return { title: author.name, description: `Books by ${author.name}` };
 }
 
 export default async function AuthorPage({ params, searchParams }: Props) {

@@ -66,7 +66,7 @@ export function ReportDialog({ about, open, onOpenChange }: Props) {
         <form onSubmit={submit} className="contents">
           <DialogTitle>Report {what}</DialogTitle>
           <DialogDescription>
-            The people who look after Yousiverse will read this. {who} is not told who reported it.
+            Our moderation team will review this. {who} won't know who reported it.
           </DialogDescription>
           <div className="field">
             <label htmlFor={`${id}-reason`}>What is wrong?</label>

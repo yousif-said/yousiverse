@@ -25,7 +25,7 @@ export function GET() {
       />
       <div style={{ fontSize: 92, letterSpacing: -3 }}>Yousiverse</div>
       <div style={{ fontSize: 34, opacity: 0.7 }}>
-        Everything you watch, play, and read. One universe.
+        Everything you watch, play, and read. Your youniverse.
       </div>
     </div>,
     { width: 1200, height: 630 },

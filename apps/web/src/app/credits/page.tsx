@@ -6,7 +6,7 @@ import { getSession } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "Credits",
-  description: "Where Yousiverse's information about movies, shows, games, and books comes from.",
+  description: "Data sources for movies, shows, games, and books",
 };
 
 const SOURCES = [

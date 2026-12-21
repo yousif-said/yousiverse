@@ -80,7 +80,7 @@ export function VisibilityFigure() {
       <span className="fig__faces">
         <Avatar username="maya" name="Maya Reyes" size={22} />
         <Avatar username="theo" name="Theo" size={22} />
-        <small>Only your friends see it</small>
+        <small>Visible to friends only</small>
       </span>
     </Figure>
   );
@@ -126,7 +126,7 @@ export function WatchFigure() {
       </div>
       <span className="chip chip--line">
         <Icon name="bell" size="sm" />
-        Tell me when it's on my services
+        Alert me when it's streaming
       </span>
     </Figure>
   );

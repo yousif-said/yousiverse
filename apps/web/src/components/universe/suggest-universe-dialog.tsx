@@ -186,7 +186,7 @@ export function SuggestUniverseDialog() {
           </div>
           <div className="field">
             <label htmlFor={franchiseId}>
-              Universe name <span className="hint">(optional)</span>
+              Youniverse name <span className="hint">(optional)</span>
             </label>
             <Input
               id={franchiseId}

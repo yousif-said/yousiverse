@@ -101,12 +101,12 @@ export default async function FranchiseLinksPage() {
           </ReviewKeys>
         ) : (
           <div className="empty">
-            <p>Nothing waiting. New suggestions arrive as titles are looked up.</p>
+            <p>No pending links. New suggestions appear as titles are searched.</p>
           </div>
         )}
         {pendingCount > pending.length && (
           <p className="hint mt-4">
-            Showing the first {pending.length}. The rest follow as these are settled.
+            Showing the first {pending.length}. More appear as you review these.
           </p>
         )}
       </section>
@@ -115,7 +115,7 @@ export default async function FranchiseLinksPage() {
         <SectionHead
           id="find-h"
           title="Find suggestions"
-          sub="Wikidata is edited by volunteers and is sometimes wrong. Open a title to check it before approving."
+          sub="Wikidata can contain errors. Check each title before approving."
         />
         <SuggestionFinder uncheckedTitles={uncheckedTitles} />
       </section>
@@ -124,7 +124,7 @@ export default async function FranchiseLinksPage() {
         <SectionHead
           id="by-hand-h"
           title="Link two titles yourself"
-          sub="Open each title's page and copy its address from the browser."
+          sub="Open each title's page and copy its URL from the browser"
         />
         <LinkForm />
       </section>
@@ -133,7 +133,7 @@ export default async function FranchiseLinksPage() {
         <SectionHead
           id="verified-h"
           title="Recently verified"
-          sub="Removing a link takes it off both titles' pages."
+          sub="Removing a link takes it off both titles' pages"
         />
         {verified.length > 0 ? (
           <ul>
@@ -154,7 +154,7 @@ export default async function FranchiseLinksPage() {
           </ul>
         ) : (
           <div className="empty">
-            <p>No links have been verified yet.</p>
+            <p>No verified links yet</p>
           </div>
         )}
       </section>

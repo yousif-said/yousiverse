@@ -85,7 +85,7 @@ export default async function ReviewPage() {
           style={{ marginTop: 28, display: "flex", gap: 12, alignItems: "center" }}
         >
           <TestErrorReport />
-          <span>Checks that a failure in the app reaches your error reports.</span>
+          <span>Checks that app errors reach Sentry</span>
         </p>
       )}
     </div>

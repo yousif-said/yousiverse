@@ -33,11 +33,11 @@ type Tab = "drawn" | "poster" | "upload" | "initials";
 const UPLOAD_SIDE = 512;
 const UPLOAD_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
-const SAVE_FAILED = "Your picture could not be saved. Try again in a moment.";
+const SAVE_FAILED = "Couldn't save your picture. Try again.";
 
 const SAVE_PROBLEMS: Record<string, string> = {
   BAD_REQUEST: "That picture cannot be used. Choose a JPEG, PNG, or WebP under 2 MB.",
-  SERVICE_UNAVAILABLE: "Your picture could not be stored right now. Try again in a little while.",
+  SERVICE_UNAVAILABLE: "Couldn't save your picture. Try again.",
   NOT_FOUND: "That title is no longer in your library. Choose another.",
 };
 
@@ -155,7 +155,7 @@ function Posters({
       </div>
       {posters.isError ? (
         <p className="error" role="alert" style={{ marginTop: 12 }}>
-          Your library could not be loaded. Try again in a moment.
+          Couldn't load your library. Try again.
         </p>
       ) : posters.data?.length === 0 ? (
         <div className="empty">
@@ -218,7 +218,7 @@ function Upload({ onChoose }: { onChoose: (choice: Choice) => void }) {
       onChoose({ kind: "upload", picture, previewUrl: URL.createObjectURL(picture) });
     } catch (error) {
       console.error("A picture could not be read", error);
-      setProblem("That picture could not be read. Try another one.");
+      setProblem("Couldn't read that picture. Try another.");
     }
   }
 
@@ -236,8 +236,7 @@ function Upload({ onChoose }: { onChoose: (choice: Choice) => void }) {
         onChange={read}
       />
       <p className="hint">
-        A JPEG, PNG, or WebP. Its middle square is used, and everyone sees it as soon as you save.
-        Anyone can report a picture, and the people who look after Yousiverse can remove it.
+        JPEG, PNG, or WebP, cropped to a square. Visible to everyone and subject to moderation.
       </p>
       {problem && (
         <p className="error" role="alert">
@@ -369,10 +368,7 @@ export function PicturePicker({ me }: { me: Me }) {
             )}
             {tab === "upload" && <Upload onChoose={setChoice} />}
             {tab === "initials" && (
-              <p className="hint">
-                The first letters of your name, on a color made from your username. Everyone has
-                one, and nothing is uploaded.
-              </p>
+              <p className="hint">Uses your initials on a color generated from your username</p>
             )}
           </div>
           {problem && (

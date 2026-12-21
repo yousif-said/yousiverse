@@ -101,7 +101,7 @@ export function StatusMenu({
         setFinishing(true);
         return;
       }
-      toast(<>{name} could not be updated. Check your connection and try again.</>, {
+      toast(<>{name} couldn't be updated. Try again.</>, {
         failed: true,
       });
       return;
@@ -122,7 +122,7 @@ export function StatusMenu({
       id = await resolveId();
       removed = await removing((deleteReview) => remove.mutateAsync({ mediaId: id, deleteReview }));
     } catch {
-      toast(<>{name} could not be removed. Check your connection and try again.</>, {
+      toast(<>{name} couldn't be removed. Try again.</>, {
         failed: true,
       });
       return;

@@ -74,15 +74,15 @@ export function ImportRun({ importId, sourceName, initialProgress, children }: P
   const done = progress.total - progress.pending;
   const finished = progress.pending === 0;
   const state = finished
-    ? { heading: `${sourceName} import finished`, sub: "Nothing you already had was changed." }
+    ? { heading: `${sourceName} import finished`, sub: "Existing titles weren't changed" }
     : stalled
       ? {
           heading: `${sourceName} import paused`,
-          sub: "What is done so far is saved. It carries on from here when you try again.",
+          sub: "Progress is saved. Retrying resumes where it left off.",
         }
       : {
           heading: `Importing from ${sourceName}`,
-          sub: "Matching runs while this page is open. Leave and come back, and it carries on.",
+          sub: "Matching runs while this page is open and resumes if you come back",
         };
 
   return (
@@ -109,11 +109,11 @@ export function ImportRun({ importId, sourceName, initialProgress, children }: P
         </div>
         <div>
           <b>{count(progress.already)}</b>
-          <span>Already there, left as they were</span>
+          <span>Already in your library, unchanged</span>
         </div>
         <div>
           <b>{count(unmatchedCount(progress))}</b>
-          <span>Could not be matched</span>
+          <span>Couldn't be matched</span>
         </div>
       </div>
       <p className="sr-only" role="status">
@@ -132,7 +132,7 @@ export function ImportRun({ importId, sourceName, initialProgress, children }: P
             Try again
           </button>
           <p role="alert" className="error">
-            The import could not reach its data source. Nothing is lost.
+            Couldn't reach the import source. Your progress is saved.
           </p>
         </div>
       )}

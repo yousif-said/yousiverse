@@ -68,7 +68,7 @@ export const PROFILE_FIELDS: Record<"steam" | "trakt", ProfileField> = {
   steam: {
     label: "Steam profile address or ID",
     placeholder: "steamcommunity.com/id/yourname",
-    hint: "Paste your profile's address or your 17-digit Steam ID.",
+    hint: "Paste your profile URL or 17-digit Steam ID",
   },
   trakt: { label: "Trakt username", placeholder: "yourname" },
 };

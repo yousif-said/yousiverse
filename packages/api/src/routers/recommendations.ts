@@ -241,7 +241,7 @@ export const recommendationsRouter = router({
         .from(media)
         .where(eq(media.id, input.mediaId)),
     );
-    if (!title) throw new TRPCError({ code: "NOT_FOUND", message: "No such title." });
+    if (!title) throw new TRPCError({ code: "NOT_FOUND", message: "Title not found" });
     const [complete, crossRaw] = await Promise.all([
       ensureSimilarAll(ctx.db, [
         { id: title.mediaId, type: title.type, providerId: title.providerId },
@@ -371,7 +371,7 @@ export const recommendationsRouter = router({
         if (!friendIds.has(otherId)) {
           throw new TRPCError({
             code: "FORBIDDEN",
-            message: "For us is for friends only.",
+            message: "For us is only available for friends",
           });
         }
         return otherId;

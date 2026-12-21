@@ -58,7 +58,7 @@ export function FileDrop({ files, onChange }: Props) {
       </label>
       {unreadable && (
         <p role="alert" className="error">
-          That zip could not be read. Unzip it yourself and add the CSV files inside.
+          Couldn't read that zip file. Unzip it and upload the CSV files instead.
         </p>
       )}
       {files.length > 0 && (

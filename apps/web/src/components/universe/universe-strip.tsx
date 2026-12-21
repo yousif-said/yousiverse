@@ -20,7 +20,7 @@ export async function UniverseStrip({ mediaId }: { mediaId: string }) {
       <SectionHead
         id="universe-h"
         title={universeTitle(universe.name)}
-        sub={`${summary} You have finished ${universeProgress(titles, status).finished}.`}
+        sub={`${summary} You've finished ${universeProgress(titles, status).finished}.`}
         more={{ label: "See the map", href: universePath(universe.id) }}
       />
       {/* biome-ignore lint/a11y/useSemanticElements: the design system styles this strip as nested blocks, and it is a list to read. */}

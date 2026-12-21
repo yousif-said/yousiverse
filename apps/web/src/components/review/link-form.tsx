@@ -50,7 +50,7 @@ export function LinkForm() {
     <form onSubmit={submit} className="panel">
       <div className="formrow">
         <div className="field">
-          <label htmlFor={`${id}-from`}>First title&apos;s page address</label>
+          <label htmlFor={`${id}-from`}>First title URL</label>
           <input
             id={`${id}-from`}
             name="from"
@@ -62,7 +62,7 @@ export function LinkForm() {
           />
         </div>
         <div className="field">
-          <label htmlFor={`${id}-to`}>Second title&apos;s page address</label>
+          <label htmlFor={`${id}-to`}>Second title URL</label>
           <input
             id={`${id}-to`}
             name="to"

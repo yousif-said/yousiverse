@@ -51,7 +51,7 @@ export function WantTheRest({ universeName, mediaIds, label }: RestProps) {
       </button>
       {failed && (
         <p role="alert" className="error">
-          Not all of them could be added. Check your connection and try again.
+          Couldn't add all titles. Try again.
         </p>
       )}
     </>

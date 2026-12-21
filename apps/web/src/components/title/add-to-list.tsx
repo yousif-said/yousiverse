@@ -86,7 +86,7 @@ export function AddToList({ mediaId, title, type, lists: stored }: Props) {
       toast(saved(added, removed));
       setOpen(false);
     } catch {
-      setProblem("The lists could not be updated. Check your connection and try again.");
+      setProblem("Couldn't update lists. Try again.");
     }
     router.refresh();
   }
@@ -117,7 +117,7 @@ export function AddToList({ mediaId, title, type, lists: stored }: Props) {
               <DialogDescription>{title}</DialogDescription>
             </div>
             {lists.length === 0 ? (
-              <p className="dim">You have no lists yet.</p>
+              <p className="dim">You have no lists yet</p>
             ) : (
               <ul className="rows">
                 {lists.map((list) => {
@@ -254,7 +254,7 @@ function NewList({ onCreated, onCancel }: NewListProps) {
       </div>
       {failed && (
         <p role="alert" className="error">
-          The list could not be created. Check your connection and try again.
+          Couldn't create the list. Try again.
         </p>
       )}
       <DialogFooter>

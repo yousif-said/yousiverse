@@ -68,7 +68,7 @@ export function RatingInDialog({ target, name, place, href, stayAt, children }: 
           <>
             {summary.isError || bars.isError ? (
               <p role="alert" className="error">
-                The rating could not be loaded. Check your connection and try again.
+                Couldn't load the rating. Try again.
               </p>
             ) : (
               <div className="dial dial--waiting" aria-busy="true" />

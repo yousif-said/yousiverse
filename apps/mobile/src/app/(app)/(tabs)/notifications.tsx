@@ -9,7 +9,16 @@ import { Text } from "@/components/text";
 import { TitleRow } from "@/components/title-row";
 import { useTRPC } from "@/lib/api";
 import { API_URL } from "@/lib/config";
-import { useTheme } from "@/lib/theme";
+import { RADIUS, useTheme } from "@/lib/theme";
+
+function Card({ children }: { children: React.ReactNode }) {
+  const theme = useTheme();
+  return (
+    <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.line }]}>
+      {children}
+    </View>
+  );
+}
 
 function Row({ name, sub, children }: { name: string; sub: string; children?: React.ReactNode }) {
   const theme = useTheme();
@@ -53,7 +62,6 @@ export default function Notifications() {
   const { mutate: seenClubs } = useMutation(
     trpc.discussions.markSeen.mutationOptions({ onSuccess: clearCount }),
   );
-
   const { mutate: seenRecommended } = useMutation(
     trpc.recommend.markSeen.mutationOptions({ onSuccess: clearCount }),
   );
@@ -96,7 +104,7 @@ export default function Notifications() {
   ) {
     return (
       <Failed
-        message="Could not load notifications."
+        message="Couldn't load notifications"
         onRetry={() => {
           for (const query of all) void query.refetch();
         }}
@@ -115,6 +123,13 @@ export default function Notifications() {
     0;
   const onTheWeb = (path: string) => () => void Linking.openURL(`${API_URL}${path}`);
 
+  const replyGroups = new Map<string, typeof replies.data>();
+  for (const reply of replies.data) {
+    const group = replyGroups.get(reply.mediaId);
+    if (group) group.push(reply);
+    else replyGroups.set(reply.mediaId, [reply]);
+  }
+
   return (
     <Screen
       title="Notifications"
@@ -126,107 +141,125 @@ export default function Notifications() {
       {nothing && <Empty title="Nothing new" />}
       {cameThrough.length > 0 && (
         <Section title="Alerts" count={cameThrough.length}>
-          {cameThrough.map((alert) => (
-            <TitleRow
-              key={alert.id}
-              title={alert.title}
-              note={
-                alert.outcome && (
-                  <Text kind="small" tone="fg2">
-                    {alert.outcome}
-                  </Text>
-                )
-              }
-            />
-          ))}
+          <Card>
+            {cameThrough.map((alert) => (
+              <TitleRow
+                key={alert.id}
+                title={alert.title}
+                note={
+                  alert.outcome && (
+                    <Text kind="small" tone="fg2">
+                      {alert.outcome}
+                    </Text>
+                  )
+                }
+              />
+            ))}
+          </Card>
         </Section>
       )}
       {followers.data.length > 0 && (
         <Section title="New followers">
-          {followers.data.map((follower) => (
-            <Row key={follower.username} name={follower.name} sub={`@${follower.username}`}>
-              {follower.isFollowing ? (
-                <Text kind="small" tone="fg2">
-                  Friends
-                </Text>
-              ) : (
-                <Button
-                  label="Follow back"
-                  busy={follow.isPending && follow.variables?.username === follower.username}
-                  onPress={() => follow.mutate({ username: follower.username })}
-                />
-              )}
-            </Row>
-          ))}
+          <Card>
+            {followers.data.map((follower) => (
+              <Row key={follower.username} name={follower.name} sub={`@${follower.username}`}>
+                {follower.isFollowing ? (
+                  <Text kind="small" tone="fg2">
+                    Friends
+                  </Text>
+                ) : (
+                  <Button
+                    label="Follow back"
+                    busy={follow.isPending && follow.variables?.username === follower.username}
+                    onPress={() => follow.mutate({ username: follower.username })}
+                  />
+                )}
+              </Row>
+            ))}
+          </Card>
         </Section>
       )}
       {clubs > 0 && (
         <Section title="Clubs">
-          {invitations.data.map((club) => (
-            <Pressable
-              key={club.id}
-              accessibilityRole="link"
-              onPress={onTheWeb(`/clubs/${club.id}`)}
-            >
-              <Row name={club.name} sub={club.by ? `Invited by ${club.by}` : "Invitation"} />
-            </Pressable>
-          ))}
-          {picks.data.map((pick) => (
-            <Pressable
-              key={pick.club.id}
-              accessibilityRole="link"
-              onPress={onTheWeb(`/clubs/${pick.club.id}`)}
-            >
-              <Row name={pick.title} sub={`${pick.club.name}: current pick`} />
-            </Pressable>
-          ))}
-          {discussions.data.map((thread) => (
-            <Pressable
-              key={thread.id}
-              accessibilityRole="link"
-              onPress={onTheWeb(`/clubs/${thread.club.id}/discussions/${thread.id}`)}
-            >
-              <Row name={thread.title} sub={thread.club.name}>
-                {thread.newPosts > 0 && (
-                  <Text kind="mono" tone="fg2">
-                    {thread.newPosts} new
-                  </Text>
-                )}
-              </Row>
-            </Pressable>
-          ))}
+          <Card>
+            {invitations.data.map((club) => (
+              <Pressable
+                key={club.id}
+                accessibilityRole="link"
+                onPress={onTheWeb(`/clubs/${club.id}`)}
+              >
+                <Row name={club.name} sub={club.by ? `Invited by ${club.by}` : "Invitation"} />
+              </Pressable>
+            ))}
+            {picks.data.map((pick) => (
+              <Pressable
+                key={pick.club.id}
+                accessibilityRole="link"
+                onPress={onTheWeb(`/clubs/${pick.club.id}`)}
+              >
+                <Row name={pick.title} sub={`${pick.club.name}: current pick`} />
+              </Pressable>
+            ))}
+            {discussions.data.map((thread) => (
+              <Pressable
+                key={thread.id}
+                accessibilityRole="link"
+                onPress={onTheWeb(`/clubs/${thread.club.id}/discussions/${thread.id}`)}
+              >
+                <Row name={thread.title} sub={thread.club.name}>
+                  {thread.newPosts > 0 && (
+                    <Text kind="mono" tone="fg2">
+                      {thread.newPosts} new
+                    </Text>
+                  )}
+                </Row>
+              </Pressable>
+            ))}
+          </Card>
         </Section>
       )}
       {recommended.data.length > 0 && (
         <Section title="Recommended">
-          {recommended.data.map((each) => (
-            <TitleRow
-              key={each.id}
-              title={each}
-              note={
-                <Text kind="small" tone="fg2">
-                  {each.note
-                    ? `From ${each.fromName ?? each.from}: “${each.note}”`
-                    : `From ${each.fromName ?? each.from}`}
-                </Text>
-              }
-            />
-          ))}
+          <Card>
+            {recommended.data.map((each) => (
+              <TitleRow
+                key={each.id}
+                title={each}
+                note={
+                  <Text kind="small" tone="fg2">
+                    {each.note
+                      ? `From ${each.fromName ?? each.from}: “${each.note}”`
+                      : `From ${each.fromName ?? each.from}`}
+                  </Text>
+                }
+              />
+            ))}
+          </Card>
         </Section>
       )}
-      {replies.data.length > 0 && (
+      {replyGroups.size > 0 && (
         <Section title="Replies">
-          {replies.data.map((reply) => (
-            <TitleRow
-              key={reply.id}
-              title={reply}
-              note={
-                <Text kind="small" tone="fg2">
-                  {`${reply.authorName ?? reply.author ?? "A Yousiverse member"}: “${reply.body}”`}
-                </Text>
-              }
-            />
-          ))}
+          <Card>
+            {[...replyGroups.entries()].map(([mediaId, group]) => {
+              const first = group[0];
+              if (!first) return null;
+              return (
+                <TitleRow
+                  key={mediaId}
+                  title={first}
+                  note={
+                    <View style={styles.replyList}>
+                      {group.map((reply) => (
+                        <Text key={reply.id} kind="small" tone="fg2">
+                          {`${reply.authorName ?? reply.author ?? "A Yousiverse member"}: “${reply.body}”`}
+                        </Text>
+                      ))}
+                    </View>
+                  }
+                />
+              );
+            })}
+          </Card>
         </Section>
       )}
     </Screen>
@@ -234,6 +267,12 @@ export default function Notifications() {
 }
 
 const styles = StyleSheet.create({
+  card: {
+    borderRadius: RADIUS.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 14,
+    overflow: "hidden",
+  },
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -242,4 +281,5 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   words: { flex: 1, gap: 2 },
+  replyList: { gap: 4, marginTop: 2 },
 });

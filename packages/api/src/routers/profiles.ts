@@ -517,7 +517,7 @@ export const profilesRouter = router({
         if (!inLibrary) {
           throw new TRPCError({
             code: "NOT_FOUND",
-            message: "Only the poster of a title in your library can be your picture.",
+            message: "Choose artwork from a title in your library",
           });
         }
       }
@@ -530,7 +530,7 @@ export const profilesRouter = router({
       if (!canUploadPictures) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
-          message: "Uploading a picture is not available here.",
+          message: "Picture uploads aren't enabled",
         });
       }
       await uploadPicture(ctx.db, ctx.session.user.id, Buffer.from(input.data, "base64"));
@@ -563,7 +563,7 @@ export const profilesRouter = router({
         .select({ userId: profiles.userId })
         .from(profiles)
         .where(and(eq(profiles.username, input.username), ne(profiles.userId, userId)));
-      if (taken) throw new TRPCError({ code: "CONFLICT", message: "That username is taken." });
+      if (taken) throw new TRPCError({ code: "CONFLICT", message: "That username is taken" });
 
       await ctx.db.transaction(async (tx) => {
         await tx

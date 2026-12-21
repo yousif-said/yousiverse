@@ -87,7 +87,7 @@ export function FirstSave({ usual: stored, children }: Props) {
       {children}
       <Dialog open={asking} onOpenChange={(open) => !open && answer(false)}>
         <DialogContent>
-          <DialogTitle>Who should see what you add?</DialogTitle>
+          <DialogTitle>Default privacy</DialogTitle>
           <DialogDescription>
             This is your default setting for your library, reviews, and lists. Change anytime in
             Settings, under Privacy.
@@ -103,7 +103,7 @@ export function FirstSave({ usual: stored, children }: Props) {
           />
           {save.isError && (
             <p role="alert" className="error">
-              That did not save. Check your connection and try again.
+              Couldn't save. Try again.
             </p>
           )}
           <DialogFooter>

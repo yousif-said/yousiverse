@@ -6,6 +6,7 @@ import { ScrollView, StyleSheet, View } from "react-native";
 import { Button } from "@/components/button";
 import { Screen } from "@/components/screen";
 import { Section } from "@/components/section";
+import { Sheet } from "@/components/sheet";
 import { Empty, Failed, Loading } from "@/components/states";
 import { Text } from "@/components/text";
 import { TitleRow } from "@/components/title-row";
@@ -33,13 +34,14 @@ export default function Library() {
   const router = useRouter();
   const [type, setType] = useState<MediaType | undefined>();
   const [sort, setSort] = useState<Sort>("recent");
+  const [sortOpen, setSortOpen] = useState(false);
   const [perStatus, setPerStatus] = useState(60);
 
   const library = useQuery(trpc.library.list.queryOptions({ type, sort, perStatus }));
 
   if (library.isPending) return <Loading />;
   if (library.isError) {
-    return <Failed message="Could not load your library." onRetry={() => library.refetch()} />;
+    return <Failed message="Couldn't load your library" onRetry={() => library.refetch()} />;
   }
 
   const { entries, counts, more } = library.data;
@@ -48,6 +50,7 @@ export default function Library() {
     counts
       .filter((row) => row.status === status && (!type || row.type === type))
       .reduce((sum, row) => sum + row.count, 0);
+  const sortLabel = SORTS.find((option) => option.value === sort)?.label ?? "Recent";
 
   return (
     <Screen title="Library" refreshing={library.isRefetching} onRefresh={() => library.refetch()}>
@@ -61,29 +64,23 @@ export default function Library() {
         </Empty>
       ) : (
         <>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chips}
-          >
-            {TYPES.map((option) => (
-              <Button
-                key={option.label}
-                label={option.label}
-                selected={type === option.value}
-                onPress={() => setType(option.value)}
-              />
-            ))}
-          </ScrollView>
-          <View style={styles.sorts}>
-            {SORTS.map((option) => (
-              <Button
-                key={option.value}
-                label={option.label}
-                selected={sort === option.value}
-                onPress={() => setSort(option.value)}
-              />
-            ))}
+          <View style={styles.controls}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chips}
+              style={styles.chipsScroll}
+            >
+              {TYPES.map((option) => (
+                <Button
+                  key={option.label}
+                  label={option.label}
+                  selected={type === option.value}
+                  onPress={() => setType(option.value)}
+                />
+              ))}
+            </ScrollView>
+            <Button label={`Sort: ${sortLabel}`} onPress={() => setSortOpen(true)} />
           </View>
           {entries.length === 0 ? (
             <Empty title="Nothing matches this filter" />
@@ -115,6 +112,21 @@ export default function Library() {
               );
             })
           )}
+          <Sheet open={sortOpen} onClose={() => setSortOpen(false)} title="Sort">
+            <View style={styles.sortSheet}>
+              {SORTS.map((option) => (
+                <Button
+                  key={option.value}
+                  label={option.label}
+                  selected={sort === option.value}
+                  onPress={() => {
+                    setSort(option.value);
+                    setSortOpen(false);
+                  }}
+                />
+              ))}
+            </View>
+          </Sheet>
         </>
       )}
     </Screen>
@@ -122,7 +134,9 @@ export default function Library() {
 }
 
 const styles = StyleSheet.create({
+  controls: { flexDirection: "row", alignItems: "center", gap: 10 },
+  chipsScroll: { flex: 1 },
   chips: { gap: 8, paddingVertical: 2 },
-  sorts: { flexDirection: "row", gap: 8 },
+  sortSheet: { gap: 10 },
   more: { paddingTop: 10 },
 });

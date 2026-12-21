@@ -43,7 +43,7 @@ export function ClubSettings({ club, inviteLink }: Props) {
     try {
       await change();
     } catch {
-      setProblem(`${failure} Check your connection and try again.`);
+      setProblem(`${failure} Try again.`);
     }
   }
 
@@ -56,9 +56,9 @@ export function ClubSettings({ club, inviteLink }: Props) {
     if (!sure) return;
     return attempt(async () => {
       await resetInvite.mutateAsync({ id: club.id });
-      toast("New invite link made. The old one no longer works.");
+      toast("New invite link created. The old link no longer works.");
       router.refresh();
-    }, "A new link could not be made.");
+    }, "Couldn't create a new link.");
   }
 
   async function takeOut(username: string) {
@@ -69,13 +69,13 @@ export function ClubSettings({ club, inviteLink }: Props) {
       await removeMember.mutateAsync({ id: club.id, username });
       toast(`${username} is no longer a member`);
       router.refresh();
-    }, "The member could not be removed.");
+    }, "Couldn't remove that member.");
   }
 
   async function deleteClub() {
     const sure = await confirmAction({
       title: `Delete “${club.name}” for everyone?`,
-      body: "Its picks and discussions go with it. This cannot be undone.",
+      body: "Its picks and discussions go with it. This can't be undone.",
       confirm: "Delete club",
     });
     if (!sure) return;
@@ -84,7 +84,7 @@ export function ClubSettings({ club, inviteLink }: Props) {
       toast("Club deleted");
       router.push("/clubs");
       router.refresh();
-    }, "The club could not be deleted.");
+    }, "Couldn't delete the club.");
   }
 
   return (
@@ -150,7 +150,7 @@ export function ClubSettings({ club, inviteLink }: Props) {
           )}
           <div className="field">
             <span className="hint">
-              Deleting the club removes its picks and discussions for every member.
+              Deleting the club removes its picks and discussions for every member
             </span>
             <button
               type="button"

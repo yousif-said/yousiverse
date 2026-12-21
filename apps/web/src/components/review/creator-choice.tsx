@@ -20,7 +20,7 @@ function useChoice({ kind, id, name }: Props) {
       await (to === "added" ? feature : unfeature).mutateAsync({ kind, id });
     } catch (error) {
       console.error("Changing the creators on the Youniverses page failed.", error);
-      toast("That did not go through. Try again.", { failed: true });
+      toast("Something went wrong. Try again.", { failed: true });
       return;
     }
     toast(`${name} ${to}`, undo && { action: { label: "Undo", run: undo } });

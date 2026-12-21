@@ -23,8 +23,7 @@ export function UnsubscribeButton({ token }: { token: string }) {
     return (
       <div className="note" role="status">
         <span>
-          Done. You will not get alert emails any more. Your alerts are still kept, and you can turn
-          the emails back on from your alerts page.
+          Alert emails turned off. Your alerts stay active and you can re-enable emails anytime.
         </span>
       </div>
     );
@@ -36,7 +35,7 @@ export function UnsubscribeButton({ token }: { token: string }) {
       </Button>
       {state === "failed" && (
         <p role="alert" className="error">
-          That did not go through. Check your connection and try again.
+          Something went wrong. Try again.
         </p>
       )}
     </div>

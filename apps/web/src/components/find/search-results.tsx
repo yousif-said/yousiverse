@@ -165,7 +165,7 @@ export async function TitleResults({
         <SectionHead id={headingId(type)} title={label} />
         <p role="alert" className="note">
           <Icon name="info" size="sm" />
-          <span>{label} search is unavailable right now. Try again in a minute.</span>
+          <span>{label} search isn't available. Try again.</span>
         </p>
       </section>
     );
@@ -283,7 +283,7 @@ export async function TitleResults({
 
       {shown.length === 0 ? (
         <div className="empty section--tight">
-          <p>Everything here is already in your library</p>
+          <p>All results are already in your library</p>
           <Link
             className="btn btn--soft btn--sm"
             href={searchViewPath(query, type, { sort, view, unseen: false })}

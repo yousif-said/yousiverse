@@ -7,7 +7,7 @@ test("sets a price alert on a game, sees it on the alerts page, and removes it",
   await signIn(page);
   await page.goto("/games/113112");
   const prices = page.getByRole("region", { name: "Where to buy" });
-  const price = prices.getByLabel("Tell me when it costs this or less");
+  const price = prices.getByLabel("Alert me at or below");
 
   await prices.getByRole("button", { name: "Other price" }).click();
   await price.fill("cheap");
@@ -77,11 +77,11 @@ test("offers streaming alerts on a movie only when they can be set", async ({ pa
 
 test("stops alert emails from an unsubscribe link without signing in", async ({ page }) => {
   await page.goto("/alerts/unsubscribe");
-  await expect(page.getByText("This link is missing its code.")).toBeVisible();
+  await expect(page.getByText("Invalid unsubscribe link.")).toBeVisible();
 
   await page.goto("/alerts/unsubscribe?token=not-a-real-token");
   await page.getByRole("button", { name: "Stop alert emails" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Done." })).toContainText(
-    "Done. You will not get alert emails any more.",
+    "Alert emails turned off.",
   );
 });

@@ -96,7 +96,7 @@ export async function ProfileView({
         <div className="toolbar__group mt-5">
           <LinkSegmented
             small
-            label="Whose view of your profile"
+            label="Preview profile as"
             choices={[
               { href: profilePath(username), label: "Your view", current: !asOthers },
               {

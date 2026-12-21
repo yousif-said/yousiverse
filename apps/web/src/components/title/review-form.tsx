@@ -110,7 +110,7 @@ export function ReviewForm({
           <div className="composer__bar">
             <div className="composer__who">
               <label className="hint" htmlFor={visibilityId}>
-                Who can read this review
+                Review visibility
               </label>
               <select
                 className="select"
@@ -151,7 +151,7 @@ export function ReviewForm({
           {hint && !review && <p className="hint composer__hint">{hint}</p>}
           {failed && (
             <p role="alert" className="error">
-              Your review could not be saved. Check your connection and try again.
+              Couldn't save your review. Try again.
             </p>
           )}
         </div>

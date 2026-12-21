@@ -110,7 +110,7 @@ export function RatingDialControl({
     } catch (error) {
       const { data } = error as { data?: { code?: string } };
       if (data?.code === "PRECONDITION_FAILED") {
-        toast("Delete your review first, then clear the rating.", { failed: true });
+        toast("Delete your review first, then clear the rating", { failed: true });
       } else setFailed(true);
       return;
     }
@@ -218,7 +218,7 @@ export function RatingDialControl({
 
       {failed && (
         <p role="alert" className="error dial__error">
-          Your rating could not be saved. Check your connection and try again.
+          Couldn't save your rating. Try again.
         </p>
       )}
 

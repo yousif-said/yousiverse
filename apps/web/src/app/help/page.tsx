@@ -7,7 +7,7 @@ import { getSession } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "Help",
-  description: "A short tour of Yousiverse, one step at a time.",
+  description: "A short tour of Yousiverse, one step at a time",
 };
 
 export default async function HelpPage() {
@@ -22,7 +22,7 @@ export default async function HelpPage() {
       )}
       <PageHeader
         title="How Yousiverse works"
-        lede="Your movies, shows, games, and books in one library, with ratings, friends, and where to watch."
+        lede="Your movies, shows, games, and books in one library, with ratings, friends, and where to watch"
       />
       <HelpTour signedIn={signedIn} />
     </div>

@@ -32,7 +32,7 @@ import { getQueryClient, trpc } from "@/trpc/server";
 
 export const metadata: Metadata = {
   title: "For us",
-  description: "What you and your friends would enjoy together, and none of you has finished.",
+  description: "Picks for you and your friends that none of you have finished",
 };
 
 export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) {
@@ -200,7 +200,7 @@ async function Together({
         <div className="empty section">
           <p>
             {incomplete
-              ? "Suggestions could not be loaded right now. Try again in a little while."
+              ? "Suggestions couldn't load. Try again."
               : filters.genre
                 ? "Nothing in this genre"
                 : `Nothing yet for ${namesOf(group.map((username) => whose(username, me)))}`}
@@ -313,7 +313,7 @@ async function Together({
       {incomplete && (
         <p role="status" className="note section">
           <Icon name="info" size="sm" />
-          <span>Some suggestions could not be loaded right now. Try again in a little while.</span>
+          <span>Some suggestions couldn't load. Try again.</span>
         </p>
       )}
     </>

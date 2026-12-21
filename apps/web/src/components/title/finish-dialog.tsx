@@ -104,7 +104,7 @@ export function FinishDialog({ title, onClose }: Props) {
           </div>
           {failed && (
             <p role="alert" className="error">
-              That did not save. Check your connection and try again.
+              Couldn't save. Try again.
             </p>
           )}
           <DialogFooter>

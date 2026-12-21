@@ -18,15 +18,14 @@ export function ImportResults({ job }: Props) {
         <div className="note mt-5">
           <Icon name="info" />
           <span>
-            {pluralize(job.skippedCount, "entry", "entries")} in the export{" "}
-            {job.skippedCount === 1 ? "was" : "were"} left out, because there is no place here for
-            things like single episodes.
+            {pluralize(job.skippedCount, "entry", "entries")} skipped (unsupported items like single
+            episodes)
           </span>
         </div>
       )}
       {unmatched > 0 && (
         <section className="section--tight" aria-labelledby="unmatched-h">
-          <SectionHead id="unmatched-h" title="Could not be matched" />
+          <SectionHead id="unmatched-h" title="Couldn't be matched" />
           <ul>
             {job.unmatched.map((item) => (
               <li key={item.id} className="kv">
@@ -48,7 +47,7 @@ export function ImportResults({ job }: Props) {
           </ul>
           {unlisted > 0 && (
             <p className="hint mt-4">
-              And {pluralize(unlisted, "more title")} that could not be matched.
+              And {pluralize(unlisted, "more title")} that couldn't be matched
             </p>
           )}
         </section>

@@ -67,7 +67,7 @@ test("opens the tour by itself once on Home, and leads back to it after trying a
   for (let next = 0; next < 3; next++) await tour.getByRole("button", { name: "Next" }).click();
   await tour.getByRole("link", { name: "See your lists" }).click();
   await expect(page).toHaveURL("/lists");
-  await page.getByRole("button", { name: "Dismiss the way back to the tour" }).click();
+  await page.getByRole("button", { name: "Dismiss tour reminder" }).click();
   await expect(page.getByRole("button", { name: /^Back to the tour/ })).toHaveCount(0);
 
   await page.goto("/");

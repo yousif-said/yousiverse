@@ -198,7 +198,7 @@ describe("paletteGroups with text typed", () => {
     expect(partly[0]).toEqual({
       label: "Titles",
       items: [],
-      note: "Movies and TV could not be searched right now.",
+      note: "Movies and TV couldn't be searched",
     });
   });
 });

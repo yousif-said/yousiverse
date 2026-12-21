@@ -80,7 +80,7 @@ function Cell({ href, stayAt, place, episode, rating, aired }: CellProps) {
         className={className}
         style={style}
         title={says}
-        aria-label={`${place}, ${says}. Rate it`}
+        aria-label={`${place}, ${says}. Rate it.`}
       >
         {shown}
       </button>
@@ -128,7 +128,7 @@ export function Heatmap({ showPath, seasons, ratings, today, stayAt }: Props) {
         <i aria-hidden="true" />
         <span>Higher</span>
         <span style={{ marginLeft: 14 }}>
-          Global average per episode. White underlines indicate you've already rated the episode.
+          Average rating per episode. Underlined episodes are ones you've rated.
         </span>
       </div>
     </>

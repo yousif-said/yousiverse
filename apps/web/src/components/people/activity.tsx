@@ -18,15 +18,16 @@ export async function Activity({ before }: { before: string | undefined }) {
           <span>
             Showing older activity.{" "}
             <Link className="link" href="/people">
-              Back to the newest
+              Back to newest
             </Link>
+            .
           </span>
         </div>
       )}
       {feed.items.length === 0 && (
         <div className="empty">
           {before ? (
-            <p>Nothing older than this</p>
+            <p>You've reached the end</p>
           ) : feed.followedCount === 0 ? (
             <p>Follow users to see their activity</p>
           ) : (

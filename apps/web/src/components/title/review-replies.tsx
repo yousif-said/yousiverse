@@ -46,7 +46,7 @@ export function ReviewReplies({ reviewId, count, author }: Props) {
     try {
       await reply.mutateAsync({ reviewId, body });
     } catch {
-      toast("Your reply could not be posted. Check your connection and try again.", {
+      toast("Couldn't post your reply. Try again.", {
         failed: true,
       });
       return;
@@ -65,7 +65,7 @@ export function ReviewReplies({ reviewId, count, author }: Props) {
     try {
       await remove.mutateAsync({ id });
     } catch {
-      toast("The reply could not be deleted. Check your connection and try again.", {
+      toast("Couldn't delete the reply. Try again.", {
         failed: true,
       });
       return;
@@ -98,7 +98,7 @@ export function ReviewReplies({ reviewId, count, author }: Props) {
       </button>
       {replies.isError && (
         <p role="alert" className="error">
-          The replies could not be loaded. Check your connection and try again.
+          Couldn't load replies. Try again.
         </p>
       )}
       {replies.data && replies.data.length > 0 && (

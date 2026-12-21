@@ -87,7 +87,7 @@ export function CrossCard({
           <Bridge from={pick.source.type} to={pick.type} />
           <span className="cross-pick__reason">
             {pick.matchKind === "universe" ? (
-              <>Same universe as {seedLink}</>
+              <>Same youniverse as {seedLink}</>
             ) : pick.matchKind === "creator" ? (
               <>Same creator as {seedLink}</>
             ) : (
@@ -110,7 +110,7 @@ export function CrossPickTile({
 }) {
   const reason =
     pick.matchKind === "universe"
-      ? "Same universe"
+      ? "Same youniverse"
       : pick.matchKind === "creator"
         ? pick.creatorName
           ? `By ${pick.creatorName}`

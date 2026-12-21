@@ -58,7 +58,7 @@ export function RecommendButton({
     try {
       await send.mutateAsync({ mediaId, usernames: chosen, note: note || undefined });
     } catch {
-      setProblem("That could not be sent. Check your connection and try again.");
+      setProblem("Couldn't send recommendation. Try again.");
       return;
     }
     await queryClient.invalidateQueries({
@@ -93,7 +93,7 @@ export function RecommendButton({
           <DialogTitle>Recommend to a friend</DialogTitle>
           {friends.isError || sent.isError ? (
             <p role="alert" className="error">
-              Could not load your friends. Check your connection and try again.
+              Couldn't load friends. Try again.
             </p>
           ) : !friends.data || !sent.data ? (
             <p className="dim" role="status">
@@ -107,7 +107,7 @@ export function RecommendButton({
             </p>
           ) : (
             <>
-              <DialogDescription>Sends to their notifications</DialogDescription>
+              <DialogDescription>Shows up in their notifications</DialogDescription>
               {everyone.length > SEARCH_FROM && (
                 <div className="field">
                   <label className="sr-only" htmlFor={searchId}>

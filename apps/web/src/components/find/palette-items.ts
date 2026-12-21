@@ -155,7 +155,7 @@ export function paletteGroups(
   ];
   const unavailable = sources.titles?.unavailable ?? [];
   const titlesNote =
-    unavailable.length > 0 ? `${namesOf(unavailable)} could not be searched right now.` : undefined;
+    unavailable.length > 0 ? `${namesOf(unavailable)} couldn't be searched` : undefined;
 
   return [
     {

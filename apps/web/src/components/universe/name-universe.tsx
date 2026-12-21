@@ -83,13 +83,11 @@ export function NameUniverse({ mediaId, name, description }: Props) {
               defaultValue={description ?? ""}
               style={{ minHeight: 80 }}
             />
-            <p className="hint">
-              One line on what joins these titles, shown under the name. Everyone sees both.
-            </p>
+            <p className="hint">Short public description shown under the name</p>
           </div>
           {failed && (
             <p role="alert" className="error">
-              This could not be saved. Try again in a little while.
+              Couldn't save. Try again.
             </p>
           )}
           <DialogFooter>

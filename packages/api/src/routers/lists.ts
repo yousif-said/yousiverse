@@ -50,7 +50,7 @@ function requireCovered(list: { mediaTypes: MediaType[] }, type: MediaType) {
   if (list.mediaTypes.length > 0 && !list.mediaTypes.includes(type)) {
     throw new TRPCError({
       code: "BAD_REQUEST",
-      message: "This list is not for that kind of title.",
+      message: "This list doesn't include that media type",
     });
   }
 }
@@ -262,7 +262,7 @@ export const listsRouter = router({
         if (left) {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: "The list still holds titles of a kind you unticked. Remove them first.",
+            message: "Remove titles of unchecked media types before saving",
           });
         }
       }

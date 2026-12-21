@@ -168,7 +168,7 @@ export function StatusControl({ mediaId, type, title, entry, rated }: Props) {
       )}
       {failed && (
         <p role="alert" className="error">
-          Your library could not be updated. Check your connection and try again.
+          Couldn't update your library. Try again.
         </p>
       )}
       <FinishDialog

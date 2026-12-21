@@ -135,7 +135,7 @@ async function DiscoverShelf({ kind, title, type, genre, unseen, expanded }: She
       {incomplete && (
         <p role="status" className="note">
           <Icon name="info" size="sm" />
-          <span>Some titles could not be loaded right now</span>
+          <span>Some titles couldn't load</span>
         </p>
       )}
       <Container>

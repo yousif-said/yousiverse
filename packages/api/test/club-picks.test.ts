@@ -74,7 +74,7 @@ describe("club picks", () => {
     for (const mediaId of [titles.matrix, titles.hades]) {
       await expect(ada.caller.clubs.addPick({ id: bookClub, mediaId })).rejects.toMatchObject({
         code: "BAD_REQUEST",
-        message: "This club does not cover that kind of title.",
+        message: "This club doesn't include that media type",
       });
     }
     expect(await db.select().from(clubPicks)).toHaveLength(0);

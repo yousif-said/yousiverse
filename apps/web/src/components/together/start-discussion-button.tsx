@@ -82,7 +82,7 @@ export function StartDiscussionButton({ clubId, picks }: Props) {
           </div>
           {failed && (
             <p className="error" role="alert">
-              The discussion could not be started. Check your connection and try again.
+              Couldn't start the discussion. Try again.
             </p>
           )}
           <DialogFooter>

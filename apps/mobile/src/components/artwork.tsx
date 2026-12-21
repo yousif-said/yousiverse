@@ -45,15 +45,28 @@ export function Artwork({ title, height, size = "medium" }: Props) {
       ]}
     >
       {shown ? (
-        <Image
-          source={imageAt(source, size)}
-          style={StyleSheet.absoluteFill}
-          contentFit="cover"
-          transition={150}
-          recyclingKey={source}
-          onError={() => setFailedSource(source)}
-          accessible={false}
-        />
+        <>
+          <Image
+            source={imageAt(source, size)}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            transition={150}
+            recyclingKey={source}
+            onError={() => setFailedSource(source)}
+            accessible={false}
+          />
+          {title.type === "tv" && (
+            <View style={styles.tvScrim}>
+              <Text
+                kind="small"
+                numberOfLines={2}
+                style={[styles.tvName, { fontSize: Math.max(9.5, Math.min(14, width / 11)) }]}
+              >
+                {title.title}
+              </Text>
+            </View>
+          )}
+        </>
       ) : (
         <Text
           kind="small"
@@ -70,4 +83,11 @@ export function Artwork({ title, height, size = "medium" }: Props) {
 const styles = StyleSheet.create({
   art: { overflow: "hidden", borderWidth: StyleSheet.hairlineWidth, justifyContent: "flex-end" },
   name: { color: INK_LIGHT, padding: 6, lineHeight: undefined },
+  tvScrim: {
+    paddingHorizontal: 6,
+    paddingTop: 14,
+    paddingBottom: 5,
+    backgroundColor: "rgba(11, 11, 13, 0.56)",
+  },
+  tvName: { color: INK_LIGHT, fontWeight: "600", lineHeight: undefined },
 });

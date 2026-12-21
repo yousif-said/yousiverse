@@ -20,7 +20,7 @@ export function CurrentPickButton({ clubId, mediaId, title }: Props) {
     try {
       await set.mutateAsync({ id: clubId, mediaId });
     } catch {
-      toast("That did not go through. Check your connection and try again.", { failed: true });
+      toast("Something went wrong. Try again.", { failed: true });
       return;
     }
     toast(

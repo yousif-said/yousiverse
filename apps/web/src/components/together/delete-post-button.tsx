@@ -59,7 +59,7 @@ export function DeletePostButton(props: Props) {
       </button>
       {failed && (
         <span className="error" role="alert">
-          Could not delete it. Try again.
+          Couldn't delete it. Try again.
         </span>
       )}
     </>

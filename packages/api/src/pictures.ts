@@ -26,7 +26,7 @@ export function pictureTypeOf(bytes: Uint8Array): PictureType | null {
 
 async function keepUpload(bytes: Uint8Array, type: PictureType): Promise<string> {
   if (!pictureStoreToken) {
-    throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Uploading is not set up here." });
+    throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Image uploads aren't enabled" });
   }
   try {
     const { url } = await put(
@@ -39,7 +39,7 @@ async function keepUpload(bytes: Uint8Array, type: PictureType): Promise<string>
     console.error("A picture could not be stored in Vercel Blob", error);
     throw new TRPCError({
       code: "SERVICE_UNAVAILABLE",
-      message: "Your picture could not be stored right now. Try again in a little while.",
+      message: "Couldn't save your picture. Try again.",
     });
   }
 }
@@ -83,10 +83,10 @@ export async function setPicture(db: Database, userId: string, choice: PictureCh
 export async function uploadPicture(db: Database, userId: string, bytes: Uint8Array) {
   const type = pictureTypeOf(bytes);
   if (!type) {
-    throw new TRPCError({ code: "BAD_REQUEST", message: "Choose a JPEG, PNG, or WebP picture." });
+    throw new TRPCError({ code: "BAD_REQUEST", message: "Choose a JPEG, PNG, or WebP image" });
   }
   if (bytes.byteLength > MAX_PICTURE_BYTES) {
-    throw new TRPCError({ code: "PAYLOAD_TOO_LARGE", message: "That picture is too large." });
+    throw new TRPCError({ code: "PAYLOAD_TOO_LARGE", message: "That image is too large" });
   }
   const url = await keepUpload(bytes, type);
   try {
@@ -125,10 +125,10 @@ export async function setClubPicture(db: Database, clubId: string, choice: ClubP
 export async function uploadClubPicture(db: Database, clubId: string, bytes: Uint8Array) {
   const type = pictureTypeOf(bytes);
   if (!type) {
-    throw new TRPCError({ code: "BAD_REQUEST", message: "Choose a JPEG, PNG, or WebP picture." });
+    throw new TRPCError({ code: "BAD_REQUEST", message: "Choose a JPEG, PNG, or WebP image" });
   }
   if (bytes.byteLength > MAX_PICTURE_BYTES) {
-    throw new TRPCError({ code: "PAYLOAD_TOO_LARGE", message: "That picture is too large." });
+    throw new TRPCError({ code: "PAYLOAD_TOO_LARGE", message: "That image is too large" });
   }
   const url = await keepUpload(bytes, type);
   try {

@@ -127,7 +127,7 @@ export function PriceAlert({ mediaId, alert, suggestedCents }: PriceProps) {
   function setChosen(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const targetCents = parseDollars(String(new FormData(event.currentTarget).get("price")));
-    if (targetCents === null) alerts.setProblem("Enter a price in dollars, like 9.99.");
+    if (targetCents === null) alerts.setProblem("Enter a price in dollars, like 9.99");
     else setAt(targetCents);
   }
 
@@ -140,7 +140,7 @@ export function PriceAlert({ mediaId, alert, suggestedCents }: PriceProps) {
     <>
       {fieldOpen ? (
         <form className="offers__price" onSubmit={setChosen}>
-          <label htmlFor={fieldId}>Tell me when it costs this or less</label>
+          <label htmlFor={fieldId}>Alert me at or below</label>
           <Input
             ref={field}
             id={fieldId}

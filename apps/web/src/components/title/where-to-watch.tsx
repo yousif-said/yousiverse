@@ -65,7 +65,7 @@ async function Offers({ title }: Props) {
     );
   }
   if (!availability?.offers) {
-    return <OffersNote>Could not check where to watch right now</OffersNote>;
+    return <OffersNote>Couldn't check where to watch</OffersNote>;
   }
 
   const { offers } = availability;

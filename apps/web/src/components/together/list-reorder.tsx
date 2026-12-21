@@ -32,7 +32,7 @@ export function MoveListItemButtons({ listId, mediaIds, index, title }: Props) {
       await reorder.mutateAsync({ listId, mediaIds: nextOrder });
       router.refresh();
     } catch {
-      toast("Could not reorder list", { failed: true });
+      toast("Couldn't reorder list", { failed: true });
     } finally {
       setBusy(false);
     }

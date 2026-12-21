@@ -30,7 +30,7 @@ async function saveLink(
   verifiedBy: string,
 ) {
   if (link.fromMediaId === link.toMediaId) {
-    throw new TRPCError({ code: "BAD_REQUEST", message: "A title cannot be linked to itself." });
+    throw new TRPCError({ code: "BAD_REQUEST", message: "A title can't be linked to itself" });
   }
   const [saved] = await db
     .insert(mediaLinks)
@@ -38,7 +38,7 @@ async function saveLink(
     .onConflictDoNothing()
     .returning({ id: mediaLinks.id });
   if (!saved) {
-    throw new TRPCError({ code: "CONFLICT", message: "These two titles are already linked." });
+    throw new TRPCError({ code: "CONFLICT", message: "These titles are already linked" });
   }
   return saved;
 }
@@ -97,7 +97,7 @@ export const linksRouter = router({
     )
     .mutation(async ({ ctx, input }) => {
       if (input.fromType === input.toType && input.fromProviderId === input.toProviderId) {
-        throw new TRPCError({ code: "BAD_REQUEST", message: "Pick two different titles." });
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Pick two different titles" });
       }
       const fromMediaId = await ensureImported(ctx.db, {
         type: input.fromType,
@@ -261,7 +261,7 @@ export const linksRouter = router({
       if (!from || !to) {
         throw new TRPCError({
           code: "BAD_REQUEST",
-          message: "Enter the address of each title's page, like /movies/603.",
+          message: "Enter each title's URL, like /movies/603",
         });
       }
       const [fromMediaId, toMediaId] = await Promise.all([

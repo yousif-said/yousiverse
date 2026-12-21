@@ -11,8 +11,8 @@ type Props = {
   note?: ReactNode;
 };
 
-const ART_HEIGHT = 84;
-const ART_COLUMN = 64;
+const ART_HEIGHT = 94;
+const ART_COLUMN = 70;
 
 export function TitleRow({ title, note }: Props) {
   const theme = useTheme();
@@ -39,9 +39,12 @@ export function TitleRow({ title, note }: Props) {
               <Text kind="title" numberOfLines={2}>
                 {title.title}
               </Text>
-              <Text kind="mono" tone="fg3">
-                {kind}
-              </Text>
+              <View style={styles.meta}>
+                <View style={[styles.dot, { backgroundColor: theme[title.type] }]} />
+                <Text kind="mono" tone="fg3">
+                  {kind}
+                </Text>
+              </View>
               {note}
             </View>
           </View>
@@ -60,5 +63,7 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   art: { width: ART_COLUMN, alignItems: "center" },
-  words: { flex: 1, gap: 3 },
+  words: { flex: 1, gap: 4 },
+  meta: { flexDirection: "row", alignItems: "center", gap: 6 },
+  dot: { width: 7, height: 7, borderRadius: 4 },
 });

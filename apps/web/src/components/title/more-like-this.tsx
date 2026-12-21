@@ -23,7 +23,7 @@ export function MoreLikeThis({ mediaId }: { mediaId: string }) {
       {failed ? (
         <p role="status" className="note">
           <Icon name="info" size="sm" />
-          <span>Similar titles could not be loaded right now. Try again in a little while.</span>
+          <span>Similar titles couldn't load. Try again.</span>
         </p>
       ) : (
         <>

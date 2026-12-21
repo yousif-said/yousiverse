@@ -28,7 +28,7 @@ const PER_STATUS = 60;
 const MAX_PER_STATUS = 3000;
 
 const reviewInTheWay = () =>
-  new TRPCError({ code: "CONFLICT", message: "Your review would be deleted too." });
+  new TRPCError({ code: "CONFLICT", message: "Removing this will also delete your review" });
 
 export const librarySorts = ["recent", "title", "rating", "year"] as const;
 
@@ -66,7 +66,7 @@ export const libraryRouter = router({
       if (input.rating !== undefined && input.status !== "finished" && input.status !== "dropped") {
         throw new TRPCError({
           code: "BAD_REQUEST",
-          message: "Only a finished or dropped title is saved with a rating.",
+          message: "Only finished or dropped titles can be rated",
         });
       }
 
@@ -88,7 +88,7 @@ export const libraryRouter = router({
           if ((await tx.$count(ratings, ofTitle)) === 0) {
             throw new TRPCError({
               code: "PRECONDITION_FAILED",
-              message: "Rate it to mark it finished.",
+              message: "Rate to mark it finished",
             });
           }
         }

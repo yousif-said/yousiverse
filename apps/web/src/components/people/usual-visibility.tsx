@@ -26,7 +26,7 @@ export function UsualVisibility({ initial }: { initial: Visibility | null }) {
       await save.mutateAsync({ visibility });
     } catch {
       setChosen(before);
-      toast("That did not save. Check your connection and try again.", { failed: true });
+      toast("Couldn't save. Try again.", { failed: true });
       return;
     }
     toast(`New things are visible to: ${VISIBILITY[visibility].label.toLowerCase()}`);

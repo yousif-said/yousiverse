@@ -13,8 +13,7 @@ import { getQueryClient, trpc } from "@/trpc/server";
 
 export const metadata: Metadata = {
   title: "Youniverses",
-  description:
-    "Books, films, shows, and games that tell one story, mapped across every medium they reach.",
+  description: "Explore how movies, shows, games, and books connect across franchises and creators",
 };
 
 async function NoUniverses() {
@@ -36,7 +35,7 @@ export default async function YouniversesPage({ searchParams }: PageProps<"/youn
     <div className="page">
       <PageHeader
         title="Youniverses"
-        lede="Franchises and creators mapped across movies, shows, games, and books"
+        lede="Explore how movies, shows, games, and books connect across franchises and creators"
         actions={<SuggestUniverseDialog />}
       />
       <LinkTabs

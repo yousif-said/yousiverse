@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { Button } from "@/components/button";
 import { Screen } from "@/components/screen";
+import { Section } from "@/components/section";
 import { Failed, Loading } from "@/components/states";
 import { Text } from "@/components/text";
 import { TitleRow } from "@/components/title-row";
@@ -28,12 +29,21 @@ const TYPES: { value: MediaType | undefined; label: string }[] = [
   { value: "book", label: "Books" },
 ];
 
+const SHELVES = [
+  { value: "trending", label: "Trending" },
+  { value: "acclaimed", label: "Acclaimed" },
+  { value: "soon", label: "Upcoming" },
+] as const;
+
+type ShelfKind = (typeof SHELVES)[number]["value"];
+
 export default function Search() {
   const trpc = useTRPC();
   const theme = useTheme();
   const [typed, setTyped] = useState("");
   const [query, setQuery] = useState("");
   const [type, setType] = useState<MediaType | undefined>();
+  const [shelf, setShelf] = useState<ShelfKind>("trending");
 
   useEffect(() => {
     const trimmed = typed.trim();
@@ -51,10 +61,16 @@ export default function Search() {
       { enabled: query.length > 0, placeholderData: keepPreviousData, staleTime: 5 * 60_000 },
     ),
   );
+  const discover = useQuery(
+    trpc.discover.shelf.queryOptions(
+      { kind: shelf, type },
+      { enabled: query.length === 0, staleTime: 5 * 60_000 },
+    ),
+  );
   const found = query ? search.data : undefined;
 
   return (
-    <Screen title="Search">
+    <Screen title={query ? "Search" : "Discover"}>
       <TextInput
         accessibilityLabel="Search titles"
         value={typed}
@@ -83,32 +99,80 @@ export default function Search() {
           />
         ))}
       </ScrollView>
-      {query && search.isPending && <Loading />}
-      {query && search.isError && (
-        <Failed message="Search is unavailable right now." onRetry={() => search.refetch()} />
-      )}
-      {found && found.unavailable.length > 0 && (
-        <Text kind="small" tone="fg2">
-          Unavailable right now: {found.unavailable.map((each) => PLURAL[each]).join(", ")}
-        </Text>
-      )}
-      {found && found.results.length === 0 && <Text tone="fg2">No results for “{query}”</Text>}
-      {found && found.results.length > 0 && (
-        <View>
-          {found.results.map((title) => (
-            <TitleRow
-              key={`${title.type}:${title.providerId}`}
-              title={title}
-              note={
-                title.status && (
-                  <Text kind="small" tone="fg2">
-                    {statusLabel(title.status, title.type)}
-                  </Text>
-                )
-              }
-            />
-          ))}
-        </View>
+
+      {!query ? (
+        <>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chips}
+          >
+            {SHELVES.map((option) => (
+              <Button
+                key={option.value}
+                label={option.label}
+                selected={shelf === option.value}
+                onPress={() => setShelf(option.value)}
+              />
+            ))}
+          </ScrollView>
+          {discover.isPending && <Loading />}
+          {discover.isError && (
+            <Failed message="Couldn't load titles" onRetry={() => discover.refetch()} />
+          )}
+          {discover.data && discover.data.titles.length > 0 && (
+            <Section title={SHELVES.find((option) => option.value === shelf)?.label ?? "Discover"}>
+              {discover.data.titles.map((title) => (
+                <TitleRow
+                  key={`${title.type}:${title.providerId}`}
+                  title={title}
+                  note={
+                    title.status && (
+                      <Text kind="small" tone="fg2">
+                        {statusLabel(title.status, title.type)}
+                      </Text>
+                    )
+                  }
+                />
+              ))}
+            </Section>
+          )}
+          {discover.data?.incomplete && (
+            <Text kind="small" tone="fg2">
+              Some titles couldn't load
+            </Text>
+          )}
+        </>
+      ) : (
+        <>
+          {search.isPending && <Loading />}
+          {search.isError && (
+            <Failed message="Search isn't available" onRetry={() => search.refetch()} />
+          )}
+          {found && found.unavailable.length > 0 && (
+            <Text kind="small" tone="fg2">
+              Unavailable right now: {found.unavailable.map((each) => PLURAL[each]).join(", ")}
+            </Text>
+          )}
+          {found && found.results.length === 0 && <Text tone="fg2">No results for “{query}”</Text>}
+          {found && found.results.length > 0 && (
+            <View>
+              {found.results.map((title) => (
+                <TitleRow
+                  key={`${title.type}:${title.providerId}`}
+                  title={title}
+                  note={
+                    title.status && (
+                      <Text kind="small" tone="fg2">
+                        {statusLabel(title.status, title.type)}
+                      </Text>
+                    )
+                  }
+                />
+              ))}
+            </View>
+          )}
+        </>
       )}
     </Screen>
   );

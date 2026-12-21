@@ -62,7 +62,7 @@ export function BlockedPeople({ people }: { people: Person[] }) {
       </ul>
       {failed && (
         <p className="error" role="alert">
-          That did not go through. Try again in a moment.
+          Something went wrong. Try again.
         </p>
       )}
     </>

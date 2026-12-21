@@ -105,7 +105,7 @@ function PeopleList({ username, side, viewer }: Omit<Props, "initiallyOpen" | "c
   if (found.isError) {
     return (
       <p className="error" role="alert">
-        This list could not be loaded. Check your connection and try again.
+        Couldn't load this list. Try again.
       </p>
     );
   }

@@ -57,7 +57,7 @@ export const protectedProcedure = publicProcedure.use(async ({ ctx, type, next }
     if (writes !== null && writes > WRITES_PER_MINUTE) {
       throw new TRPCError({
         code: "TOO_MANY_REQUESTS",
-        message: "You are doing that too fast. Wait a minute and try again.",
+        message: "Slow down. Wait a minute and try again.",
       });
     }
   }

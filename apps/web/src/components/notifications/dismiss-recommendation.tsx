@@ -12,8 +12,7 @@ export function DismissRecommendation({ id, title }: { id: string; title: string
   const whenDone = { onSuccess: () => router.refresh() };
   const dismiss = useMutation(trpc.recommend.dismiss.mutationOptions(whenDone));
   const restore = useMutation(trpc.recommend.restore.mutationOptions(whenDone));
-  const failed = () =>
-    toast("That did not go through. Check your connection and try again.", { failed: true });
+  const failed = () => toast("Something went wrong. Try again.", { failed: true });
 
   return (
     <button

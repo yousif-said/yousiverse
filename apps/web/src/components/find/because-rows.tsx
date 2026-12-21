@@ -88,7 +88,7 @@ export async function BecauseRows({ type, genre: genreAsked }: Props) {
       {incomplete && (
         <p role="status" className="note section">
           <Icon name="info" size="sm" />
-          <span>Some suggestions could not be loaded right now</span>
+          <span>Some suggestions couldn't load</span>
         </p>
       )}
 

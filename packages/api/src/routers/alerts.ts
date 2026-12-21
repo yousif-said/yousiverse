@@ -73,14 +73,14 @@ export const alertsRouter = router({
       if (!KINDS_FOR[title.type].includes(input.kind)) {
         throw new TRPCError({
           code: "BAD_REQUEST",
-          message: "That alert does not exist for this kind of title.",
+          message: "That alert isn't available for this media type",
         });
       }
       const isPrice = input.kind === "price_at_most";
       if (isPrice !== (input.targetCents !== undefined)) {
         throw new TRPCError({
           code: "BAD_REQUEST",
-          message: "A price alert needs a price, and only a price alert takes one.",
+          message: "Enter a target price for a price alert",
         });
       }
 
@@ -92,7 +92,7 @@ export const alertsRouter = router({
         if (subscriptions === 0) {
           throw new TRPCError({
             code: "PRECONDITION_FAILED",
-            message: "Tick the services you subscribe to in Settings first.",
+            message: "Select your streaming services in Settings first",
           });
         }
       }

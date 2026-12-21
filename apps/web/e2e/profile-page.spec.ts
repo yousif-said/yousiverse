@@ -88,7 +88,7 @@ test("a public profile shows what its owner made public and nothing private", as
   await expect(own.getByRole("article")).toHaveCount(2);
   await expect(own).toContainText("Hades");
   await page
-    .getByRole("navigation", { name: "Whose view of your profile" })
+    .getByRole("navigation", { name: "Preview profile as" })
     .getByRole("link", { name: "Public view" })
     .click();
   await expect(page).toHaveURL(`/u/${username}?view=others`);

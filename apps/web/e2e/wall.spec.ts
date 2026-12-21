@@ -48,7 +48,7 @@ test("sends someone without an account to sign in from every page", async ({ pag
     await page.goto(path);
     await expect(page, path).toHaveURL(`/sign-in?next=${encodeURIComponent(path)}`);
   }
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("One universe.");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Your youniverse.");
   await expect(page.getByRole("navigation")).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Browse without/ })).toHaveCount(0);
 });

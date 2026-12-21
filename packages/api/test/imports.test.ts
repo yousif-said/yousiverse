@@ -237,7 +237,7 @@ describe("imports", () => {
         caller.imports.createFromTrakt({ profile, visibility: "public" }),
       ).rejects.toMatchObject({
         code: "BAD_REQUEST",
-        message: expect.stringContaining("No Trakt profile matches that."),
+        message: expect.stringContaining("Trakt profile not found."),
       });
     }
     await expect(

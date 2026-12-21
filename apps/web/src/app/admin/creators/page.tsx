@@ -108,7 +108,7 @@ export default async function ChooseCreatorsPage({ searchParams }: PageProps<"/a
             <Icon name="shield" size="sm" /> Reviewers only
           </span>
         }
-        lede="Creators on the Youniverses page."
+        lede="Creators on the Youniverses page"
       />
       <form action="/admin/creators" className="field" style={{ maxWidth: 420 }}>
         <label htmlFor="creator-q">Add a creator</label>

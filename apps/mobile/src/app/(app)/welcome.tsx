@@ -48,11 +48,11 @@ export default function Welcome() {
             onChangeText={(text) => setUsername(text.toLowerCase())}
             autoCapitalize="none"
             autoCorrect={false}
-            hint="3 to 20 letters, numbers, or underscores."
+            hint="3 to 20 letters, numbers, or underscores"
           />
           {save.isError && (
             <Text kind="small" tone="warn" accessibilityRole="alert">
-              {messageOf(save.error, "Check the username and try again.")}
+              {messageOf(save.error, "Check the username and try again")}
             </Text>
           )}
           <Button
