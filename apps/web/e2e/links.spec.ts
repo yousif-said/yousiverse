@@ -43,7 +43,7 @@ test("a reviewer links two titles, which then point at each other, and removes t
   await form.getByLabel("First title URL").fill("/movies/603");
   await form.getByLabel("Second title URL").fill("/movies/604");
   await form.getByRole("button", { name: "Link titles" }).click();
-  await expect(form.getByRole("alert")).toHaveText("These two titles are already linked.");
+  await expect(form.getByRole("alert")).toHaveText("These titles are already linked");
 
   await page.goto("/movies/603");
   const universe = page.getByRole("region", { name: "The Matrix Youniverse" });

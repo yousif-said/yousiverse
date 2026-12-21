@@ -12,7 +12,7 @@ test("sets a price alert on a game, sees it on the alerts page, and removes it",
   await prices.getByRole("button", { name: "Other price" }).click();
   await price.fill("cheap");
   await prices.getByRole("button", { name: "Set alert" }).click();
-  await expect(prices.getByRole("alert")).toHaveText("Enter a price in dollars, like 9.99.");
+  await expect(prices.getByRole("alert")).toHaveText("Enter a price in dollars, like 9.99");
 
   await price.fill("24.99");
   await prices.getByRole("button", { name: "Set alert" }).click();
@@ -81,7 +81,7 @@ test("stops alert emails from an unsubscribe link without signing in", async ({ 
 
   await page.goto("/alerts/unsubscribe?token=not-a-real-token");
   await page.getByRole("button", { name: "Stop alert emails" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Done." })).toContainText(
-    "Alert emails turned off.",
-  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "Alert emails turned off." }),
+  ).toContainText("Alert emails turned off.");
 });

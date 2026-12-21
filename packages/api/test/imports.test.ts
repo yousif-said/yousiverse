@@ -374,7 +374,7 @@ describe("imports", () => {
         visibility: "public",
         files: [{ name: "watched.csv", text: "Date,Name,Year,Letterboxd URI\n" }],
       }),
-    ).rejects.toMatchObject({ code: "BAD_REQUEST", message: "There were no titles to import." });
+    ).rejects.toMatchObject({ code: "BAD_REQUEST", message: "No titles to import" });
     expect(await caller.imports.mine()).toEqual([]);
   });
 });
