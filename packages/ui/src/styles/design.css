@@ -215,61 +215,22 @@
   }
 
   .logo {
-    overflow: visible;
-  }
-  .logo__spin-h {
-    transform-box: view-box;
-    transform-origin: 0 0;
-    animation: logo-spin-h 14s linear infinite;
-  }
-  .logo__spin-v {
-    transform-box: view-box;
-    transform-origin: 0 0;
-    animation: logo-spin-v 18s linear infinite;
-  }
-  .logo__flare {
-    animation: logo-breathe 6s ease-in-out infinite;
-  }
-  @keyframes logo-spin-h {
-    from {
-      transform: rotate(0deg);
-    }
-    to {
-      transform: rotate(360deg);
-    }
-  }
-  @keyframes logo-spin-v {
-    from {
-      transform: rotate(0deg);
-    }
-    to {
-      transform: rotate(-360deg);
-    }
-  }
-  @keyframes logo-breathe {
-    0%,
-    100% {
-      opacity: 0.72;
-    }
-    50% {
-      opacity: 1;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .logo__spin-h,
-    .logo__spin-v,
-    .logo__flare {
-      animation: none;
-    }
-  }
-  .brand svg {
-    width: 32px;
-    height: 32px;
+    display: block;
     flex: none;
+    object-fit: cover;
+    border-radius: 10px;
+  }
+  .brand .logo {
+    width: 40px;
+    height: 40px;
   }
   .brand .logo--large {
-    width: 84px;
-    height: 84px;
+    width: 104px;
+    height: 104px;
+    border-radius: 24px;
+  }
+  :is(.dark, .night) .logo {
+    mix-blend-mode: lighten;
   }
   .side__search {
     display: flex;
@@ -4179,6 +4140,11 @@
       justify-self: center;
       padding: 0;
       font-size: 20px;
+    }
+    .topbar .brand .logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
     }
     .scrim {
       display: block;
