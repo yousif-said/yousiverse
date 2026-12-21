@@ -4,6 +4,7 @@ import { libraryEntries, media, profiles, titleRecommendations } from "@yousiver
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { shownName, shownPicture } from "../people";
+import { queuePush } from "../push";
 import { friendsOf } from "../recommendations/together";
 import { hasPage, titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
@@ -59,7 +60,7 @@ export const recommendRouter = router({
       const fromId = ctx.session.user.id;
       const [[title], friends] = await Promise.all([
         ctx.db
-          .select({ id: media.id })
+          .select({ id: media.id, title: media.title })
           .from(media)
           .where(and(eq(media.id, input.mediaId), hasPage)),
         friendsOf(ctx.db, fromId),
@@ -84,7 +85,20 @@ export const recommendRouter = router({
           })),
         )
         .onConflictDoNothing()
-        .returning({ id: titleRecommendations.id });
+        .returning({ id: titleRecommendations.id, toId: titleRecommendations.toId });
+      if (sent.length > 0) {
+        const sender = ctx.session.user.name || "A friend";
+        queuePush(
+          ctx.later,
+          ctx.db,
+          sent.map((row) => row.toId),
+          {
+            title: "New recommendation",
+            body: `${sender} recommended ${title.title}`,
+            path: "/notifications",
+          },
+        );
+      }
       return { sent: sent.length };
     }),
 

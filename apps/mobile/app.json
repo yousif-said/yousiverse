@@ -11,6 +11,7 @@
     "ios": {
       "bundleIdentifier": "app.yousiverse",
       "supportsTablet": false,
+      "associatedDomains": ["applinks:yousiverse.com"],
       "config": {
         "usesNonExemptEncryption": false
       }
@@ -27,7 +28,9 @@
           "imageWidth": 120
         }
       ],
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-web-browser",
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true,

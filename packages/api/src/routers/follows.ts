@@ -5,6 +5,7 @@ import { and, count, desc, eq, gte, inArray, isNull, ne, notInArray, or, sql } f
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { shownPicture } from "../people";
+import { queuePush } from "../push";
 import { protectedProcedure, router } from "../trpc";
 import { notBlocked } from "../visibility";
 import { howMany, profileOf, requireProfileOwner } from "./profiles";
@@ -76,7 +77,19 @@ export const followsRouter = router({
     if (followedId === followerId) {
       throw new TRPCError({ code: "BAD_REQUEST", message: "You can't follow yourself" });
     }
-    await ctx.db.insert(follows).values({ followerId, followedId }).onConflictDoNothing();
+    const inserted = await ctx.db
+      .insert(follows)
+      .values({ followerId, followedId })
+      .onConflictDoNothing()
+      .returning({ id: follows.id });
+    if (inserted.length > 0) {
+      const sender = ctx.session.user.name || "Someone";
+      queuePush(ctx.later, ctx.db, [followedId], {
+        title: "New follower",
+        body: `${sender} started following you`,
+        path: "/notifications",
+      });
+    }
   }),
 
   unfollow: protectedProcedure.input(profileOf).mutation(async ({ ctx, input }) => {

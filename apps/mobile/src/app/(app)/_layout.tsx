@@ -1,16 +1,21 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import * as Notifications from "expo-notifications";
+import { Stack, useRouter } from "expo-router";
 import { useEffect } from "react";
+import { Platform } from "react-native";
 import { Failed, Loading } from "@/components/states";
 import { useTRPC } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
+import { getPushToken, routeFromPush } from "@/lib/push";
 import { useTheme } from "@/lib/theme";
 
 export default function AppLayout() {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
+  const router = useRouter();
   const theme = useTheme();
   const shell = useQuery(trpc.home.shell.queryOptions());
+  const { mutate: registerPush } = useMutation(trpc.push.register.mutationOptions());
 
   const signedOut = shell.error?.data?.code === "UNAUTHORIZED";
   useEffect(() => {
@@ -18,6 +23,29 @@ export default function AppLayout() {
     queryClient.clear();
     void authClient.signOut();
   }, [signedOut, queryClient]);
+
+  const ready = Boolean(shell.data && !shell.data.needsSetup);
+  useEffect(() => {
+    if (!ready) return;
+    let active = true;
+    void getPushToken().then((token) => {
+      if (active && token && Platform.OS === "ios") {
+        registerPush({ token, platform: "ios" });
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [ready, registerPush]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
+      const target = routeFromPush(response.notification.request.content.data);
+      if (target) router.push(target);
+    });
+    return () => sub.remove();
+  }, [ready, router]);
 
   if (shell.isPending || signedOut) return <Loading />;
   if (shell.isError) {
@@ -41,6 +69,11 @@ export default function AppLayout() {
       <Stack.Protected guard={!needsSetup}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="title/[type]/[id]" options={{ title: "" }} />
+        <Stack.Screen name="credits" options={{ title: "Credits" }} />
+        <Stack.Screen name="movies/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="tv/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="games/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="books/[id]" options={{ headerShown: false }} />
       </Stack.Protected>
     </Stack>
   );

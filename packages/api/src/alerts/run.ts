@@ -14,6 +14,7 @@ import { ProviderError } from "@yousiverse/integrations/errors";
 import { and, asc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { ensureGamePrices } from "../availability/game-prices";
 import { ensureStreamingOffers } from "../availability/streaming";
+import { sendPushToUsers } from "../push";
 import { findMetAlerts } from "./conditions";
 import { alertsEmail } from "./email";
 
@@ -149,6 +150,19 @@ async function notifyPerson(db: Database, userId: string): Promise<Notified> {
   const news = pending.flatMap(({ outcome, providerId, title, type }) =>
     outcome && providerId ? { outcome, providerId, title, type } : [],
   );
+  if (news.length > 0) {
+    void sendPushToUsers(
+      db,
+      [userId],
+      news.length === 1 && news[0]
+        ? { title: news[0].title, body: news[0].outcome, path: "/notifications" }
+        : {
+            title: "Alerts ready",
+            body: `${news.length} titles matched your alerts`,
+            path: "/notifications",
+          },
+    );
+  }
   if (!user || !preferences.alertEmails || news.length === 0) {
     if (pending.length > 0) await settle();
     return "muted";

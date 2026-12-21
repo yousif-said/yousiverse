@@ -8,7 +8,7 @@ import { getSession } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Privacy", description: "Privacy information" };
 
-const UPDATED = "December 12, 2026";
+const UPDATED = "December 21, 2026";
 
 const KEPT = [
   "Email address, first name, last name (optional), and username",
@@ -17,6 +17,7 @@ const KEPT = [
   "Your library, ratings, reviews and replies, lists, clubs and posts, alerts, subscriptions, follows, blocks, reports, titles you recommended to friends, and titles you chose not to be suggested",
   "Titles matched from an import",
   "For each sign-in: the internet address and browser",
+  "If you enable notifications in the iPhone app: your device push token",
 ];
 
 const SEEN = [
@@ -34,7 +35,7 @@ const SEEN = [
 
 const SHARED = [
   "Nothing is sold. No ads and no advertising trackers",
-  "Vercel serves the site, Neon stores the database, Vercel Blob stores uploaded pictures, Resend delivers email, and Google signs you in if you choose it",
+  "Vercel serves the site, Neon stores the database, Vercel Blob stores uploaded pictures, Resend delivers email, Expo and Apple deliver iPhone push notifications, and Google signs you in if you choose it",
   "Sentry receives error reports: what broke and on which page. They are not tied to your account and carry nothing you typed and no cookies",
   "Nothing records your screen or how you use the app",
   "Search words go to TMDB, IGDB, and Open Library, without saying who is searching",

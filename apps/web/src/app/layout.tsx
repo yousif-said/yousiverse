@@ -22,6 +22,7 @@ const monoFont = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://yousiverse.com"),
   title: { default: "Yousiverse", template: "%s · Yousiverse" },
   description: "Your movies, shows, games, and books in one place",
   openGraph: { siteName: "Yousiverse", images: ["/preview"] },

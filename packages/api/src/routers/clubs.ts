@@ -44,6 +44,7 @@ import {
   setClubPicture,
   uploadClubPicture,
 } from "../pictures";
+import { queuePush } from "../push";
 import { titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
 import { areFriends, isBlockedBetween, notBlocked, visibleToOthers } from "../visibility";
@@ -473,10 +474,18 @@ export const clubsRouter = router({
         });
       }
       if (await isMember(ctx.db, club.id, friend.userId)) return;
-      await ctx.db
+      const inserted = await ctx.db
         .insert(clubInvites)
         .values({ clubId: club.id, userId: friend.userId, invitedBy: userId })
-        .onConflictDoNothing();
+        .onConflictDoNothing()
+        .returning({ id: clubInvites.id });
+      if (inserted.length > 0) {
+        queuePush(ctx.later, ctx.db, [friend.userId], {
+          title: "Club invitation",
+          body: `You're invited to ${club.name}`,
+          path: "/notifications",
+        });
+      }
     }),
 
   invitations: protectedProcedure.query(({ ctx }) =>

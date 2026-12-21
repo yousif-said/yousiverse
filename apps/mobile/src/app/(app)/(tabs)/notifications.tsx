@@ -1,15 +1,22 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect } from "react";
-import { Linking, Pressable, StyleSheet, View } from "react-native";
+import * as WebBrowser from "expo-web-browser";
+import { useEffect, useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Button } from "@/components/button";
+import { Field } from "@/components/field";
 import { Screen } from "@/components/screen";
 import { Section } from "@/components/section";
+import { Sheet } from "@/components/sheet";
 import { Empty, Failed, Loading } from "@/components/states";
 import { Text } from "@/components/text";
 import { TitleRow } from "@/components/title-row";
 import { useTRPC } from "@/lib/api";
 import { API_URL } from "@/lib/config";
 import { RADIUS, useTheme } from "@/lib/theme";
+
+type SafetyTarget =
+  | { kind: "reply"; id: string; username: string; label: string }
+  | { kind: "person"; username: string; label: string };
 
 function Card({ children }: { children: React.ReactNode }) {
   const theme = useTheme();
@@ -47,12 +54,43 @@ export default function Notifications() {
   const replies = useQuery(trpc.reviews.replyNews.queryOptions());
   const all = [alerts, followers, invitations, discussions, picks, recommended, replies];
 
+  const [safetyTarget, setSafetyTarget] = useState<SafetyTarget | null>(null);
+  const [reason, setReason] = useState("");
+  const [safetyStatus, setSafetyStatus] = useState<string | null>(null);
+
   const clearCount = () => queryClient.invalidateQueries({ queryKey: trpc.home.shell.queryKey() });
+  const refreshSocial = () =>
+    Promise.all([
+      clearCount(),
+      queryClient.invalidateQueries({ queryKey: trpc.recommend.received.queryKey() }),
+      queryClient.invalidateQueries({ queryKey: trpc.reviews.replyNews.queryKey() }),
+      queryClient.invalidateQueries({ queryKey: trpc.follows.news.queryKey() }),
+    ]);
+
   const follow = useMutation(
     trpc.follows.follow.mutationOptions({
       onSuccess: () => queryClient.invalidateQueries({ queryKey: trpc.follows.news.queryKey() }),
     }),
   );
+  const report = useMutation(
+    trpc.safety.report.mutationOptions({
+      onSuccess: () => {
+        setReason("");
+        setSafetyStatus("Report submitted");
+      },
+      onError: () => setSafetyStatus("Something went wrong. Try again."),
+    }),
+  );
+  const block = useMutation(
+    trpc.safety.block.mutationOptions({
+      onSuccess: async () => {
+        await refreshSocial();
+        setSafetyTarget(null);
+      },
+      onError: () => setSafetyStatus("Something went wrong. Try again."),
+    }),
+  );
+
   const { mutate: seenAlerts } = useMutation(
     trpc.alerts.markSeen.mutationOptions({ onSuccess: clearCount }),
   );
@@ -121,7 +159,12 @@ export default function Notifications() {
       recommended.data.length +
       replies.data.length ===
     0;
-  const onTheWeb = (path: string) => () => void Linking.openURL(`${API_URL}${path}`);
+  const onTheWeb = (path: string) => () => void WebBrowser.openBrowserAsync(`${API_URL}${path}`);
+  const openSafety = (target: SafetyTarget) => {
+    setReason("");
+    setSafetyStatus(null);
+    setSafetyTarget(target);
+  };
 
   const replyGroups = new Map<string, typeof replies.data>();
   for (const reply of replies.data) {
@@ -226,11 +269,29 @@ export default function Notifications() {
                 key={each.id}
                 title={each}
                 note={
-                  <Text kind="small" tone="fg2">
-                    {each.note
-                      ? `From ${each.fromName ?? each.from}: “${each.note}”`
-                      : `From ${each.fromName ?? each.from}`}
-                  </Text>
+                  <View style={styles.noteRow}>
+                    <Text kind="small" tone="fg2" style={styles.noteText}>
+                      {each.note
+                        ? `From ${each.fromName ?? each.from}: “${each.note}”`
+                        : `From ${each.fromName ?? each.from}`}
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Report or block ${each.from}`}
+                      hitSlop={8}
+                      onPress={() =>
+                        openSafety({
+                          kind: "person",
+                          username: each.from,
+                          label: `@${each.from}`,
+                        })
+                      }
+                    >
+                      <Text kind="label" tone="fg3">
+                        Report
+                      </Text>
+                    </Pressable>
+                  </View>
                 }
               />
             ))}
@@ -250,9 +311,30 @@ export default function Notifications() {
                   note={
                     <View style={styles.replyList}>
                       {group.map((reply) => (
-                        <Text key={reply.id} kind="small" tone="fg2">
-                          {`${reply.authorName ?? reply.author ?? "A Yousiverse member"}: “${reply.body}”`}
-                        </Text>
+                        <View key={reply.id} style={styles.noteRow}>
+                          <Text kind="small" tone="fg2" style={styles.noteText}>
+                            {`${reply.authorName ?? reply.author ?? "A Yousiverse member"}: “${reply.body}”`}
+                          </Text>
+                          {reply.author && (
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={`Report or block ${reply.author}`}
+                              hitSlop={8}
+                              onPress={() =>
+                                openSafety({
+                                  kind: "reply",
+                                  id: reply.id,
+                                  username: reply.author as string,
+                                  label: `reply by @${reply.author}`,
+                                })
+                              }
+                            >
+                              <Text kind="label" tone="fg3">
+                                Report
+                              </Text>
+                            </Pressable>
+                          )}
+                        </View>
                       ))}
                     </View>
                   }
@@ -262,6 +344,56 @@ export default function Notifications() {
           </Card>
         </Section>
       )}
+
+      <Sheet
+        open={safetyTarget !== null}
+        onClose={() => setSafetyTarget(null)}
+        title={safetyTarget ? `Report or block ${safetyTarget.label}` : ""}
+      >
+        {safetyTarget && (
+          <View style={styles.sheetBody}>
+            <Field
+              label="Reason"
+              value={reason}
+              onChangeText={setReason}
+              placeholder="Describe the issue"
+            />
+            {safetyStatus && (
+              <Text kind="small" tone="fg2">
+                {safetyStatus}
+              </Text>
+            )}
+            <Button
+              label="Submit report"
+              kind="primary"
+              busy={report.isPending}
+              disabled={!reason.trim()}
+              onPress={() => {
+                setSafetyStatus(null);
+                if (safetyTarget.kind === "reply") {
+                  report.mutate({
+                    subject: "reply",
+                    replyId: safetyTarget.id,
+                    reason: reason.trim(),
+                  });
+                } else {
+                  report.mutate({
+                    subject: "person",
+                    username: safetyTarget.username,
+                    reason: reason.trim(),
+                  });
+                }
+              }}
+            />
+            <Button
+              label={`Block @${safetyTarget.username}`}
+              busy={block.isPending}
+              onPress={() => block.mutate({ username: safetyTarget.username })}
+            />
+            <Button label="Close" onPress={() => setSafetyTarget(null)} />
+          </View>
+        )}
+      </Sheet>
     </Screen>
   );
 }
@@ -281,5 +413,8 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   words: { flex: 1, gap: 2 },
-  replyList: { gap: 4, marginTop: 2 },
+  replyList: { gap: 6, marginTop: 2 },
+  noteRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
+  noteText: { flex: 1 },
+  sheetBody: { gap: 12 },
 });

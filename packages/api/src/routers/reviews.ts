@@ -14,6 +14,7 @@ import {
 import { and, asc, desc, eq, gte, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { shownName, shownPicture } from "../people";
+import { queuePush } from "../push";
 import { finish, MAX_REVIEW_LENGTH, ratingValue, saveRating, usualVisibility } from "../saving";
 import { spoilerKeptFrom } from "../spoilers";
 import { resolveTarget, type Target, target } from "../targets";
@@ -252,6 +253,14 @@ export const reviewsRouter = router({
         body: input.body,
         seenAt: review.userId === userId ? new Date() : null,
       });
+      if (review.userId !== userId) {
+        const sender = ctx.session.user.name || "Someone";
+        queuePush(ctx.later, ctx.db, [review.userId], {
+          title: "New reply",
+          body: `${sender} replied to your review`,
+          path: "/notifications",
+        });
+      }
     }),
 
   removeReply: protectedProcedure
