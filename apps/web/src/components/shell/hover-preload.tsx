@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { mayPreload } from "@/lib/hover-preload";
 
 type NetworkInformation = {
   saveData?: boolean;
@@ -12,7 +13,6 @@ const HOVER_DELAY_MS = 80;
 const ROUTE_TTL_MS = 30_000;
 const MAX_CACHE = 200;
 const IGNORED_TARGET = 'button, [role="menuitem"], [role="menuitemradio"], input, select, textarea';
-const SKIP_PREFIXES = ["/api/", "/sign-in", "/settings/export"];
 
 function shouldPreload(): boolean {
   const connection = (navigator as Navigator & { connection?: NetworkInformation }).connection;
@@ -42,7 +42,7 @@ function internalPathOf(anchor: HTMLAnchorElement): string | null {
   const path = `${url.pathname}${url.search}`;
   const current = `${window.location.pathname}${window.location.search}`;
   if (path === current) return null;
-  if (SKIP_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) return null;
+  if (!mayPreload(url.pathname)) return null;
   return path;
 }
 

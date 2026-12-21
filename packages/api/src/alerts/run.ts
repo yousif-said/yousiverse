@@ -150,21 +150,25 @@ async function notifyPerson(db: Database, userId: string): Promise<Notified> {
   const news = pending.flatMap(({ outcome, providerId, title, type }) =>
     outcome && providerId ? { outcome, providerId, title, type } : [],
   );
-  if (news.length > 0) {
-    void sendPushToUsers(
+  // Settled before the push goes out, so a run that is retried never sends the push twice.
+  const settleAndPush = async () => {
+    await settle();
+    const [first] = news;
+    if (!first) return;
+    await sendPushToUsers(
       db,
       [userId],
-      news.length === 1 && news[0]
-        ? { title: news[0].title, body: news[0].outcome, path: "/notifications" }
+      news.length === 1
+        ? { title: first.title, body: first.outcome, path: "/notifications" }
         : {
             title: "Alerts ready",
             body: `${news.length} titles matched your alerts`,
             path: "/notifications",
           },
     );
-  }
+  };
   if (!user || !preferences.alertEmails || news.length === 0) {
-    if (pending.length > 0) await settle();
+    if (pending.length > 0) await settleAndPush();
     return "muted";
   }
 
@@ -188,7 +192,7 @@ async function notifyPerson(db: Database, userId: string): Promise<Notified> {
     }
     throw error;
   }
-  await settle();
+  await settleAndPush();
   return "emailed";
 }
 
@@ -207,20 +211,8 @@ export async function notifyNextPeople(db: Database, skip = 0) {
         ),
       )
       .limit(PEOPLE_PER_BATCH);
-    const mutedIds = muted.map(({ userId }) => userId);
-    if (mutedIds.length > 0) {
-      await db
-        .update(alerts)
-        .set({ notifiedAt: new Date() })
-        .where(
-          and(
-            inArray(alerts.userId, mutedIds),
-            isNotNull(alerts.triggeredAt),
-            isNull(alerts.notifiedAt),
-          ),
-        );
-    }
-    return { ...result, muted: mutedIds.length, finished: mutedIds.length === 0 };
+    for (const { userId } of muted) await notifyPerson(db, userId);
+    return { ...result, muted: muted.length, finished: muted.length === 0 };
   }
 
   const people = await db

@@ -69,6 +69,7 @@ export const linkSuggestions = pgTable(
     reversed: boolean().notNull().default(false),
     franchise: text(),
     state: suggestionState().notNull().default("pending"),
+    suggestedBy: text().references(() => users.id, { onDelete: "set null" }),
     reviewedBy: text().references(() => users.id, { onDelete: "set null" }),
     reviewedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
@@ -76,6 +77,7 @@ export const linkSuggestions = pgTable(
   (table) => [
     unique().on(table.mediaId, table.targetType, table.targetProviderId),
     index().on(table.state, table.createdAt),
+    index().on(table.suggestedBy, table.state),
   ],
 );
 

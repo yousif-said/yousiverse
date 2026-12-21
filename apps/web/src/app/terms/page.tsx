@@ -24,7 +24,7 @@ const CONTENT = [
 
 const COMMUNITY = [
   "Don't post harassment, hate speech, spam, illegal content, or explicit material",
-  "Anyone can report content or users. Moderation may remove content or suspend accounts that violate these terms.",
+  "Anyone can report content or users. Moderation may remove content that violates these terms.",
   "You can block other users at any time to stop seeing their profile, reviews, lists, and activity",
 ];
 

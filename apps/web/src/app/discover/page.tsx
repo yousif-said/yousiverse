@@ -13,7 +13,7 @@ import { Icon } from "@/components/ui/icon";
 import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionHead } from "@/components/ui/section-head";
-import { shortDate } from "@/lib/days";
+import { isUnreleased, shortDate } from "@/lib/days";
 import { isMediaType, MEDIA, MEDIA_TYPES, type MediaType, mediaPath } from "@/lib/media";
 import { requireSession } from "@/lib/session";
 import { getQueryClient, trpc } from "@/trpc/server";
@@ -48,7 +48,6 @@ async function Spotlight({ type, genre, unseen }: SpotlightProps) {
   );
   const candidate = unseen ? titles.find((t) => !t.status) : titles[0];
   if (!candidate) return null;
-  const href = mediaPath(candidate.type, candidate.providerId);
   const bg = candidate.backdropUrl ?? candidate.posterUrl;
 
   return (
@@ -63,24 +62,29 @@ async function Spotlight({ type, genre, unseen }: SpotlightProps) {
       )}
       <div className="disc-spot__scrim" />
       <div className="disc-spot__in">
-        <Artwork title={candidate} size="large" link={false} className="disc-spot__art" />
+        <Artwork title={candidate} size="large" decorative className="disc-spot__art" />
         <div className="min-w-0 disc-spot__body">
           <div className="disc-spot__eyebrow">
             <span className="chip chip--line">Featured</span>
             <Medium type={candidate.type} />
             {candidate.releaseYear && <span className="mono">{candidate.releaseYear}</span>}
           </div>
-          <h2 className="d2 disc-spot__title">{candidate.title}</h2>
-          <div className="disc-spot__acts">
-            <Link className="btn btn--primary" href={href}>
-              View title
-              <Icon name="arrow-r" size="sm" />
+          <h2 className="d2">
+            <Link
+              className="disc-spot__title"
+              href={mediaPath(candidate.type, candidate.providerId)}
+              prefetch={false}
+            >
+              {candidate.title}
             </Link>
+          </h2>
+          <div className="disc-spot__acts">
             <StatusMenu
               type={candidate.type}
               providerId={candidate.providerId}
               title={candidate.title}
               status={candidate.status}
+              unreleased={isUnreleased(candidate.releaseDate)}
               variant="button"
             />
           </div>
@@ -160,6 +164,7 @@ async function DiscoverShelf({ kind, title, type, genre, unseen, expanded }: She
                     providerId={found.providerId}
                     title={found.title}
                     status={found.status}
+                    unreleased={kind === "soon" || isUnreleased(found.releaseDate)}
                   />
                 </span>
               </>

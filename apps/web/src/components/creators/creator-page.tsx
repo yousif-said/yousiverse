@@ -10,6 +10,7 @@ import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
 import { Crumb } from "@/components/ui/page-header";
 import { SortMenu } from "@/components/ui/sort-menu";
 import { creatorPath, lineOfWork, ROLES, type Role, tradeOf } from "@/lib/creators";
+import { isUnreleased } from "@/lib/days";
 import { formatRating, pluralize } from "@/lib/format";
 import { MEDIA, MEDIA_TYPES, type MediaType, mediaPath } from "@/lib/media";
 
@@ -247,6 +248,7 @@ export function CreatorPage({ creator, type, role, sort, view }: Props) {
                           title={credit.title}
                           status={credit.status}
                           rating={credit.rating}
+                          unreleased={isUnreleased(credit.releaseDate)}
                         />
                       </span>
                     </>
@@ -276,6 +278,7 @@ export function CreatorPage({ creator, type, role, sort, view }: Props) {
                           title={credit.title}
                           status={credit.status}
                           rating={credit.rating}
+                          unreleased={isUnreleased(credit.releaseDate)}
                           variant="button"
                         />
                       </>

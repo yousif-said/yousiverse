@@ -1,4 +1,5 @@
 import type { RouterOutputs } from "@yousiverse/api";
+import { DRAWN_PREFIX } from "@yousiverse/api/drawings";
 import { cn } from "cn";
 import type { Metadata } from "next";
 import { headers } from "next/headers";
@@ -12,6 +13,7 @@ import { Shelf, TitleCard } from "@/components/media/title-card";
 import { MemberName } from "@/components/member-name";
 import { PersonRow } from "@/components/people/person-row";
 import { TheirScore } from "@/components/people/their-score";
+import { ReportBanner } from "@/components/safety/report-banner";
 import { getViewer } from "@/components/shell/viewer";
 import { AddClubPick } from "@/components/together/add-found";
 import { ClubBanner } from "@/components/together/club-banner";
@@ -230,6 +232,12 @@ export default async function ClubPage(props: Props) {
                 {pluralize(club.memberCount, "member")} · Admin:{" "}
                 {club.isOwner ? "you" : <MemberName username={club.owner} />}
               </span>
+              {inside &&
+                !club.isOwner &&
+                club.picture &&
+                !club.picture.startsWith(DRAWN_PREFIX) && (
+                  <ReportBanner clubId={club.id} name={club.name} />
+                )}
             </div>
           </PageHeader>
         </div>

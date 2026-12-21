@@ -8,6 +8,13 @@ test("shows what is trending and acclaimed, narrowed by medium and genre", async
   await expect(page).toHaveURL("/discover");
   await expect(page.getByRole("heading", { level: 1, name: "Discover" })).toBeVisible();
 
+  const featured = page.getByRole("region", { name: "Featured" });
+  await expect(featured.getByRole("heading").getByRole("link")).toHaveAttribute(
+    "href",
+    /^\/(movies|tv|games|books)\//,
+  );
+  await expect(featured.getByRole("link", { name: "View title" })).toHaveCount(0);
+
   const trending = page.getByRole("region", { name: "Trending" });
   await expect(trending.getByRole("article").first()).toBeVisible();
   await expect(

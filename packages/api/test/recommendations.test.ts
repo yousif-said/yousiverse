@@ -1,6 +1,7 @@
 import { db } from "@yousiverse/db";
 import {
   creators,
+  discoverTitles,
   linkSuggestions,
   media,
   mediaCredits,
@@ -582,6 +583,46 @@ describe("recommendations.like", () => {
     expect(cross[1]?.creatorName).toBe("Denis Villeneuve");
     expect(cross[2]?.sharedGenres).toEqual(["Science fiction"]);
     await db.delete(creators);
+  });
+});
+
+describe("cross-media picks from Discover", () => {
+  beforeEach(async () => {
+    await db.delete(media);
+    await db.delete(users);
+    await db.delete(discoverTitles);
+  });
+
+  it("draws on the stored shelves, acclaimed titles first, for every medium", async () => {
+    const { caller } = await signedInAs("Ada");
+    const film = await addTitle({ ...MATRIX, genres: ["Science Fiction", "Thriller"] });
+    const shelved = (shelf: string, type: "tv" | "game" | "book", title: string) => ({
+      shelf,
+      type,
+      title,
+      position: 0,
+      providerId: `${shelf}-${title}`,
+      genres: ["Science fiction", "Thriller"],
+    });
+    await db
+      .insert(discoverTitles)
+      .values([
+        shelved("trending:book", "book", "A Trending Book"),
+        { ...shelved("acclaimed:book", "book", "Praised Book"), position: 1 },
+        shelved("trending:tv", "tv", "A Trending Show"),
+        shelved("acclaimed:game", "game", "Praised Game"),
+        shelved("new:game", "game", "Only New"),
+      ]);
+
+    const { cross } = await caller.recommendations.like({ mediaId: film });
+    const titles = cross.map((pick) => pick.title);
+    expect(titles).toEqual(
+      expect.arrayContaining(["Praised Book", "A Trending Show", "Praised Game"]),
+    );
+    expect(titles).not.toContain("Only New");
+    const books = cross.filter((pick) => pick.type === "book").map((pick) => pick.title);
+    expect(books[0]).toBe("Praised Book");
+    await db.delete(discoverTitles);
   });
 });
 

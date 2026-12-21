@@ -22,7 +22,14 @@ import {
   STREAMING_REFRESHES_PER_RUN,
   triggerMetAlerts,
 } from "../src/alerts/run";
+import { sendPushToUsers } from "../src/push";
 import { anonymous, signedIn, signedInAs } from "./helpers";
+
+vi.mock("../src/push", async (original) => ({
+  ...(await original<typeof import("../src/push")>()),
+  sendPushToUsers: vi.fn(async () => {}),
+}));
+const pushedTo = () => vi.mocked(sendPushToUsers).mock.calls.flatMap(([, userIds]) => userIds);
 
 type Person = Awaited<ReturnType<typeof signedInAs>>;
 
@@ -557,6 +564,8 @@ describe("alerts", () => {
   });
 
   describe("reporting", () => {
+    beforeEach(() => vi.mocked(sendPushToUsers).mockClear());
+
     async function triggered(person: Person, title: typeof media.$inferInsert, outcome: string) {
       const mediaId = await addTitle(title);
       await db.insert(alerts).values({
@@ -594,6 +603,7 @@ describe("alerts", () => {
       expect(sent[0]?.text).toContain("- The Matrix is now streaming on Pluto TV:");
       expect(sent[0]?.text).toContain(`/alerts/unsubscribe?token=${preferences?.unsubscribeToken}`);
       expect((await db.select().from(alerts)).every((alert) => alert.notifiedAt)).toBe(true);
+      expect(pushedTo()).toEqual([ada.user.id]);
     });
 
     it("emails nobody who turned alert emails off, and still settles their alerts", async () => {
@@ -604,6 +614,7 @@ describe("alerts", () => {
       expect(await notifyNextPeople(db)).toMatchObject({ emailed: 0, muted: 1, finished: true });
 
       expect(await db.select().from(sentEmails)).toHaveLength(0);
+      expect(pushedTo()).toEqual([ada.user.id]);
       expect(await db.select().from(alerts)).toMatchObject([{ notifiedAt: expect.any(Date) }]);
       expect((await ada.caller.alerts.mine()).alerts).toMatchObject([
         { outcome: "now streaming on Pluto TV" },
@@ -629,6 +640,7 @@ describe("alerts", () => {
       const stillToReport = await db.select().from(alerts).where(eq(alerts.userId, ada.user.id));
       expect(stillToReport).toMatchObject([{ notifiedAt: null }]);
       expect(await db.select().from(sentEmails)).toHaveLength(ALERTS_DAILY_LIMIT);
+      expect(pushedTo()).toEqual([grace.user.id]);
     });
 
     it("carries on to the next person when one email fails, leaving that person's alerts waiting", async () => {
@@ -655,6 +667,7 @@ describe("alerts", () => {
 
       const waiting = await db.select().from(alerts).where(isNull(alerts.notifiedAt));
       expect(waiting).toMatchObject([{ userId: ada.user.id }]);
+      expect(pushedTo()).toEqual([grace.user.id]);
       expect(await db.select().from(sentEmails)).toMatchObject([
         { recipient: "grace@example.com" },
       ]);

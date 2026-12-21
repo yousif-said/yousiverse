@@ -38,6 +38,54 @@ describe("links", () => {
     await db.delete(users);
   });
 
+  describe("suggesting a connection", () => {
+    const suggestion = {
+      fromType: "movie",
+      fromProviderId: "603",
+      toType: "game",
+      toProviderId: "113112",
+      toTitle: "Hades",
+      kind: "same_franchise",
+    } as const;
+
+    it("waits for a reviewer, whoever sent it", async () => {
+      const matrix = await addTitle(MATRIX);
+      const { caller, user } = await signedInAs("Ada");
+
+      await caller.links.suggest(suggestion);
+
+      expect(await pendingFor(matrix)).toMatchObject([
+        { targetTitle: "Hades", state: "pending", suggestedBy: user.id },
+      ]);
+      expect(await db.select().from(mediaLinks)).toHaveLength(0);
+    });
+
+    it("stops one person at 20 waiting, until some are reviewed", async () => {
+      const matrix = await addTitle(MATRIX);
+      const ada = await signedInAs("Ada");
+      const grace = await signedInAs("Grace");
+      await db.insert(linkSuggestions).values(
+        Array.from({ length: 20 }, (_, index) => ({
+          mediaId: matrix,
+          targetType: "movie" as const,
+          targetProviderId: `waiting-${index}`,
+          targetTitle: `Film ${index}`,
+          kind: "same_franchise" as const,
+          suggestedBy: ada.user.id,
+        })),
+      );
+
+      await expect(ada.caller.links.suggest(suggestion)).rejects.toMatchObject({
+        code: "TOO_MANY_REQUESTS",
+      });
+      await grace.caller.links.suggest({ ...suggestion, toProviderId: "1942" });
+
+      await db.update(linkSuggestions).set({ state: "rejected" });
+      await ada.caller.links.suggest(suggestion);
+      expect(await pendingFor(matrix)).toHaveLength(22);
+    });
+  });
+
   describe("who may review", () => {
     it("lets only the people named in ADMIN_EMAILS review, whatever the capitals", async () => {
       const first = await reviewer();

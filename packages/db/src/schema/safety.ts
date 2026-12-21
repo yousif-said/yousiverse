@@ -21,7 +21,7 @@ export const blocks = pgTable(
   ],
 );
 
-export const reportSubjects = ["person", "review", "picture", "reply"] as const;
+export const reportSubjects = ["person", "review", "picture", "reply", "club_picture"] as const;
 export type ReportSubject = (typeof reportSubjects)[number];
 
 export const reportSubject = pgEnum("report_subject", reportSubjects);
@@ -35,6 +35,7 @@ export const reports = pgTable(
     aboutUserId: text().references(() => users.id, { onDelete: "set null" }),
     reviewId: uuid(),
     replyId: uuid(),
+    clubId: uuid(),
     quoted: text(),
     reason: text().notNull(),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),

@@ -1,5 +1,5 @@
 import { db } from "@yousiverse/db";
-import { media, profiles, reports, users } from "@yousiverse/db/schema";
+import { clubMembers, clubs, media, profiles, reports, users } from "@yousiverse/db/schema";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { pictureTypeOf } from "../src/pictures";
@@ -233,5 +233,88 @@ describe("reporting a picture", () => {
       .from(profiles)
       .where(eq(profiles.userId, ada.user.id));
     expect(profile?.kind).toBe("drawn");
+  });
+});
+
+describe("a club's uploaded banner", () => {
+  async function clubWithBanner() {
+    const { id } = await ada.caller.clubs.create({
+      name: "Film night",
+      description: "",
+      mediaTypes: ["movie"],
+      access: "public",
+    });
+    await ada.caller.clubs.uploadPicture({ id, data: base64(PNG) });
+    expect(stored.size).toBe(1);
+    return id;
+  }
+  const bannerOf = async (id: string) => (await grace.caller.clubs.get({ id })).picture;
+
+  it("is deleted with the club", async () => {
+    const id = await clubWithBanner();
+    await grace.caller.clubs.remove({ id });
+    expect(stored.size).toBe(1);
+    await ada.caller.clubs.remove({ id });
+    expect(stored.size).toBe(0);
+  });
+
+  it("is deleted with its admin's account only when nobody is left to run the club", async () => {
+    await clubWithBanner();
+    await ada.caller.profiles.deleteAccount();
+    expect(await db.select().from(clubs)).toHaveLength(0);
+    expect(stored.size).toBe(0);
+
+    ada = await signedInAs("Ada");
+    const id = await clubWithBanner();
+    await db.insert(clubMembers).values({ clubId: id, userId: grace.user.id });
+    await ada.caller.profiles.deleteAccount();
+    expect(await bannerOf(id)).toContain("https://");
+    expect(stored.size).toBe(1);
+  });
+
+  it("can be reported by others, and removed by a reviewer with every report about it", async () => {
+    const id = await clubWithBanner();
+    const reviewer = (await signedInAs("Reviewer")).caller;
+    const about = { subject: "club_picture", clubId: id, reason: "Rude" } as const;
+    await expect(ada.caller.safety.report(about)).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await grace.caller.safety.report(about);
+    await reviewer.safety.report(about);
+
+    const [report] = await reviewer.safety.reports();
+    expect(report).toMatchObject({
+      subject: "club_picture",
+      about: "ada",
+      clubName: "Film night",
+      pictureStillShown: true,
+    });
+    await reviewer.safety.resolve({ id: report?.id ?? "", removePicture: true });
+
+    expect(await bannerOf(id)).toBeNull();
+    expect(stored.size).toBe(0);
+    const left = await db.select({ resolvedAt: reports.resolvedAt }).from(reports);
+    expect(left.every(({ resolvedAt }) => resolvedAt !== null)).toBe(true);
+  });
+
+  it("cannot be reported once gone, or by someone an invite-only club is hidden from", async () => {
+    const id = await clubWithBanner();
+    const about = { subject: "club_picture", clubId: id, reason: "Rude" } as const;
+    await ada.caller.clubs.setPicture({ id, choice: { kind: "none" } });
+    await expect(grace.caller.safety.report(about)).rejects.toMatchObject({ code: "NOT_FOUND" });
+
+    await ada.caller.clubs.uploadPicture({ id, data: base64(PNG) });
+    await db.update(clubs).set({ access: "invite_only" }).where(eq(clubs.id, id));
+    await expect(grace.caller.safety.report(about)).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
+  it("leaves a banner chosen since the report alone", async () => {
+    const id = await clubWithBanner();
+    const reviewer = (await signedInAs("Reviewer")).caller;
+    await grace.caller.safety.report({ subject: "club_picture", clubId: id, reason: "Rude" });
+    await ada.caller.clubs.uploadPicture({ id, data: base64(PNG) });
+
+    const [report] = await reviewer.safety.reports();
+    expect(report?.pictureStillShown).toBe(false);
+    await reviewer.safety.resolve({ id: report?.id ?? "", removePicture: true });
+    expect(await bannerOf(id)).toContain("https://");
   });
 });

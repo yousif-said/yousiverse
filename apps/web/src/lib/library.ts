@@ -13,6 +13,12 @@ export function isLibraryStatus(value: unknown): value is LibraryStatus {
   return LIBRARY_STATUSES.includes(value as LibraryStatus);
 }
 
+export function statusesFor(unreleased: boolean, current?: LibraryStatus | null): LibraryStatus[] {
+  return LIBRARY_STATUSES.filter(
+    (status) => status !== "finished" || !unreleased || current === "finished",
+  );
+}
+
 export const STATUS_ICONS: Record<LibraryStatus, IconName> = {
   want: "bookmark",
   in_progress: "play",

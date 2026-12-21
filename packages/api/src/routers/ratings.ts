@@ -263,6 +263,20 @@ export const ratingsRouter = router({
         .groupBy(episodes.id);
     }),
 
+  forSeasons: protectedProcedure
+    .input(z.object({ mediaId: z.uuid() }))
+    .query(async ({ ctx, input }) => {
+      return ctx.db
+        .select({
+          seasonId: seasonRatings.seasonId,
+          ...summaryFields(ctx.session.user.id, seasonRatings),
+        })
+        .from(seasonRatings)
+        .innerJoin(seasons, eq(seasons.id, seasonRatings.seasonId))
+        .where(eq(seasons.mediaId, input.mediaId))
+        .groupBy(seasonRatings.seasonId);
+    }),
+
   forSeason: protectedProcedure
     .input(z.object({ seasonId: z.uuid() }))
     .query(async ({ ctx, input }) => {

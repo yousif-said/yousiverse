@@ -9,6 +9,7 @@ import {
   mediaTypes,
 } from "@yousiverse/db/schema";
 import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
+import { shelfKey, shelvesOf } from "../discover/shelves";
 import { genresOf } from "../genres";
 import { hasPage, titleSummary, withPages } from "../titles";
 
@@ -43,6 +44,11 @@ export type CrossPick = {
   matchKind: "universe" | "creator" | "taste";
   sharedGenres: string[];
 };
+
+const POOL_SHELVES = (["acclaimed", "trending"] as const).flatMap((kind) =>
+  shelvesOf(kind, mediaTypes).map(shelfKey),
+);
+const isAcclaimed = (shelf: string) => shelf.startsWith("acclaimed:");
 
 const keyOf = (title: { type: string; providerId: string | null }) =>
   `${title.type}:${title.providerId}`;
@@ -140,12 +146,10 @@ export async function findCrossPicks(
         backdropUrl: discoverTitles.backdropUrl,
         genres: discoverTitles.genres,
         shelf: discoverTitles.shelf,
-        position: discoverTitles.position,
       })
       .from(discoverTitles)
-      .where(inArray(discoverTitles.shelf, ["acclaimed", "trending"]))
-      .orderBy(discoverTitles.type, discoverTitles.providerId, asc(discoverTitles.position))
-      .limit(300),
+      .where(inArray(discoverTitles.shelf, POOL_SHELVES))
+      .orderBy(discoverTitles.type, discoverTitles.providerId, asc(discoverTitles.shelf)),
     includeCatalogPool
       ? db
           .select({
@@ -296,7 +300,7 @@ export async function findCrossPicks(
       artSaturation: null,
       posterAspect: null,
       genres: row.genres,
-      acclaimed: row.shelf === "acclaimed",
+      acclaimed: isAcclaimed(row.shelf),
     });
   }
   for (const row of withPages(catalogPool)) {

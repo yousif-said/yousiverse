@@ -1,5 +1,5 @@
 import { db } from "@yousiverse/db";
-import { follows, users } from "@yousiverse/db/schema";
+import { follows, media, users } from "@yousiverse/db/schema";
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { anonymous, signedIn, signedInAs } from "./helpers";
@@ -167,6 +167,32 @@ describe("follows", () => {
         sharedCount: 0,
         ratingCount: 0,
       },
+    ]);
+  });
+
+  it("counts only the ratings of titles a person shows to everyone", async () => {
+    await db.delete(media);
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    const added = await db
+      .insert(media)
+      .values(
+        ["603", "604", "605"].map((providerId) => ({
+          type: "movie" as const,
+          title: `Film ${providerId}`,
+          provider: "tmdb" as const,
+          providerId,
+        })),
+      )
+      .returning({ id: media.id });
+    const seenBy = ["public", "friends", "private"] as const;
+    for (const [index, { id: mediaId }] of added.entries()) {
+      const visibility = seenBy[index];
+      await grace.caller.library.save({ mediaId, status: "finished", rating: 32, visibility });
+    }
+
+    expect(await ada.caller.follows.suggestions()).toMatchObject([
+      { username: "grace", ratingCount: 1 },
     ]);
   });
 

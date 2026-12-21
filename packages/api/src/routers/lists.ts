@@ -24,6 +24,7 @@ import { areFriends, isBlockedBetween, visibleToOthers } from "../visibility";
 const MAX_LISTS_FROM_FOLLOWING = 24;
 const MAX_LISTS_FOUND = 8;
 const TILE_TITLES = 4;
+const MAX_TITLES_REORDERED = 5000;
 
 const listId = z.uuid();
 const mediaId = z.uuid();
@@ -314,18 +315,17 @@ export const listsRouter = router({
     }),
 
   reorder: protectedProcedure
-    .input(z.object({ listId, mediaIds: z.array(mediaId).max(500) }))
+    .input(z.object({ listId, mediaIds: z.array(mediaId).max(MAX_TITLES_REORDERED) }))
     .mutation(async ({ ctx, input }) => {
       await requireOwnList(ctx.db, ctx.session.user.id, input.listId);
       await ctx.db.transaction(async (tx) => {
-        for (let index = 0; index < input.mediaIds.length; index++) {
-          const itemMediaId = input.mediaIds[index];
-          if (!itemMediaId) continue;
-          await tx
-            .update(listItems)
-            .set({ position: index })
-            .where(and(eq(listItems.listId, input.listId), eq(listItems.mediaId, itemMediaId)));
-        }
+        const order = sql`${sql.param(input.mediaIds)}::uuid[]`;
+        await tx
+          .update(listItems)
+          .set({ position: sql`array_position(${order}, ${listItems.mediaId}) - 1` })
+          .where(
+            and(eq(listItems.listId, input.listId), sql`${listItems.mediaId} = any(${order})`),
+          );
         await tx.update(lists).set({ updatedAt: sql`now()` }).where(eq(lists.id, input.listId));
       });
     }),

@@ -586,8 +586,12 @@ export const profilesRouter = router({
       .select({ pictureUrl: profiles.pictureUrl })
       .from(profiles)
       .where(eq(profiles.userId, userId));
+    const uploads = [profile?.pictureUrl];
     await ctx.db.transaction(async (tx) => {
-      const owned = await tx.select({ id: clubs.id }).from(clubs).where(eq(clubs.ownerId, userId));
+      const owned = await tx
+        .select({ id: clubs.id, pictureUrl: clubs.pictureUrl })
+        .from(clubs)
+        .where(eq(clubs.ownerId, userId));
       for (const club of owned) {
         const [heir] = await tx
           .select({ userId: clubMembers.userId })
@@ -596,10 +600,11 @@ export const profilesRouter = router({
           .orderBy(asc(clubMembers.createdAt), asc(clubMembers.id))
           .limit(1);
         if (heir) await tx.update(clubs).set({ ownerId: heir.userId }).where(eq(clubs.id, club.id));
+        else uploads.push(club.pictureUrl);
       }
       await tx.delete(sentEmails).where(eq(sentEmails.recipient, email.toLowerCase()));
       await tx.delete(users).where(eq(users.id, userId));
     });
-    await forgetUpload(profile?.pictureUrl);
+    await Promise.all(uploads.map(forgetUpload));
   }),
 });

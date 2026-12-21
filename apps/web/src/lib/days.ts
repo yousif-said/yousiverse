@@ -14,6 +14,10 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((asDate(to).getTime() - asDate(from).getTime()) / 86_400_000);
 }
 
+export function isUnreleased(releaseDate: string | null | undefined, today = usToday()): boolean {
+  return Boolean(releaseDate && releaseDate > today);
+}
+
 export function shortDate(isoDate: string): string {
   return format(isoDate, { month: "short", day: "numeric" });
 }

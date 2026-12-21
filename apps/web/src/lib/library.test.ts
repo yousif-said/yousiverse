@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activityPhrase, libraryPath, statusLabel } from "./library";
+import { activityPhrase, libraryPath, statusesFor, statusLabel } from "./library";
 
 describe("statusLabel", () => {
   it("uses the verb that fits the type of title", () => {
@@ -19,6 +19,17 @@ describe("statusLabel", () => {
   it("uses the same word for every type once a title is dropped", () => {
     expect(statusLabel("dropped", "game")).toBe("Didn't finish");
     expect(statusLabel("dropped", "book")).toBe("Didn't finish");
+  });
+});
+
+describe("statusesFor", () => {
+  it("does not offer finishing a title that is not out yet", () => {
+    expect(statusesFor(false)).toContain("finished");
+    expect(statusesFor(true)).toEqual(["want", "in_progress", "dropped"]);
+  });
+
+  it("still shows finished where that is already the status", () => {
+    expect(statusesFor(true, "finished")).toContain("finished");
   });
 });
 

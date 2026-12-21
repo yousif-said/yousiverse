@@ -337,6 +337,13 @@
       "when": 1797884001074,
       "tag": "0047_silky_doomsday",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797887969843,
+      "tag": "0048_pale_vision",
+      "breakpoints": true
     }
   ]
 }

@@ -202,6 +202,10 @@ describe("episodes", () => {
     await grace.caller.ratings.save({ target: { seasonId: season }, value: 24 });
     await ada.caller.ratings.save({ target: { episodeId: aired[1] as string }, value: 28 });
 
+    expect(await ada.caller.ratings.forSeasons({ mediaId: show })).toEqual([
+      { seasonId: season, average: 28, count: 2, mine: 32 },
+    ]);
+
     await ada.caller.ratings.remove({ target: { seasonId: season } });
 
     expect(await ada.caller.library.watchedEpisodes({ mediaId: show })).toEqual([aired[1]]);

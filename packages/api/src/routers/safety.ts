@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import type { Database } from "@yousiverse/db";
 import {
   blocks,
+  clubs,
   follows,
   media,
   memberRoles,
@@ -16,9 +17,10 @@ import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { adminEmails } from "../env";
 import { shownPicture } from "../people";
-import { setPicture } from "../pictures";
+import { setClubPicture, setPicture } from "../pictures";
 import { adminProcedure, ownerProcedure, protectedProcedure, router } from "../trpc";
 import { notBlocked, visibleToOthers } from "../visibility";
+import { requireVisibleClub } from "./clubs";
 import { profileOf, requireProfileOwner } from "./profiles";
 
 const MAX_REPORTS_SHOWN = 200;
@@ -86,6 +88,7 @@ export const safetyRouter = router({
         z.object({ subject: z.literal("review"), reviewId: z.uuid(), reason }),
         z.object({ subject: z.literal("picture"), username: z.string().max(100), reason }),
         z.object({ subject: z.literal("reply"), replyId: z.uuid(), reason }),
+        z.object({ subject: z.literal("club_picture"), clubId: z.uuid(), reason }),
       ]),
     )
     .mutation(async ({ ctx, input }) => {
@@ -122,6 +125,21 @@ export const safetyRouter = router({
           subject: "picture",
           aboutUserId,
           quoted: about.picture,
+          reason: input.reason,
+        });
+        return;
+      }
+      if (input.subject === "club_picture") {
+        const { club } = await requireVisibleClub(ctx.db, input.clubId, reporterId);
+        if (club.ownerId === reporterId || !club.pictureUrl) {
+          throw new TRPCError({ code: "NOT_FOUND" });
+        }
+        await ctx.db.insert(reports).values({
+          reporterId,
+          subject: "club_picture",
+          aboutUserId: club.ownerId,
+          clubId: club.id,
+          quoted: club.pictureUrl,
           reason: input.reason,
         });
         return;
@@ -186,7 +204,11 @@ export const safetyRouter = router({
         resolvedAt: reports.resolvedAt,
         about: profiles.username,
         aboutName: users.name,
-        pictureStillShown: sql<boolean>`${reports.subject} = 'picture' and ${reports.quoted} = ${shownPicture}`,
+        pictureStillShown: sql<boolean>`coalesce(case ${reports.subject}
+          when 'picture' then ${reports.quoted} = ${shownPicture}
+          when 'club_picture' then ${reports.quoted} = ${clubs.pictureUrl}
+        end, false)`,
+        clubName: clubs.name,
         reporter: reporter.username,
         reviewId: reviews.id,
         replyId: reviewReplies.id,
@@ -201,6 +223,7 @@ export const safetyRouter = router({
       .leftJoin(reviews, eq(reviews.id, reports.reviewId))
       .leftJoin(reviewReplies, eq(reviewReplies.id, reports.replyId))
       .leftJoin(media, eq(media.id, reviews.mediaId))
+      .leftJoin(clubs, eq(clubs.id, reports.clubId))
       .orderBy(sql`${reports.resolvedAt} is not null`, desc(reports.createdAt))
       .limit(MAX_REPORTS_SHOWN);
     return found;
@@ -222,6 +245,7 @@ export const safetyRouter = router({
           subject: reports.subject,
           reviewId: reports.reviewId,
           replyId: reports.replyId,
+          clubId: reports.clubId,
           aboutUserId: reports.aboutUserId,
           quoted: reports.quoted,
         })
@@ -238,6 +262,16 @@ export const safetyRouter = router({
           .where(eq(profiles.userId, aboutPicture));
         if (about && about.picture === report.quoted) {
           await setPicture(ctx.db, aboutPicture, { kind: "initials" });
+        }
+      }
+      const aboutClub = report.subject === "club_picture" && report.clubId;
+      if (input.removePicture && aboutClub) {
+        const [club] = await ctx.db
+          .select({ pictureUrl: clubs.pictureUrl })
+          .from(clubs)
+          .where(eq(clubs.id, aboutClub));
+        if (club && club.pictureUrl === report.quoted) {
+          await setClubPicture(ctx.db, aboutClub, { kind: "none" });
         }
       }
       await ctx.db.transaction(async (tx) => {
@@ -263,6 +297,18 @@ export const safetyRouter = router({
               and(
                 eq(reports.subject, "picture"),
                 eq(reports.aboutUserId, aboutPicture),
+                isNull(reports.resolvedAt),
+              ),
+            );
+        }
+        if (input.removePicture && aboutClub) {
+          await tx
+            .update(reports)
+            .set(resolved)
+            .where(
+              and(
+                eq(reports.subject, "club_picture"),
+                eq(reports.clubId, aboutClub),
                 isNull(reports.resolvedAt),
               ),
             );

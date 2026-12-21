@@ -8,10 +8,10 @@ import { beforeFirstSave, useUsualVisibility } from "@/components/ui/first-save"
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import {
-  LIBRARY_STATUSES,
   type LibraryEntry,
   type LibraryStatus,
   STATUS_ICONS,
+  statusesFor,
   statusLabel,
 } from "@/lib/library";
 import type { MediaType } from "@/lib/media";
@@ -29,9 +29,10 @@ type Props = {
   title: string;
   entry: Entry | null;
   rated: boolean;
+  unreleased: boolean;
 };
 
-export function StatusControl({ mediaId, type, title, entry, rated }: Props) {
+export function StatusControl({ mediaId, type, title, entry, rated, unreleased }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const [shown, setShown] = useOptimistic(entry);
@@ -133,7 +134,7 @@ export function StatusControl({ mediaId, type, title, entry, rated }: Props) {
         role="group"
         aria-label={shown ? "In your library" : "Add to your library"}
       >
-        {LIBRARY_STATUSES.map((status) => (
+        {statusesFor(unreleased, shown?.status).map((status) => (
           <button
             key={status}
             type="button"

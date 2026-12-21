@@ -14,7 +14,7 @@ const KEPT = [
   "Email address, first name, last name (optional), and username",
   "From Google sign-in: your name and email address only",
   "Your picture: initials, one of the app’s drawings, a poster from your library, or an upload. An upload is shrunk on your device and stored under a random name",
-  "Your library, ratings, reviews and replies, lists, clubs and posts, alerts, subscriptions, follows, blocks, reports, titles you recommended to friends, and titles you chose not to be suggested",
+  "Your library, ratings, reviews and replies, lists, clubs and posts, alerts, subscriptions, follows, blocks, reports, connections you suggested between titles, titles you recommended to friends, and titles you chose not to be suggested",
   "Titles matched from an import",
   "For each sign-in: the internet address and browser",
   "If you enable notifications in the iPhone app: your device push token",
@@ -112,7 +112,10 @@ export default async function PrivacyPage() {
             follows, and uploaded picture
           </li>
           <li>Any club you run transfers to its oldest member</li>
-          <li>Uploaded pictures are also deleted when replaced or removed by moderation</li>
+          <li>
+            Uploaded pictures and club banners are also deleted when replaced or removed by
+            moderation, and a banner when its club is deleted
+          </li>
           {contactEmail && (
             <li>
               Questions:{" "}

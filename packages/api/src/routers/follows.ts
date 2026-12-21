@@ -15,6 +15,8 @@ const MAX_SUGGESTIONS = 12;
 const MAX_NEWS = 50;
 const RECENT_MS = 30 * 24 * 60 * 60 * 1000;
 
+const publicRatingCount = sql<number>`(select count(*)::int from ${ratings} inner join ${libraryEntries} as entry on entry.media_id = ${ratings.mediaId} and entry.user_id = ${ratings.userId} where ${ratings.userId} = ${profiles.userId} and ${ratings.episodeId} is null and entry.visibility = 'public')`;
+
 const listOf = profileOf.extend({ limit: howMany });
 
 async function people(
@@ -182,7 +184,7 @@ export const followsRouter = router({
         .select({
           ...person,
           sharedCount: sql<number>`(select count(*)::int from ${libraryEntries} as theirs inner join ${libraryEntries} as mine on mine.media_id = theirs.media_id and mine.user_id = ${viewerId} where theirs.user_id = ${profiles.userId} and theirs.visibility = 'public')`,
-          ratingCount: sql<number>`(select count(*)::int from ${ratings} where ${ratings.userId} = ${profiles.userId} and ${ratings.episodeId} is null)`,
+          ratingCount: publicRatingCount,
         })
         .from(profiles)
         .innerJoin(users, eq(users.id, profiles.userId))
@@ -196,7 +198,7 @@ export const followsRouter = router({
         )
         .orderBy(
           sql`(select count(*) from ${libraryEntries} as theirs inner join ${libraryEntries} as mine on mine.media_id = theirs.media_id and mine.user_id = ${viewerId} where theirs.user_id = ${profiles.userId} and theirs.visibility = 'public') desc`,
-          sql`(select count(*) from ${ratings} where ${ratings.userId} = ${profiles.userId} and ${ratings.episodeId} is null) desc`,
+          desc(publicRatingCount),
           profiles.username,
         )
         .limit(MAX_SUGGESTIONS * 2),

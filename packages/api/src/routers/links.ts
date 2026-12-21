@@ -21,6 +21,7 @@ import { adminProcedure, canReview, protectedProcedure, router } from "../trpc";
 const targetMedia = alias(media, "target_media");
 const TITLES_PER_CHECK = 1;
 const REVIEW_PAGE_SIZE = 50;
+const MAX_PENDING_SUGGESTIONS_PER_PERSON = 20;
 const MAX_NAME_LENGTH = 80;
 const MAX_DESCRIPTION_LENGTH = 300;
 
@@ -99,6 +100,17 @@ export const linksRouter = router({
       if (input.fromType === input.toType && input.fromProviderId === input.toProviderId) {
         throw new TRPCError({ code: "BAD_REQUEST", message: "Pick two different titles" });
       }
+      const suggestedBy = ctx.session.user.id;
+      const waiting = await ctx.db.$count(
+        linkSuggestions,
+        and(eq(linkSuggestions.suggestedBy, suggestedBy), eq(linkSuggestions.state, "pending")),
+      );
+      if (waiting >= MAX_PENDING_SUGGESTIONS_PER_PERSON) {
+        throw new TRPCError({
+          code: "TOO_MANY_REQUESTS",
+          message: "You have too many suggestions waiting. Wait until some are reviewed.",
+        });
+      }
       const fromMediaId = await ensureImported(ctx.db, {
         type: input.fromType,
         providerId: input.fromProviderId,
@@ -113,6 +125,7 @@ export const linksRouter = router({
           kind: input.kind,
           franchise: input.franchise || null,
           state: "pending",
+          suggestedBy,
         })
         .onConflictDoNothing();
     }),

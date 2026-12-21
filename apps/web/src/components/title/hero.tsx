@@ -77,6 +77,7 @@ export function Hero({ title, meta, by, tagline, comingOn, universe, entry, rate
               title={title.title}
               entry={entry && { status: entry.status, visibility: entry.visibility }}
               rated={rated}
+              unreleased={comingOn !== null}
             />
           </div>
           <Stats type={title.type} comingOn={comingOn} universe={universe} />

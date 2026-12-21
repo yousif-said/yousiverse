@@ -40,6 +40,7 @@ import { genresOf } from "../genres";
 import { shownName, shownPicture } from "../people";
 import {
   canUploadPictures,
+  forgetUpload,
   MAX_PICTURE_BYTES,
   setClubPicture,
   uploadClubPicture,
@@ -604,9 +605,11 @@ export const clubsRouter = router({
     }),
 
   remove: protectedProcedure.input(z.object({ id: clubId })).mutation(async ({ ctx, input }) => {
-    await ctx.db
+    const [removed] = await ctx.db
       .delete(clubs)
-      .where(and(eq(clubs.id, input.id), eq(clubs.ownerId, ctx.session.user.id)));
+      .where(and(eq(clubs.id, input.id), eq(clubs.ownerId, ctx.session.user.id)))
+      .returning({ pictureUrl: clubs.pictureUrl });
+    await forgetUpload(removed?.pictureUrl);
   }),
 
   picks: protectedProcedure.input(z.object({ id: clubId })).query(async ({ ctx, input }) => {

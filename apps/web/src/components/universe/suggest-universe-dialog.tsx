@@ -153,8 +153,13 @@ export function SuggestUniverseDialog() {
       toast("Suggestion sent for review");
       setOpen(false);
       reset();
-    } catch {
-      setProblem("Could not send suggestion. Pick two different titles and try again.");
+    } catch (error) {
+      const tooMany = (error as { data?: { code?: string } }).data?.code === "TOO_MANY_REQUESTS";
+      setProblem(
+        tooMany
+          ? "You have many suggestions waiting. Try again once some are reviewed."
+          : "Could not send suggestion. Pick two different titles and try again.",
+      );
     }
   }
 

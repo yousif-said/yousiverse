@@ -47,16 +47,6 @@ export function searchViewPath(
   return params.size > 0 ? `/search?${params}` : "/search";
 }
 
-function normalizeTitle(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/\p{M}+/gu, "")
-    .replace(/[^\p{L}\p{N}]+/gu, " ")
-    .trim()
-    .replace(/^(the|a|an) /, "");
-}
-
 export function searchTitles(query: string, type: MediaType) {
   return getQueryClient().fetchQuery(trpc.catalog.search.queryOptions({ query, types: [type] }));
 }
@@ -70,23 +60,7 @@ const headingId = (type: MediaType) => `${type}-results`;
 
 export async function TopMatch({ query }: { query: string }) {
   const found = await Promise.all(MEDIA_TYPES.map((type) => searchTitles(query, type)));
-  const candidates = found.flatMap((bucket) => bucket.results);
-  if (candidates.length === 0) return null;
-
-  const target = normalizeTitle(query);
-  const scored = candidates
-    .map((item) => {
-      const normalized = normalizeTitle(item.title);
-      const exact = normalized === target ? 1 : 0;
-      const prefix = normalized.startsWith(target) ? 1 : 0;
-      const hasArt = item.posterUrl || item.backdropUrl ? 1 : 0;
-      const pop = item.popularity ?? 0;
-      return { item, exact, prefix, hasArt, pop };
-    })
-    .sort(
-      (a, b) => b.exact - a.exact || b.prefix - a.prefix || b.hasArt - a.hasArt || b.pop - a.pop,
-    );
-  const best = scored[0]?.item;
+  const [best] = found.flatMap((bucket) => bucket.results).sort((a, b) => b.score - a.score);
   if (!best) return null;
 
   return (
@@ -118,14 +92,6 @@ export async function TopMatch({ query }: { query: string }) {
           </div>
         )}
         <div className="search-top__acts">
-          <Link
-            className="btn btn--primary btn--sm"
-            href={mediaPath(best.type, best.providerId)}
-            prefetch={false}
-          >
-            View title
-            <Icon name="arrow-r" size="sm" />
-          </Link>
           <StatusMenu
             type={best.type}
             providerId={best.providerId}

@@ -22,9 +22,10 @@ const seasonLabel = (seasonNumber: number) =>
 export async function Episodes({ show, season, linkTo = "show" }: Props) {
   const queryClient = getQueryClient();
   const { mediaId } = show;
-  const [stored, ratings, entry] = await Promise.all([
+  const [stored, ratings, seasonRatings, entry] = await Promise.all([
     queryClient.fetchQuery(trpc.media.episodes.queryOptions({ mediaId })),
     queryClient.fetchQuery(trpc.ratings.forShow.queryOptions({ mediaId })),
+    queryClient.fetchQuery(trpc.ratings.forSeasons.queryOptions({ mediaId })),
     queryClient.fetchQuery(trpc.library.entry.queryOptions({ mediaId })),
   ]);
 
@@ -50,18 +51,10 @@ export async function Episodes({ show, season, linkTo = "show" }: Props) {
   const hasStills = selected.episodes.some((episode) => episode.stillUrl);
   const seasonOut = selected.episodes.some((episode) => hasAired(episode, today));
   const seasonName = seasonLabel(selected.seasonNumber);
-  const seasonSummaries = await Promise.all(
-    seasons.map(async (each) => {
-      const out = each.episodes.some((ep) => hasAired(ep, today));
-      if (!out) return { id: each.id, summary: null };
-      const summary = await queryClient.fetchQuery(
-        trpc.ratings.summary.queryOptions({ target: { seasonId: each.id } }),
-      );
-      return { id: each.id, summary };
-    }),
-  );
-  const summaryById = new Map(seasonSummaries.map((item) => [item.id, item.summary]));
-  const seasonRating = seasonOut ? (summaryById.get(selected.id) ?? null) : null;
+  const seasonRatingOf = new Map(seasonRatings.map((rating) => [rating.seasonId, rating]));
+  const seasonRating = seasonOut
+    ? (seasonRatingOf.get(selected.id) ?? { average: null, mine: null })
+    : null;
   const stayAt = linkTo === "show" ? seasonPath(selected.seasonNumber) : undefined;
 
   return (
@@ -75,7 +68,7 @@ export async function Episodes({ show, season, linkTo = "show" }: Props) {
       <nav className="season-cards" aria-label="Seasons">
         {seasons.map(({ id, seasonNumber, episodes }) => {
           const active = seasonNumber === selected.seasonNumber;
-          const summary = summaryById.get(id);
+          const summary = seasonRatingOf.get(id);
           return (
             <Link
               key={seasonNumber}

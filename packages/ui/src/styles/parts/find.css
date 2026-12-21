@@ -274,6 +274,7 @@
     border: 1px solid var(--line);
     margin: 18px 0 8px;
     background: var(--bg-raised);
+    color: var(--fg);
   }
   .disc-spot__bg {
     position: absolute;
@@ -316,7 +317,11 @@
     font-size: 13px;
   }
   .disc-spot__title {
-    color: #f4f1ea;
+    color: var(--ink-light);
+    transition: color 0.15s;
+  }
+  .disc-spot__title:hover {
+    color: var(--fg-2);
   }
   .disc-spot__acts {
     display: flex;

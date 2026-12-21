@@ -20,16 +20,20 @@ export function OlderActivity({ initialCursor }: Props) {
   const [cursor, setCursor] = useState<string | null>(initialCursor);
   const [items, setItems] = useState<FeedItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   async function loadMore() {
     if (!cursor || loading) return;
     setLoading(true);
+    setFailed(false);
     try {
       const next = await queryClient.fetchQuery(
         trpc.feed.following.queryOptions({ before: cursor }),
       );
       setItems((prev) => [...prev, ...next.items]);
       setCursor(next.olderThan);
+    } catch {
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -57,6 +61,11 @@ export function OlderActivity({ initialCursor }: Props) {
         >
           {loading ? "Loading…" : "Older activity"}
         </button>
+      )}
+      {failed && (
+        <p role="alert" className="error">
+          Couldn't load older activity. Try again.
+        </p>
       )}
     </>
   );

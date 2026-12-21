@@ -19,9 +19,9 @@ import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import {
   isLibraryStatus,
-  LIBRARY_STATUSES,
   type LibraryStatus,
   STATUS_ICONS,
+  statusesFor,
   statusLabel,
 } from "@/lib/library";
 import type { MediaType } from "@/lib/media";
@@ -35,6 +35,7 @@ type Props = {
   title: string;
   status?: LibraryStatus | null;
   rating?: number | null;
+  unreleased?: boolean;
   variant?: "card" | "button";
 };
 
@@ -45,6 +46,7 @@ export function StatusMenu({
   title,
   status: initial = null,
   rating,
+  unreleased = false,
   variant = "card",
 }: Props) {
   const trpc = useTRPC();
@@ -185,7 +187,7 @@ export function StatusMenu({
               if (isLibraryStatus(value)) void choose(value);
             }}
           >
-            {LIBRARY_STATUSES.map((option) => (
+            {statusesFor(unreleased, status).map((option) => (
               <DropdownMenuRadioItem key={option} value={option}>
                 <Icon name={STATUS_ICONS[option]} />
                 {statusLabel(option, type)}
