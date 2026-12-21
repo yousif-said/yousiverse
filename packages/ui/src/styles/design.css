@@ -217,8 +217,14 @@
   .logo {
     position: relative;
     display: block;
+    width: 42px;
+    height: 42px;
     flex: none;
     perspective: 360px;
+  }
+  .logo--large {
+    width: 104px;
+    height: 104px;
   }
   .logo__stage {
     position: relative;

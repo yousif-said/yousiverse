@@ -170,7 +170,7 @@
     flex: none;
   }
 
-  .door .brand span {
+  .door .brand > span:where(:not(.logo)) {
     display: inline;
     font-size: 25px;
   }
