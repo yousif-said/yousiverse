@@ -13,14 +13,14 @@ export default function AppleIcon() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: "#0b0b0d",
+        background: "#0b0c10",
       }}
     >
       {/* biome-ignore lint/performance/noImgElement: drawn into a picture, not served to a browser. */}
       <img
         src={`data:image/svg+xml;utf8,${encodeURIComponent(logoSvg())}`}
-        width={156}
-        height={156}
+        width={172}
+        height={172}
         alt=""
       />
     </div>,

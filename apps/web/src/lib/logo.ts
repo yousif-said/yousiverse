@@ -1,79 +1,107 @@
-export const LOGO_ARM =
-  "M10 8.4C9.2 10.3 8.8 15.4 5.4 20.3C2.1 25.2 -1.4 33.3 -10.1 37.7C-18.8 42.1 -33.2 48.9 -46.7 46.7C-60.1 44.4 -79.3 37.3 -90.8 24.3C-102.3 11.4 -114.2 -10.2 -115.9 -31.1C-117.6 -52 -113.4 -80.2 -101.1 -101.1C-88.8 -122 -66.3 -145.3 -41.9 -156.5C-17.6 -167.6 18.8 -171.2 45 -168.1C71.3 -165 103.9 -142.9 115.7 -137.9C102.8 -138.6 62.2 -146.8 38 -142C13.9 -137.2 -13.1 -123 -29.2 -109.1C-45.4 -95.3 -54.4 -74.4 -58.7 -58.7C-63 -43 -59.6 -25.6 -55.1 -14.8C-50.5 -3.9 -38.5 3.9 -31.3 6.7C-24.1 9.4 -15.1 2.5 -11.9 1.7";
-
-type Mark = {
-  d: string;
-  cap: "butt" | "round";
-  width: number;
-  at?: string;
-};
-
-type Arm = {
-  color: string;
-  turn: number;
-  mark: Mark;
-  bold: Mark;
-};
-
-const FILM_FRAME =
-  "M-6.5 -7.5h13a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2z";
-const D_PAD = "M-3 -8.5h6v5.5h5.5v6h-5.5v5.5h-6v-5.5h-5.5v-6h5.5z";
-
-export const LOGO_ARMS: Arm[] = [
-  {
-    color: "#ff5a36",
-    turn: 0,
-    mark: {
-      d: `${FILM_FRAME}M-4.5 -7.5v15M4.5 -7.5v15M-8.5 -2.5h4M-8.5 2.5h4M4.5 -2.5h4M4.5 2.5h4`,
-      cap: "round",
-      width: 1.9,
-      at: "translate(-86 -74) scale(2.3)",
-    },
-    bold: {
-      d: `${FILM_FRAME}M-3.5 -7.5v15M3.5 -7.5v15`,
-      cap: "round",
-      width: 3.1,
-      at: "translate(-86 -74) scale(2.07)",
-    },
-  },
-  {
-    color: "#a04bff",
-    turn: 90,
-    mark: { d: D_PAD, cap: "round", width: 1.9, at: "translate(86 -76) scale(2.2)" },
-    bold: { d: D_PAD, cap: "round", width: 3.1, at: "translate(86 -76) scale(1.98)" },
-  },
-  {
-    color: "#ffb33c",
-    turn: 180,
-    mark: {
-      d: "M0 -5.5C-2 -7 -5 -7.5 -8.5 -7v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V-7c-3.5-.5-6.5 0-8.5 1.5zM0 -5.5v13",
-      cap: "round",
-      width: 1.9,
-      at: "translate(78 88) scale(2.3)",
-    },
-    bold: {
-      d: "M0 -5C-2.5 -7 -5.5 -7.5 -8.5 -7v12.5c3-.5 6 0 8.5 2 2.5-2 5.5-2.5 8.5-2V-7c-3-.5-6 0-8.5 2zM0 -5v12.5",
-      cap: "round",
-      width: 3.1,
-      at: "translate(76 88) scale(2.07)",
-    },
-  },
-  {
-    color: "#40d0e8",
-    turn: 270,
-    mark: {
-      d: "M-144 60L-154 80M-144 60L-169 64M-154 78a2 2 0 1 1 -.1 0M-169 62a2 2 0 1 1 -.1 0",
-      cap: "round",
-      width: 5,
-    },
-    bold: { d: "M-142 58L-158 100M-142 58L-182 70", cap: "round", width: 11 },
-  },
-];
-
 export function logoSvg(): string {
-  const arms = LOGO_ARMS.map(
-    ({ color, turn, mark }) =>
-      `<path d="${LOGO_ARM}" transform="rotate(${turn})" fill="${color}" fill-opacity=".14" stroke="${color}" stroke-width="7"/><path d="${mark.d}"${mark.at ? ` transform="${mark.at}"` : ""} fill="none" stroke="${color}" stroke-width="${mark.width}" stroke-linecap="${mark.cap}"/>`,
-  ).join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-190 -190 380 380" stroke-linejoin="round" stroke-linecap="round">${arms}<circle r="12" fill="#fff"/></svg>`;
+  return [
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">',
+    "<defs>",
+    '<radialGradient id="yg-disc" cx="50%" cy="50%" r="55%">',
+    '<stop offset="0%" stop-color="#0b0c10" stop-opacity="0.72"/>',
+    '<stop offset="76%" stop-color="#11131a" stop-opacity="0.86"/>',
+    '<stop offset="100%" stop-color="#1a1d28" stop-opacity="0.94"/>',
+    "</radialGradient>",
+    '<radialGradient id="yg-flare" cx="50%" cy="50%" r="50%">',
+    '<stop offset="0%" stop-color="#fff8d6" stop-opacity="0.96"/>',
+    '<stop offset="32%" stop-color="#ffe8a3" stop-opacity="0.58"/>',
+    '<stop offset="68%" stop-color="#ffb86c" stop-opacity="0.18"/>',
+    '<stop offset="100%" stop-color="#ffb86c" stop-opacity="0"/>',
+    "</radialGradient>",
+    '<linearGradient id="yg-h-q1" gradientUnits="userSpaceOnUse" x1="5" y1="50" x2="50" y2="25">',
+    '<stop offset="0%" stop-color="#ff5e5b"/>',
+    '<stop offset="100%" stop-color="#e1308a"/>',
+    "</linearGradient>",
+    '<linearGradient id="yg-h-q2" gradientUnits="userSpaceOnUse" x1="50" y1="25" x2="95" y2="50">',
+    '<stop offset="0%" stop-color="#e1308a"/>',
+    '<stop offset="48%" stop-color="#6366f1"/>',
+    '<stop offset="100%" stop-color="#38bdf8"/>',
+    "</linearGradient>",
+    '<linearGradient id="yg-h-q3" gradientUnits="userSpaceOnUse" x1="95" y1="50" x2="50" y2="75">',
+    '<stop offset="0%" stop-color="#38bdf8"/>',
+    '<stop offset="52%" stop-color="#4ee6c8"/>',
+    '<stop offset="100%" stop-color="#e8cd72"/>',
+    "</linearGradient>",
+    '<linearGradient id="yg-h-q4" gradientUnits="userSpaceOnUse" x1="50" y1="75" x2="5" y2="50">',
+    '<stop offset="0%" stop-color="#e8cd72"/>',
+    '<stop offset="35%" stop-color="#fff6cc"/>',
+    '<stop offset="72%" stop-color="#ff9e57"/>',
+    '<stop offset="100%" stop-color="#ff5e5b"/>',
+    "</linearGradient>",
+    '<linearGradient id="yg-v-q1" gradientUnits="userSpaceOnUse" x1="25" y1="50" x2="50" y2="5">',
+    '<stop offset="0%" stop-color="#ff5e5b"/>',
+    '<stop offset="100%" stop-color="#e1308a"/>',
+    "</linearGradient>",
+    '<linearGradient id="yg-v-q2" gradientUnits="userSpaceOnUse" x1="50" y1="5" x2="75" y2="50">',
+    '<stop offset="0%" stop-color="#e1308a"/>',
+    '<stop offset="48%" stop-color="#6366f1"/>',
+    '<stop offset="100%" stop-color="#38bdf8"/>',
+    "</linearGradient>",
+    '<linearGradient id="yg-v-q3" gradientUnits="userSpaceOnUse" x1="75" y1="50" x2="50" y2="95">',
+    '<stop offset="0%" stop-color="#38bdf8"/>',
+    '<stop offset="52%" stop-color="#4ee6c8"/>',
+    '<stop offset="100%" stop-color="#e8cd72"/>',
+    "</linearGradient>",
+    '<linearGradient id="yg-v-q4" gradientUnits="userSpaceOnUse" x1="50" y1="95" x2="25" y2="50">',
+    '<stop offset="0%" stop-color="#e8cd72"/>',
+    '<stop offset="35%" stop-color="#fff6cc"/>',
+    '<stop offset="72%" stop-color="#ff9e57"/>',
+    '<stop offset="100%" stop-color="#ff5e5b"/>',
+    "</linearGradient>",
+    '<clipPath id="yg-back"><rect x="50" y="0" width="50" height="100"/></clipPath>',
+    '<clipPath id="yg-front"><rect x="0" y="0" width="50" height="100"/></clipPath>',
+    "</defs>",
+    '<g clip-path="url(#yg-back)" opacity="0.68">',
+    '<ellipse cx="50" cy="50" rx="25" ry="45" fill="url(#yg-disc)"/>',
+    '<g fill="none" stroke-width="7" stroke-linecap="round" opacity="0.24">',
+    '<path d="M25 50 A25 45 0 0 1 50 5" stroke="url(#yg-v-q1)"/>',
+    '<path d="M50 5 A25 45 0 0 1 75 50" stroke="url(#yg-v-q2)"/>',
+    '<path d="M75 50 A25 45 0 0 1 50 95" stroke="url(#yg-v-q3)"/>',
+    '<path d="M50 95 A25 45 0 0 1 25 50" stroke="url(#yg-v-q4)"/>',
+    "</g>",
+    '<g fill="none" stroke-width="3.2" stroke-linecap="round">',
+    '<path d="M25 50 A25 45 0 0 1 50 5" stroke="url(#yg-v-q1)"/>',
+    '<path d="M50 5 A25 45 0 0 1 75 50" stroke="url(#yg-v-q2)"/>',
+    '<path d="M75 50 A25 45 0 0 1 50 95" stroke="url(#yg-v-q3)"/>',
+    '<path d="M50 95 A25 45 0 0 1 25 50" stroke="url(#yg-v-q4)"/>',
+    "</g>",
+    "</g>",
+    "<g>",
+    '<ellipse cx="50" cy="50" rx="45" ry="25" fill="url(#yg-disc)"/>',
+    '<g fill="none" stroke-width="7" stroke-linecap="round" opacity="0.24">',
+    '<path d="M5 50 A45 25 0 0 1 50 25" stroke="url(#yg-h-q1)"/>',
+    '<path d="M50 25 A45 25 0 0 1 95 50" stroke="url(#yg-h-q2)"/>',
+    '<path d="M95 50 A45 25 0 0 1 50 75" stroke="url(#yg-h-q3)"/>',
+    '<path d="M50 75 A45 25 0 0 1 5 50" stroke="url(#yg-h-q4)"/>',
+    "</g>",
+    '<g fill="none" stroke-width="3.2" stroke-linecap="round">',
+    '<path d="M5 50 A45 25 0 0 1 50 25" stroke="url(#yg-h-q1)"/>',
+    '<path d="M50 25 A45 25 0 0 1 95 50" stroke="url(#yg-h-q2)"/>',
+    '<path d="M95 50 A45 25 0 0 1 50 75" stroke="url(#yg-h-q3)"/>',
+    '<path d="M50 75 A45 25 0 0 1 5 50" stroke="url(#yg-h-q4)"/>',
+    "</g>",
+    "</g>",
+    '<g clip-path="url(#yg-front)">',
+    '<ellipse cx="50" cy="50" rx="25" ry="45" fill="url(#yg-disc)"/>',
+    '<g fill="none" stroke-width="7" stroke-linecap="round" opacity="0.24">',
+    '<path d="M25 50 A25 45 0 0 1 50 5" stroke="url(#yg-v-q1)"/>',
+    '<path d="M50 5 A25 45 0 0 1 75 50" stroke="url(#yg-v-q2)"/>',
+    '<path d="M75 50 A25 45 0 0 1 50 95" stroke="url(#yg-v-q3)"/>',
+    '<path d="M50 95 A25 45 0 0 1 25 50" stroke="url(#yg-v-q4)"/>',
+    "</g>",
+    '<g fill="none" stroke-width="3.2" stroke-linecap="round">',
+    '<path d="M25 50 A25 45 0 0 1 50 5" stroke="url(#yg-v-q1)"/>',
+    '<path d="M50 5 A25 45 0 0 1 75 50" stroke="url(#yg-v-q2)"/>',
+    '<path d="M75 50 A25 45 0 0 1 50 95" stroke="url(#yg-v-q3)"/>',
+    '<path d="M50 95 A25 45 0 0 1 25 50" stroke="url(#yg-v-q4)"/>',
+    "</g>",
+    "</g>",
+    '<circle cx="28.15" cy="71.85" r="14" fill="url(#yg-flare)"/>',
+    "</svg>",
+  ].join("");
 }

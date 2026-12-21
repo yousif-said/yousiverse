@@ -19,8 +19,8 @@ export function GET() {
       {/* biome-ignore lint/performance/noImgElement: drawn into a picture, not served to a browser. */}
       <img
         src={`data:image/svg+xml;utf8,${encodeURIComponent(logoSvg())}`}
-        width={240}
-        height={240}
+        width={260}
+        height={260}
         alt=""
       />
       <div style={{ fontSize: 92, letterSpacing: -3 }}>Yousiverse</div>

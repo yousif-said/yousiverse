@@ -214,41 +214,62 @@
     letter-spacing: -0.02em;
   }
 
-  .logo__swirl {
+  .logo {
+    overflow: visible;
+  }
+  .logo__spin-h {
+    transform-box: view-box;
     transform-origin: 0 0;
-    animation: swirl 21.5s linear infinite;
-    stroke-linejoin: round;
-    stroke-linecap: round;
+    animation: logo-spin-h 14s linear infinite;
   }
-  .logo__arm {
-    stroke-width: 13;
-    fill-opacity: 0.22;
+  .logo__spin-v {
+    transform-box: view-box;
+    transform-origin: 0 0;
+    animation: logo-spin-v 18s linear infinite;
   }
-  .logo--large .logo__arm {
-    stroke-width: 7;
-    fill-opacity: 0.14;
+  .logo__flare {
+    animation: logo-breathe 6s ease-in-out infinite;
   }
-  .logo__core {
-    animation: breathe 7s ease-in-out infinite;
-  }
-  @keyframes swirl {
+  @keyframes logo-spin-h {
+    from {
+      transform: rotate(0deg);
+    }
     to {
       transform: rotate(360deg);
     }
   }
-  @keyframes breathe {
+  @keyframes logo-spin-v {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(-360deg);
+    }
+  }
+  @keyframes logo-breathe {
+    0%,
+    100% {
+      opacity: 0.72;
+    }
     50% {
-      opacity: 0.55;
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .logo__spin-h,
+    .logo__spin-v,
+    .logo__flare {
+      animation: none;
     }
   }
   .brand svg {
-    width: 27px;
-    height: 27px;
+    width: 32px;
+    height: 32px;
     flex: none;
   }
   .brand .logo--large {
-    width: 72px;
-    height: 72px;
+    width: 84px;
+    height: 84px;
   }
   .side__search {
     display: flex;
