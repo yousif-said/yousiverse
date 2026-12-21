@@ -141,7 +141,7 @@ export async function BecauseRows({ type, genre: genreAsked }: Props) {
           <SectionHead
             id="linked-h"
             title="Across media"
-            sub="Universe links and genre matches in other media"
+            sub="Cross-medium picks inspired by what you loved"
           />
           <Shelf>
             {linked.map((title) => (
@@ -150,22 +150,32 @@ export async function BecauseRows({ type, genre: genreAsked }: Props) {
                 title={title}
                 meta={
                   <>
-                    <Medium type={title.type} label={false} />
                     <YearMeta title={title} />
                     <SuggestionActions title={title} />
                   </>
                 }
                 why={
-                  title.matchKind === "universe" ? (
-                    <>
-                      From <TitleNames names={[title.because]} />
-                    </>
-                  ) : (
-                    <>
-                      Like <TitleNames names={[title.because]} />
-                      {title.sharedGenres.length > 0 && ` · ${title.sharedGenres.join(", ")}`}
-                    </>
-                  )
+                  <>
+                    <span className="cross-bridge" aria-hidden="true">
+                      <Medium type={title.becauseType} label={false} />
+                      <span className="cross-bridge__arrow">→</span>
+                      <Medium type={title.type} label={false} />
+                    </span>
+                    {title.matchKind === "universe" ? (
+                      <>
+                        Same universe as <TitleNames names={[title.because]} />
+                      </>
+                    ) : title.matchKind === "creator" ? (
+                      <>
+                        Same creator as <TitleNames names={[title.because]} />
+                      </>
+                    ) : (
+                      <>
+                        Like <TitleNames names={[title.because]} />
+                        {title.sharedGenres.length > 0 && ` · ${title.sharedGenres.join(", ")}`}
+                      </>
+                    )}
+                  </>
                 }
               />
             ))}

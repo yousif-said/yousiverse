@@ -245,7 +245,7 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
           <FilterToggle
             href={discoverPath(type, genre, chosenShelf, !unseen)}
             active={unseen}
-            label="Not in my library"
+            label="New to me"
           />
         </div>
       </div>

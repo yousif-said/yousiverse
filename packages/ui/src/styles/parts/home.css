@@ -203,6 +203,15 @@
     line-height: 1.6;
   }
 
+  .card > div {
+    padding-inline: 4px;
+  }
+  .card__meta {
+    flex-wrap: nowrap;
+    gap: 6px;
+    min-height: 24px;
+    white-space: nowrap;
+  }
   .card__acts {
     margin-left: auto;
     display: inline-flex;
@@ -213,10 +222,12 @@
   .card__menu {
     display: grid;
     place-items: center;
-    width: 26px;
+    box-sizing: border-box;
+    width: 24px;
     height: 22px;
+    padding: 0;
     margin-left: auto;
-    border-radius: var(--r-sm);
+    border-radius: var(--r-xs);
     color: var(--fg-3);
     transition:
       background 0.15s,
@@ -230,6 +241,14 @@
   .card__menu[data-state="open"] {
     background: var(--surface-3);
     color: var(--fg);
+  }
+  .card__menu--add,
+  .card__menu--hide {
+    width: 24px;
+    height: 22px;
+    padding: 0;
+    border-radius: var(--r-xs);
+    box-sizing: border-box;
   }
   .card__menu--add {
     color: color-mix(in srgb, var(--good) 86%, var(--fg));

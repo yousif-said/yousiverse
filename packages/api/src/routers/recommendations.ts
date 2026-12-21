@@ -1,11 +1,13 @@
 import { TRPCError } from "@trpc/server";
 import {
   books,
+  creators,
   discoverTitles,
   hiddenRecommendationSeeds,
   hiddenSuggestions,
   libraryEntries,
   media,
+  mediaCredits,
   mediaLinks,
   mediaTypes,
   profiles,
@@ -49,6 +51,24 @@ const shownTitle = z.object({
 
 const keyOf = (title: { type: string; providerId: string | null }) =>
   `${title.type}:${title.providerId}`;
+
+const GENERIC_GENRES = new Set(["Drama", "Action", "Adventure", "Comedy"]);
+const DISTINCTIVE_GENRES = new Set([
+  "Science Fiction",
+  "Fantasy",
+  "Horror",
+  "Mystery",
+  "Thriller",
+  "Crime",
+  "Animation",
+  "History",
+  "War",
+  "Documentary",
+  "Romance",
+  "Western",
+]);
+const genreWeight = (genre: string) =>
+  DISTINCTIVE_GENRES.has(genre) ? 3 : GENERIC_GENRES.has(genre) ? 1 : 2;
 
 export const recommendationsRouter = router({
   forYou: protectedProcedure
@@ -170,8 +190,11 @@ export const recommendationsRouter = router({
               posterUrl: discoverTitles.posterUrl,
               backdropUrl: discoverTitles.backdropUrl,
               genres: discoverTitles.genres,
+              shelf: discoverTitles.shelf,
+              position: discoverTitles.position,
             })
             .from(discoverTitles)
+            .where(inArray(discoverTitles.shelf, ["acclaimed", "trending"]))
             .orderBy(discoverTitles.type, discoverTitles.providerId, asc(discoverTitles.position))
             .limit(300),
         ]);
@@ -268,16 +291,20 @@ export const recommendationsRouter = router({
             ? {
                 ...title,
                 because: seed.title,
+                becauseType: seed.type,
+                creatorName: null as string | null,
                 matchKind: "universe" as const,
                 sharedGenres: [] as string[],
+                seedRating: seed.rating,
               }
             : [];
         })
-        .slice(0, MAX_LINKED);
+        .sort((a, b) => b.seedRating - a.seedRating || a.title.localeCompare(b.title))
+        .slice(0, MAX_LINKED)
+        .map(({ seedRating: _rating, ...item }) => item);
 
       const usedLinkedKeys = new Set(universeLinked.map(keyOf));
-      const genresBySeed = new Map(seedGenres.map((row) => [row.id, genresOf(row.genres)]));
-      const tasteCandidates: {
+      type CrossRec = {
         type: (typeof mediaTypes)[number];
         providerId: string;
         title: string;
@@ -285,10 +312,82 @@ export const recommendationsRouter = router({
         posterUrl: string | null;
         backdropUrl: string | null;
         because: string;
-        matchKind: "taste";
+        becauseType: (typeof mediaTypes)[number];
+        creatorName: string | null;
+        matchKind: "creator" | "taste";
         sharedGenres: string[];
-        score: number;
-      }[] = [];
+      };
+
+      const creatorRows =
+        lovedIds.length === 0
+          ? []
+          : await ctx.db
+              .select({
+                seedMediaId: mediaCredits.mediaId,
+                creatorId: mediaCredits.creatorId,
+                creatorName: creators.name,
+              })
+              .from(mediaCredits)
+              .innerJoin(creators, eq(creators.id, mediaCredits.creatorId))
+              .where(inArray(mediaCredits.mediaId, lovedIds));
+
+      const creatorLinked: CrossRec[] = [];
+      if (creatorRows.length > 0 && universeLinked.length < MAX_LINKED) {
+        const seedByCreator = new Map<
+          string,
+          { seed: (typeof felt)[number]; creatorName: string }
+        >();
+        for (const row of creatorRows) {
+          const seed = loved.get(row.seedMediaId);
+          if (!seed || hiddenSeedIds.has(seed.mediaId)) continue;
+          const prev = seedByCreator.get(row.creatorId);
+          if (!prev || seed.rating > prev.seed.rating) {
+            seedByCreator.set(row.creatorId, { seed, creatorName: row.creatorName });
+          }
+        }
+        const creatorIds = [...seedByCreator.keys()];
+        if (creatorIds.length > 0) {
+          const otherWorks = withPages(
+            await ctx.db
+              .select({
+                creatorId: mediaCredits.creatorId,
+                ...titleSummary,
+                genres: media.genres,
+              })
+              .from(mediaCredits)
+              .innerJoin(media, eq(media.id, mediaCredits.mediaId))
+              .where(and(inArray(mediaCredits.creatorId, creatorIds), hasPage))
+              .orderBy(desc(media.releaseYear), asc(media.title))
+              .limit(60),
+          );
+          for (const work of otherWorks) {
+            const match = seedByCreator.get(work.creatorId);
+            if (!match) continue;
+            const { seed, creatorName } = match;
+            const key = keyOf(work);
+            if (seed.type === work.type || taken.has(key) || usedLinkedKeys.has(key)) continue;
+            if (!asked({ type: work.type, genres: work.genres })) continue;
+            usedLinkedKeys.add(key);
+            creatorLinked.push({
+              type: work.type,
+              providerId: work.providerId,
+              title: work.title,
+              releaseYear: work.releaseYear,
+              posterUrl: work.posterUrl,
+              backdropUrl: work.backdropUrl,
+              because: seed.title,
+              becauseType: seed.type,
+              creatorName,
+              matchKind: "creator",
+              sharedGenres: [],
+            });
+            if (universeLinked.length + creatorLinked.length >= MAX_LINKED) break;
+          }
+        }
+      }
+
+      const genresBySeed = new Map(seedGenres.map((row) => [row.id, genresOf(row.genres)]));
+      const tasteCandidates: (CrossRec & { score: number })[] = [];
 
       for (const candidate of discoverPool) {
         const key = keyOf(candidate);
@@ -298,16 +397,19 @@ export const recommendationsRouter = router({
         if (candGenres.size === 0) continue;
         let bestSeed: (typeof liked)[number] | null = null;
         let bestShared: string[] = [];
+        let bestWeight = 0;
         for (const seed of liked) {
           if (seed.type === candidate.type || hiddenSeedIds.has(seed.mediaId)) continue;
           const sg = genresBySeed.get(seed.mediaId) ?? [];
           const shared = sg.filter((g) => candGenres.has(g));
-          if (shared.length > bestShared.length) {
-            bestShared = shared;
+          const weight = shared.reduce((sum, g) => sum + genreWeight(g), 0);
+          if (weight > bestWeight || (weight === bestWeight && shared.length > bestShared.length)) {
+            bestWeight = weight;
+            bestShared = shared.sort((a, b) => genreWeight(b) - genreWeight(a));
             bestSeed = seed;
           }
         }
-        if (bestSeed && bestShared.length >= 2) {
+        if (bestSeed && bestWeight >= 4) {
           tasteCandidates.push({
             type: candidate.type,
             providerId: candidate.providerId,
@@ -316,19 +418,40 @@ export const recommendationsRouter = router({
             posterUrl: candidate.posterUrl,
             backdropUrl: candidate.backdropUrl,
             because: bestSeed.title,
+            becauseType: bestSeed.type,
+            creatorName: null,
             matchKind: "taste",
             sharedGenres: bestShared.slice(0, 2),
-            score: bestShared.length * 10 + bestSeed.rating,
+            score: bestWeight * 10 + bestSeed.rating + (candidate.shelf === "acclaimed" ? 5 : 0),
           });
         }
       }
 
-      const tasteLinked = tasteCandidates
-        .sort((a, b) => b.score - a.score || a.title.localeCompare(b.title))
-        .slice(0, Math.max(0, MAX_LINKED - universeLinked.length))
-        .map(({ score: _score, ...item }) => item);
+      tasteCandidates.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
+      const byTargetType = new Map<string, typeof tasteCandidates>();
+      for (const item of tasteCandidates) {
+        const bucket = byTargetType.get(item.type) ?? [];
+        bucket.push(item);
+        byTargetType.set(item.type, bucket);
+      }
+      const tasteLinked: CrossRec[] = [];
+      const need = Math.max(0, MAX_LINKED - universeLinked.length - creatorLinked.length);
+      let round = 0;
+      while (tasteLinked.length < need) {
+        let added = false;
+        for (const medium of mediaTypes) {
+          const item = byTargetType.get(medium)?.[round];
+          if (!item) continue;
+          const { score: _score, ...clean } = item;
+          tasteLinked.push(clean);
+          added = true;
+          if (tasteLinked.length >= need) break;
+        }
+        if (!added) break;
+        round++;
+      }
 
-      const linked = [...universeLinked, ...tasteLinked];
+      const linked = [...universeLinked, ...creatorLinked, ...tasteLinked];
 
       return {
         picks,
