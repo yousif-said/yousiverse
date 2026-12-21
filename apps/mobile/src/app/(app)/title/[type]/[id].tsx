@@ -90,13 +90,25 @@ function MoreLikeThis({ mediaId }: { mediaId: string }) {
   const trpc = useTRPC();
   const alike = useQuery(trpc.recommendations.like.queryOptions({ mediaId }));
   const titles = alike.data?.titles.slice(0, ALIKE_SHOWN) ?? [];
-  if (titles.length === 0) return null;
+  const cross = alike.data?.cross.slice(0, ALIKE_SHOWN) ?? [];
+  if (titles.length === 0 && cross.length === 0) return null;
   return (
-    <Section title="More like this">
-      {titles.map((title) => (
-        <TitleRow key={`${title.type}:${title.providerId}`} title={title} />
-      ))}
-    </Section>
+    <>
+      {titles.length > 0 && (
+        <Section title="More like this">
+          {titles.map((title) => (
+            <TitleRow key={`${title.type}:${title.providerId}`} title={title} />
+          ))}
+        </Section>
+      )}
+      {cross.length > 0 && (
+        <Section title="Across media">
+          {cross.map((title) => (
+            <TitleRow key={`${title.type}:${title.providerId}`} title={title} />
+          ))}
+        </Section>
+      )}
+    </>
   );
 }
 

@@ -1,7 +1,9 @@
 import { db } from "@yousiverse/db";
 import {
+  creators,
   linkSuggestions,
   media,
+  mediaCredits,
   mediaLinks,
   similarChecks,
   similarTitles,
@@ -448,6 +450,13 @@ describe("narrowing, hiding, and linking suggestions", () => {
       ["Dune (the book)", "Dune"],
       ["Dune II", "Dune"],
     ]);
+    for (const item of linked) {
+      expect(item.source).toMatchObject({
+        type: "movie",
+        providerId: "d1",
+        title: "Dune",
+      });
+    }
 
     await caller.library.save({ mediaId: book, status: "want" });
     await caller.recommendations.hide({
@@ -509,6 +518,70 @@ describe("recommendations.like", () => {
     await expect(anonymous.recommendations.like({ mediaId })).rejects.toMatchObject({
       code: "UNAUTHORIZED",
     });
+  });
+
+  it("includes cross-medium universe, creator, and genre matches with viewer status", async () => {
+    await db.delete(creators);
+    const { caller } = await signedInAs("Ada");
+    const film = await addTitle({
+      type: "movie",
+      title: "Arrival",
+      provider: "tmdb",
+      providerId: "329865",
+      genres: ["Science Fiction", "Drama"],
+      posterUrl: "https://image.tmdb.org/t/p/w500/arrival.jpg",
+    });
+    const linkedBook = await addTitle({
+      type: "book",
+      title: "Story of Your Life",
+      provider: "open_library",
+      providerId: "OL999999W",
+    });
+    const sameCreatorTv = await addTitle({
+      type: "tv",
+      title: "Arrival Series",
+      provider: "tmdb",
+      providerId: "tv-arrival-1",
+    });
+    await addTitle({
+      type: "book",
+      title: "Contact",
+      provider: "open_library",
+      providerId: "OL888888W",
+      genres: ["Science fiction"],
+    });
+    await db.insert(mediaLinks).values({
+      fromMediaId: film,
+      toMediaId: linkedBook,
+      kind: "adaptation_of",
+      source: "manual",
+    });
+    const [person] = await db
+      .insert(creators)
+      .values({ provider: "tmdb", providerId: "137427", name: "Denis Villeneuve" })
+      .returning({ id: creators.id });
+    if (!person) throw new Error("Creator not created");
+    await db.insert(mediaCredits).values([
+      { mediaId: film, creatorId: person.id, job: "director", position: 0 },
+      { mediaId: sameCreatorTv, creatorId: person.id, job: "producer", position: 0 },
+    ]);
+    await caller.library.save({ mediaId: linkedBook, status: "want" });
+
+    const { cross } = await caller.recommendations.like({ mediaId: film });
+    expect(cross.map((item) => [item.title, item.matchKind, item.status])).toEqual([
+      ["Story of Your Life", "universe", "want"],
+      ["Arrival Series", "creator", null],
+      ["Contact", "taste", null],
+    ]);
+    expect(cross[0]?.source).toMatchObject({
+      type: "movie",
+      providerId: "329865",
+      title: "Arrival",
+      posterUrl: "https://image.tmdb.org/t/p/w500/arrival.jpg",
+    });
+    expect(cross[1]?.creatorName).toBe("Denis Villeneuve");
+    expect(cross[2]?.sharedGenres).toEqual(["Science fiction"]);
+    await db.delete(creators);
   });
 });
 

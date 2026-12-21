@@ -1,14 +1,10 @@
 import { TRPCError } from "@trpc/server";
 import {
   books,
-  creators,
-  discoverTitles,
   hiddenRecommendationSeeds,
   hiddenSuggestions,
   libraryEntries,
   media,
-  mediaCredits,
-  mediaLinks,
   mediaTypes,
   profiles,
   ratings,
@@ -16,6 +12,7 @@ import {
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { genreInput, genreOfSlug, genresAmong, genresOf } from "../genres";
+import { findCrossPicks } from "../recommendations/cross";
 import {
   DISLIKED_BELOW,
   dealByMedium,
@@ -27,7 +24,7 @@ import {
 } from "../recommendations/score";
 import { ensureSimilarAll, readSimilar } from "../recommendations/similar";
 import { friendsOf, MAX_GROUP, titlesForUs } from "../recommendations/together";
-import { hasPage, titleSummary, withPages } from "../titles";
+import { titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
 import { notBlocked } from "../visibility";
 import { withStatus } from "./catalog";
@@ -39,6 +36,7 @@ const MAX_PICKS = 10;
 
 const MAX_ALIKE = 12;
 const MAX_LINKED = 12;
+const MAX_TITLE_CROSS = 8;
 
 const shownTitle = z.object({
   type: z.enum(mediaTypes),
@@ -51,24 +49,6 @@ const shownTitle = z.object({
 
 const keyOf = (title: { type: string; providerId: string | null }) =>
   `${title.type}:${title.providerId}`;
-
-const GENERIC_GENRES = new Set(["Drama", "Action", "Adventure", "Comedy"]);
-const DISTINCTIVE_GENRES = new Set([
-  "Science Fiction",
-  "Fantasy",
-  "Horror",
-  "Mystery",
-  "Thriller",
-  "Crime",
-  "Animation",
-  "History",
-  "War",
-  "Documentary",
-  "Romance",
-  "Western",
-]);
-const genreWeight = (genre: string) =>
-  DISTINCTIVE_GENRES.has(genre) ? 3 : GENERIC_GENRES.has(genre) ? 1 : 2;
 
 export const recommendationsRouter = router({
   forYou: protectedProcedure
@@ -121,83 +101,48 @@ export const recommendationsRouter = router({
       const loved = new Map(
         felt.filter((title) => title.rating >= LIKED_FROM).map((title) => [title.mediaId, title]),
       );
-      const lovedIds = [...loved.keys()];
-      const [complete, links] = await Promise.all([
-        ensureSimilarAll(
-          ctx.db,
-          seeds.map((seed) => ({ id: seed.mediaId, type: seed.type, providerId: seed.providerId })),
-        ),
-        lovedIds.length === 0
-          ? []
-          : ctx.db
-              .select({ from: mediaLinks.fromMediaId, to: mediaLinks.toMediaId })
-              .from(mediaLinks)
-              .where(
-                or(
-                  inArray(mediaLinks.fromMediaId, lovedIds),
-                  inArray(mediaLinks.toMediaId, lovedIds),
-                ),
-              ),
-      ]);
+      const complete = await ensureSimilarAll(
+        ctx.db,
+        seeds.map((seed) => ({ id: seed.mediaId, type: seed.type, providerId: seed.providerId })),
+      );
 
       const seedIds = seeds.map((seed) => seed.mediaId);
-      const [listed, known, written, hidden, hiddenSeeds, seedGenres, discoverPool] =
-        await Promise.all([
-          readSimilar(ctx.db, seedIds),
-          ctx.db
-            .select({ type: media.type, providerId: media.providerId })
-            .from(media)
-            .where(
-              or(
-                inArray(
-                  media.id,
-                  ctx.db
-                    .select({ mediaId: libraryEntries.mediaId })
-                    .from(libraryEntries)
-                    .where(eq(libraryEntries.userId, userId)),
-                ),
-                inArray(
-                  media.id,
-                  ctx.db
-                    .select({ mediaId: ratings.mediaId })
-                    .from(ratings)
-                    .where(eq(ratings.userId, userId)),
-                ),
+      const [listed, known, written, hidden, hiddenSeeds] = await Promise.all([
+        readSimilar(ctx.db, seedIds),
+        ctx.db
+          .select({ type: media.type, providerId: media.providerId })
+          .from(media)
+          .where(
+            or(
+              inArray(
+                media.id,
+                ctx.db
+                  .select({ mediaId: libraryEntries.mediaId })
+                  .from(libraryEntries)
+                  .where(eq(libraryEntries.userId, userId)),
+              ),
+              inArray(
+                media.id,
+                ctx.db
+                  .select({ mediaId: ratings.mediaId })
+                  .from(ratings)
+                  .where(eq(ratings.userId, userId)),
               ),
             ),
-          ctx.db
-            .select({ mediaId: books.mediaId, authors: books.authors })
-            .from(books)
-            .where(inArray(books.mediaId, seedIds)),
-          ctx.db
-            .select({ type: hiddenSuggestions.type, providerId: hiddenSuggestions.providerId })
-            .from(hiddenSuggestions)
-            .where(eq(hiddenSuggestions.userId, userId)),
-          ctx.db
-            .select({ mediaId: hiddenRecommendationSeeds.mediaId })
-            .from(hiddenRecommendationSeeds)
-            .where(eq(hiddenRecommendationSeeds.userId, userId)),
-          ctx.db
-            .select({ id: media.id, genres: media.genres })
-            .from(media)
-            .where(inArray(media.id, seedIds)),
-          ctx.db
-            .selectDistinctOn([discoverTitles.type, discoverTitles.providerId], {
-              type: discoverTitles.type,
-              providerId: discoverTitles.providerId,
-              title: discoverTitles.title,
-              releaseYear: discoverTitles.releaseYear,
-              posterUrl: discoverTitles.posterUrl,
-              backdropUrl: discoverTitles.backdropUrl,
-              genres: discoverTitles.genres,
-              shelf: discoverTitles.shelf,
-              position: discoverTitles.position,
-            })
-            .from(discoverTitles)
-            .where(inArray(discoverTitles.shelf, ["acclaimed", "trending"]))
-            .orderBy(discoverTitles.type, discoverTitles.providerId, asc(discoverTitles.position))
-            .limit(300),
-        ]);
+          ),
+        ctx.db
+          .select({ mediaId: books.mediaId, authors: books.authors })
+          .from(books)
+          .where(inArray(books.mediaId, seedIds)),
+        ctx.db
+          .select({ type: hiddenSuggestions.type, providerId: hiddenSuggestions.providerId })
+          .from(hiddenSuggestions)
+          .where(eq(hiddenSuggestions.userId, userId)),
+        ctx.db
+          .select({ mediaId: hiddenRecommendationSeeds.mediaId })
+          .from(hiddenRecommendationSeeds)
+          .where(eq(hiddenRecommendationSeeds.userId, userId)),
+      ]);
 
       const hiddenSeedIds = new Set(hiddenSeeds.map((row) => row.mediaId));
       const taken = new Set([...known, ...hidden].map(keyOf));
@@ -268,190 +213,15 @@ export const recommendationsRouter = router({
       }));
       const rows = suggested.map(({ seed, titles }) => ({ seed, titles: titles.map(withAverage) }));
 
-      const reasonOf = new Map<string, (typeof felt)[number]>();
-      for (const { from, to } of links) {
-        const [seed, other] = loved.has(from) ? [loved.get(from), to] : [loved.get(to), from];
-        if (seed && !loved.has(other) && !reasonOf.has(other)) reasonOf.set(other, seed);
-      }
-      const across =
-        reasonOf.size === 0
-          ? []
-          : withPages(
-              await ctx.db
-                .select({ ...titleSummary, genres: media.genres })
-                .from(media)
-                .where(and(inArray(media.id, [...reasonOf.keys()]), hasPage))
-                .orderBy(asc(media.title)),
-            );
-      const universeLinked = across
-        .flatMap(({ genres, ...title }) => {
-          const seed = reasonOf.get(title.mediaId);
-          const wanted = seed && seed.type !== title.type && !taken.has(keyOf(title));
-          return wanted && asked({ type: title.type, genres })
-            ? {
-                ...title,
-                because: seed.title,
-                becauseType: seed.type,
-                creatorName: null as string | null,
-                matchKind: "universe" as const,
-                sharedGenres: [] as string[],
-                seedRating: seed.rating,
-              }
-            : [];
-        })
-        .sort((a, b) => b.seedRating - a.seedRating || a.title.localeCompare(b.title))
-        .slice(0, MAX_LINKED)
-        .map(({ seedRating: _rating, ...item }) => item);
-
-      const usedLinkedKeys = new Set(universeLinked.map(keyOf));
-      type CrossRec = {
-        type: (typeof mediaTypes)[number];
-        providerId: string;
-        title: string;
-        releaseYear: number | null;
-        posterUrl: string | null;
-        backdropUrl: string | null;
-        because: string;
-        becauseType: (typeof mediaTypes)[number];
-        creatorName: string | null;
-        matchKind: "creator" | "taste";
-        sharedGenres: string[];
-      };
-
-      const creatorRows =
-        lovedIds.length === 0
-          ? []
-          : await ctx.db
-              .select({
-                seedMediaId: mediaCredits.mediaId,
-                creatorId: mediaCredits.creatorId,
-                creatorName: creators.name,
-              })
-              .from(mediaCredits)
-              .innerJoin(creators, eq(creators.id, mediaCredits.creatorId))
-              .where(inArray(mediaCredits.mediaId, lovedIds));
-
-      const creatorLinked: CrossRec[] = [];
-      if (creatorRows.length > 0 && universeLinked.length < MAX_LINKED) {
-        const seedByCreator = new Map<
-          string,
-          { seed: (typeof felt)[number]; creatorName: string }
-        >();
-        for (const row of creatorRows) {
-          const seed = loved.get(row.seedMediaId);
-          if (!seed || hiddenSeedIds.has(seed.mediaId)) continue;
-          const prev = seedByCreator.get(row.creatorId);
-          if (!prev || seed.rating > prev.seed.rating) {
-            seedByCreator.set(row.creatorId, { seed, creatorName: row.creatorName });
-          }
-        }
-        const creatorIds = [...seedByCreator.keys()];
-        if (creatorIds.length > 0) {
-          const otherWorks = withPages(
-            await ctx.db
-              .select({
-                creatorId: mediaCredits.creatorId,
-                ...titleSummary,
-                genres: media.genres,
-              })
-              .from(mediaCredits)
-              .innerJoin(media, eq(media.id, mediaCredits.mediaId))
-              .where(and(inArray(mediaCredits.creatorId, creatorIds), hasPage))
-              .orderBy(desc(media.releaseYear), asc(media.title))
-              .limit(60),
-          );
-          for (const work of otherWorks) {
-            const match = seedByCreator.get(work.creatorId);
-            if (!match) continue;
-            const { seed, creatorName } = match;
-            const key = keyOf(work);
-            if (seed.type === work.type || taken.has(key) || usedLinkedKeys.has(key)) continue;
-            if (!asked({ type: work.type, genres: work.genres })) continue;
-            usedLinkedKeys.add(key);
-            creatorLinked.push({
-              type: work.type,
-              providerId: work.providerId,
-              title: work.title,
-              releaseYear: work.releaseYear,
-              posterUrl: work.posterUrl,
-              backdropUrl: work.backdropUrl,
-              because: seed.title,
-              becauseType: seed.type,
-              creatorName,
-              matchKind: "creator",
-              sharedGenres: [],
-            });
-            if (universeLinked.length + creatorLinked.length >= MAX_LINKED) break;
-          }
-        }
-      }
-
-      const genresBySeed = new Map(seedGenres.map((row) => [row.id, genresOf(row.genres)]));
-      const tasteCandidates: (CrossRec & { score: number })[] = [];
-
-      for (const candidate of discoverPool) {
-        const key = keyOf(candidate);
-        if (taken.has(key) || usedLinkedKeys.has(key)) continue;
-        if (!asked({ type: candidate.type, genres: candidate.genres })) continue;
-        const candGenres = new Set(genresOf(candidate.genres));
-        if (candGenres.size === 0) continue;
-        let bestSeed: (typeof liked)[number] | null = null;
-        let bestShared: string[] = [];
-        let bestWeight = 0;
-        for (const seed of liked) {
-          if (seed.type === candidate.type || hiddenSeedIds.has(seed.mediaId)) continue;
-          const sg = genresBySeed.get(seed.mediaId) ?? [];
-          const shared = sg.filter((g) => candGenres.has(g));
-          const weight = shared.reduce((sum, g) => sum + genreWeight(g), 0);
-          if (weight > bestWeight || (weight === bestWeight && shared.length > bestShared.length)) {
-            bestWeight = weight;
-            bestShared = shared.sort((a, b) => genreWeight(b) - genreWeight(a));
-            bestSeed = seed;
-          }
-        }
-        if (bestSeed && bestWeight >= 4) {
-          tasteCandidates.push({
-            type: candidate.type,
-            providerId: candidate.providerId,
-            title: candidate.title,
-            releaseYear: candidate.releaseYear,
-            posterUrl: candidate.posterUrl,
-            backdropUrl: candidate.backdropUrl,
-            because: bestSeed.title,
-            becauseType: bestSeed.type,
-            creatorName: null,
-            matchKind: "taste",
-            sharedGenres: bestShared.slice(0, 2),
-            score: bestWeight * 10 + bestSeed.rating + (candidate.shelf === "acclaimed" ? 5 : 0),
-          });
-        }
-      }
-
-      tasteCandidates.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
-      const byTargetType = new Map<string, typeof tasteCandidates>();
-      for (const item of tasteCandidates) {
-        const bucket = byTargetType.get(item.type) ?? [];
-        bucket.push(item);
-        byTargetType.set(item.type, bucket);
-      }
-      const tasteLinked: CrossRec[] = [];
-      const need = Math.max(0, MAX_LINKED - universeLinked.length - creatorLinked.length);
-      let round = 0;
-      while (tasteLinked.length < need) {
-        let added = false;
-        for (const medium of mediaTypes) {
-          const item = byTargetType.get(medium)?.[round];
-          if (!item) continue;
-          const { score: _score, ...clean } = item;
-          tasteLinked.push(clean);
-          added = true;
-          if (tasteLinked.length >= need) break;
-        }
-        if (!added) break;
-        round++;
-      }
-
-      const linked = [...universeLinked, ...creatorLinked, ...tasteLinked];
+      const linked = await findCrossPicks(ctx.db, [...loved.values()], {
+        limit: MAX_LINKED,
+        excludeKeys: taken,
+        filter: asked,
+        tasteSeeds: liked,
+        hiddenSeedIds,
+        minTasteWeight: 4,
+        includeCatalogPool: true,
+      });
 
       return {
         picks,
@@ -467,16 +237,27 @@ export const recommendationsRouter = router({
   like: protectedProcedure.input(z.object({ mediaId: z.uuid() })).query(async ({ ctx, input }) => {
     const [title] = withPages(
       await ctx.db
-        .select({ id: media.id, type: media.type, providerId: media.providerId })
+        .select({ ...titleSummary })
         .from(media)
         .where(eq(media.id, input.mediaId)),
     );
     if (!title) throw new TRPCError({ code: "NOT_FOUND", message: "No such title." });
-    const complete = await ensureSimilarAll(ctx.db, [title]);
-    const alike = (await readSimilar(ctx.db, [title.id]))
+    const [complete, crossRaw] = await Promise.all([
+      ensureSimilarAll(ctx.db, [
+        { id: title.mediaId, type: title.type, providerId: title.providerId },
+      ]),
+      findCrossPicks(ctx.db, [title], {
+        limit: MAX_TITLE_CROSS,
+        excludeKeys: new Set([keyOf(title)]),
+        minTasteWeight: 3,
+        includeCatalogPool: true,
+      }),
+    ]);
+    const alike = (await readSimilar(ctx.db, [title.mediaId]))
       .slice(0, MAX_ALIKE)
       .map(({ seedId: _seed, position: _position, genres: _genres, ...other }) => other);
-    return { titles: await withStatus(ctx, alike), incomplete: !complete };
+    const [titles, cross] = await Promise.all([withStatus(ctx, alike), withStatus(ctx, crossRaw)]);
+    return { titles, cross, incomplete: !complete };
   }),
 
   hide: protectedProcedure.input(shownTitle).mutation(async ({ ctx, input }) => {

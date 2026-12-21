@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Medium } from "@/components/media/medium";
+import { CrossCard } from "@/components/media/cross-card";
 import { Average } from "@/components/media/score";
 import { StatusMenu } from "@/components/media/status-menu";
 import { Shelf, TitleCard, YearMeta } from "@/components/media/title-card";
@@ -143,43 +143,13 @@ export async function BecauseRows({ type, genre: genreAsked }: Props) {
             title="Across media"
             sub="Cross-medium picks inspired by what you loved"
           />
-          <Shelf>
-            {linked.map((title) => (
-              <TitleCard
-                key={`${title.type}:${title.providerId}`}
-                title={title}
-                meta={
-                  <>
-                    <YearMeta title={title} />
-                    <SuggestionActions title={title} />
-                  </>
-                }
-                why={
-                  <>
-                    <span className="cross-bridge" aria-hidden="true">
-                      <Medium type={title.becauseType} label={false} />
-                      <span className="cross-bridge__arrow">→</span>
-                      <Medium type={title.type} label={false} />
-                    </span>
-                    {title.matchKind === "universe" ? (
-                      <>
-                        Same universe as <TitleNames names={[title.because]} />
-                      </>
-                    ) : title.matchKind === "creator" ? (
-                      <>
-                        Same creator as <TitleNames names={[title.because]} />
-                      </>
-                    ) : (
-                      <>
-                        Like <TitleNames names={[title.because]} />
-                        {title.sharedGenres.length > 0 && ` · ${title.sharedGenres.join(", ")}`}
-                      </>
-                    )}
-                  </>
-                }
-              />
-            ))}
-          </Shelf>
+          <div className="shelf-wrap">
+            <div className="cross-shelf">
+              {linked.map((pick) => (
+                <CrossCard key={`${pick.type}:${pick.providerId}`} pick={pick} hide />
+              ))}
+            </div>
+          </div>
         </section>
       )}
 
