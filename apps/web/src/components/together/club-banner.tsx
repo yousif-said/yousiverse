@@ -1,8 +1,9 @@
 import { DRAWN_PREFIX, type Drawing } from "@yousiverse/api/drawings";
 import { cn } from "cn";
-import type { ReactNode } from "react";
-import { DrawnAvatar } from "@/components/people/drawn-avatars";
+import type { CSSProperties, ReactNode } from "react";
+import { DrawnAvatar, drawingHue } from "@/components/people/drawn-avatars";
 import type { MediaType } from "@/lib/media";
+import { ClubSceneArt, isClubScene } from "./club-scenes";
 
 type Props = {
   types: MediaType[];
@@ -70,10 +71,22 @@ const OBJECTS: Record<MediaType, ReactNode> = {
 
 export function ClubBanner({ types, picture, className }: Props) {
   if (picture?.startsWith(DRAWN_PREFIX)) {
-    const drawing = picture.slice(DRAWN_PREFIX.length) as Drawing;
+    const key = picture.slice(DRAWN_PREFIX.length);
+    if (isClubScene(key)) {
+      return (
+        <div className={cn("banner banner--scene", className)} aria-hidden="true">
+          <ClubSceneArt scene={key} />
+        </div>
+      );
+    }
+    const drawing = key as Drawing;
     return (
-      <div className={cn("banner banner--picture", className)} aria-hidden="true">
-        <span className="inline-block size-18 overflow-hidden rounded-full">
+      <div
+        className={cn("banner banner--avatar", className)}
+        style={{ "--av-hue": drawingHue(drawing) } as CSSProperties}
+        aria-hidden="true"
+      >
+        <span className="inline-block size-18 overflow-hidden rounded-full ring-2 ring-white/15">
           <DrawnAvatar drawing={drawing} />
         </span>
       </div>

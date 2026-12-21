@@ -32,4 +32,19 @@ export const DRAWINGS = [
 ] as const;
 export type Drawing = (typeof DRAWINGS)[number];
 
+export const CLUB_SCENES = [
+  "cinema-night",
+  "couch-watch",
+  "arcade-squad",
+  "book-nook",
+  "campfire-tales",
+  "starship-crew",
+  "all-worlds",
+  "cafe-table",
+] as const;
+export type ClubScene = (typeof CLUB_SCENES)[number];
+
+export const CLUB_DRAWINGS = [...CLUB_SCENES, ...DRAWINGS] as const;
+export type ClubDrawing = (typeof CLUB_DRAWINGS)[number];
+
 export const DRAWN_PREFIX = "drawn:";

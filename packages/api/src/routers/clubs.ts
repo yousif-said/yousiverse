@@ -35,7 +35,7 @@ import { z } from "zod";
 import { ensureImported } from "../catalog/import";
 import { findCurrentPickNews } from "../club-news";
 import { containing } from "../containing";
-import { DRAWINGS, DRAWN_PREFIX } from "../drawings";
+import { CLUB_DRAWINGS, DRAWN_PREFIX } from "../drawings";
 import { genresOf } from "../genres";
 import { shownName, shownPicture } from "../people";
 import {
@@ -247,7 +247,7 @@ export async function withTileDetails<Summary extends { id: string }>(
 
 export const clubsRouter = router({
   create: protectedProcedure
-    .input(z.object({ ...details, pictureDrawing: z.enum(DRAWINGS).optional() }))
+    .input(z.object({ ...details, pictureDrawing: z.enum(CLUB_DRAWINGS).optional() }))
     .mutation(async ({ ctx, input }) => {
       const ownerId = ctx.session.user.id;
       await requireUsername(ctx.db, ownerId);
@@ -538,7 +538,7 @@ export const clubsRouter = router({
         id: clubId,
         choice: z.discriminatedUnion("kind", [
           z.object({ kind: z.literal("none") }),
-          z.object({ kind: z.literal("drawn"), drawing: z.enum(DRAWINGS) }),
+          z.object({ kind: z.literal("drawn"), drawing: z.enum(CLUB_DRAWINGS) }),
         ]),
       }),
     )

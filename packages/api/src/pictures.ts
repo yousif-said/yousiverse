@@ -3,7 +3,7 @@ import { del, put } from "@vercel/blob";
 import type { Database } from "@yousiverse/db";
 import { clubs, profiles } from "@yousiverse/db/schema";
 import { eq } from "drizzle-orm";
-import type { Drawing } from "./drawings";
+import type { ClubDrawing, Drawing } from "./drawings";
 import { pictureStoreToken } from "./env";
 
 export const MAX_PICTURE_BYTES = 2 * 1024 * 1024;
@@ -99,7 +99,7 @@ export async function uploadPicture(db: Database, userId: string, bytes: Uint8Ar
 
 export type ClubPictureChoice =
   | { kind: "none" }
-  | { kind: "drawn"; drawing: Drawing }
+  | { kind: "drawn"; drawing: ClubDrawing }
   | { kind: "upload"; url: string };
 
 export async function setClubPicture(db: Database, clubId: string, choice: ClubPictureChoice) {

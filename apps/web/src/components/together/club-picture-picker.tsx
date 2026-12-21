@@ -1,13 +1,14 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { DRAWINGS, DRAWN_PREFIX, type Drawing } from "@yousiverse/api/drawings";
+import { CLUB_SCENES, type ClubDrawing, DRAWINGS, DRAWN_PREFIX } from "@yousiverse/api/drawings";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { DrawnAvatar, drawingLabel } from "@/components/people/drawn-avatars";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
+import { CLUB_SCENE_LABELS, ClubSceneArt } from "./club-scenes";
 
 const UPLOAD_SIDE = 512;
 const UPLOAD_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -59,15 +60,15 @@ export function ClubPicturePicker({ clubId, currentPicture, canUpload }: Props) 
   const uploadPicture = useMutation(trpc.clubs.uploadPicture.mutationOptions());
   const busy = setPicture.isPending || uploadPicture.isPending;
 
-  async function chooseDrawing(drawing: Drawing) {
+  async function chooseDrawing(drawing: ClubDrawing) {
     setProblem(undefined);
     try {
       await setPicture.mutateAsync({ id: clubId, choice: { kind: "drawn", drawing } });
       setSelected(`${DRAWN_PREFIX}${drawing}`);
-      toast("Club picture updated");
+      toast("Club banner updated");
       router.refresh();
     } catch {
-      setProblem("Could not update club picture");
+      setProblem("Could not update club banner");
     }
   }
 
@@ -79,7 +80,7 @@ export function ClubPicturePicker({ clubId, currentPicture, canUpload }: Props) 
       toast("Reset to default banner");
       router.refresh();
     } catch {
-      setProblem("Could not reset club picture");
+      setProblem("Could not reset club banner");
     }
   }
 
@@ -95,7 +96,7 @@ export function ClubPicturePicker({ clubId, currentPicture, canUpload }: Props) 
     try {
       const data = await prepareImage(file);
       await uploadPicture.mutateAsync({ id: clubId, data });
-      toast("Club picture uploaded");
+      toast("Club banner uploaded");
       router.refresh();
     } catch {
       setProblem("Could not upload picture");
@@ -105,14 +106,38 @@ export function ClubPicturePicker({ clubId, currentPicture, canUpload }: Props) 
   return (
     <div className="field">
       <div className="flex items-center justify-between gap-2">
-        <span>Club picture</span>
+        <span>Club banner</span>
         {selected && (
           <button type="button" className="link text-xs" disabled={busy} onClick={resetBanner}>
-            Reset to default banner
+            Reset to default
           </button>
         )}
       </div>
-      <fieldset className="club-picture-grid" aria-label="Preset club pictures">
+
+      <span className="hint">Scenes</span>
+      <fieldset className="club-scene-grid" aria-label="Club banner scenes">
+        {CLUB_SCENES.map((scene) => {
+          const active = selected === `${DRAWN_PREFIX}${scene}`;
+          return (
+            <button
+              key={scene}
+              type="button"
+              className={active ? "club-scene-opt is-active" : "club-scene-opt"}
+              title={CLUB_SCENE_LABELS[scene]}
+              aria-label={CLUB_SCENE_LABELS[scene]}
+              aria-pressed={active}
+              disabled={busy}
+              onClick={() => chooseDrawing(scene)}
+            >
+              <ClubSceneArt scene={scene} />
+              <span className="club-scene-opt__label">{CLUB_SCENE_LABELS[scene]}</span>
+            </button>
+          );
+        })}
+      </fieldset>
+
+      <span className="hint mt-1">Characters</span>
+      <fieldset className="club-picture-grid" aria-label="Character club pictures">
         {DRAWINGS.slice(0, 12).map((drawing) => {
           const active = selected === `${DRAWN_PREFIX}${drawing}`;
           return (
@@ -133,6 +158,7 @@ export function ClubPicturePicker({ clubId, currentPicture, canUpload }: Props) 
           );
         })}
       </fieldset>
+
       {canUpload && (
         <div>
           <input

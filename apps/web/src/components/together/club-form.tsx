@@ -1,6 +1,6 @@
 "use client";
 
-import { DRAWINGS, type Drawing } from "@yousiverse/api/drawings";
+import { CLUB_SCENES, type ClubDrawing, DRAWINGS } from "@yousiverse/api/drawings";
 import { DialogClose, DialogFooter, DialogTitle } from "@yousiverse/ui/components/dialog";
 import { Input } from "@yousiverse/ui/components/input";
 import { Textarea } from "@yousiverse/ui/components/textarea";
@@ -9,6 +9,7 @@ import { DrawnAvatar, drawingLabel } from "@/components/people/drawn-avatars";
 import { Segmented } from "@/components/ui/segmented";
 import { ACCESS, CLUB_ACCESS_LEVELS, type Club, type ClubAccess } from "@/lib/clubs";
 import type { MediaType } from "@/lib/media";
+import { CLUB_SCENE_LABELS, ClubSceneArt } from "./club-scenes";
 import { MediaPicks } from "./media-picks";
 import { problemFrom } from "./problem";
 
@@ -17,7 +18,7 @@ export type ClubDetails = {
   description: string;
   access: ClubAccess;
   mediaTypes: MediaType[];
-  pictureDrawing?: Drawing;
+  pictureDrawing?: ClubDrawing;
 };
 
 type Props = {
@@ -38,7 +39,7 @@ export function ClubForm({ heading, club, submitLabel, save, children }: Props) 
   const id = useId();
   const [mediaTypes, setMediaTypes] = useState<MediaType[]>(club?.mediaTypes ?? []);
   const [access, setAccess] = useState<ClubAccess | undefined>(club?.access);
-  const [pictureDrawing, setPictureDrawing] = useState<Drawing | undefined>();
+  const [pictureDrawing, setPictureDrawing] = useState<ClubDrawing | undefined>();
   const [problem, setProblem] = useState<string>();
   const [isSaving, setIsSaving] = useState(false);
 
@@ -111,8 +112,24 @@ export function ClubForm({ heading, club, submitLabel, save, children }: Props) 
       {!club && (
         <div className="field">
           <span>
-            Club picture <span className="hint">(optional)</span>
+            Club banner <span className="hint">(optional)</span>
           </span>
+          <fieldset className="club-scene-grid" aria-label="Club banner scenes">
+            {CLUB_SCENES.map((scene) => (
+              <button
+                key={scene}
+                type="button"
+                className={pictureDrawing === scene ? "club-scene-opt is-active" : "club-scene-opt"}
+                title={CLUB_SCENE_LABELS[scene]}
+                aria-label={CLUB_SCENE_LABELS[scene]}
+                aria-pressed={pictureDrawing === scene}
+                onClick={() => setPictureDrawing((prev) => (prev === scene ? undefined : scene))}
+              >
+                <ClubSceneArt scene={scene} />
+                <span className="club-scene-opt__label">{CLUB_SCENE_LABELS[scene]}</span>
+              </button>
+            ))}
+          </fieldset>
           <fieldset className="club-picture-grid" aria-label="Preset club pictures">
             {DRAWINGS.slice(0, 8).map((drawing) => (
               <button

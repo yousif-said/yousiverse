@@ -108,16 +108,83 @@
     background: var(--surface);
     padding: 18px 20px;
   }
-  .banner--picture {
+  .banner--picture,
+  .banner--avatar {
     display: grid;
     place-items: center;
     background: var(--surface-2);
     overflow: hidden;
   }
+  .banner--avatar {
+    background:
+      radial-gradient(60% 90% at 50% 45%, hsl(var(--av-hue, 220) 58% 45% / 0.36), transparent 75%),
+      var(--surface-2);
+    border-radius: var(--r-lg);
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .banner--scene {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--r-lg);
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .banner.clubsky.banner--scene {
+    margin: 0 0 12px;
+    border-radius: var(--r-lg);
+  }
+  .banner.tile__banner.banner--scene {
+    height: 84px;
+    margin: -20px -20px 2px;
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+  }
+  .club-scene-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
   .club-banner-img {
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+  .club-scene-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .club-scene-opt {
+    position: relative;
+    display: block;
+    aspect-ratio: 3 / 1;
+    overflow: hidden;
+    padding: 0;
+    border-radius: var(--r-md);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    transition:
+      border-color 0.15s,
+      transform 0.15s;
+  }
+  .club-scene-opt:hover {
+    border-color: var(--line-strong);
+  }
+  .club-scene-opt.is-active {
+    border-color: var(--fg);
+    box-shadow: 0 0 0 1px var(--fg);
+  }
+  .club-scene-opt__label {
+    position: absolute;
+    left: 6px;
+    bottom: 5px;
+    padding: 2px 6px;
+    border-radius: var(--r-xs);
+    background: rgba(11, 11, 13, 0.72);
+    color: #f4f1ea;
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.2;
   }
   .club-picture-grid {
     display: grid;

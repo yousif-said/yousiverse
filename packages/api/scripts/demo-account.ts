@@ -389,7 +389,7 @@ if (!ownClub && clubTitles.length > 0) {
       access: "public",
       mediaTypes: ["game", "movie"],
       pictureKind: "drawn",
-      pictureDrawing: "astronaut",
+      pictureDrawing: "arcade-squad",
       inviteCode: `demo-own-${Date.now().toString(36)}`,
     })
     .returning({ id: clubs.id });
