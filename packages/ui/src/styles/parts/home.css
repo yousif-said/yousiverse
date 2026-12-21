@@ -271,4 +271,15 @@
     color: var(--fg);
     border-color: color-mix(in srgb, var(--fg) 22%, var(--line-strong));
   }
+  @media (max-width: 640px) {
+    .home-panel {
+      padding: 16px 14px;
+    }
+    .door__features {
+      gap: 8px;
+    }
+    .door__feat {
+      padding: 10px 12px;
+    }
+  }
 }

@@ -47,10 +47,11 @@
   }
   @media (max-width: 560px) {
     .nowpick {
+      grid-template-columns: minmax(0, 1fr);
       gap: 14px;
     }
     .nowpick .thumb {
-      --art-h: 138px;
+      --art-h: 150px;
     }
     .nowpick__title {
       font-size: 21px;
@@ -296,5 +297,23 @@
   }
   .thread-composer {
     margin-top: 18px;
+  }
+  @media (max-width: 560px) {
+    .list-banner {
+      padding: 16px 14px;
+    }
+    .list-banner__mosaic {
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .list-banner__mosaic .thumb {
+      --art-h: 76px;
+    }
+    .club-server-head {
+      padding: 14px 16px;
+    }
+    .msg-card {
+      padding: 14px;
+    }
   }
 }

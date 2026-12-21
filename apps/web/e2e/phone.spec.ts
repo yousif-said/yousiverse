@@ -64,6 +64,15 @@ test("reaches every place from the menu on a phone", async ({ page }) => {
 });
 
 test("fits every main page on a phone without scrolling sideways", async ({ page }) => {
+  await page.goto("/sign-in");
+  const logoBox = await page.locator(".door .brand .logo").boundingBox();
+  expect(logoBox?.width ?? 0).toBeGreaterThanOrEqual(48);
+  expect(logoBox?.height ?? 0).toBeGreaterThanOrEqual(48);
+  const signInOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(signInOverflow, "/sign-in is wider than the screen").toBeLessThanOrEqual(0);
+
   await signIn(page);
   await page.goto("/movies/603");
   await expect(page.getByRole("heading", { level: 1, name: "The Matrix" })).toBeVisible();
@@ -74,6 +83,7 @@ test("fits every main page on a phone without scrolling sideways", async ({ page
     "/lists",
     "/youniverses",
     "/recommendations",
+    "/recommendations/hidden",
     "/discover",
     "/for-us",
     "/creators/person/9340",

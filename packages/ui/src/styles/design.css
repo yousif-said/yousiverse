@@ -4219,7 +4219,7 @@
     }
     .taside {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
     }
     .feed {
       grid-template-columns: minmax(0, 1fr);
@@ -4356,6 +4356,19 @@
     .rank .thumb {
       --art-h: 66px;
     }
+    .row--art {
+      grid-template-columns: 76px minmax(0, 1fr);
+      gap: 8px 12px;
+      padding: 10px 8px;
+    }
+    .row--art .thumb {
+      --art-h: 58px;
+      grid-row: 1 / span 2;
+    }
+    .row--art > :nth-child(3) {
+      grid-column: 2;
+      justify-self: start;
+    }
     .row.rel {
       grid-template-columns: 80px minmax(0, 1fr);
     }
@@ -4390,19 +4403,26 @@
       grid-template-columns: minmax(0, 1fr);
     }
     .wall {
-      gap: 26px 14px;
+      gap: 24px 12px;
     }
     .wall .card {
-      --art-h: 170px;
+      --art-h: 204px;
+      max-width: 100%;
     }
     .card {
       --art-h: 188px;
     }
+    .wall .card:has(.art--tv) {
+      --art-h: 162px;
+    }
+    .shelf .card:has(.art--tv) {
+      --art-h: 158px;
+    }
     .lgroup .card {
-      --art-h: 170px;
+      --art-h: 186px;
     }
     .lgroup[data-status="in_progress"] .card {
-      --art-h: 188px;
+      --art-h: 196px;
     }
     .tiles {
       grid-template-columns: minmax(0, 1fr);
@@ -4417,6 +4437,19 @@
     .door {
       grid-template-columns: minmax(0, 1fr);
       padding: 0 20px;
+    }
+    .door__copy {
+      padding: 32px 0 40px;
+      gap: 20px;
+    }
+    .door__cta {
+      max-width: 100%;
+      width: 100%;
+    }
+    .door .brand .logo--large,
+    .welcome .brand .logo--large {
+      width: 64px;
+      height: 64px;
     }
     .door__wall {
       position: absolute;
@@ -4461,15 +4494,26 @@
       min-height: 40px;
     }
 
+    .card__acts {
+      gap: 8px;
+    }
     .tick,
     .card__menu {
       position: relative;
     }
-    .tick::after,
-    .card__menu::after {
+    .card__menu {
+      width: 30px;
+      height: 28px;
+    }
+    .tick::after {
       content: "";
       position: absolute;
       inset: -9px;
+    }
+    .card__menu::after {
+      content: "";
+      position: absolute;
+      inset: -8px -3px;
     }
   }
 

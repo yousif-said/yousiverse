@@ -84,7 +84,7 @@
 
   .people-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
     gap: 12px;
   }
   .people-card {
@@ -111,6 +111,10 @@
     border-radius: var(--r-md);
     border: 1px solid var(--line);
     background: var(--surface);
+    min-width: 0;
+  }
+  .people-card > :nth-child(2),
+  .alert-card > :nth-child(2) {
     min-width: 0;
   }
 

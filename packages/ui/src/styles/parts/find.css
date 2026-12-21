@@ -188,7 +188,7 @@
 
   .creators {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
     gap: 10px;
   }
   .creators .row {
@@ -716,7 +716,7 @@
       --art-h: 58px;
     }
     .cross-pick__to .art--tv {
-      --art-h: 78px;
+      --art-h: 72px;
     }
   }
   .fy-row__head {
@@ -866,10 +866,68 @@
     margin-top: 16px;
   }
   @media (max-width: 640px) {
+    .fy-studio,
+    .fy-cross {
+      padding: 16px 14px;
+    }
+    :is(.fy-studio, .fy-cross) > .shelf-wrap {
+      margin: 0 -14px;
+    }
+    :is(.fy-studio, .fy-cross) .shelf,
+    .cross-shelf {
+      padding: 8px 14px 16px;
+      scroll-padding-left: 14px;
+    }
+    .cross-shelf {
+      gap: 12px;
+    }
+    .alike-cross {
+      padding: 14px 14px 8px;
+    }
+    .alike-cross > .shelf-wrap {
+      margin: 0 -14px;
+    }
+    .alike-cross__shelf {
+      padding: 8px 14px 12px;
+      scroll-padding-left: 14px;
+      gap: 12px;
+    }
+    .cross-tile {
+      --art-h: 164px;
+      width: max(180px, calc(var(--art-h) * var(--ratio) + 24px));
+    }
+    .cross-tile .art--tv {
+      --art-h: 108px;
+    }
+    .creator-spot {
+      padding: 16px;
+      gap: 14px;
+    }
+    .creator-spot__main {
+      gap: 14px;
+    }
+    .creator-spot__stats {
+      width: 100%;
+    }
+    .creator-stat {
+      flex: 1 1 130px;
+      max-width: none;
+    }
+    .search-group {
+      padding: 14px 14px 6px;
+    }
+    .search-group > .shelf-wrap {
+      margin: 0 -14px;
+    }
+    .search-group .shelf {
+      padding: 8px 14px 16px;
+      scroll-padding-left: 14px;
+    }
     .search-top {
       flex-direction: column;
       align-items: flex-start;
       gap: 14px;
+      padding: 14px;
     }
     .search-top__art {
       --art-h: 120px;

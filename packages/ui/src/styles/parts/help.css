@@ -415,6 +415,49 @@
     }
   }
   @media (max-width: 520px) {
+    .fig {
+      padding: 16px 12px;
+    }
+    .fig__shelf {
+      gap: 6px;
+    }
+    .fig__shelf .art--movie {
+      width: 46px;
+    }
+    .fig__shelf .art--tv {
+      width: 84px;
+    }
+    .fig__shelf .art--game {
+      width: 48px;
+    }
+    .fig__shelf .art--book {
+      width: 42px;
+    }
+    .fig__map {
+      gap: 4px;
+    }
+    .fig__map .art--book {
+      width: 38px;
+    }
+    .fig__map .art--movie {
+      width: 40px;
+    }
+    .fig__map .art--tv {
+      width: 68px;
+    }
+    .fig__map .art--game {
+      width: 42px;
+    }
+    .fig__edge {
+      min-width: 28px;
+      font-size: 8.5px;
+    }
+    .fig__halves {
+      gap: 14px;
+    }
+    .fig__half + .fig__half {
+      padding-left: 14px;
+    }
     .tour__try {
       width: 100%;
     }
