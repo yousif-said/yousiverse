@@ -133,12 +133,77 @@
   .banner.clubsky:is(.banner--scene, .banner--picture, .banner--avatar) {
     margin: 0 0 12px;
   }
-  .banner.tile__banner:is(.banner--scene, .banner--picture, .banner--avatar) {
-    height: auto;
-    aspect-ratio: 3 / 1;
-    min-height: 104px;
-    max-height: 132px;
+  .club-tile__hero {
+    position: relative;
+    margin: -20px -20px 0;
+    height: 124px;
+    overflow: hidden;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg-raised);
+  }
+  .club-tile__hero .banner.tile__banner {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    max-height: none;
     margin: 0;
+    border: 0;
+    border-radius: 0;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .club-tile__hero .banner--avatar > span {
+    width: 56px;
+    height: 56px;
+  }
+  .club-tile__hero--picks .banner--avatar {
+    justify-items: end;
+    padding-right: 22px;
+  }
+  .club-tile__scrim {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      transparent 42%,
+      color-mix(in srgb, var(--surface) 76%, transparent) 100%
+    );
+  }
+  .club-tile__picks {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: flex-end;
+    margin-top: -54px;
+    min-height: 68px;
+  }
+  .club-tile__picks .thumb {
+    --art-h: 68px;
+    border-radius: 6px;
+    margin-left: -10px;
+    box-shadow:
+      0 6px 16px rgba(0, 0, 0, 0.42),
+      0 0 0 2px var(--surface);
+  }
+  .club-tile__picks .thumb:first-child {
+    margin-left: 0;
+    z-index: 4;
+  }
+  .club-tile__picks .thumb:nth-child(2) {
+    --art-h: 62px;
+    z-index: 3;
+  }
+  .club-tile__picks .thumb:nth-child(3) {
+    --art-h: 56px;
+    z-index: 2;
+  }
+  .club-tile__picks .thumb:nth-child(4) {
+    --art-h: 50px;
+    z-index: 1;
+  }
+  .club-tile__picks .thumb.art--tv {
+    --art-h: 48px;
   }
   .invite .banner:is(.banner--scene, .banner--picture, .banner--avatar) {
     border-radius: var(--r);
@@ -308,6 +373,28 @@
     }
     .list-banner__mosaic .thumb {
       --art-h: 76px;
+    }
+    .club-tile__hero {
+      height: 110px;
+    }
+    .club-tile__picks {
+      margin-top: -48px;
+      min-height: 60px;
+    }
+    .club-tile__picks .thumb {
+      --art-h: 60px;
+    }
+    .club-tile__picks .thumb:nth-child(2) {
+      --art-h: 54px;
+    }
+    .club-tile__picks .thumb:nth-child(3) {
+      --art-h: 48px;
+    }
+    .club-tile__picks .thumb:nth-child(4) {
+      --art-h: 44px;
+    }
+    .club-tile__picks .thumb.art--tv {
+      --art-h: 44px;
     }
     .club-server-head {
       padding: 14px 16px;

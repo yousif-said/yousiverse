@@ -22,15 +22,22 @@ export function ClubTile({ club, joined }: Props) {
   const latest = club.latestDiscussion;
   return (
     <Link
-      className="tile toned"
+      className="tile tile--club toned"
       href={clubPath(club.id)}
       style={lead?.artHue == null ? PLAIN : toneStyle(lead)}
     >
       <div className="tile__body">
-        <ClubBanner types={club.mediaTypes} picture={club.picture} className="tile__banner" />
+        <div
+          className={
+            club.picks.length > 0 ? "club-tile__hero club-tile__hero--picks" : "club-tile__hero"
+          }
+        >
+          <ClubBanner types={club.mediaTypes} picture={club.picture} className="tile__banner" />
+          <div className="club-tile__scrim" aria-hidden="true" />
+        </div>
         {club.picks.length > 0 && (
-          <div className="tile__art">
-            {club.picks.map((pick) => (
+          <div className="club-tile__picks">
+            {club.picks.slice(0, 4).map((pick) => (
               <Thumb key={pick.mediaId} title={pick} link={false} />
             ))}
           </div>
