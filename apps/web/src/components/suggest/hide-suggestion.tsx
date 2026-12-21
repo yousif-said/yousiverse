@@ -60,7 +60,7 @@ export function HideSuggestion({ title }: { title: Suggested }) {
   return (
     <button
       type="button"
-      className="card__menu"
+      className="card__menu card__menu--hide"
       aria-label={`Don't suggest ${title.title}`}
       title="Don't suggest this"
       disabled={hide.isPending}

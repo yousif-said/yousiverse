@@ -44,7 +44,11 @@ export function TitleCard({ title, meta, why, status }: Props) {
 }
 
 export function Shelf({ children }: { children: React.ReactNode }) {
-  return <div className="shelf">{children}</div>;
+  return (
+    <div className="shelf-wrap">
+      <div className="shelf">{children}</div>
+    </div>
+  );
 }
 
 export function Wall({ children }: { children: React.ReactNode }) {

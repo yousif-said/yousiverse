@@ -233,27 +233,28 @@ export function CreatorPage({ creator, type, role, sort, view }: Props) {
           {chosenView === "grid" ? (
             <Wall>
               {shown.map((credit) => (
-                <div key={`${credit.type}:${credit.providerId}`} className="card__slot">
-                  <TitleCard
-                    title={credit}
-                    status={credit.status}
-                    meta={
-                      <>
-                        <Medium type={credit.type} label={false} />
-                        <Score value={credit.rating} />
-                        <span>{credit.releaseYear ?? "TBA"}</span>
-                      </>
-                    }
-                  />
-                  {!credit.status && (
-                    <WantFound
-                      type={credit.type}
-                      providerId={credit.providerId}
-                      title={credit.title}
-                      compact
-                    />
-                  )}
-                </div>
+                <TitleCard
+                  key={`${credit.type}:${credit.providerId}`}
+                  title={credit}
+                  status={credit.status}
+                  meta={
+                    <>
+                      <Medium type={credit.type} label={false} />
+                      <Score value={credit.rating} />
+                      <span>{credit.releaseYear ?? "TBA"}</span>
+                      {!credit.status && (
+                        <span className="card__acts">
+                          <WantFound
+                            type={credit.type}
+                            providerId={credit.providerId}
+                            title={credit.title}
+                            compact
+                          />
+                        </span>
+                      )}
+                    </>
+                  }
+                />
               ))}
             </Wall>
           ) : (

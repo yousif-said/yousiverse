@@ -140,30 +140,33 @@ async function DiscoverShelf({ kind, title, type, genre, unseen, expanded }: She
       )}
       <Container>
         {titles.map((found) => (
-          <div key={`${found.type}:${found.providerId}`} className="card__slot">
-            <TitleCard
-              title={found}
-              status={found.status}
-              meta={
-                kind === "soon" && found.releaseDate ? (
+          <TitleCard
+            key={`${found.type}:${found.providerId}`}
+            title={found}
+            status={found.status}
+            meta={
+              <>
+                {kind === "soon" && found.releaseDate ? (
                   <>
                     <Medium type={found.type} label={false} />
                     <span>{shortDate(found.releaseDate)}</span>
                   </>
                 ) : (
                   <YearMeta title={found} />
-                )
-              }
-            />
-            {!found.status && (
-              <WantFound
-                type={found.type}
-                providerId={found.providerId}
-                title={found.title}
-                compact
-              />
-            )}
-          </div>
+                )}
+                {!found.status && (
+                  <span className="card__acts">
+                    <WantFound
+                      type={found.type}
+                      providerId={found.providerId}
+                      title={found.title}
+                      compact
+                    />
+                  </span>
+                )}
+              </>
+            }
+          />
         ))}
       </Container>
     </section>

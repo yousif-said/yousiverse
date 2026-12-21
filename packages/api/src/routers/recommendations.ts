@@ -414,20 +414,18 @@ export const recommendationsRouter = router({
         );
     }),
 
-  hiddenSeeds: protectedProcedure.query(({ ctx }) =>
-    ctx.db
-      .select({
-        mediaId: media.id,
-        type: media.type,
-        providerId: media.providerId,
-        title: media.title,
-        releaseYear: media.releaseYear,
-        hiddenAt: hiddenRecommendationSeeds.hiddenAt,
-      })
-      .from(hiddenRecommendationSeeds)
-      .innerJoin(media, eq(media.id, hiddenRecommendationSeeds.mediaId))
-      .where(eq(hiddenRecommendationSeeds.userId, ctx.session.user.id))
-      .orderBy(desc(hiddenRecommendationSeeds.hiddenAt)),
+  hiddenSeeds: protectedProcedure.query(async ({ ctx }) =>
+    withPages(
+      await ctx.db
+        .select({
+          ...titleSummary,
+          hiddenAt: hiddenRecommendationSeeds.hiddenAt,
+        })
+        .from(hiddenRecommendationSeeds)
+        .innerJoin(media, eq(media.id, hiddenRecommendationSeeds.mediaId))
+        .where(eq(hiddenRecommendationSeeds.userId, ctx.session.user.id))
+        .orderBy(desc(hiddenRecommendationSeeds.hiddenAt)),
+    ),
   ),
 
   friends: protectedProcedure.query(async ({ ctx }) =>

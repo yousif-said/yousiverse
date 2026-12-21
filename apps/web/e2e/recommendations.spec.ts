@@ -54,7 +54,7 @@ test("hides a suggestion, and puts it back from the list of hidden titles", asyn
   await expect(row.getByRole("article")).toHaveCount(2);
   await expect(row.getByRole("article").filter({ hasText: "Jonathan Strange" })).toHaveCount(0);
 
-  await page.getByRole("link", { name: "Hidden titles" }).click();
+  await page.getByRole("link", { name: "Hidden recommendations" }).click();
   await expect(page).toHaveURL("/recommendations/hidden");
   const hidden = page.getByRole("main").getByRole("listitem");
   await expect(hidden).toHaveCount(1);

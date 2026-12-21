@@ -37,7 +37,7 @@ export function WantFound({ type, providerId, title, compact }: Props) {
     return (
       <button
         type="button"
-        className="card__menu"
+        className="card__menu card__menu--add"
         aria-label={`${statusLabel("want", type)}: ${title}`}
         title={statusLabel("want", type)}
         disabled={done}

@@ -10,7 +10,7 @@ import { mediaPath } from "@/lib/media";
 import { requireSession } from "@/lib/session";
 import { getQueryClient, trpc } from "@/trpc/server";
 
-export const metadata: Metadata = { title: "Hidden titles" };
+export const metadata: Metadata = { title: "Hidden recommendations" };
 
 export default async function HiddenPage() {
   await requireSession("/recommendations/hidden");
@@ -23,7 +23,7 @@ export default async function HiddenPage() {
   return (
     <div className="page page--narrow">
       <Crumb href="/recommendations">For you</Crumb>
-      <PageHeader title="Hidden" />
+      <PageHeader title="Hidden recommendations" lede="Titles and rows hidden from For you" />
       {hidden.length === 0 && hiddenSeeds.length === 0 ? (
         <div className="empty">
           <p>Nothing hidden</p>
@@ -62,21 +62,18 @@ export default async function HiddenPage() {
               className={hidden.length > 0 ? "section" : undefined}
               aria-labelledby="hidden-rows-h"
             >
-              <SectionHead id="hidden-rows-h" title="Hidden rows" />
+              <SectionHead id="hidden-rows-h" title="Hidden recommendation rows" />
               <ul>
                 {hiddenSeeds.map((seed) => (
                   <li key={seed.mediaId} className="row">
+                    <Thumb title={seed} decorative />
                     <div className="min-w-0">
-                      {seed.providerId ? (
-                        <Link
-                          className="row__title block"
-                          href={mediaPath(seed.type, seed.providerId)}
-                        >
-                          {seed.title}
-                        </Link>
-                      ) : (
-                        <span className="row__title block">{seed.title}</span>
-                      )}
+                      <Link
+                        className="row__title block"
+                        href={mediaPath(seed.type, seed.providerId)}
+                      >
+                        {seed.title}
+                      </Link>
                       <div className="row__sub">
                         <Medium type={seed.type} />
                         <span>{seed.releaseYear ?? ""}</span>

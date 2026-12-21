@@ -16,12 +16,21 @@ import { BecauseRow } from "./because-row";
 
 type Suggestion = Suggested & { average: number | null };
 
+function SuggestionActions({ title }: { title: Suggested }) {
+  return (
+    <span className="card__acts">
+      <WantFound type={title.type} providerId={title.providerId} title={title.title} compact />
+      <HideSuggestion title={title} />
+    </span>
+  );
+}
+
 function SuggestionMeta({ title }: { title: Suggestion }) {
   return (
     <>
       <YearMeta title={title} />
       <Average value={title.average} />
-      <HideSuggestion title={title} />
+      <SuggestionActions title={title} />
     </>
   );
 }
@@ -88,23 +97,16 @@ export async function BecauseRows({ type, genre: genreAsked }: Props) {
           <SectionHead id="picks-h" title="Top picks for you" sub="Matched across your favorites" />
           <Shelf>
             {picks.map((title) => (
-              <div key={`${title.type}:${title.providerId}`} className="card__slot">
-                <TitleCard
-                  title={title}
-                  meta={<SuggestionMeta title={title} />}
-                  why={
-                    <>
-                      Like <TitleNames names={title.because.slice(0, 2)} />
-                    </>
-                  }
-                />
-                <WantFound
-                  type={title.type}
-                  providerId={title.providerId}
-                  title={title.title}
-                  compact
-                />
-              </div>
+              <TitleCard
+                key={`${title.type}:${title.providerId}`}
+                title={title}
+                meta={<SuggestionMeta title={title} />}
+                why={
+                  <>
+                    Like <TitleNames names={title.because.slice(0, 2)} />
+                  </>
+                }
+              />
             ))}
           </Shelf>
         </section>
@@ -143,36 +145,29 @@ export async function BecauseRows({ type, genre: genreAsked }: Props) {
           />
           <Shelf>
             {linked.map((title) => (
-              <div key={`${title.type}:${title.providerId}`} className="card__slot">
-                <TitleCard
-                  title={title}
-                  meta={
+              <TitleCard
+                key={`${title.type}:${title.providerId}`}
+                title={title}
+                meta={
+                  <>
+                    <Medium type={title.type} label={false} />
+                    <YearMeta title={title} />
+                    <SuggestionActions title={title} />
+                  </>
+                }
+                why={
+                  title.matchKind === "universe" ? (
                     <>
-                      <Medium type={title.type} label={false} />
-                      <YearMeta title={title} />
-                      <HideSuggestion title={title} />
+                      From <TitleNames names={[title.because]} />
                     </>
-                  }
-                  why={
-                    title.matchKind === "universe" ? (
-                      <>
-                        From <TitleNames names={[title.because]} />
-                      </>
-                    ) : (
-                      <>
-                        Like <TitleNames names={[title.because]} />
-                        {title.sharedGenres.length > 0 && ` · ${title.sharedGenres.join(", ")}`}
-                      </>
-                    )
-                  }
-                />
-                <WantFound
-                  type={title.type}
-                  providerId={title.providerId}
-                  title={title.title}
-                  compact
-                />
-              </div>
+                  ) : (
+                    <>
+                      Like <TitleNames names={[title.because]} />
+                      {title.sharedGenres.length > 0 && ` · ${title.sharedGenres.join(", ")}`}
+                    </>
+                  )
+                }
+              />
             ))}
           </Shelf>
         </section>
@@ -182,15 +177,11 @@ export async function BecauseRows({ type, genre: genreAsked }: Props) {
         <BecauseRow key={`${seed.type}:${seed.providerId}`} seed={seed}>
           <Shelf>
             {titles.map((title) => (
-              <div key={`${title.type}:${title.providerId}`} className="card__slot">
-                <TitleCard title={title} meta={<SuggestionMeta title={title} />} />
-                <WantFound
-                  type={title.type}
-                  providerId={title.providerId}
-                  title={title.title}
-                  compact
-                />
-              </div>
+              <TitleCard
+                key={`${title.type}:${title.providerId}`}
+                title={title}
+                meta={<SuggestionMeta title={title} />}
+              />
             ))}
           </Shelf>
         </BecauseRow>

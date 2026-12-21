@@ -308,6 +308,8 @@
 
   .fy-studio,
   .fy-cross {
+    position: relative;
+    overflow: hidden;
     padding: 20px 22px;
     border-radius: var(--r-lg);
     border: 1px solid var(--line);
@@ -319,6 +321,125 @@
       color-mix(in srgb, var(--game) 7%, var(--surface)),
       color-mix(in srgb, var(--tv) 6%, var(--surface))
     );
+  }
+
+  .panel:has(> .shelf-wrap) {
+    position: relative;
+    overflow: hidden;
+  }
+  .shelf-wrap {
+    position: relative;
+  }
+  :is(.fy-studio, .fy-cross) > .shelf-wrap {
+    margin: 0 -22px;
+  }
+  .panel > .shelf-wrap {
+    margin: 0 -20px;
+  }
+  :is(.fy-studio, .fy-cross, .panel) > .shelf-wrap::before,
+  :is(.fy-studio, .fy-cross, .panel) > .shelf-wrap::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 2;
+    pointer-events: none;
+  }
+  :is(.fy-studio, .fy-cross, .panel) > .shelf-wrap::before {
+    left: 0;
+    width: 28px;
+    opacity: 0.75;
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--bg) 92%, transparent) 0%,
+      color-mix(in srgb, var(--bg) 42%, transparent) 48%,
+      transparent 100%
+    );
+    box-shadow: inset 10px 0 14px -10px rgba(0, 0, 0, 0.5);
+  }
+  :is(.fy-studio, .fy-cross, .panel) > .shelf-wrap::after {
+    right: 0;
+    width: 64px;
+    background: linear-gradient(
+      270deg,
+      color-mix(in srgb, var(--bg) 94%, transparent) 0%,
+      color-mix(in srgb, var(--bg) 56%, transparent) 38%,
+      transparent 100%
+    );
+    box-shadow: inset -12px 0 18px -12px rgba(0, 0, 0, 0.7);
+  }
+  html:not(.dark) :is(.fy-studio, .fy-cross, .panel) > .shelf-wrap::before {
+    box-shadow: inset 10px 0 14px -12px rgba(19, 19, 22, 0.22);
+  }
+  html:not(.dark) :is(.fy-studio, .fy-cross, .panel) > .shelf-wrap::after {
+    box-shadow: inset -12px 0 18px -14px rgba(19, 19, 22, 0.3);
+  }
+  :is(.fy-studio, .fy-cross) .shelf {
+    margin: 0;
+    padding: 8px 22px 20px;
+    scroll-padding-left: 22px;
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      #000 18px,
+      #000 calc(100% - 44px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      #000 18px,
+      #000 calc(100% - 44px),
+      transparent 100%
+    );
+  }
+  .panel .shelf {
+    margin: 0;
+    padding: 8px 20px 20px;
+    scroll-padding-left: 20px;
+    -webkit-mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      #000 18px,
+      #000 calc(100% - 44px),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      90deg,
+      transparent 0,
+      #000 18px,
+      #000 calc(100% - 44px),
+      transparent 100%
+    );
+  }
+
+  @keyframes shelf-wrap {
+    0% {
+      opacity: 0.35;
+      transform: perspective(900px) translateX(-10px) rotateY(16deg) scale(0.91);
+      filter: brightness(0.72);
+    }
+    14%,
+    86% {
+      opacity: 1;
+      transform: perspective(900px) translateX(0) rotateY(0deg) scale(1);
+      filter: brightness(1);
+    }
+    100% {
+      opacity: 0.35;
+      transform: perspective(900px) translateX(10px) rotateY(-16deg) scale(0.91);
+      filter: brightness(0.72);
+    }
+  }
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .shelf > .card {
+        transform-style: preserve-3d;
+        will-change: transform, opacity;
+        animation: shelf-wrap linear both;
+        animation-timeline: view(inline);
+      }
+    }
   }
   .fy-row__head {
     display: flex;
