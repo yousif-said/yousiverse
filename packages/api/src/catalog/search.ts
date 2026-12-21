@@ -206,7 +206,7 @@ export async function searchThoroughly(provider: SearchProvider, query: string):
   for (const cut of shortened(text)) {
     const again = provider.loosely(cut);
     try {
-      const more = await askedOnce(`${kind}:${again.asked}`, again.search);
+      const more = await askedOnce(`loosely:${kind}:${again.asked}`, again.search);
       guessed.push(...more.filter(isClose));
     } catch (error) {
       console.error("A second try at a search failed.", error);

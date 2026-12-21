@@ -2,6 +2,7 @@ import { db } from "@yousiverse/db";
 import { media, users } from "@yousiverse/db/schema";
 import * as igdb from "@yousiverse/integrations/igdb";
 import * as tmdb from "@yousiverse/integrations/tmdb";
+import { shortened } from "@yousiverse/integrations/words";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { forgetSearches } from "../src/catalog/search";
 import { signedIn as caller } from "./helpers";
@@ -62,6 +63,20 @@ describe("what a search should find", () => {
 
     expect(new Set(byNameAndAuthor).size).toBe(byNameAndAuthor.length);
   });
+
+  it.each(["the slip first", "the short words first"])(
+    "keeps a second try apart from a search for the same words, %s",
+    async (order) => {
+      const slip = "intersteller";
+      const short = shortened(slip).map(({ before, start }) => [...before, start].join(" "));
+      const failed = vi.spyOn(console, "error");
+
+      for (const query of order === "the slip first" ? [slip, ...short] : [...short, slip]) {
+        expect(await firstNames(query, "movie")).toContain("Interstellar");
+      }
+      expect(failed).not.toHaveBeenCalled();
+    },
+  );
 
   it("asks a provider again only when it found nothing close", async () => {
     const searchMovies = vi.spyOn(tmdb, "search");
