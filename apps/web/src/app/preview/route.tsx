@@ -1,11 +1,5 @@
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import { ImageResponse } from "next/og";
-
-const logoPath = existsSync(join(process.cwd(), "public/logo.png"))
-  ? join(process.cwd(), "public/logo.png")
-  : join(process.cwd(), "apps/web/public/logo.png");
-const LOGO_DATA_URI = `data:image/png;base64,${readFileSync(logoPath).toString("base64")}`;
+import { logoSvg } from "@/lib/logo";
 
 export function GET() {
   return new ImageResponse(
@@ -23,7 +17,12 @@ export function GET() {
       }}
     >
       {/* biome-ignore lint/performance/noImgElement: drawn into a picture, not served to a browser. */}
-      <img src={LOGO_DATA_URI} width={280} height={280} style={{ borderRadius: 56 }} alt="" />
+      <img
+        src={`data:image/svg+xml;utf8,${encodeURIComponent(logoSvg({ stroke: 3.6, aura: 8.8 }))}`}
+        width={260}
+        height={260}
+        alt=""
+      />
       <div style={{ fontSize: 92, letterSpacing: -3 }}>Yousiverse</div>
       <div style={{ fontSize: 34, opacity: 0.7 }}>
         Everything you watch, play, and read. One universe.

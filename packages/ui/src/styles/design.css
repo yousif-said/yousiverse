@@ -217,20 +217,63 @@
   .logo {
     display: block;
     flex: none;
-    object-fit: cover;
-    border-radius: 10px;
+    overflow: visible;
+  }
+  .logo__spin-h {
+    transform-box: view-box;
+    transform-origin: 0 0;
+    animation: logo-spin-h 16s linear infinite;
+  }
+  .logo__spin-v {
+    transform-box: view-box;
+    transform-origin: 0 0;
+    animation: logo-spin-v 20s linear infinite;
+  }
+  .logo__flare {
+    animation: logo-breathe 6s ease-in-out infinite;
+  }
+  @keyframes logo-spin-h {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes logo-spin-v {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(-360deg);
+    }
+  }
+  @keyframes logo-breathe {
+    0%,
+    100% {
+      opacity: 0.72;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .logo__spin-h,
+    .logo__spin-v,
+    .logo__flare {
+      animation: none;
+    }
   }
   .brand .logo {
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
   }
   .brand .logo--large {
-    width: 104px;
-    height: 104px;
-    border-radius: 24px;
+    width: 96px;
+    height: 96px;
   }
-  :is(.dark, .night) .logo {
-    mix-blend-mode: lighten;
+  html:not(.dark) .logo {
+    filter: saturate(1.18) contrast(1.08);
   }
   .side__search {
     display: flex;
@@ -4142,9 +4185,8 @@
       font-size: 20px;
     }
     .topbar .brand .logo {
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
+      width: 32px;
+      height: 32px;
     }
     .scrim {
       display: block;
