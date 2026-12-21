@@ -1,24 +1,48 @@
 import { Medium } from "@/components/media/medium";
+import { StatusMenu } from "@/components/media/status-menu";
 import { Shelf, TitleCard } from "@/components/media/title-card";
 import { SectionHead } from "@/components/ui/section-head";
-import { type ComingUpEntry, dayAndCountdown, episodeLabel } from "@/lib/home";
+import { type ComingUpEntry, episodeLabel, weekdayDate } from "@/lib/home";
+import type { LibraryStatus } from "@/lib/library";
+import { getMarks } from "@/lib/marks";
 
-function EntryCard({ entry, today }: { entry: ComingUpEntry; today: string }) {
-  const meta =
-    entry.kind === "episode" ? (
-      <span>{episodeLabel(entry.seasonNumber, entry.episodeNumber)}</span>
-    ) : (
-      <>
-        <Medium type={entry.title.type} label={false} />
-        <span>{entry.title.type === "movie" ? "In theaters" : "Release day"}</span>
-      </>
-    );
-  const when = <span className="mono">{dayAndCountdown(today, entry.date)}</span>;
+function EntryCard({
+  entry,
+  status,
+  rating,
+}: {
+  entry: ComingUpEntry;
+  status?: LibraryStatus;
+  rating: number | null;
+}) {
+  const meta = (
+    <>
+      {entry.kind === "episode" ? (
+        <span>{episodeLabel(entry.seasonNumber, entry.episodeNumber)}</span>
+      ) : (
+        <>
+          <Medium type={entry.title.type} label={false} />
+          <span>{entry.title.type === "movie" ? "In theaters" : "Release day"}</span>
+        </>
+      )}
+      <span className="card__acts">
+        <StatusMenu
+          mediaId={entry.title.mediaId}
+          type={entry.title.type}
+          title={entry.title.title}
+          releaseDate={entry.title.releaseDate}
+          status={status}
+          rating={rating}
+        />
+      </span>
+    </>
+  );
+  const when = <span className="mono">{weekdayDate(entry.date)}</span>;
   return <TitleCard title={entry.title} meta={meta} why={when} />;
 }
 
-/** The next dated thing for each title in the library, soonest first, each with its countdown. */
-export function ComingUp({ entries, today }: { entries: ComingUpEntry[]; today: string }) {
+export async function ComingUp({ entries }: { entries: ComingUpEntry[] }) {
+  const marks = await getMarks(entries.map((entry) => entry.title.mediaId));
   return (
     <section className="section" aria-labelledby="soon-h">
       <SectionHead
@@ -29,7 +53,12 @@ export function ComingUp({ entries, today }: { entries: ComingUpEntry[]; today: 
       />
       <Shelf>
         {entries.map((entry) => (
-          <EntryCard key={entry.title.mediaId} entry={entry} today={today} />
+          <EntryCard
+            key={entry.title.mediaId}
+            entry={entry}
+            status={marks.status.get(entry.title.mediaId)}
+            rating={marks.rating.get(entry.title.mediaId) ?? null}
+          />
         ))}
       </Shelf>
     </section>

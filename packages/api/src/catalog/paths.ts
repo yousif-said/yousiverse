@@ -1,6 +1,5 @@
 import type { MediaType } from "@yousiverse/db/schema";
 
-/** The first part of each media type's page address: /movies/603, /tv/95396. */
 export const PATH_SEGMENTS = {
   movie: "movies",
   tv: "tv",

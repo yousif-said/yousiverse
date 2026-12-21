@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-// TMDB sends "" as often as null for missing text and dates.
 const text = z
   .string()
   .nullish()
@@ -15,11 +14,9 @@ export const searchResponse = z.object({
   results: z.array(
     z.object({
       id: z.number(),
-      // "movie", "tv", or "person".
       media_type: z.string(),
       title: text,
       name: text,
-      // The name in the language it was made in.
       original_title: text,
       original_name: text,
       release_date: isoDate,
@@ -28,7 +25,6 @@ export const searchResponse = z.object({
       backdrop_path: imagePath,
       vote_count: z.number().nullish(),
       popularity: z.number().nullish(),
-      // On a person: what they mostly do, their picture, and a few titles they are known for.
       known_for_department: text,
       profile_path: imagePath,
       known_for: z.array(z.object({ title: text, name: text })).default([]),
@@ -46,9 +42,7 @@ const credit = z.object({
   poster_path: imagePath,
   backdrop_path: imagePath,
   vote_count: z.number().nullish(),
-  /** On a cast credit: who they played. */
   character: text,
-  /** On a crew credit: what they did. */
   job: text,
 });
 
@@ -63,7 +57,6 @@ export const personResponse = z.object({
   }),
 });
 
-/** A movie's release in each country: "2026-12-18T00:00:00.000Z", and its kind (3 is theatrical). */
 const releaseDates = z.object({
   results: z
     .array(
@@ -82,7 +75,7 @@ const maker = z.object({
   known_for_department: text,
   profile_path: imagePath,
 });
-/** Who made a movie or a show: its cast in billing order, and its crew by job. */
+
 const titleCredits = z
   .object({
     cast: z.array(maker.extend({ character: text })).default([]),
@@ -139,7 +132,6 @@ const episode = z.object({
   still_path: imagePath,
 });
 
-/** Seasons requested with `append_to_response=season/1,season/2` arrive under those keys. */
 export const appendedSeasonsResponse = z.record(z.string(), z.unknown()).transform((response) =>
   Object.entries(response)
     .filter(([key]) => key.startsWith("season/"))

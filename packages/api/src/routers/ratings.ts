@@ -1,52 +1,117 @@
 import { TRPCError } from "@trpc/server";
+import type { Database } from "@yousiverse/db";
 import {
   episodes,
+  episodeWatches,
   follows,
   libraryEntries,
   MAX_RATING,
   profiles,
   ratings,
   reviews,
+  seasonRatings,
   seasons,
 } from "@yousiverse/db/schema";
-import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, lte, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
+import { usToday } from "../calendar/dates";
 import { shownName, shownPicture } from "../people";
-import { finish, ratingValue, saveRating } from "../saving";
+import { finish, ratingValue, saveRating, startShow } from "../saving";
 import { resolveTarget, type Target, target } from "../targets";
 import { protectedProcedure, router } from "../trpc";
 import { visibleToOthers } from "../visibility";
 
 const MAX_TITLES_ASKED = 300;
-/** Ratings are grouped by half point for charts: 0, 0.5, 1 ... 10. */
 const HALF_POINTS = MAX_RATING / 2 + 1;
 
-/** Ratings of a whole title leave out ratings of its episodes. */
 function ratingsOf(target: Target) {
   return "episodeId" in target
     ? eq(ratings.episodeId, target.episodeId)
     : and(eq(ratings.mediaId, target.mediaId), isNull(ratings.episodeId));
 }
 
-/** Everyone's ratings summed up, plus the asking person's own. Averages are in quarter points. */
-function summaryFields(userId: string) {
+const seasonTarget = z.object({ seasonId: z.uuid() });
+const rated = z.union([target, seasonTarget]);
+type Rated = z.infer<typeof rated>;
+
+function ratingsFor(target: Rated) {
+  return "seasonId" in target
+    ? { table: seasonRatings, where: eq(seasonRatings.seasonId, target.seasonId) }
+    : { table: ratings, where: ratingsOf(target) };
+}
+
+function summaryFields(userId: string, table: typeof ratings | typeof seasonRatings = ratings) {
   return {
-    average: sql<number | null>`avg(${ratings.value})::float`,
-    count: count(ratings.id),
-    mine: sql<number | null>`max(${ratings.value}) filter (where ${ratings.userId} = ${userId})`,
+    average: sql<number | null>`avg(${table.value})::float`,
+    count: count(table.id),
+    mine: sql<number | null>`max(${table.value}) filter (where ${table.userId} = ${userId})`,
   };
 }
 
+const episodesOf = (db: Pick<Database, "select">, seasonId: string) =>
+  db.select({ id: episodes.id }).from(episodes).where(eq(episodes.seasonId, seasonId));
+
+async function rateSeason(db: Database, userId: string, seasonId: string, value: number) {
+  const [season] = await db
+    .select({ mediaId: seasons.mediaId })
+    .from(seasons)
+    .where(eq(seasons.id, seasonId));
+  if (!season) throw new TRPCError({ code: "NOT_FOUND" });
+  const aired = await db
+    .select({ id: episodes.id })
+    .from(episodes)
+    .where(and(eq(episodes.seasonId, seasonId), lte(episodes.airDate, usToday())));
+  return db.transaction(async (tx) => {
+    await tx
+      .insert(seasonRatings)
+      .values({ userId, seasonId, value })
+      .onConflictDoUpdate({
+        target: [seasonRatings.userId, seasonRatings.seasonId],
+        set: { value, updatedAt: new Date() },
+      });
+    const marked =
+      aired.length === 0
+        ? []
+        : await tx
+            .insert(episodeWatches)
+            .values(aired.map((episode) => ({ userId, episodeId: episode.id })))
+            .onConflictDoNothing({ target: [episodeWatches.userId, episodeWatches.episodeId] })
+            .returning({ id: episodeWatches.episodeId });
+    await startShow(tx, userId, season.mediaId);
+    return { finished: false, watched: marked.length > 0 };
+  });
+}
+
+async function unrateSeason(db: Database, userId: string, seasonId: string) {
+  await db.transaction(async (tx) => {
+    await tx
+      .delete(seasonRatings)
+      .where(and(eq(seasonRatings.userId, userId), eq(seasonRatings.seasonId, seasonId)));
+    const ratedByMe = tx
+      .select({ id: ratings.episodeId })
+      .from(ratings)
+      .innerJoin(episodes, eq(episodes.id, ratings.episodeId))
+      .where(and(eq(ratings.userId, userId), eq(episodes.seasonId, seasonId)));
+    await tx
+      .delete(episodeWatches)
+      .where(
+        and(
+          eq(episodeWatches.userId, userId),
+          inArray(episodeWatches.episodeId, episodesOf(tx, seasonId)),
+          notInArray(episodeWatches.episodeId, ratedByMe),
+        ),
+      );
+  });
+}
+
 export const ratingsRouter = router({
-  /**
-   * Rates a title or an episode. Rating is also how something is finished: a rated title
-   * becomes finished in the person's library, unless they dropped it, which it stays; a rated
-   * episode is marked watched. `finished` and `watched` say whether this rating did that.
-   */
   save: protectedProcedure
-    .input(z.object({ target, value: ratingValue }))
+    .input(z.object({ target: rated, value: ratingValue }))
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id;
+      if ("seasonId" in input.target) {
+        return rateSeason(ctx.db, userId, input.target.seasonId, input.value);
+      }
       const ids = await resolveTarget(ctx.db, input.target);
       return ctx.db.transaction(async (tx) => {
         await saveRating(tx, userId, ids, input.value);
@@ -54,13 +119,10 @@ export const ratingsRouter = router({
       });
     }),
 
-  /**
-   * Clears a rating. A finished title keeps its rating, and so does anything the person has
-   * reviewed, so this answers PRECONDITION_FAILED for those: they change that first.
-   */
-  remove: protectedProcedure.input(z.object({ target })).mutation(async ({ ctx, input }) => {
+  remove: protectedProcedure.input(z.object({ target: rated })).mutation(async ({ ctx, input }) => {
     const userId = ctx.session.user.id;
     const { target } = input;
+    if ("seasonId" in target) return unrateSeason(ctx.db, userId, target.seasonId);
     const reviewed = await ctx.db.$count(
       reviews,
       and(
@@ -73,57 +135,61 @@ export const ratingsRouter = router({
     if (reviewed > 0) {
       throw new TRPCError({
         code: "PRECONDITION_FAILED",
-        message: "A review keeps its rating. Delete the review first, then clear it.",
+        message: "Delete your review before clearing this rating",
       });
     }
-    if ("mediaId" in input.target) {
+    if ("mediaId" in target) {
       const finished = await ctx.db.$count(
         libraryEntries,
         and(
           eq(libraryEntries.userId, userId),
-          eq(libraryEntries.mediaId, input.target.mediaId),
+          eq(libraryEntries.mediaId, target.mediaId),
           eq(libraryEntries.status, "finished"),
         ),
       );
       if (finished > 0) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
-          message: "A finished title keeps its rating. Change its status first, then clear it.",
+          message: "Change the status from finished before clearing this rating",
         });
       }
     }
-    await ctx.db.delete(ratings).where(and(eq(ratings.userId, userId), ratingsOf(input.target)));
+    await ctx.db.transaction(async (tx) => {
+      await tx.delete(ratings).where(and(eq(ratings.userId, userId), ratingsOf(target)));
+      if ("episodeId" in target) {
+        await tx
+          .delete(episodeWatches)
+          .where(
+            and(eq(episodeWatches.userId, userId), eq(episodeWatches.episodeId, target.episodeId)),
+          );
+      }
+    });
   }),
 
-  summary: protectedProcedure.input(z.object({ target })).query(async ({ ctx, input }) => {
+  summary: protectedProcedure.input(z.object({ target: rated })).query(async ({ ctx, input }) => {
+    const { table, where } = ratingsFor(input.target);
     const [summary] = await ctx.db
-      .select(summaryFields(ctx.session.user.id))
-      .from(ratings)
-      .where(ratingsOf(input.target));
+      .select(summaryFields(ctx.session.user.id, table))
+      .from(table)
+      .where(where);
     return summary ?? { average: null, count: 0, mine: null };
   }),
 
-  /**
-   * How many people gave each half point, 0 to 10: 21 counts. A rating between half points
-   * is counted with the half point below it.
-   */
-  distribution: protectedProcedure.input(z.object({ target })).query(async ({ ctx, input }) => {
-    const halfPoint = sql<number>`floor(${ratings.value} / 2.0)::int`;
-    const rows = await ctx.db
-      .select({ halfPoint, count: count() })
-      .from(ratings)
-      .where(ratingsOf(input.target))
-      .groupBy(halfPoint);
-    const bars = new Array<number>(HALF_POINTS).fill(0);
-    for (const row of rows) bars[row.halfPoint] = row.count;
-    return bars;
-  }),
+  distribution: protectedProcedure
+    .input(z.object({ target: rated }))
+    .query(async ({ ctx, input }) => {
+      const { table, where } = ratingsFor(input.target);
+      const halfPoint = sql<number>`floor(${table.value} / 2.0)::int`;
+      const rows = await ctx.db
+        .select({ halfPoint, count: count() })
+        .from(table)
+        .where(where)
+        .groupBy(halfPoint);
+      const bars = new Array<number>(HALF_POINTS).fill(0);
+      for (const row of rows) bars[row.halfPoint] = row.count;
+      return bars;
+    }),
 
-  /**
-   * What the people the viewer follows rated this, highest first. A person's rating is credited
-   * to them only where their library entry for the title is visible to the viewer; otherwise it
-   * counts in the average and nowhere else. Empty for a visitor who is not signed in.
-   */
   fromFollowing: protectedProcedure.input(z.object({ target })).query(async ({ ctx, input }) => {
     const viewerId = ctx.session?.user.id;
     if (!viewerId) return [];
@@ -154,7 +220,6 @@ export const ratingsRouter = router({
       .orderBy(desc(ratings.value), asc(profiles.username));
   }),
 
-  /** The signed-in person's own rating of each of these titles. Unrated titles are left out. */
   mine: protectedProcedure
     .input(z.object({ mediaIds: z.array(z.uuid()).max(MAX_TITLES_ASKED) }))
     .query(async ({ ctx, input }) => {
@@ -171,7 +236,6 @@ export const ratingsRouter = router({
         );
     }),
 
-  /** Everyone's average for each of these titles. Titles nobody has rated are left out. */
   averages: protectedProcedure
     .input(z.object({ mediaIds: z.array(z.uuid()).max(MAX_TITLES_ASKED) }))
     .query(async ({ ctx, input }) => {
@@ -187,9 +251,6 @@ export const ratingsRouter = router({
         .groupBy(ratings.mediaId);
     }),
 
-  /**
-   * Ratings of every episode of a show, in one go. Episodes nobody has rated are left out.
-   */
   forShow: protectedProcedure
     .input(z.object({ mediaId: z.uuid() }))
     .query(async ({ ctx, input }) => {
@@ -202,7 +263,20 @@ export const ratingsRouter = router({
         .groupBy(episodes.id);
     }),
 
-  /** Ratings of each episode in a season. Episodes nobody has rated are left out. */
+  forSeasons: protectedProcedure
+    .input(z.object({ mediaId: z.uuid() }))
+    .query(async ({ ctx, input }) => {
+      return ctx.db
+        .select({
+          seasonId: seasonRatings.seasonId,
+          ...summaryFields(ctx.session.user.id, seasonRatings),
+        })
+        .from(seasonRatings)
+        .innerJoin(seasons, eq(seasons.id, seasonRatings.seasonId))
+        .where(eq(seasons.mediaId, input.mediaId))
+        .groupBy(seasonRatings.seasonId);
+    }),
+
   forSeason: protectedProcedure
     .input(z.object({ seasonId: z.uuid() }))
     .query(async ({ ctx, input }) => {

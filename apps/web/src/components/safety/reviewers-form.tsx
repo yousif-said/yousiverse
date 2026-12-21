@@ -11,7 +11,6 @@ import { useTRPC } from "@/trpc/client";
 
 type Person = { username: string; name: string; picture: string | null };
 
-/** The owner's list of reviewers: add one by username, or make one an ordinary member again. */
 export function ReviewersForm({ reviewers }: { reviewers: Person[] }) {
   const trpc = useTRPC();
   const router = useRouter();
@@ -55,14 +54,14 @@ export function ReviewersForm({ reviewers }: { reviewers: Person[] }) {
   return (
     <>
       <form onSubmit={add} className="field" style={{ maxWidth: 420 }}>
-        <label htmlFor="reviewer-username">Make someone a reviewer</label>
+        <label htmlFor="reviewer-username">Add a reviewer</label>
         <div style={{ display: "flex", gap: 10 }}>
           <Input
             id="reviewer-username"
             name="username"
             required
             maxLength={21}
-            placeholder="Their username"
+            placeholder="Username"
             autoComplete="off"
             autoCapitalize="none"
             spellCheck={false}
@@ -77,11 +76,7 @@ export function ReviewersForm({ reviewers }: { reviewers: Person[] }) {
           {problem}
         </p>
       )}
-      {reviewers.length === 0 ? (
-        <p className="dim" style={{ marginTop: 22 }}>
-          Nobody yet. Until you add someone, you are the only one who can review.
-        </p>
-      ) : (
+      {reviewers.length > 0 && (
         <ul style={{ marginTop: 22, maxWidth: 560 }}>
           {reviewers.map((person) => (
             <PersonRow key={person.username} person={person}>

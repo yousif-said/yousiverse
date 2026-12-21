@@ -8,7 +8,6 @@ describe("tmdb.getSimilar", () => {
   it("blends the movies recommended for a movie with similar ones, best match first", async () => {
     const similar = await tmdb.getSimilar("movie", "603");
 
-    // Each list has 20; some are on both, and the poorly rated are left out.
     expect(similar).toHaveLength(18);
     expect(similar.map((movie) => movie.title)).toContain("The Thirteenth Floor");
     expect(similar.map((movie) => movie.title)).not.toContain("Geostorm");
@@ -20,7 +19,6 @@ describe("tmdb.getSimilar", () => {
       posterUrl: expect.stringMatching(/^https:\/\/image\.tmdb\.org\/t\/p\/w342\/.+/),
       backdropUrl: expect.stringMatching(/^https:\/\/image\.tmdb\.org\/t\/p\/w1280\/.+/),
       releaseDate: "2003-05-15",
-      // By name, though TMDB's lists give genres only by number.
       genres: ["Action", "Thriller", "Science Fiction"],
     });
   });
@@ -51,6 +49,7 @@ describe("igdb.getSimilar", () => {
       type: "game",
       providerId: "228525",
       title: "Hades II",
+      releaseDate: "2025-09-25",
       releaseYear: 2025,
       posterUrl: expect.stringMatching(/t_cover_big\/.+\.jpg$/),
       backdropUrl: null,
@@ -82,7 +81,6 @@ describe("openLibrary.getByAuthor", () => {
   });
 
   it("matches the author's name whatever the capitals", async () => {
-    // The request itself is recorded under the exact spelling, so only the filter is tested.
     expect((await openLibrary.getByAuthor(" Susanna Clarke ")).length).toBe(4);
   });
 

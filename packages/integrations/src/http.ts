@@ -12,19 +12,13 @@ async function transport(): Promise<typeof fetch> {
   return fixtureFetch;
 }
 
-/**
- * Requests JSON from a provider and validates it. Failures become a ProviderError whose message
- * names only the path, because some providers carry credentials in the query string.
- */
 export async function requestJson<Schema extends z.ZodType>(
   provider: ProviderName,
   url: URL,
   schema: Schema,
   init?: RequestInit,
   options: {
-    /** Statuses besides 404 that this provider uses to say "no such thing". */
     notFoundStatuses?: number[];
-    /** How long to wait for an answer, for a provider known to be slower than most. */
     timeoutMs?: number;
   } = {},
 ): Promise<z.output<Schema>> {

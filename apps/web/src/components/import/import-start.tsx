@@ -4,21 +4,18 @@ import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ServiceMark } from "@/components/media/service-mark";
+import { useUsualVisibility } from "@/components/ui/first-save";
 import { Segmented } from "@/components/ui/segmented";
 import { IMPORT_SOURCES, type ImportSource, isFileSource, SOURCES } from "@/lib/imports";
-import { VISIBILITIES, VISIBILITY, type Visibility } from "@/lib/visibility";
+import { VISIBILITY_CHOICES, type Visibility } from "@/lib/visibility";
 import { useTRPC } from "@/trpc/client";
 import { FileDrop } from "./file-drop";
 import { type PlayedStatus, ProfileStep } from "./profile-step";
 
-// Matches the limits the API enforces.
 const MAX_FILES = 8;
 const MAX_FILE_CHARACTERS = 3_000_000;
 const MAX_UPLOAD_CHARACTERS = 3_500_000;
 
-const VISIBILITY_CHOICES = VISIBILITIES.map((value) => ({ value, ...VISIBILITY[value] }));
-
-/** What the button says while the import is being set up, and what to say if that fails. */
 const STARTING: Record<"files" | "steam" | "trakt", { busy: string; failed: string }> = {
   files: {
     busy: "Reading files…",
@@ -36,7 +33,6 @@ const STARTING: Record<"files" | "steam" | "trakt", { busy: string; failed: stri
 
 type Upload = { name: string; text: string }[];
 
-/** Reads the chosen files, or says what is wrong with them. */
 async function readUpload(chosen: File[]): Promise<{ files: Upload } | { problem: string }> {
   if (chosen.length === 0 || chosen.length > MAX_FILES) {
     return { problem: `Choose between 1 and ${MAX_FILES} files.` };
@@ -48,7 +44,6 @@ async function readUpload(chosen: File[]): Promise<{ files: Upload } | { problem
   if (tooLarge) {
     return { problem: `${tooLarge.name} is too large to import. Files can be up to about 3 MB.` };
   }
-  // The whole upload travels in one request, which the host caps at about 4.5 MB.
   const totalCharacters = files.reduce((sum, file) => sum + file.text.length, 0);
   if (totalCharacters > MAX_UPLOAD_CHARACTERS) {
     return { problem: "Those files are too large to send together. Import them a few at a time." };
@@ -59,22 +54,18 @@ async function readUpload(chosen: File[]): Promise<{ files: Upload } | { problem
   return { files };
 }
 
-/** The API words a refused import for the person. Anything else is not theirs to fix. */
 function fixableMessage(error: unknown): string | undefined {
   const { data, message } = error as { data?: { code?: string }; message?: string };
   return data?.code === "BAD_REQUEST" && message && !message.startsWith("[") ? message : undefined;
 }
 
-/**
- * Starts an import: pick the service, hand over its files or name the account, and say who may
- * see what comes across. The titles are matched on the import's own page.
- */
 export function ImportStart() {
   const trpc = useTRPC();
   const router = useRouter();
   const [source, setSource] = useState<ImportSource>("letterboxd");
   const [files, setFiles] = useState<File[]>([]);
-  const [visibility, setVisibility] = useState<Visibility>("public");
+  const usual = useUsualVisibility();
+  const [visibility, setVisibility] = useState<Visibility>(usual);
   const [playedStatus, setPlayedStatus] = useState<PlayedStatus>("in_progress");
   const [starting, setStarting] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -105,7 +96,6 @@ export function ImportStart() {
     try {
       const created = await create(form);
       if ("id" in created) {
-        // Stays busy until the import's page opens, so a second press cannot start another.
         router.push(`/import/${created.id}`);
         return;
       }

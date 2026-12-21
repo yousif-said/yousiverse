@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useTRPC } from "@/trpc/client";
 
-/** Turns the signed-in person's alert emails on or off. The change is saved at once. */
 export function AlertEmailsSwitch({ enabled }: { enabled: boolean }) {
   const trpc = useTRPC();
   const router = useRouter();
@@ -15,7 +14,6 @@ export function AlertEmailsSwitch({ enabled }: { enabled: boolean }) {
   const [failed, setFailed] = useState(false);
 
   async function change(wanted: boolean) {
-    // Shown at once; put back if it could not be saved.
     setChecked(wanted);
     setFailed(false);
     try {
@@ -37,7 +35,7 @@ export function AlertEmailsSwitch({ enabled }: { enabled: boolean }) {
       />
       {failed && (
         <span role="alert" className="error">
-          That did not go through. Check your connection and try again.
+          Something went wrong. Try again.
         </span>
       )}
     </span>

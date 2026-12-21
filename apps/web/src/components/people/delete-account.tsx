@@ -17,15 +17,11 @@ import { useTRPC } from "@/trpc/client";
 
 const CONFIRM_WORD = "delete";
 
-/** Deletes the account, after the person types a word to show they mean it. */
 export function DeleteAccount() {
   const trpc = useTRPC();
   const [typed, setTyped] = useState("");
   const remove = useMutation(
     trpc.profiles.deleteAccount.mutationOptions({
-      // Signing out clears the copy of the session kept in a cookie, which would otherwise
-      // outlive the account for a few minutes. Then a full page load: nothing the browser
-      // still holds belongs to anyone now.
       onSuccess: async () => {
         await authClient.signOut();
         window.location.assign("/");
@@ -51,8 +47,8 @@ export function DeleteAccount() {
         >
           <DialogTitle>Delete your account?</DialogTitle>
           <DialogDescription>
-            This deletes your library, ratings, reviews, lists, alerts, and who you follow, for
-            good. It cannot be undone. A club you run passes to its longest-standing member.
+            This permanently deletes your library, ratings, reviews, lists, alerts, and follows.
+            This can't be undone. Any club you run transfers to its oldest member.
           </DialogDescription>
           <div className="field">
             <label htmlFor="confirm-delete">Type “{CONFIRM_WORD}” to confirm</label>
@@ -66,7 +62,7 @@ export function DeleteAccount() {
           </div>
           {remove.isError && (
             <p className="error" role="alert">
-              Your account could not be deleted, and nothing was changed. Try again in a moment.
+              Your account couldn't be deleted. Try again.
             </p>
           )}
           <DialogFooter>

@@ -12,12 +12,6 @@ import { LIBRARY_STATUSES, STATUS_ICONS, STATUS_LABELS, statusLabel } from "@/li
 import type { MediaType } from "@/lib/media";
 import { VISIBILITY, VISIBILITY_CHOICES } from "@/lib/visibility";
 
-/**
- * Small drawings of the app for the tour and the Help page. The titles and people in them are made up, and
- * their artwork is the app's own blank cover in the title's color, so nothing here is real.
- * Each drawing only shows what the words beside it say, so it is hidden from screen readers.
- */
-
 function made(type: MediaType, title: string, artHue: number) {
   return { type, providerId: `help-${title}`, title, posterUrl: null, artHue, artSaturation: 55 };
 }
@@ -86,15 +80,14 @@ export function VisibilityFigure() {
       <span className="fig__faces">
         <Avatar username="maya" name="Maya Reyes" size={22} />
         <Avatar username="theo" name="Theo" size={22} />
-        <small>Only your friends see it</small>
+        <small>Visible to friends only</small>
       </span>
     </Figure>
   );
 }
 
-/** The app's own copies (`public/services`), so the Help page fetches nothing from outside. */
 const logoOf = (file: string) => `/services/${file}.png`;
-/** Three services everyone knows, two of them ticked, for the drawing of choosing subscriptions. */
+
 const SERVICES = [
   { name: "Netflix", logoUrl: logoOf("netflix"), mine: true },
   { name: "Hulu", logoUrl: logoOf("hulu"), mine: true },
@@ -133,13 +126,12 @@ export function WatchFigure() {
       </div>
       <span className="chip chip--line">
         <Icon name="bell" size="sm" />
-        Tell me when it's on my services
+        Alert me when it's streaming
       </span>
     </Figure>
   );
 }
 
-/** Days of a month with something coming out on them, and what kind of title it is. */
 const COMING: Record<number, MediaType> = { 4: "tv", 11: "tv", 14: "movie", 18: "tv", 22: "game" };
 
 export function CalendarFigure() {
@@ -206,12 +198,12 @@ export function TogetherFigure() {
             8.5
           </span>
         </span>
-        <span className="fig__row">
+        <span className="fig__row" data-on>
           <span className="fig__mark">
             <Icon name="clubs" size="sm" />
           </span>
           <span>
-            Sunday Readers <small>· books only</small>
+            Sunday Readers <small>· pinned pick</small>
           </span>
           <small className="fig__end">12 members</small>
         </span>
@@ -247,7 +239,6 @@ export function ImportFigure() {
   );
 }
 
-/** How everyone's ratings spread, from 0 to 10, as heights out of 100. */
 const SPREAD = [4, 3, 6, 8, 14, 22, 38, 64, 92, 70, 34];
 const RATED = 33;
 
@@ -282,6 +273,22 @@ export function RatingFigure() {
             {statusLabel("finished", "movie")}
           </span>
           <span className="btn btn--primary btn--sm">Save rating</span>
+        </div>
+        <div className="fig__rows mt-2">
+          <span className="fig__row">
+            <small>Community</small>
+            <span className="score score--all fig__end">
+              <Meter value={84} />
+              8.4
+            </span>
+          </span>
+          <span className="fig__row">
+            <small>Following</small>
+            <span className="score score--mine fig__end">
+              <Meter value={90} />
+              9.0
+            </span>
+          </span>
         </div>
       </div>
     </Figure>

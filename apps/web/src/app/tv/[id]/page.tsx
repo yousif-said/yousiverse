@@ -6,7 +6,6 @@ import { mediaPath } from "@/lib/media";
 import { previewOf } from "@/lib/preview";
 import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
 
-/** What TMDB calls a show that will make no more episodes. */
 const OVER = ["Ended", "Canceled"];
 
 function getTvShow(providerId: string) {
@@ -28,7 +27,6 @@ export async function generateMetadata({ params }: PageProps<"/tv/[id]">): Promi
 export default async function TvShowPage({ params, searchParams }: PageProps<"/tv/[id]">) {
   const [{ id }, { season }] = await Promise.all([params, searchParams]);
   const show = await getTvShow(id);
-  // Specials (season 0) do not count as a season.
   const seasonCount = show.seasons.filter((each) => each.seasonNumber > 0).length;
   const running =
     !OVER.includes(show.status ?? "") && show.releaseDate !== null && show.releaseDate <= usToday();

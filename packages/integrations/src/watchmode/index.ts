@@ -17,19 +17,13 @@ const KIND_FOR: Record<string, OfferKind> = {
 };
 
 export type StreamingOffer = {
-  /** Watchmode's id for the service. */
   serviceId: number;
   serviceName: string;
   kind: OfferKind;
-  /** The lowest price across picture qualities. For a TV show, the price of one episode. */
   priceCents: number | null;
   url: string;
 };
 
-/**
- * Where a movie or TV show can be watched in the US, one offer per service and kind.
- * Titles are looked up by their TMDB id.
- */
 export async function getStreamingOffers(
   type: "movie" | "tv",
   tmdbId: string,
@@ -65,16 +59,12 @@ export async function getStreamingOffers(
 }
 
 export type StreamingService = {
-  /** Watchmode's id for the service. */
   id: number;
   name: string;
-  /** The service's logo: a small square image. */
   logoUrl: string | null;
-  /** True for services people pay a subscription for, such as Netflix. */
   subscription: boolean;
 };
 
-/** Every service available in the US, most widely used first. */
 export async function getStreamingServices(): Promise<StreamingService[]> {
   const url = new URL(`${API_URL}/sources/`);
   url.search = new URLSearchParams({ regions: REGION, apiKey: env.WATCHMODE_API_KEY }).toString();

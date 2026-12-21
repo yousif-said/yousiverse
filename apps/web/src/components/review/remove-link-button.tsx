@@ -10,11 +10,9 @@ import { useTRPC } from "@/trpc/client";
 
 type Props = {
   linkId: string;
-  /** The link in words, for the question and the button's accessible name. */
   summary: string;
 };
 
-/** Takes a verified link off both of its titles, after asking. */
 export function RemoveLinkButton({ linkId, summary }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
@@ -33,7 +31,7 @@ export function RemoveLinkButton({ linkId, summary }: Props) {
       setFailed(true);
       return;
     }
-    toast("Link removed. It no longer shows on either title.");
+    toast("Link removed from both titles");
     router.refresh();
   }
 
@@ -41,7 +39,7 @@ export function RemoveLinkButton({ linkId, summary }: Props) {
     <span className="row__end">
       {failed && (
         <span role="alert" className="error">
-          That did not go through. Try again.
+          Something went wrong. Try again.
         </span>
       )}
       <button

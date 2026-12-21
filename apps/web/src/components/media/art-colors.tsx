@@ -6,7 +6,6 @@ import { glowStyle } from "@/lib/titles";
 
 type Color = { hue: number; saturation: number };
 
-/** Colors measured in this tab, by image address, so a title shown twice is read once. */
 const measured = new Map<string, Promise<Color | null>>();
 
 function read(image: HTMLImageElement): Color | null {
@@ -24,10 +23,6 @@ function read(image: HTMLImageElement): Color | null {
   return dominantColor(rgb);
 }
 
-/**
- * Loads its own copy of the image to read, at an address of its own: the one on the page may
- * be cached from a load that was not allowed to be read, and must never fail because of this.
- */
 function colorOf(source: string): Promise<Color | null> {
   const known = measured.get(source);
   if (known) return known;
@@ -52,14 +47,9 @@ function colorOf(source: string): Promise<Color | null> {
   return color;
 }
 
-/** The sources already given a rule, and the sheet the rules go in. */
 const painted = new Set<string>();
 let sheet: CSSStyleSheet | null = null;
 
-/**
- * Colors every artwork showing this image through a rule of its own, so the elements React
- * rendered are never changed under it.
- */
 async function measure(source: string) {
   if (painted.has(source)) return;
   painted.add(source);
@@ -74,11 +64,6 @@ async function measure(source: string) {
   );
 }
 
-/**
- * Gives artwork whose color was never stored (suggestions, search results, titles nobody has
- * opened) the glow of its own image, as stored artwork has, measured as it comes near the
- * screen. Rendered once, by the app shell.
- */
 export function ArtColors() {
   useEffect(() => {
     if (!sheet) {

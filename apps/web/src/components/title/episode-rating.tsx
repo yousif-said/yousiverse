@@ -11,41 +11,33 @@ import {
 } from "@yousiverse/ui/components/dialog";
 import Link from "next/link";
 import { type ReactElement, useState } from "react";
+import type { RatingTarget } from "@/lib/targets";
 import { useTRPC } from "@/trpc/client";
 import { RatingDialControl } from "./rating-dial-control";
 
 type Props = {
-  episodeId: string;
-  /** The episode's name, the dialog's heading. */
+  target: Exclude<RatingTarget, { mediaId: string }>;
   name: string;
-  /** Which episode it is: "Season 2, episode 4". */
   place: string;
-  /** The episode's own page, for its reviews and everything else. */
-  href: string;
-  /** What opens the dialog: a button. */
+  href?: string;
+  stayAt?: string;
   children: ReactElement;
 };
 
-/**
- * Rates one episode in a dialog, from a show's or a season's list of episodes, so rating a
- * run of them never leaves the page. It is the same dial as on the episode's page, and the
- * first rating marks the episode watched there too.
- */
-export function EpisodeRating({ episodeId, name, place, href, children }: Props) {
+export function RatingInDialog({ target, name, place, href, stayAt, children }: Props) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
-  const target = { episodeId };
   const summary = useQuery({ ...trpc.ratings.summary.queryOptions({ target }), enabled: open });
   const bars = useQuery({ ...trpc.ratings.distribution.queryOptions({ target }), enabled: open });
 
   function changeOpen(next: boolean) {
     setOpen(next);
-    // A rating saved here is read afresh the next time the dialog opens.
+    if (next && stayAt) window.history.replaceState(null, "", stayAt);
     if (!next) void queryClient.invalidateQueries(trpc.ratings.pathFilter());
   }
 
-  const reviewsLink = (
+  const reviewsLink = href && (
     <Link className="btn btn--ghost mr-auto" href={href} prefetch={false}>
       Reviews and more
     </Link>
@@ -68,7 +60,7 @@ export function EpisodeRating({ episodeId, name, place, href, children }: Props)
             following={[]}
             average={summary.data.average}
             count={summary.data.count}
-            alsoDone="Episode marked watched"
+            alsoDone="Rating saved"
             keptBy={null}
             inDialog={{ aside: reviewsLink, onSaved: () => changeOpen(false) }}
           />
@@ -76,7 +68,7 @@ export function EpisodeRating({ episodeId, name, place, href, children }: Props)
           <>
             {summary.isError || bars.isError ? (
               <p role="alert" className="error">
-                The rating could not be loaded. Check your connection and try again.
+                Couldn't load the rating. Try again.
               </p>
             ) : (
               <div className="dial dial--waiting" aria-busy="true" />

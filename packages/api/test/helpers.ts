@@ -5,10 +5,6 @@ import type { Context } from "../src/trpc";
 
 export const anonymous = appRouter.createCaller({ db, session: null });
 
-/**
- * Someone signed in who has no row of their own: for procedures that only ask whether the
- * caller is signed in, such as the ones that may fetch a title from its provider.
- */
 export const signedIn = appRouter.createCaller({
   db,
   session: {
@@ -21,11 +17,6 @@ export const signedIn = appRouter.createCaller({
   } as NonNullable<Context["session"]>,
 });
 
-/**
- * Creates a user and returns an API caller signed in as them. Their username is their name in
- * lowercase, unless `username: false` leaves them without a profile. `emailVerified: false`
- * makes them someone whose email address was never confirmed.
- */
 export async function signedInAs(
   name: string,
   options: { username?: false; emailVerified?: false } = {},
@@ -43,7 +34,6 @@ export async function signedInAs(
       lastName: rest.join(" ") || null,
     });
   }
-  // The API reads only `session.user`; the rest of Better Auth's session is not needed here.
   const session = { user } as NonNullable<Context["session"]>;
   return { user: { id, name }, caller: appRouter.createCaller({ db, session }) };
 }

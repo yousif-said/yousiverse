@@ -5,7 +5,6 @@ import { expect, test } from "./test";
 const menu = (page: Page) => page.getByRole("button", { name: "Open menu" });
 const drawer = (page: Page) => page.getByRole("complementary");
 
-/** Every place a signed-in person can go, by the name the menu gives it. */
 const PLACES = [
   ["Home", "/"],
   ["Library", "/library"],
@@ -33,18 +32,15 @@ test("reaches every place from the menu on a phone", async ({ page }) => {
     );
   }
 
-  // Choosing a place goes there and closes the menu.
   await drawer(page).getByRole("link", { name: "Library", exact: true }).click();
   await expect(page).toHaveURL("/library");
   await expect(drawer(page)).toBeHidden();
 
-  // Escape closes it too, and the profile, settings, help, theme and sign out are in it.
   await menu(page).click();
   await page.keyboard.press("Escape");
   await expect(drawer(page)).toBeHidden();
   await expect(menu(page)).toBeFocused();
 
-  // So does a tap anywhere outside the drawer.
   await menu(page).click();
   await expect(drawer(page)).toBeVisible();
   const screen = page.viewportSize();
@@ -63,12 +59,20 @@ test("reaches every place from the menu on a phone", async ({ page }) => {
   await page.getByRole("menuitem", { name: "Settings" }).click();
   await expect(page).toHaveURL("/settings");
 
-  // Search has its own button beside the menu.
   await page.getByRole("banner").getByRole("button", { name: "Search" }).click();
   await expect(page.getByRole("dialog", { name: "Search" })).toBeVisible();
 });
 
 test("fits every main page on a phone without scrolling sideways", async ({ page }) => {
+  await page.goto("/sign-in");
+  const logoBox = await page.locator(".door .brand .logo").boundingBox();
+  expect(logoBox?.width ?? 0).toBeGreaterThanOrEqual(48);
+  expect(logoBox?.height ?? 0).toBeGreaterThanOrEqual(48);
+  const signInOverflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(signInOverflow, "/sign-in is wider than the screen").toBeLessThanOrEqual(0);
+
   await signIn(page);
   await page.goto("/movies/603");
   await expect(page.getByRole("heading", { level: 1, name: "The Matrix" })).toBeVisible();
@@ -79,6 +83,7 @@ test("fits every main page on a phone without scrolling sideways", async ({ page
     "/lists",
     "/youniverses",
     "/recommendations",
+    "/recommendations/hidden",
     "/discover",
     "/for-us",
     "/creators/person/9340",
@@ -105,18 +110,15 @@ test("fits every main page on a phone without scrolling sideways", async ({ page
 });
 
 test("keeps a tall dialog's parts whole on a short screen, and scrolls it", async ({ page }) => {
-  // An in-app browser on a phone leaves little height: the picture dialog is taller than this.
   await page.setViewportSize({ width: 390, height: 560 });
   await signIn(page);
   await page.goto("/settings");
   await page.getByRole("button", { name: "Change picture" }).click();
   const dialog = page.getByRole("dialog", { name: "Your picture" });
 
-  // The tabs keep their height instead of being squeezed to a line.
   const tabs = await dialog.getByRole("group", { name: "Kind of picture" }).boundingBox();
   expect(tabs?.height).toBeGreaterThan(30);
 
-  // The buttons come after the choices, never over them.
   const save = dialog.getByRole("button", { name: "Save picture" });
   await save.scrollIntoViewIfNeeded();
   const [choices, button] = await Promise.all([
@@ -133,7 +135,6 @@ test("keeps the search palette's rows above a phone's keyboard", async ({ page }
   await palette.getByRole("combobox", { name: "Search" }).fill("hades");
   await expect(palette.getByRole("option").nth(6)).toBeAttached();
 
-  // A keyboard leaves about this much of the screen to see.
   const seen = 340;
   await page.setViewportSize({ width: page.viewportSize()?.width ?? 390, height: seen });
   await expect
@@ -143,7 +144,6 @@ test("keeps the search palette's rows above a phone's keyboard", async ({ page }
     })
     .toBeLessThanOrEqual(seen);
 
-  // Every row can still be reached, by scrolling the list inside what can be seen.
   const last = palette.getByRole("option").last();
   await last.scrollIntoViewIfNeeded();
   const row = await last.boundingBox();

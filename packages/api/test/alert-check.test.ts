@@ -5,7 +5,6 @@ import { runAlertCheck } from "../src/alerts/check";
 import type { StepRunner } from "../src/step-runner";
 import { signedInAs } from "./helpers";
 
-/** Runs each step at once, as the job runner does the first time, and notes the step names. */
 function recordingRunner() {
   const names: string[] = [];
   const runStep: StepRunner = (name, work) => {
@@ -52,7 +51,6 @@ describe("runAlertCheck", () => {
 
   it("refreshes, triggers, and emails in one run, then has nothing left to do", async () => {
     const ada = await signedInAs("Ada");
-    // The Matrix can be streamed in the recorded answers; the alert predates the app knowing.
     const [matrix] = await db
       .insert(media)
       .values({ type: "movie", title: "The Matrix", provider: "tmdb", providerId: "603" })
@@ -88,14 +86,12 @@ describe("runAlertCheck", () => {
     const people = await Promise.all(
       Array.from({ length: 12 }, (_, index) => signedInAs(`Person${index}`)),
     );
-    // Twelve titles nobody can stream (no answer is recorded for them), in three batches.
     const titles = await addMovies(12, 910_000);
     await db.insert(alerts).values(
       titles.map(({ id }, index) => ({
         userId: people[index]?.user.id ?? "",
         mediaId: id,
         kind: "streamable" as const,
-        // Already found true, so each of the twelve people is owed an email.
         triggeredAt: new Date(),
         outcome: "now streaming on Tubi",
       })),

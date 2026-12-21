@@ -4,10 +4,8 @@ import { Text } from "./text";
 
 type Props = Omit<PressableProps, "children" | "style"> & {
   label: string;
-  /** Primary is ink on ivory; soft sits on the surface. */
   kind?: "primary" | "soft";
   busy?: boolean;
-  /** A chosen one among several, like a library status. */
   selected?: boolean;
 };
 

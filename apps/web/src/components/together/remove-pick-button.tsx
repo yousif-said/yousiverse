@@ -10,11 +10,9 @@ type Props = {
   clubId: string;
   mediaId: string;
   title: string;
-  /** Whether the viewer picked it, so putting it back keeps it theirs. */
   mine: boolean;
 };
 
-/** Takes a title out of a club's picks, for the member who picked it and for the club's owner. */
 export function RemovePickButton({ clubId, mediaId, title, mine }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
@@ -26,7 +24,6 @@ export function RemovePickButton({ clubId, mediaId, title, mine }: Props) {
     setFailed(false);
     try {
       await removePick.mutateAsync({ id: clubId, mediaId });
-      // Picking it again would credit the owner with someone else's pick, so only the picker gets Undo.
       toast(
         <>
           <cite>{title}</cite>: removed from the club's picks
@@ -73,7 +70,7 @@ export function RemovePickButton({ clubId, mediaId, title, mine }: Props) {
       </button>
       {failed && (
         <span className="error block" role="alert">
-          Could not remove it. Try again.
+          Couldn't remove it. Try again.
         </span>
       )}
     </>

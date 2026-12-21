@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ServiceMark } from "@/components/media/service-mark";
 import { agoLabel, dayOf, midSentence, usToday } from "@/lib/days";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, pluralize } from "@/lib/format";
 import { getQueryClient, trpc } from "@/trpc/server";
 import { ComingOut, NewTab, OffersLoading, OffersNote, OUTBOUND } from "./offers";
 import { AlertToggle } from "./offers-alert";
@@ -20,9 +20,6 @@ const ALERT_LABELS: Record<StreamingAlert, string> = {
   streamable: "Tell me when it can be streamed",
 };
 
-const listed = new Intl.ListFormat("en-US", { type: "conjunction" });
-const namesOf = (offers: Offer[]) => listed.format(offers.map((offer) => offer.service));
-
 function Tile({ offer }: { offer: Offer }) {
   return (
     <a className="svc" href={offer.url} {...OUTBOUND}>
@@ -38,16 +35,13 @@ async function Offers({ title }: Props) {
   const queryClient = getQueryClient();
   const { mediaId } = title;
   const isShow = title.type === "tv";
-  // Nothing streams a title before it is out, so its offers are not asked for until then.
   const comingOn = title.releaseDate && title.releaseDate > usToday() ? title.releaseDate : null;
   const [alerts, availability] = await Promise.all([
     queryClient.fetchQuery(trpc.alerts.forTitle.queryOptions({ mediaId })),
     comingOn ? null : queryClient.fetchQuery(trpc.availability.streaming.queryOptions({ mediaId })),
   ]);
 
-  /** The button for one kind of alert, pressed while the viewer has that alert waiting. */
   const alertToggle = (kind: StreamingAlert, setLabel?: string) => {
-    // An alert that already came through is done; it is on the alerts page, not here.
     const waiting = alerts.alerts.find((alert) => alert.kind === kind && !alert.triggeredAt);
     return (
       <AlertToggle
@@ -65,23 +59,17 @@ async function Offers({ title }: Props) {
       <ComingOut
         label={isShow ? "Premieres" : "In theaters"}
         date={comingOn}
-        note="Streaming details appear once it is out."
+        note="Streaming details appear at release"
         action={alertToggle("streamable")}
       />
     );
   }
   if (!availability?.offers) {
-    return (
-      <OffersNote>
-        Where to watch this could not be checked right now. Try again in a little while.
-      </OffersNote>
-    );
+    return <OffersNote>Couldn't check where to watch</OffersNote>;
   }
 
   const { offers } = availability;
   const ofKind = (kind: Offer["kind"]) => offers.filter((offer) => offer.kind === kind);
-  // Each of the viewer's own services that has it is a way to watch now; the rows under that
-  // list everywhere else.
   const mine = offers.filter((offer) => offer.included);
   const elsewhere = ofKind("subscription").filter((offer) => !offer.included);
   const hasSubscriptions = availability.subscriptionCount > 0;
@@ -105,10 +93,7 @@ async function Offers({ title }: Props) {
   ) : (
     alertToggle("streamable")
   );
-  // The lead holds one action. When that is the alert about the viewer's own services and
-  // nothing streams the title at all, the wider alert goes in the footer.
   const alsoStreamable = hasSubscriptions && mine.length === 0 && !canBeStreamed;
-  // "Select your subscriptions" in the lead already goes to Settings.
   const accountLinked = hasSubscriptions || !canBeStreamed;
   const accountLink = (
     <Link className="link" href="/settings/subscriptions">
@@ -136,14 +121,18 @@ async function Offers({ title }: Props) {
         <div className="offers__now offers__now--plain">
           <div>
             <span className="label">
-              {hasSubscriptions ? "Not on your subscriptions" : "Streaming"}
+              {hasSubscriptions && elsewhere.length > 0 ? "Not on your subscriptions" : "Streaming"}
             </span>
             <p className="offers__says">
               {offers.length === 0
-                ? "Not available to stream, rent, or buy in the US right now."
+                ? "Not available in the US right now"
                 : elsewhere.length > 0
-                  ? `Streaming on ${namesOf(elsewhere)}.`
-                  : "Not on any subscription."}
+                  ? `On ${pluralize(elsewhere.length, "other service")}`
+                  : ofKind("free").length > 0
+                    ? "Available free with ads"
+                    : ofKind("rent").length > 0 || ofKind("buy").length > 0
+                      ? "Rent or buy only"
+                      : "Not on any subscription"}
             </p>
           </div>
           {leadAction}
@@ -167,13 +156,11 @@ async function Offers({ title }: Props) {
 
       <div className="offers__foot">
         <span>
-          US only{isShow && ", prices per episode"}. Refreshed {checked}
-          {availability.outOfDate && ", and it could not be checked again just now"}. Streaming data
-          from{" "}
+          US only{isShow && ", per episode"} · Checked {checked}
+          {availability.outOfDate && " (refresh failed)"} · Data from{" "}
           <a className="link" href="https://www.watchmode.com" {...OUTBOUND}>
             Watchmode
           </a>
-          .
         </span>
         {alsoStreamable ? (
           <div className="offers__more">
@@ -188,7 +175,6 @@ async function Offers({ title }: Props) {
   );
 }
 
-/** Where a movie or show can be watched, the viewer's own services first, with its alerts. */
 export async function WhereToWatch({ title }: Props) {
   return (
     <Suspense fallback={<OffersLoading>Checking where to watch…</OffersLoading>}>

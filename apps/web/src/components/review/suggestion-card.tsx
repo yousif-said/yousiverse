@@ -9,9 +9,7 @@ import { useTRPC } from "@/trpc/client";
 
 type Props = {
   suggestionId: string;
-  /** The suggestion in words, for the buttons' accessible names. */
   summary: string;
-  /** The two titles and what is said about them. */
   children: React.ReactNode;
 };
 
@@ -22,7 +20,6 @@ const SETTLED: Record<Decision, string> = {
   reject: "Suggestion rejected. It will not be raised again.",
 };
 
-/** One suggested link waiting in the queue, with the two buttons that settle it. */
 export function SuggestionCard({ suggestionId, summary, children }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
@@ -31,11 +28,9 @@ export function SuggestionCard({ suggestionId, summary, children }: Props) {
   const reject = useMutation(trpc.links.reject.mutationOptions());
   const [settled, setSettled] = useState(false);
   const [problem, setProblem] = useState<string>();
-  // A ref as well as state: two key presses can land before the buttons redraw as busy.
   const deciding = useRef(false);
   const busy = approve.isPending || reject.isPending;
 
-  /** Keeps a keyboard in the queue: the card is about to go, so its neighbor takes the focus. */
   function passFocusOn() {
     const here = card.current;
     if (!here?.contains(document.activeElement)) return;
@@ -65,13 +60,11 @@ export function SuggestionCard({ suggestionId, summary, children }: Props) {
     router.refresh();
   }
 
-  // Gone at once, so the next key press lands on the next suggestion while the page catches up.
   if (settled) return null;
   return (
     <div className="pair" ref={card}>
       {children}
       <div className="pair__act">
-        {/* Marked busy rather than disabled: a disabled button would drop the keyboard's focus. */}
         <button
           type="button"
           className="btn btn--sm btn--primary"

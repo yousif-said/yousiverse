@@ -1,10 +1,9 @@
 import { sql } from "drizzle-orm";
-import { index, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import { index, integer, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { users } from "./auth";
 import { visibility } from "./library";
 import { media, mediaType } from "./media";
 
-/** A named collection of titles of any type, made by one person. */
 export const lists = pgTable(
   "lists",
   {
@@ -15,7 +14,6 @@ export const lists = pgTable(
     name: text().notNull(),
     description: text(),
     visibility: visibility().notNull().default("public"),
-    // The media types the list is for. Empty means any, which is what most lists are.
     mediaTypes: mediaType().array().notNull().default(sql`'{}'`),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
     updatedAt: timestamp({ withTimezone: true })
@@ -23,7 +21,7 @@ export const lists = pgTable(
       .$onUpdate(() => new Date())
       .notNull(),
   },
-  (table) => [index().on(table.userId)],
+  (table) => [index().on(table.userId), index().on(table.userId, table.updatedAt)],
 );
 
 export const listItems = pgTable(
@@ -36,7 +34,7 @@ export const listItems = pgTable(
     mediaId: uuid()
       .notNull()
       .references(() => media.id, { onDelete: "cascade" }),
-    // Items are shown in the order they were added.
+    position: integer(),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [unique().on(table.listId, table.mediaId), index().on(table.mediaId)],

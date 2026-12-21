@@ -13,24 +13,24 @@ import {
 import { Textarea } from "@yousiverse/ui/components/textarea";
 import Link from "next/link";
 import { useId, useState } from "react";
+import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
 import { CheckRow } from "./check-row";
 
-// Matches the limits the API enforces.
 const MAX_NOTE_LENGTH = 280;
 const MAX_FRIENDS_AT_ONCE = 10;
-/** With more friends than this, a box narrows the list by name. */
 const SEARCH_FROM = 8;
 
-type Props = { mediaId: string; title: string };
+type Props = { mediaId: string; title: string; className?: string; label?: string };
 
-/**
- * Recommends a title to friends, with a few words if the person likes. Nothing is sent until
- * Send is pressed. A friend already sent this title is shown as such and cannot be sent it again.
- */
-export function RecommendButton({ mediaId, title }: Props) {
+export function RecommendButton({
+  mediaId,
+  title,
+  className = "btn btn--sm btn--soft",
+  label = "Recommend",
+}: Props) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const noteId = useId();
@@ -58,7 +58,7 @@ export function RecommendButton({ mediaId, title }: Props) {
     try {
       await send.mutateAsync({ mediaId, usernames: chosen, note: note || undefined });
     } catch {
-      setProblem("That could not be sent. Check your connection and try again.");
+      setProblem("Couldn't send recommendation. Try again.");
       return;
     }
     await queryClient.invalidateQueries({
@@ -83,9 +83,9 @@ export function RecommendButton({ mediaId, title }: Props) {
       }}
     >
       <DialogTrigger asChild>
-        <button type="button" className="btn btn--sm btn--soft">
+        <button type="button" className={className}>
           <Icon name="user" size="sm" />
-          Recommend
+          {label}
         </button>
       </DialogTrigger>
       <DialogContent>
@@ -93,24 +93,21 @@ export function RecommendButton({ mediaId, title }: Props) {
           <DialogTitle>Recommend to a friend</DialogTitle>
           {friends.isError || sent.isError ? (
             <p role="alert" className="error">
-              Your friends could not be loaded. Check your connection and try again.
+              Couldn't load friends. Try again.
             </p>
           ) : !friends.data || !sent.data ? (
             <p className="dim" role="status">
-              Loading your friends
+              Loading friends…
             </p>
           ) : everyone.length === 0 ? (
             <p className="dim">
-              Friends are users who follow each other.{" "}
               <Link className="link" href="/people">
                 Find users
               </Link>
             </p>
           ) : (
             <>
-              <DialogDescription>
-                They will see <cite>{title}</cite> in their notifications.
-              </DialogDescription>
+              <DialogDescription>Shows up in their notifications</DialogDescription>
               {everyone.length > SEARCH_FROM && (
                 <div className="field">
                   <label className="sr-only" htmlFor={searchId}>
@@ -128,7 +125,7 @@ export function RecommendButton({ mediaId, title }: Props) {
                 </div>
               )}
               <ul className="rows rows--scroll">
-                {shown.map(({ username, name }) => {
+                {shown.map(({ username, name, picture }) => {
                   const already = sent.data.includes(username);
                   const ticked = chosen.includes(username);
                   return (
@@ -136,6 +133,9 @@ export function RecommendButton({ mediaId, title }: Props) {
                       key={username}
                       checked={ticked || already}
                       disabled={already || (full && !ticked)}
+                      leading={
+                        <Avatar username={username} name={name} picture={picture} size={32} />
+                      }
                       onChange={(on) =>
                         setChosen((now) =>
                           on ? [...now, username] : now.filter((each) => each !== username),
@@ -147,9 +147,11 @@ export function RecommendButton({ mediaId, title }: Props) {
                   );
                 })}
               </ul>
-              {shown.length === 0 && <p className="dim">No friend by that name.</p>}
+              {shown.length === 0 && <p className="dim">No friend by that name</p>}
               <div className="field">
-                <label htmlFor={noteId}>Add a note (optional)</label>
+                <label htmlFor={noteId}>
+                  Note <span className="hint">(optional)</span>
+                </label>
                 <Textarea id={noteId} name="note" maxLength={MAX_NOTE_LENGTH} rows={2} />
               </div>
             </>

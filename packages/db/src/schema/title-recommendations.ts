@@ -3,10 +3,6 @@ import { check, index, pgTable, text, timestamp, unique, uuid } from "drizzle-or
 import { users } from "./auth";
 import { media } from "./media";
 
-/**
- * One person telling a friend "you should try this", with a few words if they like. Once per
- * friend and title. The friend can add it to their want list, or dismiss it, which only hides it.
- */
 export const titleRecommendations = pgTable(
   "title_recommendations",
   {
@@ -22,7 +18,6 @@ export const titleRecommendations = pgTable(
       .references(() => media.id, { onDelete: "cascade" }),
     note: text(),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
-    // When the friend was shown it among their notifications. Null until then.
     seenAt: timestamp({ withTimezone: true }),
     dismissedAt: timestamp({ withTimezone: true }),
   },

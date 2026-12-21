@@ -28,7 +28,6 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-/** A stand-in for Next's `after`: keeps the work so a test can run it when it chooses. */
 function collectingLater() {
   const tasks: (() => Promise<void>)[] = [];
   return { tasks, later: (task: () => Promise<void>) => void tasks.push(task) };
@@ -39,17 +38,35 @@ describe("catalog.search", () => {
     const { results, unavailable } = await caller.catalog.search({ query: "severance" });
 
     expect(unavailable).toEqual([]);
-    // A show is drawn as a screen, so it comes with a wide image as well as its poster.
     expect(results).toContainEqual({
       type: "tv",
       providerId: SEVERANCE,
       title: "Severance",
+      releaseDate: "2022-02-17",
       releaseYear: 2022,
       posterUrl: expect.stringContaining("/w342/"),
       backdropUrl: expect.stringContaining("/w1280/"),
       popularity: expect.any(Number),
-      // How well it answers the search, so answers that arrive apart can be put in one order.
       score: expect.any(Number),
+      status: null,
+    });
+  });
+
+  it("says when every movie, show, and game comes out, by the stored US date where there is one", async () => {
+    const { caller: ada } = await signedInAs("Ada");
+    const before = await ada.catalog.search({ query: "hades", types: ["game"] });
+    expect(before.results.find((game) => game.providerId === HADES)?.releaseDate).toMatch(/^2020-/);
+
+    await db.insert(media).values({
+      type: "game",
+      title: "Hades",
+      provider: "igdb",
+      providerId: HADES,
+      releaseDate: "2099-01-01",
+    });
+    const after = await ada.catalog.search({ query: "hades", types: ["game"] });
+    expect(after.results.find((game) => game.providerId === HADES)).toMatchObject({
+      releaseDate: "2099-01-01",
       status: null,
     });
   });
@@ -60,16 +77,13 @@ describe("catalog.search", () => {
     expect(results).toContainEqual(
       expect.objectContaining({ type: "game", providerId: HADES, title: "Hades" }),
     );
-    // The media take turns, so no medium's matches are buried under another's.
     expect(new Set(results.slice(0, 3).map((result) => result.type)).has("game")).toBe(true);
   });
 
   it("puts the closest name first, and the best known among namesakes", async () => {
     const { results } = await caller.catalog.search({ query: "hades", types: ["game"] });
 
-    // IGDB itself lists an unknown game called "Hades" before the one everybody means.
     expect(results[0]).toMatchObject({ providerId: HADES, title: "Hades" });
-    // Its well-known sequel comes before the namesakes nobody has heard of.
     expect(results[1]?.title).toBe("Hades II");
     expect(results[2]?.title).toBe("Hades");
     const scores = results.map((result) => result.score);
@@ -87,7 +101,6 @@ describe("catalog.search", () => {
       name: "Lana Wachowski",
       knownFor: "Directing",
     });
-    // People make films and shows, so a search of games or books alone names none.
     const games = await caller.catalog.search({ query: "lana wachowski", types: ["game"] });
     expect(games.creators.people).toEqual([]);
 
@@ -101,7 +114,6 @@ describe("catalog.search", () => {
   it("asks a provider once for the same search, and again after it fails", async () => {
     const searchAll = vi.spyOn(tmdb, "searchAll");
 
-    // Movies and shows are two questions to the site and one to TMDB.
     await caller.catalog.search({ query: "severance", types: ["movie"] });
     await caller.catalog.search({ query: "severance", types: ["tv"] });
     expect(searchAll).toHaveBeenCalledTimes(1);
@@ -136,7 +148,6 @@ describe("catalog.search", () => {
     const ada = await signedInAs("Ada");
     const grace = await signedInAs("Grace");
     const { id: mediaId } = await ada.caller.media.game({ providerId: HADES });
-    // A movie that happens to share the game's provider id is a different title.
     const [sameId] = await db
       .insert(media)
       .values({ type: "movie", title: "Same id", provider: "tmdb", providerId: HADES })
@@ -232,7 +243,6 @@ describe("signed out", () => {
 
   it("previews nothing for a title nobody has opened, and stores nothing", async () => {
     expect(await anonymous.catalog.preview({ type: "tv", providerId: SEVERANCE })).toBeNull();
-    // The right id under the wrong medium is a different address, so it matches nothing.
     await caller.media.movie({ providerId: MATRIX });
     expect(await anonymous.catalog.preview({ type: "tv", providerId: MATRIX })).toBeNull();
     expect(await db.$count(media)).toBe(1);

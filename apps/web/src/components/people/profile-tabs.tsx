@@ -1,33 +1,43 @@
 import Link from "next/link";
+import { PhoneFilters } from "@/components/library/phone-filters";
 import { Thumb } from "@/components/media/artwork";
 import { Medium } from "@/components/media/medium";
+import { StatusMenu } from "@/components/media/status-menu";
 import { TitleCard, Wall } from "@/components/media/title-card";
 import { Spoiler } from "@/components/title/spoiler";
 import { ClubTile } from "@/components/together/club-tile";
 import { ListTile } from "@/components/together/list-tile";
-import { GenreFilter } from "@/components/ui/genre-filter";
 import { LinkSegmented } from "@/components/ui/link-tabs";
 import { ShowMore } from "@/components/ui/show-more";
+import { SortMenu } from "@/components/ui/sort-menu";
 import { agoLabel, dayOf } from "@/lib/days";
 import { formatRating } from "@/lib/format";
 import { LIBRARY_STATUSES, type LibraryStatus, STATUS_LABELS, statusLabel } from "@/lib/library";
+import { getMarks } from "@/lib/marks";
 import { MEDIA, type MediaType, mediaPath } from "@/lib/media";
-import { PROFILE_STEP, type ProfileTab, profilePath, profileTabPath } from "@/lib/profile";
+import {
+  PROFILE_SORT_LABELS,
+  PROFILE_SORTS,
+  PROFILE_STEP,
+  type ProfileSort,
+  type ProfileTab,
+  profilePath,
+  profileTabPath,
+} from "@/lib/profile";
 import { getQueryClient, trpc } from "@/trpc/server";
 import { TheirScore } from "./their-score";
 
-/** Whose profile a tab belongs to, and whether the person looking is its owner. */
 type Owner = {
   username: string;
   isOwner: boolean;
-  /** The owner asked to see their profile as everyone else does. */
   asOthers?: true;
 };
 
 type LibraryProps = Owner & {
+  canEditStatus?: boolean;
   type?: MediaType;
   status?: LibraryStatus;
-  genre?: string;
+  sort?: ProfileSort;
   show?: number;
 };
 
@@ -36,22 +46,20 @@ type TabAsked = {
   asOthers?: true;
   type?: MediaType;
   status?: LibraryStatus;
+  sort?: ProfileSort;
   show?: number;
-  genre?: string;
 };
 
-// One more than is shown says whether there is more to show.
 const limitFor = (show?: number) => (show ?? PROFILE_STEP) + 1;
 
-/** What each tab asks the API for. */
 const tabQueries = {
-  library: ({ username, asOthers, type, status, show, genre }: TabAsked) =>
+  library: ({ username, asOthers, type, status, sort, show }: TabAsked) =>
     trpc.profiles.library.queryOptions({
       username,
       asOthers,
       type,
       status,
-      genre,
+      sort,
       limit: limitFor(show),
     }),
   reviews: ({ username, asOthers, show }: TabAsked) =>
@@ -62,10 +70,6 @@ const tabQueries = {
     trpc.profiles.clubs.queryOptions({ username, asOthers }),
 };
 
-/**
- * Starts a tab's query without waiting for it. The profile page does this beside the profile's
- * own lookup, so the tab need not wait for that first.
- */
 export function prefetchTab(tab: ProfileTab, asked: TabAsked): void {
   const queryClient = getQueryClient();
   switch (tab) {
@@ -84,83 +88,98 @@ export function prefetchTab(tab: ProfileTab, asked: TabAsked): void {
   }
 }
 
-/** The part of a person's library the viewer may see, with its filters as links. */
 export async function ProfileLibrary({
   username,
   isOwner,
   asOthers,
+  canEditStatus = false,
   type,
   status,
-  genre,
+  sort = "rating",
   show,
 }: LibraryProps) {
   const shown = show ?? PROFILE_STEP;
   const queryClient = getQueryClient();
-  // The profile has already asked for its stats, which count the titles of each medium shown.
-  const [found, stats, genres] = await Promise.all([
-    queryClient.fetchQuery(tabQueries.library({ username, asOthers, type, status, show, genre })),
+  const [found, stats] = await Promise.all([
+    queryClient.fetchQuery(tabQueries.library({ username, asOthers, type, status, sort, show })),
     queryClient.fetchQuery(trpc.profiles.stats.queryOptions({ username, asOthers })),
-    queryClient.fetchQuery(trpc.profiles.libraryGenres.queryOptions({ username, asOthers, type })),
   ]);
   const entries = found.slice(0, shown);
-  const filtered = Boolean(type || status || genre);
+  const viewerMarks =
+    canEditStatus && !isOwner ? await getMarks(entries.map((entry) => entry.mediaId)) : null;
+  const filtered = Boolean(type || status);
 
   return (
     <>
-      {/* The profile's own tabs are the one split of the page; these only narrow what is under it. */}
-      <div className="toolbar toolbar--first">
-        <LinkSegmented
-          small
-          label="Filter library by type"
-          choices={[
-            {
-              href: profilePath(username, undefined, status, undefined, asOthers, genre),
-              label: "Everything",
-              current: !type,
-            },
-            ...stats.media.map((medium) => ({
-              href: profilePath(username, medium.type, status, undefined, asOthers, genre),
-              label: MEDIA[medium.type].label,
-              count: medium.titles,
-              current: medium.type === type,
-              icon: MEDIA[medium.type].icon,
-              iconClassName: medium.type === type ? undefined : `c-${medium.type}`,
-            })),
-          ]}
-        />
-        <LinkSegmented
-          small
-          label="Filter library by status"
-          choices={[
-            {
-              href: profilePath(username, type, undefined, undefined, asOthers, genre),
-              label: "Any status",
-              current: !status,
-            },
-            ...LIBRARY_STATUSES.map((option) => ({
-              href: profilePath(username, type, option, undefined, asOthers, genre),
-              label: STATUS_LABELS[option],
-              current: option === status,
-            })),
-          ]}
-        />
-        <GenreFilter
-          genres={genres}
-          chosen={genre}
-          hrefFor={(to) => profilePath(username, type, status, undefined, asOthers, to)}
-        />
-      </div>
+      <PhoneFilters
+        chosen={[
+          ...(type ? [MEDIA[type].label] : []),
+          ...(status ? [STATUS_LABELS[status]] : []),
+          ...(sort === "rating" ? [] : [PROFILE_SORT_LABELS[sort]]),
+        ]}
+      >
+        <div className="toolbar toolbar--first">
+          <div className="toolbar__group max-w-full min-w-0">
+            <LinkSegmented
+              small
+              label="Filter library by type"
+              choices={[
+                {
+                  href: profilePath(username, undefined, status, undefined, asOthers, sort),
+                  label: "Everything",
+                  current: !type,
+                },
+                ...stats.media.map((medium) => ({
+                  href: profilePath(username, medium.type, status, undefined, asOthers, sort),
+                  label: MEDIA[medium.type].label,
+                  count: medium.titles,
+                  current: medium.type === type,
+                  icon: MEDIA[medium.type].icon,
+                  iconClassName: medium.type === type ? undefined : `c-${medium.type}`,
+                })),
+              ]}
+            />
+            <LinkSegmented
+              small
+              label="Filter library by status"
+              choices={[
+                {
+                  href: profilePath(username, type, undefined, undefined, asOthers, sort),
+                  label: "Any status",
+                  current: !status,
+                },
+                ...LIBRARY_STATUSES.map((option) => ({
+                  href: profilePath(username, type, option, undefined, asOthers, sort),
+                  label: STATUS_LABELS[option],
+                  current: option === status,
+                })),
+              ]}
+            />
+          </div>
+          <div className="toolbar__group max-w-full min-w-0">
+            <SortMenu
+              label="Sort library"
+              chosen={sort}
+              choices={PROFILE_SORTS.map((option) => ({
+                value: option,
+                label: PROFILE_SORT_LABELS[option],
+                href: profilePath(username, type, status, undefined, asOthers, option),
+              }))}
+            />
+          </div>
+        </div>
+      </PhoneFilters>
       {entries.length === 0 ? (
         <div className="empty">
           <p>
             {filtered
-              ? "Nothing in this library matches these filters."
-              : "Nothing in this library yet."}
+              ? "Nothing in this library matches these filters"
+              : "Nothing in this library yet"}
           </p>
           {filtered ? (
             <Link
               className="btn btn--soft btn--sm"
-              href={profilePath(username, undefined, undefined, undefined, asOthers)}
+              href={profilePath(username, undefined, undefined, undefined, asOthers, sort)}
               scroll={false}
             >
               Show the whole library
@@ -179,11 +198,26 @@ export async function ProfileLibrary({
             <TitleCard
               key={entry.mediaId}
               title={entry}
+              status={isOwner ? undefined : viewerMarks?.status.get(entry.mediaId)}
               meta={
                 <>
                   {!type && <Medium type={entry.type} label={false} />}
                   <TheirScore value={entry.rating} username={username} mine={isOwner} />
                   <span>{statusLabel(entry.status, entry.type)}</span>
+                  {canEditStatus && (
+                    <span className="card__acts">
+                      <StatusMenu
+                        mediaId={entry.mediaId}
+                        type={entry.type}
+                        title={entry.title}
+                        releaseDate={entry.releaseDate}
+                        status={isOwner ? entry.status : viewerMarks?.status.get(entry.mediaId)}
+                        rating={
+                          isOwner ? entry.rating : (viewerMarks?.rating.get(entry.mediaId) ?? null)
+                        }
+                      />
+                    </span>
+                  )}
                 </>
               }
             />
@@ -192,14 +226,13 @@ export async function ProfileLibrary({
       )}
       {found.length > shown && (
         <ShowMore
-          href={profilePath(username, type, status, shown + PROFILE_STEP, asOthers, genre)}
+          href={profilePath(username, type, status, shown + PROFILE_STEP, asOthers, sort)}
         />
       )}
     </>
   );
 }
 
-/** A person's reviews that the viewer may see, each beside what it is about. */
 export async function ProfileReviews({
   username,
   isOwner,
@@ -212,7 +245,7 @@ export async function ProfileReviews({
   if (reviews.length === 0) {
     return (
       <div className="empty">
-        <p>No reviews yet.{isOwner && " Write one from the page of anything you have finished."}</p>
+        <p>No reviews yet{isOwner ? ". Write one from any title you have finished" : ""}</p>
       </div>
     );
   }
@@ -266,13 +299,12 @@ export async function ProfileReviews({
   );
 }
 
-/** A person's lists that the viewer may see, as tiles. */
 export async function ProfileLists({ username, isOwner, asOthers }: Owner) {
   const lists = await getQueryClient().fetchQuery(tabQueries.lists({ username, asOthers }));
   if (lists.length === 0) {
     return (
       <div className="empty">
-        <p>No lists yet.</p>
+        <p>No lists yet</p>
         {isOwner && (
           <Link className="btn btn--soft btn--sm" href="/lists">
             Make a list
@@ -291,13 +323,12 @@ export async function ProfileLists({ username, isOwner, asOthers }: Owner) {
   );
 }
 
-/** The clubs a person is in that the viewer may see, as tiles. */
 export async function ProfileClubs({ username, isOwner, asOthers }: Owner) {
   const clubs = await getQueryClient().fetchQuery(tabQueries.clubs({ username, asOthers }));
   if (clubs.length === 0) {
     return (
       <div className="empty">
-        <p>No clubs yet.</p>
+        <p>No clubs yet</p>
         {isOwner && (
           <Link className="btn btn--soft btn--sm" href="/clubs">
             Find a club

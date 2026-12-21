@@ -6,8 +6,6 @@ describe("wikidata.getRelatedTitles", () => {
   it("lists what a movie is connected to, each work once under its closest relation", async () => {
     const related = await getRelatedTitles({ type: "movie", providerId: "603" });
 
-    // Wikidata names The Matrix Reloaded as what follows, as part of the series, and as part of
-    // the franchise; only the first is kept.
     expect(related.filter((other) => other.providerId === "604")).toEqual([
       {
         relation: "followed_by",

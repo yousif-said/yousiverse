@@ -4,18 +4,12 @@ import { toggledType } from "@/lib/type-filter";
 import { Icon } from "./icon";
 
 type Props = {
-  /** The types there is anything of; only these are offered. */
   offered: MediaType[];
   chosen: MediaType[];
-  /** The address with these types chosen. */
   hrefFor: (types: MediaType[]) => string;
   label: string;
 };
 
-/**
- * Narrows a page to some media types, any number of them at once. Nothing chosen shows every
- * type. Each choice is a link, so every view has its own address.
- */
 export function TypeFilter({ offered, chosen, hrefFor, label }: Props) {
   if (offered.length < 2) return null;
   return (

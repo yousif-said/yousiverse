@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Icon } from "@/components/ui/icon";
 import { type SearchView, searchPath } from "@/lib/media";
 
@@ -10,18 +10,22 @@ const DEBOUNCE_MS = 300;
 type Props = {
   initialQuery: string;
   type?: SearchView;
-  /** Search for people, at `/people`, instead of titles. The two are never mixed. */
   people?: boolean;
 };
 
 const peoplePath = (query: string) =>
   query ? `/people?q=${encodeURIComponent(query)}` : "/people";
 
-/** Searches as you type by keeping the query in the address; submits as a plain form without JS. */
 export function SearchField({ initialQuery, type, people = false }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [value, setValue] = useState(initialQuery);
+  const inputRef = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => {
+    setValue(initialQuery);
+  }, [initialQuery]);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -40,7 +44,7 @@ export function SearchField({ initialQuery, type, people = false }: Props) {
         action={people ? "/people" : "/search"}
         onSubmit={(event) => {
           event.preventDefault();
-          search(String(new FormData(event.currentTarget).get("q") ?? ""), 0);
+          search(value, 0);
         }}
       >
         {type && <input type="hidden" name="type" value={type} />}
@@ -50,10 +54,11 @@ export function SearchField({ initialQuery, type, people = false }: Props) {
         <div className="pal__in searchbar">
           <Icon name="search" size="lg" />
           <input
+            ref={inputRef}
             id="search-q"
             name="q"
             type="search"
-            defaultValue={initialQuery}
+            value={value}
             placeholder={
               people ? "Search users" : type === "creators" ? "Search creators" : "Search titles"
             }
@@ -62,8 +67,26 @@ export function SearchField({ initialQuery, type, people = false }: Props) {
             autoFocus={!people || initialQuery !== ""}
             maxLength={people ? 50 : 100}
             aria-busy={isPending}
-            onChange={(event) => search(event.currentTarget.value, DEBOUNCE_MS)}
+            onChange={(event) => {
+              const next = event.currentTarget.value;
+              setValue(next);
+              search(next, DEBOUNCE_MS);
+            }}
           />
+          {value.length > 0 && (
+            <button
+              type="button"
+              className="iconbtn iconbtn--sm"
+              aria-label="Clear search"
+              onClick={() => {
+                setValue("");
+                search("", 0);
+                inputRef.current?.focus();
+              }}
+            >
+              <Icon name="x" size="sm" />
+            </button>
+          )}
         </div>
       </form>
     </search>

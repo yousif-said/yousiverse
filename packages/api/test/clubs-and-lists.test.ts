@@ -56,7 +56,6 @@ describe("inviting friends to a club", () => {
       { username: "grace", name: "Grace", picture: null, isMember: false, invited: false },
     ]);
     await ada.caller.clubs.invite({ id: club.id, username: "grace" });
-    // Asking twice leaves one invitation.
     await ada.caller.clubs.invite({ id: club.id, username: "grace" });
     expect(await db.$count(clubInvites)).toBe(1);
     expect(await ada.caller.clubs.friendsToInvite({ id: club.id })).toMatchObject([
@@ -70,13 +69,13 @@ describe("inviting friends to a club", () => {
         name: "Quiet Club",
         description: null,
         mediaTypes: ["book"],
+        picture: null,
         memberCount: 1,
         by: "ada",
         byName: "Ada",
         byPicture: null,
       },
     ]);
-    // An invitation opens the door as the invite link does, and no further: no members listed.
     const seen = await grace.caller.clubs.get({ id: club.id });
     expect(seen).toMatchObject({
       isMember: false,
@@ -121,7 +120,6 @@ describe("inviting friends to a club", () => {
 
   it("invites friends only: not a follower, not a stranger, and never across a block", async () => {
     const club = await ada.caller.clubs.create(CLOSED);
-    // Linus follows Ada, but she does not follow him back.
     await linus.caller.follows.follow({ username: "ada" });
     await befriend(ada, grace);
     await grace.caller.safety.block({ username: "ada" });
@@ -169,7 +167,6 @@ describe("a club's details and its discussions", () => {
       name: "Readers",
       access: "public",
       mediaTypes: ["book"],
-      // A page from before banners were drawn from the media types may still send one.
       ...{ banner: "eclipse" },
     });
     expect(await ada.caller.clubs.get({ id: club.id })).not.toHaveProperty("banner");
@@ -210,7 +207,6 @@ describe("a club's details and its discussions", () => {
       providerId: "OL893414W",
     });
 
-    // The discussion outlives the pick, and the title itself.
     await db.delete(media);
     expect((await grace.caller.discussions.get({ id })).about).toBeNull();
   });
@@ -229,7 +225,6 @@ describe("a club's details and its discussions", () => {
     await expect(
       ada.caller.clubs.addFoundPick({ id: films.id, type: "tv", providerId: "95396" }),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });
-    // Refused before anything was asked of the provider or stored.
     expect(getMovie).not.toHaveBeenCalled();
     expect(await db.$count(media)).toBe(2);
 
@@ -251,7 +246,6 @@ describe("lists for some kinds of title", () => {
     const any = await ada.caller.lists.create({ name: "Everything" });
     const games = await ada.caller.lists.create({ name: "Games", mediaTypes: ["book", "game"] });
     expect(await ada.caller.lists.get({ id: any.id })).toMatchObject({ mediaTypes: [] });
-    // Kept in the app's own order, whatever order they were sent in.
     expect(await ada.caller.lists.get({ id: games.id })).toMatchObject({
       mediaTypes: ["game", "book"],
     });
@@ -288,7 +282,6 @@ describe("lists for some kinds of title", () => {
 
     await ada.caller.lists.removeItem({ listId: list.id, mediaId: titles.hades });
     await ada.caller.lists.update({ id: list.id, name: "Books", mediaTypes: ["book"] });
-    // Naming no kind opens it to everything again; leaving the field out changes nothing.
     await ada.caller.lists.update({ id: list.id, name: "Books still" });
     expect(await ada.caller.lists.get({ id: list.id })).toMatchObject({ mediaTypes: ["book"] });
     await ada.caller.lists.update({ id: list.id, name: "Open", mediaTypes: [] });
@@ -343,7 +336,6 @@ describe("the clubs on a person's profile", () => {
     expect(await ada.caller.profiles.stats({ username: "grace" })).toMatchObject({
       counts: { clubs: 2 },
     });
-    // Someone in neither still sees only the public one.
     expect(await linus.caller.profiles.clubs({ username: "grace" })).toMatchObject([
       { name: "Open Shelf" },
     ]);

@@ -6,7 +6,6 @@ async function addToList(page: Page, path: string, listName: string) {
   await page.goto(path);
   await page.getByRole("button", { name: "Add to a list" }).click();
   await page.getByRole("checkbox", { name: new RegExp(`^${listName}`) }).click();
-  // Ticking changes nothing; Save is what stores it.
   const stored = page.waitForResponse(/lists\.addItem/);
   await page.getByRole("dialog").getByRole("button", { name: "Save" }).click();
   await stored;
@@ -26,7 +25,7 @@ test("makes a list, fills it from title pages, shares it, then hides and deletes
   await page.getByRole("button", { name: "Create list" }).click();
   await expect(page).toHaveURL(/\/lists\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1, name: "Weekend picks" })).toBeVisible();
-  await expect(page.getByText("This list is empty.")).toBeVisible();
+  await expect(page.getByText("This list is empty")).toBeVisible();
   const listUrl = page.url();
 
   await addToList(page, "/games/113112", "Weekend picks");
@@ -36,7 +35,6 @@ test("makes a list, fills it from title pages, shares it, then hides and deletes
   await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
 
   await page.goto("/lists");
-  // Lists by people they follow are on the page too, so open theirs from "Your lists".
   await page
     .getByRole("region", { name: "Your lists" })
     .getByRole("link", { name: /Weekend picks.*2 titles/ })
@@ -46,7 +44,6 @@ test("makes a list, fills it from title pages, shares it, then hides and deletes
   await expect(titles.first()).toContainText("Hades");
   await expect(titles.last()).toContainText("The Matrix");
 
-  // A public list can be opened by anyone else with an account, but not changed.
   const visitor = await browser.newPage();
   await signIn(visitor);
   await visitor.goto(listUrl);
@@ -107,7 +104,6 @@ test("makes a list for books only, fills it by searching, and keeps other kinds 
   await expect(titles).toHaveCount(1);
   await expect(titles).toContainText("Piranesi");
 
-  // A movie's page shows the list, and why it cannot be ticked.
   await page.goto("/movies/603");
   await page.getByRole("button", { name: "Add to a list" }).click();
   const choice = page.getByRole("checkbox", { name: /^Books to finish/ });

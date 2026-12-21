@@ -13,11 +13,9 @@ import { problemFrom } from "./problem";
 type Props = {
   club: Pick<Club, "id" | "name" | "access">;
   isMember: boolean;
-  /** The invite code the visitor arrived with, which an invite-only club needs to let them in. */
   invite?: string;
 };
 
-/** Joins a club, or leaves it. A club's owner is not shown this: they cannot leave. */
 export function ClubMembership({ club, isMember, invite }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
@@ -27,7 +25,6 @@ export function ClubMembership({ club, isMember, invite }: Props) {
   const inviteOnly = club.access === "invite_only";
 
   async function change() {
-    // There is no way back into an invite-only club without its link, so make sure first.
     if (
       isMember &&
       inviteOnly &&
@@ -44,7 +41,6 @@ export function ClubMembership({ club, isMember, invite }: Props) {
       if (isMember) {
         await leave.mutateAsync({ id: club.id });
         toast(`You left ${club.name}`);
-        // An invite-only club disappears for someone who has left it.
         if (inviteOnly) router.push("/clubs");
       } else {
         await join.mutateAsync({ id: club.id, invite });

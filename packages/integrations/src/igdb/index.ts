@@ -43,7 +43,6 @@ function imageUrl(image: { image_id: string } | undefined, size: ImageSize): str
   return image ? `${IMAGE_URL}/t_${size}/${image.image_id}.jpg` : null;
 }
 
-/** IGDB dates are Unix timestamps in seconds, for midnight UTC of the day, so read in UTC. */
 function isoDate(timestamp: number | undefined): string | null {
   return timestamp === undefined ? null : new Date(timestamp * 1000).toISOString().slice(0, 10);
 }
@@ -52,15 +51,12 @@ function yearOf(date: string | null): number | null {
   return date ? Number(date.slice(0, 4)) : null;
 }
 
-// IGDB accepts a Twitch app token, which lasts about two months. Keep it for the life of the
-// process instead of requesting one per call.
 let cachedToken: { value: string; expiresAt: number } | undefined;
 
 async function accessToken(): Promise<string> {
   if (cachedToken && Date.now() < cachedToken.expiresAt - TOKEN_EXPIRY_MARGIN_MS) {
     return cachedToken.value;
   }
-  // Credentials go in the body, not the query string, so they never appear in a URL.
   const token = await requestJson("igdb", new URL(TOKEN_URL), tokenResponse, {
     method: "POST",
     body: new URLSearchParams({
@@ -92,6 +88,7 @@ async function found(query: string): Promise<CatalogSearchResult[]> {
     type: "game",
     providerId: String(game.id),
     title: game.name,
+    releaseDate: isoDate(game.first_release_date),
     releaseYear: yearOf(isoDate(game.first_release_date)),
     posterUrl: imageUrl(game.cover, "cover_big"),
     backdropUrl: null,
@@ -104,15 +101,10 @@ export async function search(query: string): Promise<CatalogSearchResult[]> {
   return found(searchQuery(query));
 }
 
-/** The games whose name holds this text, the best known first. */
 export async function searchNames(text: string): Promise<CatalogSearchResult[]> {
   return found(namesHoldingQuery(text));
 }
 
-/**
- * Finds the games with these Steam ids, in one request. A Steam id that IGDB lists under
- * several entries (the game and a bundle holding it) is matched to the game itself.
- */
 export async function findBySteamIds(
   steamAppIds: string[],
 ): Promise<Map<string, CatalogSearchResult>> {
@@ -121,7 +113,6 @@ export async function findBySteamIds(
   if (ids.length === 0) return found;
 
   const listings = await queryGames(steamGamesQuery(ids), steamGamesResponse, EXTERNAL_GAMES_URL);
-  // Main games first, so they are the ones kept.
   listings.sort(
     (a, b) => Number(b.game?.game_type === MAIN_GAME) - Number(a.game?.game_type === MAIN_GAME),
   );
@@ -131,6 +122,7 @@ export async function findBySteamIds(
       type: "game",
       providerId: String(game.id),
       title: game.name,
+      releaseDate: isoDate(game.first_release_date),
       releaseYear: yearOf(isoDate(game.first_release_date)),
       posterUrl: imageUrl(game.cover, "cover_big"),
       backdropUrl: null,
@@ -139,7 +131,6 @@ export async function findBySteamIds(
   return found;
 }
 
-/** The games IGDB lists as similar to this one. Empty for a game IGDB does not know. */
 export async function getSimilar(providerId: string): Promise<CatalogSearchResult[]> {
   const [game] = await queryGames(similarGamesQuery(providerId), similarGamesResponse);
   return (game?.similar_games ?? []).flatMap((similar) =>
@@ -148,6 +139,7 @@ export async function getSimilar(providerId: string): Promise<CatalogSearchResul
           type: "game" as const,
           providerId: String(similar.id),
           title: similar.name,
+          releaseDate: isoDate(similar.first_release_date),
           releaseYear: yearOf(isoDate(similar.first_release_date)),
           posterUrl: imageUrl(similar.cover, "cover_big"),
           backdropUrl: null,
@@ -157,11 +149,6 @@ export async function getSimilar(providerId: string): Promise<CatalogSearchResul
   );
 }
 
-/**
- * One of Discover's shelves of games, perhaps of one genre (in IGDB's own word for it).
- * "Trending" is what IGDB's own pages are visited for most, which takes two requests: the
- * ranking, then the games; within a genre the most rated stand in for it.
- */
 export async function getShelf(
   kind: ShelfKind,
   { now, genre }: { now: Date; genre?: string },
@@ -194,19 +181,15 @@ async function mostVisited() {
   if (ranking.length === 0) return [];
   const ids = ranking.map((entry) => entry.game_id);
   const games = await queryGames(shelfGamesQuery(ids), shelfResponse);
-  // The games come back in no order; the ranking's is the one wanted. A DLC or a bundle in
-  // the ranking is not among the games and drops out.
   const placeOf = new Map(ids.map((id, place) => [id, place]));
   return games.sort((a, b) => (placeOf.get(a.id) ?? 0) - (placeOf.get(b.id) ?? 0)).slice(0, 20);
 }
 
-/** The name IGDB uses for a game in its own addresses. Null when there is no such game. */
 export async function getSlug(providerId: string): Promise<string | null> {
   const [game] = await queryGames(slugQuery(providerId), slugResponse);
   return game?.slug ?? null;
 }
 
-/** Finds the games with these IGDB slugs, in one request. */
 export async function findBySlugs(slugs: string[]): Promise<Map<string, CatalogSearchResult>> {
   const found = new Map<string, CatalogSearchResult>();
   const valid = slugs.filter((slug) => /^[a-z0-9-]+$/.test(slug));
@@ -217,6 +200,7 @@ export async function findBySlugs(slugs: string[]): Promise<Map<string, CatalogS
       type: "game",
       providerId: String(game.id),
       title: game.name,
+      releaseDate: isoDate(game.first_release_date),
       releaseYear: yearOf(isoDate(game.first_release_date)),
       posterUrl: imageUrl(game.cover, "cover_big"),
       backdropUrl: null,
@@ -225,14 +209,8 @@ export async function findBySlugs(slugs: string[]): Promise<Map<string, CatalogS
   return found;
 }
 
-/** Regions whose releases reach the US. */
 const US_REGIONS = new Set(["north_america", "worldwide"]);
 
-/**
- * The day a game comes out in the US: its earliest full release in North America or worldwide,
- * on any platform. Without one, IGDB's first release date, which may be another region's.
- * Early access does not count, as it does not for IGDB's own first release date.
- */
 export function usReleaseDate(
   firstReleaseDate: number | undefined,
   releases: GameReleaseDate[],
@@ -249,14 +227,12 @@ export function usReleaseDate(
 
 export async function getGame(providerId: string): Promise<CatalogGame> {
   const [game] = await queryGames(gameQuery(providerId), gamesResponse);
-  // IGDB answers an unknown id with an empty list rather than a 404.
   if (!game) throw new ProviderError("igdb", "not_found", `no game with id ${providerId}`);
 
   const releaseDate = usReleaseDate(game.first_release_date, game.release_dates);
   const companies = (role: "developer" | "publisher") =>
     game.involved_companies.filter((involved) => involved[role]).map(({ company }) => company.name);
 
-  // A game can be on Steam more than once (demos, later editions). The original has the lowest id.
   const steamAppIds = game.external_games
     .filter((external) => external.external_game_source === STEAM_SOURCE)
     .flatMap((external) =>
@@ -268,7 +244,6 @@ export async function getGame(providerId: string): Promise<CatalogGame> {
     title: game.name,
     overview: game.summary?.trim() || null,
     releaseDate,
-    // The year it first came out anywhere, as search results give it.
     releaseYear: yearOf(isoDate(game.first_release_date)),
     posterUrl: imageUrl(game.cover, "cover_big_2x"),
     backdropUrl: imageUrl(game.artworks[0], "1080p"),

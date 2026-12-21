@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BecauseRowsPlaceholder } from "@/components/find/because-rows";
+import { StatusMenu } from "@/components/media/status-menu";
 import { Shelf, TitleCard, YearMeta } from "@/components/media/title-card";
 import { getViewer } from "@/components/shell/viewer";
 import { FriendPicker } from "@/components/suggest/friend-picker";
 import { HideSuggestion } from "@/components/suggest/hide-suggestion";
+import { FilterToggle } from "@/components/ui/filter-toggle";
 import { GenreFilter, genreNamed } from "@/components/ui/genre-filter";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
@@ -22,6 +24,7 @@ import {
   withMeFrom,
 } from "@/lib/for-us";
 import { formatRating } from "@/lib/format";
+import { getMarks } from "@/lib/marks";
 import { MEDIA_TYPES, type MediaType } from "@/lib/media";
 import { requireSession } from "@/lib/session";
 import { typesFrom, withTypes } from "@/lib/type-filter";
@@ -29,7 +32,7 @@ import { getQueryClient, trpc } from "@/trpc/server";
 
 export const metadata: Metadata = {
   title: "For us",
-  description: "What you and your friends would enjoy together, and none of you has finished.",
+  description: "Picks for you and your friends that none of you have finished",
 };
 
 export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) {
@@ -46,36 +49,38 @@ export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) 
     getViewer(),
     queryClient.fetchQuery(trpc.discover.genres.queryOptions({})),
   ]);
-  // Anyone named in the address who is not a friend is passed over, and so is an unknown genre.
   const chosen = asked.filter((name) => friends.some((friend) => friend.username === name));
   const genre = genreNamed([...known], genreAsked) ? genreAsked : undefined;
   const filters: ForUsFilters = { genre, seen };
 
   return (
     <div className="page">
-      <PageHeader title="For us" lede="Get recommendations for a group." />
+      <PageHeader title="For us" lede="Find something to watch, play, or read together" />
 
       {friends.length === 0 ? (
         <div className="empty">
-          <h2 className="d3">No friends here yet.</h2>
+          <h2 className="d3">No friends yet</h2>
           <Link className="btn btn--primary" href="/people">
             <Icon name="search" />
             Find users
           </Link>
         </div>
       ) : (
-        <FriendPicker
-          viewer={{
-            username: viewer?.username ?? "",
-            name: viewer?.name ?? null,
-            picture: viewer?.picture ?? null,
-          }}
-          friends={friends}
-          chosen={chosen}
-          withMe={withMe}
-          types={types}
-          filters={filters}
-        />
+        <div className="panel for-us-picker">
+          <span className="label block mb-3">Pick your group</span>
+          <FriendPicker
+            viewer={{
+              username: viewer?.username ?? "",
+              name: viewer?.name ?? null,
+              picture: viewer?.picture ?? null,
+            }}
+            friends={friends}
+            chosen={chosen}
+            withMe={withMe}
+            types={types}
+            filters={filters}
+          />
+        </div>
       )}
 
       {friends.length > 0 && chosen.length === 0 && (
@@ -92,17 +97,12 @@ export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) 
               hrefFor={(next) => withTypes(forUsPath(chosen, withMe, filters), next)}
               label="Only some kinds of title"
             />
-            <Link
-              className="choose__one choose__one--type"
+            <FilterToggle
               href={withTypes(forUsPath(chosen, withMe, { genre, seen: !seen }), types)}
-              aria-current={seen ? "true" : undefined}
-              scroll={false}
-            >
-              Include what we've seen
-              {seen && <Icon name="check" size="sm" />}
-            </Link>
+              active={seen}
+              label="Include what we've seen"
+            />
           </div>
-          {/* Keyed by the question, so changing it shows the placeholder, not the old answer. */}
           <Suspense
             key={`${chosen.join(",")}/${types.join(",")}/${withMe}/${genre}/${seen}`}
             fallback={<BecauseRowsPlaceholder />}
@@ -115,10 +115,8 @@ export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) 
   );
 }
 
-/** Whose rating a reason names: "you" for the viewer. */
 const whose = (username: string, me: string) => (username === me ? "you" : username);
 
-/** Why a title is suggested: "Like Dune, which grace rated 9", or two such titles. */
 function reasonFor(because: { title: string; username: string; rating: number }[], me: string) {
   const [first, second] = because;
   if (!first) return undefined;
@@ -142,7 +140,6 @@ function reasonFor(because: { title: string; username: string; rating: number }[
   );
 }
 
-/** What the group might like, then what they want. The first can ask a provider the first time. */
 async function Together({
   chosen,
   types,
@@ -161,19 +158,20 @@ async function Together({
       ),
       getViewer(),
     ]);
-  const genreFilter = (
-    <GenreFilter
-      genres={genres}
-      chosen={filters.genre}
-      hrefFor={(genre) => withTypes(forUsPath(chosen, withMe, { ...filters, genre }), types)}
-    />
+  const marks = await getMarks([...wanted, ...behind].map((title) => title.mediaId));
+  const genreFilter = genres.length > 0 && (
+    <div className="toolbar toolbar--first mt-4">
+      <GenreFilter
+        genres={genres}
+        chosen={filters.genre}
+        hrefFor={(genre) => withTypes(forUsPath(chosen, withMe, { ...filters, genre }), types)}
+      />
+    </div>
   );
-  /** Who has seen a title already, where that is asked for: "ada finished it." */
   const seenBy = (finishedBy: string[]) =>
     finishedBy.length > 0 && <div>{alreadyLabel({ finishedBy, droppedBy: [] }, me)}.</div>;
   const me = viewer?.username ?? "";
   const group = withMe ? [me, ...chosen] : chosen;
-  // "You" when the viewer is one of them, "They" when not, and the one name when it is one friend.
   const words = withMe
     ? {
         might: group.length === 2 ? "You might both like" : "You might all like",
@@ -202,10 +200,10 @@ async function Together({
         <div className="empty section">
           <p>
             {incomplete
-              ? "Suggestions could not be loaded right now. Try again in a little while."
+              ? "Suggestions couldn't load. Try again."
               : filters.genre
-                ? "Nothing with this genre."
-                : `Nothing yet for ${namesOf(group.map((username) => whose(username, me)))}.`}
+                ? "Nothing in this genre"
+                : `Nothing yet for ${namesOf(group.map((username) => whose(username, me)))}`}
           </p>
         </div>
       </>
@@ -216,7 +214,7 @@ async function Together({
     <>
       {genreFilter}
       {suggested.length > 0 && (
-        <section className="section" aria-labelledby="suggested-h">
+        <section className="section fy-studio" aria-labelledby="suggested-h">
           <SectionHead title={words.might} id="suggested-h" />
           <Shelf>
             {suggested.map((title) => (
@@ -226,7 +224,15 @@ async function Together({
                 meta={
                   <>
                     <YearMeta title={title} />
-                    <HideSuggestion title={title} />
+                    <span className="card__acts">
+                      <StatusMenu
+                        type={title.type}
+                        providerId={title.providerId}
+                        title={title.title}
+                        releaseDate={title.releaseDate}
+                      />
+                      <HideSuggestion title={title} />
+                    </span>
                   </>
                 }
                 why={
@@ -250,14 +256,29 @@ async function Together({
         </section>
       )}
       {wanted.length + behind.length > 0 && (
-        <section className="section" aria-labelledby="wanted-h">
+        <section className="section fy-cross" aria-labelledby="wanted-h">
           <SectionHead title={words.wantLists} id="wanted-h" />
           <Shelf>
             {wanted.map((title) => (
               <TitleCard
                 key={title.mediaId}
                 title={title}
-                meta={<YearMeta title={title} />}
+                status={marks.status.get(title.mediaId)}
+                meta={
+                  <>
+                    <YearMeta title={title} />
+                    <span className="card__acts">
+                      <StatusMenu
+                        mediaId={title.mediaId}
+                        type={title.type}
+                        title={title.title}
+                        releaseDate={title.releaseDate}
+                        status={marks.status.get(title.mediaId)}
+                        rating={marks.rating.get(title.mediaId) ?? null}
+                      />
+                    </span>
+                  </>
+                }
                 why={
                   <>
                     {wantedByLabel(title.wantedBy, title.everyone, me)}
@@ -266,12 +287,26 @@ async function Together({
                 }
               />
             ))}
-            {/* Last: what some of them want and another has already been through. */}
             {behind.map((title) => (
               <TitleCard
                 key={title.mediaId}
                 title={title}
-                meta={<YearMeta title={title} />}
+                status={marks.status.get(title.mediaId)}
+                meta={
+                  <>
+                    <YearMeta title={title} />
+                    <span className="card__acts">
+                      <StatusMenu
+                        mediaId={title.mediaId}
+                        type={title.type}
+                        title={title.title}
+                        releaseDate={title.releaseDate}
+                        status={marks.status.get(title.mediaId)}
+                        rating={marks.rating.get(title.mediaId) ?? null}
+                      />
+                    </span>
+                  </>
+                }
                 why={`${wantedByLabel(title.wantedBy, false, me)}. ${alreadyLabel(title, me)}.`}
               />
             ))}
@@ -281,7 +316,7 @@ async function Together({
       {incomplete && (
         <p role="status" className="note section">
           <Icon name="info" size="sm" />
-          <span>Some suggestions could not be loaded right now. Try again in a little while.</span>
+          <span>Some suggestions couldn't load. Try again.</span>
         </p>
       )}
     </>

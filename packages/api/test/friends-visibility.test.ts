@@ -5,10 +5,6 @@ import { signedIn, signedInAs } from "./helpers";
 
 type Caller = Awaited<ReturnType<typeof signedInAs>>["caller"] | typeof signedIn;
 
-/**
- * Ada owns one thing of each kind at each visibility. Grace and Ada follow each other, so they
- * are friends. Linus follows Ada, and Ada follows Marie, but neither is followed back.
- */
 async function setUp() {
   const [matrix, hades, dune] = await db
     .insert(media)
@@ -83,7 +79,6 @@ describe("friends-only visibility", () => {
   });
 
   it("shows only the public part to people who are not friends", async () => {
-    // A stranger, someone who follows the owner, and someone the owner follows.
     for (const caller of [signedIn, world.linus.caller, world.marie.caller]) {
       expect(await seenOnProfile(caller)).toEqual(PUBLIC_ONLY);
     }
@@ -155,7 +150,6 @@ describe("friends-only visibility", () => {
         .map((list) => list.name)
         .sort();
 
-    // Grace is a friend; Linus only follows Ada; Marie does not follow her at all.
     expect(await fromAda(world.grace.caller)).toEqual(["friends list", "public list"]);
     expect(await fromAda(world.linus.caller)).toEqual(["public list"]);
     expect(await fromAda(world.marie.caller)).toEqual([]);

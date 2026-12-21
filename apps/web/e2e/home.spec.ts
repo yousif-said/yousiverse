@@ -5,7 +5,7 @@ test("shows the front door to a visitor, with the sign-in form and no shell", as
   await page.goto("/");
 
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "Everything you watch, play, and read. One universe.",
+    "Everything you watch, play, and read. Your youniverse.",
   );
   await expect(page.getByLabel("Email")).toBeVisible();
   await expect(page.getByRole("button", { name: "Send sign-in link" })).toBeVisible();
@@ -39,7 +39,6 @@ test("searches from the sidebar's palette", async ({ page }) => {
   const palette = page.getByRole("dialog", { name: "Search" });
   const field = palette.getByRole("combobox", { name: "Search" });
   await field.fill("severance");
-  // Nothing is chosen until an arrow key chooses it, so Enter is a search, not the first title.
   const show = palette.getByRole("option", { name: /^Severance Show · 2022/ });
   await expect(show).toHaveAttribute("aria-selected", "false");
   await page.keyboard.press("Enter");

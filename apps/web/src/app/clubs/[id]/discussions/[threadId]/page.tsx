@@ -24,7 +24,6 @@ async function getThread(params: Props["params"]) {
     getQueryClient().fetchQuery(trpc.discussions.get.queryOptions({ id: threadId })),
     `/clubs/${id}/discussions/${threadId}`,
   );
-  // A discussion only has a page under its own club.
   if (thread.club.id !== id) notFound();
   return thread;
 }
@@ -38,13 +37,10 @@ type MessageProps = {
   author: string | null;
   authorName: string | null;
   authorPicture: string | null;
-  /** When it was posted. */
   at: string | Date;
   edited: boolean;
   body: string;
-  /** The opening post reads a little larger than the replies to it. */
   first?: boolean;
-  /** The edit and delete buttons, for someone allowed to use them. */
   children?: React.ReactNode;
 };
 
@@ -59,15 +55,19 @@ function Message({
   children,
 }: MessageProps) {
   return (
-    <li className={first ? "msg msg--first" : "msg"}>
-      <Avatar username={author} name={authorName} picture={authorPicture} size={44} />
-      <div>
-        <div className="flex items-baseline gap-2.5">
+    <li className={first ? "msg msg-card msg--first" : "msg msg-card"}>
+      <Avatar username={author} name={authorName} picture={authorPicture} size={42} linked />
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
           <b>{author ? <MemberName username={author} /> : "A former member"}</b>
+          <span className="hint" aria-hidden="true">
+            ·
+          </span>
           <span className="hint">
             {agoLabel(dayOf(new Date(at)))}
             {edited && " · edited"}
           </span>
+          {first && <span className="chip">OP</span>}
           <span className="ml-auto flex gap-2">{children}</span>
         </div>
         <p className="msg__body">{body}</p>
@@ -83,23 +83,19 @@ export default async function DiscussionPage({ params }: Props) {
   return (
     <div className="page page--narrow">
       <Crumb href={clubPath(thread.club.id)}>{thread.club.name}</Crumb>
-      <PageHeader size="item" title={thread.title}>
-        <p className="dim">
-          {pluralize(thread.replies.length, "reply", "replies")} · started {started}
-        </p>
-        {thread.about && (
-          <div>
-            <p className="label">About</p>
-            <TitleRow
-              // Drawn out by its own padding, so the artwork lines up with the heading.
-              className="-mx-3"
-              title={thread.about}
-              sub={<YearMeta title={thread.about} />}
-            />
-          </div>
-        )}
-      </PageHeader>
-      <ol>
+      <div className="panel thread-head">
+        <PageHeader size="item" title={thread.title}>
+          <p className="dim">
+            {pluralize(thread.replies.length, "reply", "replies")} · started {started}
+          </p>
+          {thread.about && (
+            <div className="thread-about-card">
+              <TitleRow title={thread.about} sub={<YearMeta title={thread.about} />} />
+            </div>
+          )}
+        </PageHeader>
+      </div>
+      <ol className="thread-feed">
         <Message
           author={thread.author}
           authorName={thread.authorName}
@@ -139,12 +135,14 @@ export default async function DiscussionPage({ params }: Props) {
         ))}
       </ol>
       {thread.isMember ? (
-        <ReplyComposer
-          threadId={thread.id}
-          username={viewer?.username ?? null}
-          name={viewer?.name ?? null}
-          picture={viewer?.picture ?? null}
-        />
+        <div className="thread-composer">
+          <ReplyComposer
+            threadId={thread.id}
+            username={viewer?.username ?? null}
+            name={viewer?.name ?? null}
+            picture={viewer?.picture ?? null}
+          />
+        </div>
       ) : (
         <div className="note mt-5">
           <Icon name="info" />
@@ -152,7 +150,7 @@ export default async function DiscussionPage({ params }: Props) {
             <Link className="link" href={clubPath(thread.club.id)}>
               Join {thread.club.name}
             </Link>{" "}
-            to reply.
+            to reply
           </span>
         </div>
       )}

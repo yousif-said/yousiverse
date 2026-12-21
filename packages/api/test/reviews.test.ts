@@ -57,7 +57,6 @@ describe("reviews", () => {
     const done = await caller.reviews.save({ target: movie, body: "Whoa.", rating: 36 });
     expect(done).toEqual({ finished: true, watched: false });
     expect(await caller.library.entry(movie)).toMatchObject({ status: "finished" });
-    // Rated already, so a rewrite needs no rating; and the rating stays while the review does.
     await caller.reviews.save({ target: movie, body: "Whoa, again." });
     await caller.library.save({ mediaId: movie.mediaId, status: "in_progress" });
     await expect(caller.ratings.remove({ target: movie })).rejects.toMatchObject({
@@ -66,11 +65,9 @@ describe("reviews", () => {
 
     await caller.reviews.save({ target: episode, body: "Great pilot.", rating: 36 });
     expect(await caller.library.watchedEpisodes(show)).toEqual([episode.episodeId]);
-    await expect(caller.library.setWatched({ ...episode, watched: false })).rejects.toMatchObject({
-      code: "CONFLICT",
+    await expect(caller.ratings.remove({ target: episode })).rejects.toMatchObject({
+      code: "PRECONDITION_FAILED",
     });
-    await caller.library.setWatched({ ...episode, watched: false, deleteReview: true });
-    expect((await caller.reviews.list({ target: episode })).mine).toBeNull();
   });
 
   it("has no reviews for a title nobody has reviewed", async () => {
@@ -227,7 +224,6 @@ describe("reviews", () => {
     }
     await ada.caller.follows.follow({ username: "grace" });
     await ada.caller.follows.follow({ username: "marie" });
-    // Being followed by someone does not put their review first.
     await joan.caller.follows.follow({ username: "ada" });
 
     const forAda = await ada.caller.reviews.list({ target: targets.movie });

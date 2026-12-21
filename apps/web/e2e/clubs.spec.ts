@@ -6,7 +6,6 @@ async function startClub(page: Page, name: string, covers: string[], inviteOnly 
   await page.getByRole("button", { name: "Start a club" }).click();
   const dialog = page.getByRole("dialog", { name: "Start a club" });
   await dialog.getByLabel("Name").fill(name);
-  // Nothing is chosen for them: what it covers and who can join are both theirs to say.
   for (const kind of covers) {
     await dialog.getByRole("button", { name: kind, exact: true }).click();
   }
@@ -35,7 +34,7 @@ test("starts an invite-only club that only people with its link can see and join
   await expect(page).toHaveURL(/\/clubs\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1, name: clubName })).toBeVisible();
   const head = page.getByRole("main");
-  await expect(head.getByText("Invite only", { exact: true })).toBeVisible();
+  await expect(head.getByText("Invite only", { exact: true }).first()).toBeVisible();
   await expect(head.getByText("Movies", { exact: true })).toBeVisible();
   await expect(head.getByText("TV", { exact: true })).toBeVisible();
   await expect(head.getByText("1 member · Admin: you")).toBeVisible();
@@ -44,7 +43,6 @@ test("starts an invite-only club that only people with its link can see and join
   const inviteLink = await page.getByLabel("Invite link", { exact: true }).inputValue();
   expect(inviteLink).toContain(`${new URL(clubUrl).pathname}?invite=`);
 
-  // Someone without the link is told there is no such club, and it is not listed.
   const guest = await browser.newPage();
   await signIn(guest);
   await chooseUsername(guest, `guest_${stamp}`, "Club Guest");
@@ -52,10 +50,11 @@ test("starts an invite-only club that only people with its link can see and join
   await guest.goto("/clubs");
   await expect(guest.getByText(clubName)).toHaveCount(0);
 
-  // With the link they can look, then join.
   await guest.goto(inviteLink);
   await expect(guest.getByRole("heading", { level: 1, name: clubName })).toBeVisible();
-  await expect(guest.getByText("You have been invited to this club.")).toBeVisible();
+  await expect(
+    guest.getByText("Join this club to see its picks, discussions, and members"),
+  ).toBeVisible();
   await expect(guest.getByRole("heading", { name: "Members" })).toHaveCount(0);
   const joined = guest.waitForResponse(/clubs\.join/);
   await guest.getByRole("button", { name: "Join club" }).click();
@@ -72,7 +71,6 @@ test("starts an invite-only club that only people with its link can see and join
       .getByRole("link", { name: new RegExp(clubName) }),
   ).toContainText("2 members");
 
-  // Leaving puts the club out of sight again.
   await guest.goto(clubUrl);
   const left = guest.waitForResponse(/clubs\.leave/);
   await guest.getByRole("button", { name: "Leave club" }).click();
@@ -100,14 +98,12 @@ test("lists a public club for everyone with an account, who can join it", async 
   await owner.goto("/clubs");
   const form = await startClub(owner, clubName, []);
   await form.getByRole("button", { name: "Start club" }).click();
-  await expect(form.getByRole("alert")).toHaveText(
-    "Choose at least one kind of title for the club to cover.",
-  );
+  await expect(form.getByRole("alert")).toHaveText("Choose at least one media type");
   await form.getByRole("button", { name: "Books", exact: true }).click();
   await form.getByRole("button", { name: "Start club" }).click();
   await expect(owner.getByRole("heading", { level: 1, name: clubName })).toBeVisible();
   const head = owner.getByRole("main");
-  await expect(head.getByText("Public", { exact: true })).toBeVisible();
+  await expect(head.getByText("Public", { exact: true }).first()).toBeVisible();
   await expect(head.getByText("Books", { exact: true })).toBeVisible();
   await expect(head.getByText("1 member · Admin: you")).toBeVisible();
   await owner.close();
@@ -139,7 +135,6 @@ test("picks titles for a club from their pages, limited to what the club covers"
   const clubUrl = page.url();
   await expect(page.getByText("No picks yet")).toBeVisible();
 
-  // A game's page lists the club, and says why it cannot be ticked.
   await page.goto("/games/113112");
   await page.getByRole("button", { name: "Pick for a club" }).click();
   const none = page.getByRole("dialog", { name: "Pick for a club" });
@@ -148,7 +143,6 @@ test("picks titles for a club from their pages, limited to what the club covers"
   await expect(row).toContainText("Not for games");
   await none.getByRole("button", { name: "Cancel" }).click();
 
-  // Ticking a club is not picking: nothing is saved until Save.
   await page.goto("/movies/603");
   await rate(page, 6);
   await expect(page.locator(".dial__num")).toHaveText("8.5");
@@ -194,7 +188,6 @@ test("members discuss in a club: start a discussion, reply, and delete", async (
   await expect(page.getByRole("heading", { level: 1, name: clubName })).toBeVisible();
   const clubUrl = page.url();
 
-  // A member picks by searching from the club's own page, which looks only for what it covers.
   await page.getByRole("button", { name: "Add a pick" }).click();
   const search = page.getByRole("dialog", { name: "Add a pick" });
   await search.getByLabel("Search for a title").fill("piranesi");
@@ -217,7 +210,6 @@ test("members discuss in a club: start a discussion, reply, and delete", async (
 
   await expect(page).toHaveURL(/\/clubs\/[0-9a-f-]{36}\/discussions\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1, name: "Chapter one" })).toBeVisible();
-  // The discussion links the pick it is about.
   await expect(
     page
       .getByRole("main")
@@ -228,7 +220,6 @@ test("members discuss in a club: start a discussion, reply, and delete", async (
   await expect(page.getByText("0 replies")).toBeVisible();
   const discussionUrl = page.url();
 
-  // Someone signed in has to join before replying.
   const guest = await browser.newPage();
   await signIn(guest);
   await chooseUsername(guest, `talk_guest_${stamp}`, "Talk Guest");
@@ -238,7 +229,6 @@ test("members discuss in a club: start a discussion, reply, and delete", async (
   const joined = guest.waitForResponse(/clubs\.join/);
   await guest.getByRole("button", { name: "Join club" }).click();
   await joined;
-  // The page has caught up with the membership once it offers to leave.
   await expect(guest.getByRole("button", { name: "Leave club" })).toBeVisible();
   await guest
     .getByRole("region", { name: "Discussions" })
@@ -248,7 +238,6 @@ test("members discuss in a club: start a discussion, reply, and delete", async (
   await guest.getByRole("button", { name: "Reply", exact: true }).click();
   await expect(guest.getByText("1 reply")).toBeVisible();
   await expect(guest.getByText("Unsettling, in a good way.")).toBeVisible();
-  // A member can change their own reply, which then says it was edited.
   await guest.getByRole("button", { name: "Edit your reply" }).click();
   const editing = guest.getByRole("dialog", { name: "Edit reply" });
   await editing.getByLabel("Your reply").fill("Unsettling, in the best way.");
@@ -258,7 +247,6 @@ test("members discuss in a club: start a discussion, reply, and delete", async (
   await expect(guest.getByText("Unsettling, in the best way.")).toBeVisible();
   await expect(guest.getByText("· edited")).toBeVisible();
   await expect(guest.getByRole("button", { name: "Edit this discussion" })).toHaveCount(0);
-  // A member can delete their own reply but not someone else's discussion.
   await expect(guest.getByRole("button", { name: "Delete this discussion" })).toHaveCount(0);
   await expect(
     guest.getByRole("button", { name: `Delete the reply by talk_guest_${stamp}` }),
@@ -268,7 +256,6 @@ test("members discuss in a club: start a discussion, reply, and delete", async (
   await page.goto(clubUrl);
   await expect(discussions.getByText(`talk_host_${stamp} ·`)).toContainText("last reply");
   await discussions.getByRole("link", { name: "Chapter one" }).click();
-  // The owner can delete anyone's reply, and the discussion itself.
   await page.getByRole("button", { name: `Delete the reply by talk_guest_${stamp}` }).click();
   await confirm(page, "Delete");
   await expect(page.getByText("0 replies")).toBeVisible();
@@ -291,7 +278,6 @@ test("a member invites a friend, who accepts from their alerts", async ({ page, 
   const other = await browser.newPage();
   await signIn(other, undefined, { username: friend, name: "Invited Friend" });
 
-  // Only friends can be invited: the two follow each other.
   await page.goto(`/u/${friend}`);
   let followed = page.waitForResponse(/follows\.follow/);
   await page.getByRole("button", { name: "Follow", exact: true }).click();
@@ -314,13 +300,12 @@ test("a member invites a friend, who accepts from their alerts", async ({ page, 
   await invited;
   await expect(friends.getByText("Invited", { exact: true })).toBeVisible();
 
-  // The friend is told, can look at the invitation, and is a member only once they accept.
   await other.goto("/notifications?show=clubs");
   const invitations = other.getByRole("region", { name: "Invitations" });
   await expect(invitations).toContainText(clubName);
   await expect(invitations).toContainText(`Invited by ${host}`);
   await other.goto(clubUrl);
-  await expect(other.getByText(`${host} invited you to this club.`)).toBeVisible();
+  await expect(other.getByText(`${host} invited you to this club`)).toBeVisible();
   await expect(other.getByRole("region", { name: "Members" })).toHaveCount(0);
 
   await other.goto("/notifications?show=clubs");

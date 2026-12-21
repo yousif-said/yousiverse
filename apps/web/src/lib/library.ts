@@ -7,11 +7,16 @@ type Entry = NonNullable<RouterOutputs["library"]["entry"]>;
 export type LibraryStatus = Entry["status"];
 export type LibraryEntry = Entry;
 
-/** The words for statuses are shared with the phone app. */
 export { LIBRARY_STATUSES, SHELF_ORDER, STATUS_LABELS, statusLabel };
 
 export function isLibraryStatus(value: unknown): value is LibraryStatus {
   return LIBRARY_STATUSES.includes(value as LibraryStatus);
+}
+
+export function statusesFor(unreleased: boolean, current?: LibraryStatus | null): LibraryStatus[] {
+  return LIBRARY_STATUSES.filter(
+    (status) => status !== "finished" || !unreleased || current === "finished",
+  );
 }
 
 export const STATUS_ICONS: Record<LibraryStatus, IconName> = {
@@ -48,7 +53,6 @@ const ACTIVITY: Record<MediaType, Record<LibraryStatus, string>> = {
   },
 };
 
-/** A status as something a person did, ready for a title to follow: "is reading", "watched". */
 export function activityPhrase(status: LibraryStatus, type: MediaType): string {
   return ACTIVITY[type][status];
 }

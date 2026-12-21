@@ -4,13 +4,10 @@ import { SERVICE_LOGOS } from "@/lib/service-logos";
 import { storeGlyph } from "@/lib/store-glyphs";
 
 type Props = {
-  /** The service's or store's name: "Netflix", "Steam". */
   name: string;
-  /** A streaming service's own logo, when the catalog has one. */
   logoUrl?: string | null;
 };
 
-/** The app's own copy of a logo, where it holds one (`public/services`); else the address given. */
 function ownCopy(logoUrl: string): string {
   const file = logoUrl.slice(logoUrl.lastIndexOf("/") + 1);
   return logoUrl.startsWith("https://cdn.watchmode.com/") && SERVICE_LOGOS.has(file)
@@ -18,11 +15,6 @@ function ownCopy(logoUrl: string): string {
     : logoUrl;
 }
 
-/**
- * The small square icon of a streaming service or a game store. A streaming service shows its
- * own logo; a store shows its brand glyph; anything unknown shows its initial on its own color.
- * Decorative: the name is always written beside it.
- */
 export function ServiceMark({ name, logoUrl }: Props) {
   if (logoUrl) {
     return (

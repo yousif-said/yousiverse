@@ -1,8 +1,3 @@
-/**
- * TMDB names a title's genres in full on its own page, but in every list (search, similar,
- * trending, discover) gives only their numbers. These are the numbers, which TMDB does not
- * change; movies and shows have their own lists.
- */
 const GENRES = {
   movie: {
     28: "Action",
@@ -45,13 +40,11 @@ const GENRES = {
   },
 } as const satisfies Record<"movie" | "tv", Record<number, string>>;
 
-/** The names of the genres a list gave by number. A number TMDB has since added is left out. */
 export function genreNames(type: "movie" | "tv", ids: number[]): string[] {
   const names: Record<number, string> = GENRES[type];
   return ids.flatMap((id) => names[id] ?? []);
 }
 
-/** The number TMDB knows a genre by, for asking it for that genre. */
 export function genreId(type: "movie" | "tv", name: string): number | undefined {
   const found = Object.entries(GENRES[type]).find(([, genre]) => genre === name);
   return found ? Number(found[0]) : undefined;

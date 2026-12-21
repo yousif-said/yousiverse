@@ -7,16 +7,11 @@ type Props = {
   onChange: (files: File[]) => void;
 };
 
-/** Adds files to the ones already chosen. A file chosen again replaces its earlier copy. */
 function withAdded(files: File[], added: File[]): File[] {
   const names = new Set(added.map((file) => file.name));
   return [...files.filter((file) => !names.has(file.name)), ...added];
 }
 
-/**
- * Where exported files go in: a target to drop them on, and an ordinary file input under it for
- * a keyboard or a screen reader. Files add up, so they can be brought over one at a time.
- */
 export function FileDrop({ files, onChange }: Props) {
   const [over, setOver] = useState(false);
   const [unreadable, setUnreadable] = useState(false);
@@ -57,14 +52,13 @@ export function FileDrop({ files, onChange }: Props) {
           className="sr-only"
           onChange={(event) => {
             void add([...(event.target.files ?? [])]);
-            // Cleared so that choosing the same file again, after removing it, still counts.
             event.target.value = "";
           }}
         />
       </label>
       {unreadable && (
         <p role="alert" className="error">
-          That zip could not be read. Unzip it yourself and add the CSV files inside.
+          Couldn't read that zip file. Unzip it and upload the CSV files instead.
         </p>
       )}
       {files.length > 0 && (

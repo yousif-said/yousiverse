@@ -14,7 +14,12 @@ const RELEASE_WORDS: Record<MediaType, string> = {
   book: "Out",
 };
 
-/** How things stand for an alert with no price to show: not out yet, or when it was last checked. */
+const KIND_LABELS: Record<MyAlert["kind"], string> = {
+  on_my_subscriptions: "On my services",
+  streamable: "Streaming",
+  price_at_most: "Price drop",
+};
+
 function standing(alert: MyAlert): string {
   const today = usToday();
   const { releaseDate, type } = alert.title;
@@ -22,42 +27,49 @@ function standing(alert: MyAlert): string {
     const sameYear = releaseDate.slice(0, 4) === today.slice(0, 4);
     return `${RELEASE_WORDS[type]} ${sameYear ? shortDate(releaseDate) : formatDate(releaseDate)}`;
   }
-  if (!alert.checkedAt) return "Not checked yet";
+  if (!alert.checkedAt) return "Pending check";
   return `Checked ${midSentence(agoLabel(dayOf(new Date(alert.checkedAt)), today))}`;
 }
 
-/** An alert still waiting: its title and how far off it is. */
 export function WaitingRow({ alert }: { alert: MyAlert }) {
   const { title, kind, targetCents, price } = alert;
 
   return (
-    <li className="wait">
+    <li className="alert-card">
       <Thumb title={title} decorative />
-      <Link className="row__title min-w-0" href={mediaPath(title.type, title.providerId)}>
-        {title.title}
-      </Link>
-      {price && targetCents !== null ? (
-        <div>
-          <div className="hint">
-            Now{" "}
-            <b className="mono" style={{ color: "var(--fg)" }}>
-              {formatPrice(price.nowCents)}
-            </b>
-            ,{" "}
-            {price.nowCents > targetCents
-              ? `${formatPrice(price.nowCents - targetCents)} to go`
-              : "at your price"}
-          </div>
-          <PriceBar price={price} targetCents={targetCents} />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-start justify-between gap-2">
+          <Link
+            className="row__title block truncate"
+            href={mediaPath(title.type, title.providerId)}
+          >
+            {title.title}
+          </Link>
+          <RemoveAlertButton
+            alertId={alert.id}
+            label={removeAlertLabel(title.title, kind, targetCents)}
+            restore={{ mediaId: title.mediaId, kind, targetCents }}
+          />
         </div>
-      ) : (
-        <div className="hint">{standing(alert)}</div>
-      )}
-      <RemoveAlertButton
-        alertId={alert.id}
-        label={removeAlertLabel(title.title, kind, targetCents)}
-        restore={{ mediaId: title.mediaId, kind, targetCents }}
-      />
+        <div className="mt-1 flex flex-wrap items-center gap-2">
+          <span className="chip">{KIND_LABELS[kind]}</span>
+          {price && targetCents !== null ? (
+            <span className="hint">
+              Now <b className="mono text-[var(--fg)]">{formatPrice(price.nowCents)}</b> ·{" "}
+              {price.nowCents > targetCents
+                ? `${formatPrice(price.nowCents - targetCents)} to go`
+                : "at target"}
+            </span>
+          ) : (
+            <span className="hint">{standing(alert)}</span>
+          )}
+        </div>
+        {price && targetCents !== null && (
+          <div className="mt-2">
+            <PriceBar price={price} targetCents={targetCents} />
+          </div>
+        )}
+      </div>
     </li>
   );
 }

@@ -10,24 +10,17 @@ import { useTRPC } from "@/trpc/client";
 
 type Service = NonNullable<RouterOutputs["subscriptions"]["services"]>[number];
 
-/**
- * How many services are shown before the rest are tucked behind "More services": the ones the
- * API puts first (`POPULAR_SERVICES`), a number that fills rows of one, two, or four.
- */
 const SHOWN_FIRST = 16;
 
 type Props = {
   initialServices: Service[];
-  /** True while an account is being set up: a fresh page would already be the app itself. */
   settingUp?: boolean;
 };
 
-/** The streaming subscriptions the signed-in person has, as tiles to press. Each change saves by itself. */
 export function SubscriptionTiles({ initialServices, settingUp = false }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const [services, setServices] = useState(initialServices);
-  // A fresh page brings what is stored; start again from that.
   const [lastKnown, setLastKnown] = useState(initialServices);
   if (initialServices !== lastKnown) {
     setLastKnown(initialServices);
@@ -72,7 +65,6 @@ export function SubscriptionTiles({ initialServices, settingUp = false }: Props)
     </div>
   );
 
-  // A service already ticked stays in view even when it is far down the list.
   const first = services.filter((service, index) => index < SHOWN_FIRST || service.subscribed);
   const rest = services.filter((service, index) => index >= SHOWN_FIRST && !service.subscribed);
 
@@ -90,7 +82,7 @@ export function SubscriptionTiles({ initialServices, settingUp = false }: Props)
       )}
       {failed && (
         <p role="alert" className="error">
-          Your subscriptions could not be updated. Check your connection and try again.
+          Couldn't update subscriptions. Try again.
         </p>
       )}
     </>

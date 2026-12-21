@@ -1,12 +1,5 @@
 import { db } from "@yousiverse/db";
-import {
-  creatorCredits,
-  creators,
-  libraryEntries,
-  media,
-  mediaCredits,
-  users,
-} from "@yousiverse/db/schema";
+import { creatorCredits, creators, media, mediaCredits, users } from "@yousiverse/db/schema";
 import * as openLibrary from "@yousiverse/integrations/open-library";
 import * as tmdb from "@yousiverse/integrations/tmdb";
 import { eq } from "drizzle-orm";
@@ -15,7 +8,7 @@ import { ensureImported } from "../src/catalog/import";
 import { signedIn, signedInAs } from "./helpers";
 
 const MATRIX = "603";
-const RELOADED = "604";
+const _RELOADED = "604";
 const SEVERANCE = "95396";
 const PIRANESI = "OL20893680W";
 const LANA = "9340";
@@ -49,7 +42,6 @@ describe("creators.get", () => {
       rating: 34,
     });
     expect(person.credits.filter((credit) => credit.status !== null)).toHaveLength(1);
-    // Looking at what someone made stores none of it as titles.
     expect(await db.$count(media)).toBe(titlesStored);
   });
 
@@ -188,7 +180,6 @@ describe("creators.ofTitle", () => {
     const tasks: (() => Promise<void>)[] = [];
     const later = (task: () => Promise<void>) => void tasks.push(task);
 
-    // A job or an import leaves it be; a page fetches it after the response.
     await ensureImported(db, ref);
     expect(tasks).toHaveLength(0);
     expect(await ensureImported(db, ref, { later })).toBe(id);
@@ -201,42 +192,64 @@ describe("creators.ofTitle", () => {
   });
 });
 
-describe("creators.mine", () => {
-  it("lists the creators credited on three or more of the viewer's titles", async () => {
+describe("creators.featured", () => {
+  const reviewer = () => signedInAs("Reviewer");
+
+  it("lists the creators a reviewer chose, the same for everyone, with the viewer's own progress", async () => {
+    const { caller: asReviewer } = await reviewer();
     const ada = await signedInAs("Ada");
     const grace = await signedInAs("Grace");
     const matrix = await ada.caller.media.movie({ providerId: MATRIX });
-    const reloaded = await ada.caller.media.movie({ providerId: RELOADED });
     await ada.caller.ratings.save({ target: { mediaId: matrix.id }, value: 36 });
-    await ada.caller.library.save({ mediaId: reloaded.id, status: "want" });
 
-    // Two titles are not enough.
-    expect(await ada.caller.creators.mine()).toEqual([]);
+    expect(await ada.caller.creators.featured()).toEqual([]);
 
-    const [third] = await db
-      .insert(media)
-      .values({ type: "movie", title: "A Third Film", provider: "tmdb", providerId: "900001" })
-      .returning();
-    const [lana] = await db.select().from(creators).where(eq(creators.providerId, LANA));
-    if (!third || !lana) throw new Error("The test's third film was not set up.");
-    await db
-      .insert(mediaCredits)
-      .values({ mediaId: third.id, creatorId: lana.id, job: "director", position: 0 });
-    await db
-      .insert(libraryEntries)
-      .values({ userId: ada.user.id, mediaId: third.id, status: "want", visibility: "public" });
+    await asReviewer.creators.feature({ kind: "person", id: LANA });
+    await asReviewer.creators.feature({ kind: "author", id: CLARKE });
 
-    const mine = await ada.caller.creators.mine();
-    expect(mine.find((creator) => creator.id === LANA)).toMatchObject({
-      kind: "person",
-      name: "Lana Wachowski",
-      titles: 3,
-      finished: 1,
+    const forAda = await ada.caller.creators.featured();
+    expect(forAda.map((creator) => creator.name)).toEqual(["Lana Wachowski", "Susanna Clarke"]);
+    const lana = forAda.find((creator) => creator.id === LANA);
+    expect(lana).toMatchObject({ kind: "person", finished: 1 });
+    expect(lana?.titles).toBeGreaterThan(3);
+
+    const forGrace = await grace.caller.creators.featured();
+    expect(forGrace.map((creator) => creator.id)).toEqual([LANA, CLARKE]);
+    expect(forGrace.find((creator) => creator.id === LANA)).toMatchObject({
+      titles: lana?.titles,
+      finished: 0,
     });
-    // Credited twice on one film (director and writer) still counts that film once.
-    expect(mine.every((creator) => creator.titles >= 3)).toBe(true);
-    // Someone else's library is not counted.
-    expect(await grace.caller.creators.mine()).toEqual([]);
+  });
+
+  it("stops listing a creator a reviewer removes, and keeps their page", async () => {
+    const { caller: asReviewer } = await reviewer();
+    await asReviewer.creators.feature({ kind: "person", id: LANA });
+
+    await asReviewer.creators.unfeature({ kind: "person", id: LANA });
+
+    expect(await signedIn.creators.featured()).toEqual([]);
+    expect(await signedIn.creators.get({ kind: "person", id: LANA })).toMatchObject({
+      name: "Lana Wachowski",
+    });
+  });
+
+  it("lets only reviewers choose", async () => {
+    const ada = await signedInAs("Ada");
+
+    await expect(ada.caller.creators.feature({ kind: "person", id: LANA })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    await expect(ada.caller.creators.unfeature({ kind: "person", id: LANA })).rejects.toMatchObject(
+      { code: "FORBIDDEN" },
+    );
+  });
+
+  it("refuses a creator the provider does not know", async () => {
+    const { caller: asReviewer } = await reviewer();
+
+    await expect(
+      asReviewer.creators.feature({ kind: "person", id: "999999999" }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 });
 
@@ -258,6 +271,17 @@ describe("creators.authorNamed", () => {
     expect(await signedIn.creators.authorNamed({ name: "Zzzzqqqqxxxx Nobody" })).toEqual({
       key: null,
     });
+  });
+});
+
+describe("library.ensure", () => {
+  it("imports a catalog title and returns its mediaId without adding it to the library", async () => {
+    const ada = await signedInAs("Ada");
+
+    const { mediaId } = await ada.caller.library.ensure({ type: "movie", providerId: MATRIX });
+
+    expect(mediaId).toBeTruthy();
+    expect(await ada.caller.library.entry({ mediaId })).toBeNull();
   });
 });
 

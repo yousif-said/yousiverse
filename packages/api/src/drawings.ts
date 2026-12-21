@@ -1,8 +1,3 @@
-/**
- * The app's own drawn pictures a person can choose instead of their initials, by name. Each is
- * drawn in `apps/web/src/components/people/drawn-avatars.tsx`. Add new ones at the end: a name
- * that is in use must never be removed, because profiles store it.
- */
 export const DRAWINGS = [
   "detective",
   "astronaut",
@@ -37,8 +32,19 @@ export const DRAWINGS = [
 ] as const;
 export type Drawing = (typeof DRAWINGS)[number];
 
-/**
- * How a chosen drawing is written where a picture is given as one piece of text (`shownPicture`):
- * `drawn:<name>`. Any other picture is the address of an image.
- */
+export const CLUB_SCENES = [
+  "cinema-night",
+  "couch-watch",
+  "arcade-squad",
+  "book-nook",
+  "campfire-tales",
+  "starship-crew",
+  "all-worlds",
+  "cafe-table",
+] as const;
+export type ClubScene = (typeof CLUB_SCENES)[number];
+
+export const CLUB_DRAWINGS = [...CLUB_SCENES, ...DRAWINGS] as const;
+export type ClubDrawing = (typeof CLUB_DRAWINGS)[number];
+
 export const DRAWN_PREFIX = "drawn:";

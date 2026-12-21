@@ -12,28 +12,32 @@ import { AccessChip } from "./club-parts";
 
 type Props = {
   club: RouterOutputs["clubs"]["discover"][number];
-  /** Whether the viewer is a member, and so cares more about what is being said than who its admin is. */
   joined: boolean;
 };
 
-// A lead with no measured color leaves the tile plain instead of borrowing the page's color.
 const PLAIN = { "--tone-s": 0 } as CSSProperties;
 
-/** A club in a grid of clubs: its banner, its latest picks, what it covers, who is in it. */
 export function ClubTile({ club, joined }: Props) {
   const lead = club.picks[0];
   const latest = club.latestDiscussion;
   return (
     <Link
-      className="tile toned"
+      className="tile tile--club toned"
       href={clubPath(club.id)}
       style={lead?.artHue == null ? PLAIN : toneStyle(lead)}
     >
       <div className="tile__body">
-        <ClubBanner types={club.mediaTypes} className="tile__banner" />
+        <div
+          className={
+            club.picks.length > 0 ? "club-tile__hero club-tile__hero--picks" : "club-tile__hero"
+          }
+        >
+          <ClubBanner types={club.mediaTypes} picture={club.picture} className="tile__banner" />
+          <div className="club-tile__scrim" aria-hidden="true" />
+        </div>
         {club.picks.length > 0 && (
-          <div className="tile__art">
-            {club.picks.map((pick) => (
+          <div className="club-tile__picks">
+            {club.picks.slice(0, 4).map((pick) => (
               <Thumb key={pick.mediaId} title={pick} link={false} />
             ))}
           </div>

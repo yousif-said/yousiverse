@@ -15,6 +15,7 @@ import { linksRouter } from "./routers/links";
 import { listsRouter } from "./routers/lists";
 import { mediaRouter } from "./routers/media";
 import { profilesRouter } from "./routers/profiles";
+import { pushRouter } from "./routers/push";
 import { ratingsRouter } from "./routers/ratings";
 import { recommendRouter } from "./routers/recommend";
 import { recommendationsRouter } from "./routers/recommendations";
@@ -41,6 +42,7 @@ export const appRouter = router({
   lists: listsRouter,
   media: mediaRouter,
   profiles: profilesRouter,
+  push: pushRouter,
   ratings: ratingsRouter,
   recommend: recommendRouter,
   recommendations: recommendationsRouter,

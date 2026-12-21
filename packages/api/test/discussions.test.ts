@@ -106,7 +106,6 @@ describe("discussions", () => {
       });
       await expect(outsider.discussions.get({ id })).rejects.toMatchObject({ code: "NOT_FOUND" });
     }
-    // Trying to post does not reveal that the club exists either.
     await expect(
       visitor.caller.discussions.start({ clubId: club.id, ...OPENING }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
@@ -128,7 +127,6 @@ describe("discussions", () => {
     await grace.caller.clubs.leave({ id: club.id });
 
     await expect(grace.caller.discussions.get({ id })).rejects.toMatchObject({ code: "NOT_FOUND" });
-    // What they wrote stays for the members.
     expect(await ada.caller.discussions.get({ id })).toMatchObject({ author: "grace" });
   });
 
@@ -182,7 +180,6 @@ describe("discussions", () => {
     await ada.caller.discussions.reply({ threadId: older.id, body: "Back to this." });
     await ada.caller.discussions.reply({ threadId: older.id, body: "And again." });
 
-    // A reply makes a discussion the latest. The invite-only club is listed for members alone.
     const listed = await grace.caller.clubs.discover();
     expect(listed).toMatchObject([
       { id: open.id, discussionCount: 2, latestDiscussion: { id: older.id, title: "Chapter one" } },
@@ -240,7 +237,6 @@ describe("discussions", () => {
       editedAt: null,
       replies: [{ canEdit: true, editedAt: null }],
     });
-    // The club's admin may delete a post, never rewrite it.
     expect(await ada.caller.discussions.get({ id })).toMatchObject({
       canEdit: false,
       canRemove: true,
@@ -261,7 +257,6 @@ describe("discussions", () => {
       replies: [{ body: "First.", editedAt: expect.any(Date) }],
     });
 
-    // Someone who has left can no longer change what they wrote.
     await grace.caller.clubs.leave({ id: club.id });
     await expect(grace.caller.discussions.edit(changed)).rejects.toMatchObject({
       code: "FORBIDDEN",
@@ -356,7 +351,6 @@ describe("discussions", () => {
     await grace.caller.clubs.join({ id: club.id });
     const { id: threadId } = await ada.caller.discussions.start({ clubId: club.id, ...OPENING });
 
-    // Her own post is no news to Ada; it is to Grace, and to nobody outside the club.
     expect(await ada.caller.discussions.news()).toEqual([]);
     expect(await ada.caller.home.shell()).toMatchObject({ newClubPosts: 0 });
     expect(await visitor.caller.discussions.news()).toEqual([]);
@@ -365,7 +359,6 @@ describe("discussions", () => {
     ]);
     expect(await grace.caller.home.shell()).toMatchObject({ newClubPosts: 1 });
 
-    // Looking clears the count and keeps the discussion listed.
     await grace.caller.discussions.markSeen();
     expect(await grace.caller.discussions.news()).toMatchObject([{ id: threadId, newPosts: 0 }]);
     expect(await grace.caller.home.shell()).toMatchObject({ newClubPosts: 0 });

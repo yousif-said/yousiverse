@@ -22,21 +22,18 @@ const HEADINGS: Record<ProfilePeopleSide, string> = {
 };
 
 const EMPTY: Record<ProfilePeopleSide, string> = {
-  followers: "No followers yet.",
-  following: "Not following anyone yet.",
+  followers: "No followers yet",
+  following: "Not following anyone yet",
 };
 
 type Props = {
   username: string;
   side: ProfilePeopleSide;
   count: number;
-  /** The signed-in person's username, so they are marked rather than offered a follow button. */
   viewer: string | null;
-  /** Open from the start, when the address asked for this list (`?people=followers`). */
   initiallyOpen: boolean;
 };
 
-/** Takes `?people=` out of the address once its dialog closes, so a reload does not reopen it. */
 function forgetOpenedPeople() {
   const url = new URL(window.location.href);
   if (!url.searchParams.has("people")) return;
@@ -44,13 +41,8 @@ function forgetOpenedPeople() {
   window.history.replaceState(window.history.state, "", url);
 }
 
-/**
- * One of the counts at the top of a profile, which opens who follows the person, or who they
- * follow, in a dialog over the profile.
- */
 export function ProfilePeopleCount({ username, side, count, viewer, initiallyOpen }: Props) {
   const [open, setOpen] = useState(initiallyOpen);
-  // A link to this list (`?people=`) on the profile already showing opens it too.
   const [lastKnown, setLastKnown] = useState(initiallyOpen);
   if (initiallyOpen !== lastKnown) {
     setLastKnown(initiallyOpen);
@@ -85,19 +77,16 @@ export function ProfilePeopleCount({ username, side, count, viewer, initiallyOpe
   );
 }
 
-/** The people themselves, `PROFILE_STEP` at a time, each with a way to follow them too. */
 function PeopleList({ username, side, viewer }: Omit<Props, "initiallyOpen" | "count">) {
   const trpc = useTRPC();
   const [shown, setShown] = useState(PROFILE_STEP);
   const list = side === "followers" ? trpc.follows.followers : trpc.follows.following;
-  // One more than is shown says whether there is more to show.
   const found = useQuery({
     ...list.queryOptions({ username, limit: shown + 1 }),
     placeholderData: keepPreviousData,
   });
   const people = found.data?.people.slice(0, shown) ?? [];
 
-  // Asked one step at a time, so each "Show more" asks only about the people it added.
   const steps: string[][] = [];
   for (let start = 0; start < people.length; start += PROFILE_STEP) {
     steps.push(people.slice(start, start + PROFILE_STEP).map((person) => person.username));
@@ -116,7 +105,7 @@ function PeopleList({ username, side, viewer }: Omit<Props, "initiallyOpen" | "c
   if (found.isError) {
     return (
       <p className="error" role="alert">
-        This list could not be loaded. Check your connection and try again.
+        Couldn't load this list. Try again.
       </p>
     );
   }

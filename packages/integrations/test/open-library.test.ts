@@ -9,6 +9,7 @@ describe("openLibrary.search", () => {
       type: "book",
       providerId: "OL20893680W",
       title: "Piranesi",
+      releaseDate: null,
       releaseYear: 2020,
       posterUrl: expect.stringMatching(/^https:\/\/covers\.openlibrary\.org\/b\/id\/\d+-M\.jpg$/),
       backdropUrl: null,
@@ -24,7 +25,6 @@ describe("openLibrary.search", () => {
   });
 
   it("names a work filed in another script as its English edition does", async () => {
-    // Open Library files this one as "海辺のカフカ" by "村上春樹".
     const [kafka] = await search("kafka on the shore");
 
     expect(kafka).toMatchObject({
@@ -164,14 +164,12 @@ describe("openLibrary.getAuthor and findAuthor", () => {
     expect(author.credits).toContainEqual(
       expect.objectContaining({ providerId: "OL20893680W", title: "Piranesi", roles: ["Author"] }),
     );
-    // One of each book, and none that has no English edition.
     const titles = author.credits.map((book) => book.title);
     expect(new Set(titles).size).toBe(titles.length);
     expect(titles.some((title) => title.includes("Bay Norrell"))).toBe(false);
   });
 
   it("names an author whose record is in another script by the Latin spelling", async () => {
-    // Open Library's record is "村上春樹", and most of his works are filed in Japanese.
     const author = await getAuthor("OL382524A");
 
     expect(author.name).toBe("Haruki Murakami");
@@ -249,6 +247,7 @@ describe("openLibrary.findBook", () => {
       type: "book",
       providerId: "OL20893680W",
       title: "Piranesi",
+      releaseDate: null,
       releaseYear: 2020,
       posterUrl: expect.stringMatching(/^https:\/\/covers\.openlibrary\.org\//),
       backdropUrl: null,
@@ -266,7 +265,6 @@ describe("openLibrary.findBook", () => {
   });
 
   it("does not trust an ISBN that leads to a book with a different title", async () => {
-    // Open Library files this made-up ISBN under an unrelated book.
     expect(
       await findBook({ isbn: "9780000000002", title: "Zzzzqqqqxxxx", author: "Nobody" }),
     ).toBeNull();

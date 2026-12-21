@@ -26,7 +26,6 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: `${season.show.title}: ${season.name}`, description: season.overview };
 }
 
-/** One season at its own address: the show's episodes section, opened on this season. */
 export default async function SeasonPage({ params }: Props) {
   const { show, ...season } = await getSeason(params);
 

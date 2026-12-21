@@ -18,10 +18,10 @@ export default async function RecommendationsPage({ searchParams }: PageProps<"/
     <div className="page">
       <PageHeader
         title="For you"
-        lede="Recommended titles based on your ratings."
+        lede="Based on your ratings"
         actions={
           <Link className="btn btn--soft" href="/recommendations/hidden">
-            Hidden titles
+            Hidden recommendations
           </Link>
         }
       />

@@ -1,3 +1,4 @@
+import { StatusMenu } from "@/components/media/status-menu";
 import { Shelf, TitleCard, YearMeta } from "@/components/media/title-card";
 import { TitleNames } from "@/components/media/title-names";
 import { HideSuggestion } from "@/components/suggest/hide-suggestion";
@@ -5,11 +6,6 @@ import { SectionHead } from "@/components/ui/section-head";
 import { formatRating } from "@/lib/format";
 import { getQueryClient, trpc } from "@/trpc/server";
 
-/**
- * One row of recommendations: the best suggestions of every medium, or else titles
- * like the one favorite they have. Rendered inside a `Suspense` boundary: the first time,
- * similar titles are fetched from a provider, and the rest of Home should not wait for that.
- */
 export async function BecauseYouRated() {
   const { picks, rows } = await getQueryClient().fetchQuery(
     trpc.recommendations.forYou.queryOptions(),
@@ -30,7 +26,15 @@ export async function BecauseYouRated() {
               meta={
                 <>
                   <YearMeta title={title} />
-                  <HideSuggestion title={title} />
+                  <span className="card__acts">
+                    <StatusMenu
+                      type={title.type}
+                      providerId={title.providerId}
+                      title={title.title}
+                      releaseDate={title.releaseDate}
+                    />
+                    <HideSuggestion title={title} />
+                  </span>
                 </>
               }
               why={
@@ -66,7 +70,15 @@ export async function BecauseYouRated() {
             meta={
               <>
                 <YearMeta title={title} />
-                <HideSuggestion title={title} />
+                <span className="card__acts">
+                  <StatusMenu
+                    type={title.type}
+                    providerId={title.providerId}
+                    title={title.title}
+                    releaseDate={title.releaseDate}
+                  />
+                  <HideSuggestion title={title} />
+                </span>
               </>
             }
           />

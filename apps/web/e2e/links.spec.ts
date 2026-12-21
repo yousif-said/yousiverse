@@ -24,7 +24,6 @@ test("a reviewer links two titles, which then point at each other, and removes t
   await expect(page.getByRole("heading", { level: 1, name: "Franchise links" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Look for suggestions" })).toBeVisible();
 
-  // A run that stopped halfway can leave the link behind.
   const verified = page.getByRole("region", { name: "Recently verified" });
   const leftover = verified.getByRole("button", { name: `Remove link: ${LINK}` });
   if (await leftover.isVisible()) {
@@ -34,18 +33,17 @@ test("a reviewer links two titles, which then point at each other, and removes t
   }
 
   const form = page.getByRole("region", { name: "Link two titles yourself" });
-  await form.getByLabel("First title's page address").fill("http://localhost:3000/movies/604");
-  await form.getByLabel("Second title's page address").fill("/movies/603");
+  await form.getByLabel("First title URL").fill("http://localhost:3000/movies/604");
+  await form.getByLabel("Second title URL").fill("/movies/603");
   await form.getByRole("radio", { name: "The first title is a sequel to the second" }).check();
   await form.getByRole("button", { name: "Link titles" }).click();
   await expect(form.getByRole("status")).toContainText("Linked.");
   await expect(verified.getByRole("listitem")).toContainText([LINK]);
 
-  // The same pair cannot be linked twice.
-  await form.getByLabel("First title's page address").fill("/movies/603");
-  await form.getByLabel("Second title's page address").fill("/movies/604");
+  await form.getByLabel("First title URL").fill("/movies/603");
+  await form.getByLabel("Second title URL").fill("/movies/604");
   await form.getByRole("button", { name: "Link titles" }).click();
-  await expect(form.getByRole("alert")).toHaveText("These two titles are already linked.");
+  await expect(form.getByRole("alert")).toHaveText("These titles are already linked");
 
   await page.goto("/movies/603");
   const universe = page.getByRole("region", { name: "The Matrix Youniverse" });

@@ -1,17 +1,18 @@
 import type { RouterOutputs } from "@yousiverse/api";
+import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { pluralize } from "@/lib/format";
 import { MEDIA } from "@/lib/media";
-import { averageLabel, histogramLabel } from "@/lib/profile";
+import { averageLabel, histogramLabel, profilePath } from "@/lib/profile";
 
 type Props = {
   stats: RouterOutputs["profiles"]["stats"];
-  /** Whose ratings these are, ready to follow "How": "you rate", "Mara rates". */
   rater: string;
+  username: string;
+  asOthers?: boolean;
 };
 
-/** A person's taste at a glance: how much of each medium, and how they spread their ratings. */
-export function TasteStrip({ stats, rater }: Props) {
+export function TasteStrip({ stats, rater, username, asOthers }: Props) {
   const { count, average, histogram } = stats.ratings;
   const peak = Math.max(...histogram, 1);
   const bars = histogram.map((ratings, halfPoints) => ({ at: halfPoints / 2, ratings }));
@@ -19,14 +20,17 @@ export function TasteStrip({ stats, rater }: Props) {
   return (
     <div className="taste">
       {stats.media.map((medium) => (
-        <div key={medium.type}>
+        <Link
+          key={medium.type}
+          href={profilePath(username, medium.type, undefined, undefined, asOthers)}
+        >
           <span className={`med med--${medium.type}`}>
             <Icon name={MEDIA[medium.type].icon} size="sm" />
             {MEDIA[medium.type].label}
           </span>
           <b>{medium.titles.toLocaleString("en-US")}</b>
           <small>average {averageLabel(medium.average)}</small>
-        </div>
+        </Link>
       ))}
       <div>
         <span className="label">How {rater}</span>

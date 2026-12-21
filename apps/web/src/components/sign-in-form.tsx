@@ -7,10 +7,8 @@ import { authClient } from "@/lib/auth-client";
 
 type Props = { methods: SignInMethods; redirectTo: string };
 
-/** How long "Send again" stays off after a link goes out, so one slow email is not asked for twice. */
 const SEND_AGAIN_WAIT_SECONDS = 30;
 
-/** Google's own "G", in its own colors as its sign-in guidelines ask. */
 function GoogleMark() {
   return (
     <span className="gmark">
@@ -36,11 +34,6 @@ function GoogleMark() {
   );
 }
 
-/**
- * The front door's sign-in panel: Google where it is set up, and a sign-in email. Once it is sent
- * the panel becomes "Check your email", so it cannot be asked for twice by accident, with a field
- * for the email's code, which signs in here even if the email was opened on another device.
- */
 export function SignInForm({ methods, redirectTo }: Props) {
   const [sentTo, setSentTo] = useState<string>();
   const [isSending, setIsSending] = useState(false);
@@ -88,7 +81,6 @@ export function SignInForm({ methods, redirectTo }: Props) {
       setErrorMessage("That code did not work. Check it, or send a new email.");
       return;
     }
-    // A full load, so every part of the page sees the new session.
     window.location.assign(redirectTo);
   }
 
@@ -191,7 +183,6 @@ export function SignInForm({ methods, redirectTo }: Props) {
           placeholder="you@example.com"
           required
         />
-        {/* With no Google button above it, the link is the one thing to do here. */}
         <button
           className={cn("btn btn--lg", methods.google ? "btn--soft" : "btn--primary")}
           type="submit"

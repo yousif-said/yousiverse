@@ -40,7 +40,7 @@ test("imports a Letterboxd export into the library", async ({ page }) => {
   await expect(results).toHaveText(["1", "0", "1"]);
   await expect(
     page
-      .getByRole("region", { name: "Could not be matched" })
+      .getByRole("region", { name: "Couldn't be matched" })
       .getByRole("link", { name: "Search for Zzzzqqqqxxxx" }),
   ).toBeVisible();
 
@@ -80,7 +80,7 @@ test("imports a Steam library and explains a profile it cannot read", async ({ p
     .getByLabel("Steam profile address or ID")
     .fill("https://steamcommunity.com/id/fixtureplayer");
   await steam
-    .getByRole("group", { name: "Games you have played go in as" })
+    .getByRole("group", { name: "Import played games as" })
     .getByRole("button", { name: "Finished" })
     .click();
   await steam.getByRole("button", { name: "Start import" }).click();
@@ -127,7 +127,9 @@ test("imports a Trakt profile and explains a private one", async ({ page }) => {
   ).toBeVisible();
   await expect(page.getByText("Added to your library")).toBeVisible();
   await expect(page.locator(".counts b")).toHaveText(["2", "0", "1"]);
-  await expect(page.getByText("1 entry in the export was left out")).toBeVisible();
+  await expect(
+    page.getByText("1 entry skipped (unsupported items like single episodes)"),
+  ).toBeVisible();
 
   await page.goto("/library");
   await expect(page.getByRole("main").getByRole("article")).toHaveCount(2);

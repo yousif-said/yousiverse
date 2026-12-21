@@ -14,15 +14,14 @@ import { useId, useState } from "react";
 import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
 
-/** What is being reported: a person by username, their picture, one review, or a reply under one. */
 export type ReportAbout =
   | { subject: "person" | "picture"; username: string; name: string }
   | { subject: "review"; reviewId: string; author: string }
-  | { subject: "reply"; replyId: string; author: string };
+  | { subject: "reply"; replyId: string; author: string }
+  | { subject: "club_picture"; clubId: string; name: string };
 
 type Props = { about: ReportAbout; open: boolean; onOpenChange: (open: boolean) => void };
 
-/** Asks why, then sends the report to the reviewers. The person reported is not told. */
 export function ReportDialog({ about, open, onOpenChange }: Props) {
   const trpc = useTRPC();
   const id = useId();
@@ -36,7 +35,10 @@ export function ReportDialog({ about, open, onOpenChange }: Props) {
         ? `${who}’s reply`
         : about.subject === "picture"
           ? `${who}’s picture`
-          : who;
+          : about.subject === "club_picture"
+            ? `${who}’s banner`
+            : who;
+  const reported = about.subject === "club_picture" ? "The club's admin" : who;
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -48,7 +50,9 @@ export function ReportDialog({ about, open, onOpenChange }: Props) {
           ? { subject: "review", reviewId: about.reviewId, reason }
           : about.subject === "reply"
             ? { subject: "reply", replyId: about.replyId, reason }
-            : { subject: about.subject, username: about.username, reason },
+            : about.subject === "club_picture"
+              ? { subject: "club_picture", clubId: about.clubId, reason }
+              : { subject: about.subject, username: about.username, reason },
       );
       onOpenChange(false);
       toast("Report sent. Thank you.");
@@ -68,7 +72,7 @@ export function ReportDialog({ about, open, onOpenChange }: Props) {
         <form onSubmit={submit} className="contents">
           <DialogTitle>Report {what}</DialogTitle>
           <DialogDescription>
-            The people who look after Yousiverse will read this. {who} is not told who reported it.
+            Our moderation team will review this. {reported} won't know who reported it.
           </DialogDescription>
           <div className="field">
             <label htmlFor={`${id}-reason`}>What is wrong?</label>

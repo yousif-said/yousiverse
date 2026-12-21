@@ -1,13 +1,6 @@
 import type { Drawing } from "@yousiverse/api/drawings";
 import type { ReactNode } from "react";
 
-/*
- * The app's own drawn pictures. One style for all: flat shapes on a 64-unit square, a figure
- * from the shoulders up, cut by the circle of the avatar, on the same hue gradient as initials.
- * Each is a type from a genre (a detective, a knight), never a character anyone owns. They are
- * artwork, so their colors are their own, like a poster's.
- */
-
 const INK = "#1c1b24";
 const WHITE = "#f7f4ec";
 const METAL = "#c3ccd5";
@@ -20,7 +13,6 @@ const SKIN = {
   deep: "#7e4b2f",
 } as const;
 
-/** Hue, saturation, lightness: the colors that belong to one drawing. */
 const hsl = (hue: number, saturation: number, lightness: number) =>
   `hsl(${hue} ${saturation}% ${lightness}%)`;
 
@@ -67,7 +59,6 @@ function Smile({ y = 35.5 }: { y?: number }) {
   );
 }
 
-/** A person's head and shoulders, with whatever they wear drawn behind (`back`) and over (`children`). */
 function Bust({
   skin,
   body,
@@ -854,17 +845,14 @@ const ART: Record<Drawing, { label: string; hue: number; art: ReactNode }> = {
   },
 };
 
-/** What a drawing is called, for the picker and for screen readers there. */
 export function drawingLabel(drawing: Drawing): string {
   return ART[drawing].label;
 }
 
-/** The hue of the gradient a drawing sits on. */
 export function drawingHue(drawing: Drawing): number {
   return ART[drawing].hue;
 }
 
-/** One of the app's drawings, filling its box. Decorative: whoever it stands for is named beside it. */
 export function DrawnAvatar({ drawing }: { drawing: Drawing }) {
   return (
     <svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">

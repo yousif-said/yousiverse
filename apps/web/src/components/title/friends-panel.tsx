@@ -6,7 +6,6 @@ import { profilePath } from "@/lib/profile";
 
 export type FollowedRating = RouterOutputs["ratings"]["fromFollowing"][number];
 
-/** What each person the viewer follows rated this title, highest first. Nothing when none did. */
 export function FriendsPanel({ ratings }: { ratings: FollowedRating[] }) {
   if (ratings.length === 0) return null;
   return (

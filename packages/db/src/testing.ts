@@ -11,7 +11,6 @@ export function testDatabaseUrl(databaseUrl: string): string {
   return url.href;
 }
 
-/** Drops and recreates the database at `testUrl`, then applies all migrations. */
 export async function recreateTestDatabase(testUrl: string): Promise<void> {
   const name = new URL(testUrl).pathname.slice(1);
   if (!name.endsWith("_test")) {

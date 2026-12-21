@@ -10,8 +10,9 @@ import { Icon } from "@/components/ui/icon";
 import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { ShowMore } from "@/components/ui/show-more";
+import { SortMenu } from "@/components/ui/sort-menu";
 import { usToday } from "@/lib/days";
-import { isLibraryStatus, LIBRARY_STATUSES, STATUS_LABELS } from "@/lib/library";
+import { isLibraryStatus, LIBRARY_STATUSES, STATUS_ICONS, STATUS_LABELS } from "@/lib/library";
 import {
   isLibrarySort,
   LIBRARY_SORTS,
@@ -50,31 +51,31 @@ type Choices = LibraryChoices & Required<Pick<LibraryChoices, "sort">>;
 async function Library({ choices, show }: { choices: Choices; show: number | undefined }) {
   const { type, sort, status } = choices;
   const queryClient = getQueryClient();
-  // A genre the library does not hold (an old link, a mistyped address) is no filter at all.
-  const genres = await queryClient.fetchQuery(trpc.library.genres.queryOptions({ type }));
-  const genre = genreNamed(genres, choices.genre) ? choices.genre : undefined;
-  // One status on its own page grows by "Show more"; side by side, each status shows its first few.
   const perStatus = status ? (show ?? SHOW_STEP) : SHELF_LENGTH;
-  const { entries, counts, more } = await queryClient.fetchQuery(
-    trpc.library.list.queryOptions({ type, status, sort, perStatus, genre }),
-  );
-  /** How many titles each status holds under the chosen medium, shown or not. */
-  const totals = Object.fromEntries(
-    LIBRARY_STATUSES.map((each) => [
-      each,
-      counts
-        .filter((row) => row.status === each && (!type || row.type === type))
-        .reduce((sum, row) => sum + row.count, 0),
-    ]),
-  ) as Record<(typeof LIBRARY_STATUSES)[number], number>;
+  const fetchList = (validGenre?: string) =>
+    queryClient.fetchQuery(
+      trpc.library.list.queryOptions({ type, status, sort, perStatus, genre: validGenre }),
+    );
+  const genresPromise = queryClient.fetchQuery(trpc.library.genres.queryOptions({ type }));
+  const [genres, { entries, counts, more }] = choices.genre
+    ? await genresPromise.then(
+        async (found) =>
+          [
+            found,
+            await fetchList(genreNamed(found, choices.genre) ? choices.genre : undefined),
+          ] as const,
+      )
+    : await Promise.all([genresPromise, fetchList()]);
+  const genre = genreNamed(genres, choices.genre) ? choices.genre : undefined;
 
   const countOf = (ofType: (typeof MEDIA_TYPES)[number]) =>
     counts.filter((row) => row.type === ofType).reduce((sum, row) => sum + row.count, 0);
+  const statusCountOf = (ofStatus: (typeof LIBRARY_STATUSES)[number]) =>
+    counts
+      .filter((row) => row.status === ofStatus && (!type || row.type === type))
+      .reduce((sum, row) => sum + row.count, 0);
   const total = counts.reduce((sum, row) => sum + row.count, 0);
   const pathWith = (change: LibraryChoices) => libraryViewPath({ ...choices, genre, ...change });
-  const seeAll = Object.fromEntries(
-    LIBRARY_STATUSES.map((each) => [each, pathWith({ status: each })]),
-  ) as Record<(typeof LIBRARY_STATUSES)[number], string>;
 
   if (total === 0 && !genre) {
     return (
@@ -87,15 +88,26 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
 
   return (
     <div className="page">
-      <PageHeader
-        title="Your library"
-        actions={
-          <Link className="btn btn--soft" href="/import">
-            <Icon name="import" />
-            Import
-          </Link>
-        }
-      />
+      <PageHeader title="Your library" />
+      <nav className="lib-stats" aria-label="Library summary">
+        {LIBRARY_STATUSES.map((option) => {
+          const active = status === option;
+          return (
+            <Link
+              key={option}
+              href={pathWith({ status: active ? undefined : option })}
+              scroll={false}
+              className={active ? "lib-stat is-active" : "lib-stat"}
+            >
+              <span className="lib-stat__num mono">{statusCountOf(option)}</span>
+              <span className="lib-stat__lbl">
+                <Icon name={STATUS_ICONS[option]} size="sm" />
+                {STATUS_LABELS[option]}
+              </span>
+            </Link>
+          );
+        })}
+      </nav>
       <LinkTabs
         label="Medium"
         choices={[
@@ -136,21 +148,19 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
                 })),
               ]}
             />
+            <GenreFilter
+              genres={genres}
+              chosen={genre}
+              hrefFor={(to) => pathWith({ genre: to, show: undefined })}
+            />
           </div>
-          <GenreFilter
-            genres={genres}
-            chosen={genre}
-            hrefFor={(to) => pathWith({ genre: to, show: undefined })}
-          />
           <div className="toolbar__group max-w-full min-w-0">
-            <span className="hint">Sort</span>
-            <LinkSegmented
-              small
-              label="Sort"
+            <SortMenu
+              chosen={sort}
               choices={LIBRARY_SORTS.map((option) => ({
-                href: pathWith({ sort: option }),
+                value: option,
                 label: SORT_LABELS[option],
-                current: option === sort,
+                href: pathWith({ sort: option }),
               }))}
             />
           </div>
@@ -161,13 +171,7 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
         <NothingMatches everythingHref={libraryViewPath({ sort })} />
       ) : (
         <>
-          <LibraryShelves
-            entries={entries}
-            status={status}
-            today={usToday()}
-            totals={totals}
-            seeAll={seeAll}
-          />
+          <LibraryShelves entries={entries} status={status} today={usToday()} />
           {status && more.includes(status) && (
             <ShowMore href={pathWith({ show: perStatus + SHOW_STEP })} />
           )}

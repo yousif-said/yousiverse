@@ -14,21 +14,14 @@ type Person = { username: string; name: string | null; picture: string | null };
 type Props = {
   viewer: Person;
   friends: Person[];
-  /** The friends in the group, by username. */
   chosen: string[];
   withMe: boolean;
   types: MediaType[];
   filters: ForUsFilters;
 };
 
-/** How many friends are offered before anything is typed, and how many a search shows. */
 const OFFERED = 6;
 
-/**
- * Who For us is for: the person themselves and the friends they chose, each taken out with a
- * press, and a box that finds a friend to add. Every choice is a link, so each group has its
- * own address.
- */
 export function FriendPicker({ viewer, friends, chosen, withMe, types, filters }: Props) {
   const router = useRouter();
   const [typed, setTyped] = useState("");
@@ -48,7 +41,6 @@ export function FriendPicker({ viewer, friends, chosen, withMe, types, filters }
 
   return (
     <nav className="choose" aria-label="Who it is for">
-      {/* The person themselves: in unless they step out, and set apart from their friends. */}
       <Link
         className="choose__one choose__one--me"
         href={withTypes(forUsPath(chosen, !withMe, filters), types)}
@@ -76,9 +68,8 @@ export function FriendPicker({ viewer, friends, chosen, withMe, types, filters }
           </Link>
         ))}
 
-      {/* Six people is the most it is worked out for. */}
       {full ? (
-        <p className="choose__note">Five friends at most.</p>
+        <p className="choose__note">Five friends at most</p>
       ) : (
         others.length > 0 && (
           <div className="choose__add">
@@ -108,7 +99,7 @@ export function FriendPicker({ viewer, friends, chosen, withMe, types, filters }
                 {name ?? username}
               </Link>
             ))}
-            {text && found.length === 0 && <p className="choose__note">No friend by that name.</p>}
+            {text && found.length === 0 && <p className="choose__note">No friend by that name</p>}
           </div>
         )
       )}

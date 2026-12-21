@@ -4,7 +4,6 @@ import { logoSvg } from "@/lib/logo";
 export const size = { width: 180, height: 180 };
 export const contentType = "image/png";
 
-/** The icon a phone shows when the site is kept on its home screen. */
 export default function AppleIcon() {
   return new ImageResponse(
     <div
@@ -19,9 +18,9 @@ export default function AppleIcon() {
     >
       {/* biome-ignore lint/performance/noImgElement: drawn into a picture, not served to a browser. */}
       <img
-        src={`data:image/svg+xml;utf8,${encodeURIComponent(logoSvg())}`}
-        width={156}
-        height={156}
+        src={`data:image/svg+xml;utf8,${encodeURIComponent(logoSvg({ stroke: 4.5, aura: 10.5 }))}`}
+        width={152}
+        height={152}
         alt=""
       />
     </div>,

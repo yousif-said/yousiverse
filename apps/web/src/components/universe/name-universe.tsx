@@ -20,14 +20,11 @@ import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
 
 type Props = {
-  /** Any title of the universe. */
   mediaId: string;
-  /** What it goes by now: a reviewer's name for it, or its oldest title's. */
   name: string;
   description: string | null;
 };
 
-/** For reviewers: gives a universe its own name and a line that says what it is. */
 export function NameUniverse({ mediaId, name, description }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
@@ -86,13 +83,11 @@ export function NameUniverse({ mediaId, name, description }: Props) {
               defaultValue={description ?? ""}
               style={{ minHeight: 80 }}
             />
-            <p className="hint">
-              One line on what joins these titles, shown under the name. Everyone sees both.
-            </p>
+            <p className="hint">Short public description shown under the name</p>
           </div>
           {failed && (
             <p role="alert" className="error">
-              This could not be saved. Try again in a little while.
+              Couldn't save. Try again.
             </p>
           )}
           <DialogFooter>

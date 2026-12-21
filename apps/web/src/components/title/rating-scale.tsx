@@ -39,24 +39,15 @@ function Ruler() {
 }
 
 type Props = {
-  /** The rating shown, in quarter points. Null before there is one. */
   value: number | null;
-  /** Called as the needle moves. Nothing is saved here: whoever uses the scale saves. */
   onChange: (next: number) => void;
-  /** Enter on the scale, for saving without leaving the keyboard. */
   onEnter?: () => void;
-  /** Escape on the scale, for putting the needle back. */
   onEscape?: () => void;
   ref?: React.Ref<HTMLDivElement>;
   className?: string;
-  /** Drawn behind the ruler: everyone's ratings, or the marks of people the viewer follows. */
   children?: React.ReactNode;
 };
 
-/**
- * The ruler a rating is set on, out of 10 in quarter points: drag, click, or use the arrow
- * keys. It only moves the needle. A rating is saved by the Save button of whatever holds it.
- */
 export function RatingScale({
   value,
   onChange,
@@ -80,8 +71,6 @@ export function RatingScale({
 
   function drag(event: React.PointerEvent<HTMLDivElement>) {
     if (!dragging) return;
-    // A release can be missed (the pointer let go over something else, or capture was lost),
-    // so a move with the button up ends the drag instead of following the pointer around.
     if ((event.buttons & 1) === 0) setDragging(false);
     else onChange(ratingUnder(event));
   }

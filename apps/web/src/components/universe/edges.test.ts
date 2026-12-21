@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { type Box, edgePaths } from "./edges";
 
-/** A title's place on the map: artwork 60 wide and 100 tall, with its name 30 below. */
 function boxAt(left: number, top: number): Box {
   return { left, right: left + 60, top, x: left + 30, y: top + 50, bottom: top + 130 };
 }
 
-// Two lanes: books along the top, films under them.
 const BOXES: Record<string, Box> = {
   novel: boxAt(100, 60),
   sequel: boxAt(300, 60),
@@ -38,7 +36,6 @@ describe("edgePaths", () => {
       boxOf,
     );
 
-    // From the novel's name (190) plus the gap, to the film's artwork (262) less the gap.
     expect(edge).toEqual({
       key: "film-novel",
       className: "adapt",

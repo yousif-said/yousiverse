@@ -2,7 +2,6 @@ import type { Page } from "@playwright/test";
 import { finish, signIn } from "./session";
 import { expect, test } from "./test";
 
-/** Runs a click that changes the library and waits until the server has stored the change. */
 async function andSave(page: Page, action: Promise<unknown>) {
   const stored = page.waitForResponse(/library\.(save|remove)/);
   await action;
@@ -15,7 +14,7 @@ test("adds titles to the library, filters it, changes a status, and removes a ti
   await signIn(page);
 
   await page.goto("/library");
-  await expect(page.getByRole("heading", { name: "Your library is empty." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your library is empty" })).toBeVisible();
 
   await page.goto("/movies/603");
   await andSave(page, page.getByRole("button", { name: "Want to watch" }).click());
@@ -49,7 +48,6 @@ test("adds titles to the library, filters it, changes a status, and removes a ti
       .filter({ hasText: "Hades" }),
   ).toHaveCount(1);
 
-  // Only the movie is science fiction.
   await page.getByRole("button", { name: "Filter by genre" }).click();
   await page.getByRole("menuitem", { name: "Science fiction" }).click();
   await expect(page).toHaveURL("/library?genre=science-fiction");
@@ -68,7 +66,7 @@ test("adds titles to the library, filters it, changes a status, and removes a ti
     .getByRole("link", { name: "Finished", exact: true })
     .click();
   await expect(page).toHaveURL("/library?type=game&status=finished");
-  await expect(page.getByText("Nothing here matches these filters.")).toBeVisible();
+  await expect(page.getByText("Nothing matches these filters")).toBeVisible();
   await expect(page.getByRole("link", { name: "Show everything" })).toBeVisible();
 
   await page.goto("/games/113112");
@@ -76,7 +74,6 @@ test("adds titles to the library, filters it, changes a status, and removes a ti
     "aria-pressed",
     "true",
   );
-  // Finishing asks for the rating that finishes it.
   await finish(page, "Finished");
   const visibility = page.getByRole("button", { name: /^Who can see this in your library: / });
   await expect(visibility).toHaveAccessibleName("Who can see this in your library: Everyone");
@@ -112,19 +109,18 @@ test("moves a title to another status, and removes it, from its menu on the shel
       .filter({ hasText: "The Matrix" });
   await expect(matrixIn("Want")).toHaveCount(1);
 
-  await page.getByRole("button", { name: "Move The Matrix" }).click();
+  await page.getByRole("button", { name: /Change status for The Matrix/ }).click();
   await andSave(page, page.getByRole("menuitemradio", { name: "Watching" }).click());
   await expect(matrixIn("In progress")).toHaveCount(1);
   await expect(matrixIn("Want")).toHaveCount(0);
 
-  // Finishing still asks for the rating that finishes it.
-  await page.getByRole("button", { name: "Move The Matrix" }).click();
+  await page.getByRole("button", { name: /Change status for The Matrix/ }).click();
   await page.getByRole("menuitemradio", { name: "Watched" }).click();
   await expect(page.getByRole("dialog")).toContainText("The Matrix");
   await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
   await expect(matrixIn("In progress")).toHaveCount(1);
 
-  await page.getByRole("button", { name: "Move The Matrix" }).click();
+  await page.getByRole("button", { name: /Change status for The Matrix/ }).click();
   await andSave(page, page.getByRole("menuitem", { name: "Remove from library" }).click());
-  await expect(page.getByRole("heading", { name: "Your library is empty." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your library is empty" })).toBeVisible();
 });

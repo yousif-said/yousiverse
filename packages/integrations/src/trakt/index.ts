@@ -3,9 +3,7 @@ import { env } from "../env";
 import { requestJson } from "../http";
 
 const API_URL = "https://api.trakt.tv";
-/** Trakt serves at most this many items a page, whatever is asked for. */
 const PAGE_SIZE = 250;
-/** A stop for a list that never ends, far above any real person's history. */
 const MAX_PAGES = 60;
 
 const title = z.object({
@@ -19,7 +17,6 @@ const title = z.object({
   }),
 });
 
-/** Every list names its titles under `movie` or `show`; the other fields vary by list. */
 const listItem = z.object({
   movie: title.optional(),
   show: title.optional(),
@@ -40,7 +37,6 @@ function request<Schema extends Parameters<typeof requestJson>[2]>(
   return requestJson("trakt", url, schema, {
     headers: {
       "Content-Type": "application/json",
-      // Trakt requires every client to name itself.
       "User-Agent": "Yousiverse/1.0",
       "trakt-api-key": env.TRAKT_CLIENT_ID,
       "trakt-api-version": "2",
@@ -48,7 +44,6 @@ function request<Schema extends Parameters<typeof requestJson>[2]>(
   });
 }
 
-/** "https://trakt.tv/users/sean" or "sean" → "sean". Null for text that cannot be a username. */
 export function traktUsername(profile: string): string | null {
   const text = profile.trim().replace(/\/+$/, "");
   const fromAddress = /trakt\.tv\/users\/([^/?#]+)/i.exec(text);
@@ -56,7 +51,6 @@ export function traktUsername(profile: string): string | null {
   return /^[\w.-]{1,60}$/.test(name) ? name.toLowerCase() : null;
 }
 
-/** Whether a Trakt profile is private. Throws a not-found ProviderError for an unknown username. */
 export async function getTraktProfile(username: string): Promise<{ private: boolean }> {
   const profile = await request(`/users/${encodeURIComponent(username)}`, profileResponse);
   return { private: profile.private };
@@ -64,17 +58,13 @@ export async function getTraktProfile(username: string): Promise<{ private: bool
 
 export type TraktTitle = {
   type: "movie" | "tv";
-  /** Trakt's own id, for telling titles apart across lists. */
   traktId: number;
   title: string;
   year: number | null;
   tmdbId: string | null;
   imdbId: string | null;
-  /** How many times the person played it, when the list is their watch history. */
   plays: number | null;
-  /** A show's episodes aired so far, to compare with `plays`. */
   airedEpisodes: number | null;
-  /** 1 to 10, when the list is their ratings. */
   rating: number | null;
 };
 
@@ -84,7 +74,6 @@ async function readList(username: string, list: string): Promise<TraktTitle[]> {
     const items = await request(`/users/${encodeURIComponent(username)}/${list}`, listResponse, {
       page: String(page),
       limit: String(PAGE_SIZE),
-      // Leaves each show's seasons out of the watch history, which would be most of the response.
       extended: "noseasons",
     });
     if (items.length === 0) break;
@@ -106,13 +95,12 @@ async function readList(username: string, list: string): Promise<TraktTitle[]> {
         rating: item.rating ?? null,
       });
     }
+    if (items.length < PAGE_SIZE) break;
   }
   return titles;
 }
 
-/** A public Trakt profile's movies and shows: what was watched, rated, and put on the watchlist. */
 export async function getTraktHistory(username: string) {
-  // One list after another: Trakt limits how fast a client may ask.
   const watched = [
     ...(await readList(username, "watched/movies")),
     ...(await readList(username, "watched/shows")),

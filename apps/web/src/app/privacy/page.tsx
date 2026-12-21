@@ -6,17 +6,18 @@ import { PageHeader } from "@/components/ui/page-header";
 import { SectionHead } from "@/components/ui/section-head";
 import { getSession } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Privacy", description: "Privacy information." };
+export const metadata: Metadata = { title: "Privacy", description: "Privacy information" };
 
-const UPDATED = "December 12, 2026";
+const UPDATED = "December 21, 2026";
 
 const KEPT = [
   "Email address, first name, last name (optional), and username",
   "From Google sign-in: your name and email address only",
   "Your picture: initials, one of the app’s drawings, a poster from your library, or an upload. An upload is shrunk on your device and stored under a random name",
-  "Your library, ratings, reviews and replies, lists, clubs and posts, alerts, subscriptions, follows, blocks, reports, titles you recommended to friends, and titles you chose not to be suggested",
+  "Your library, ratings, reviews and replies, lists, clubs and posts, alerts, subscriptions, follows, blocks, reports, connections you suggested between titles, titles you recommended to friends, and titles you chose not to be suggested",
   "Titles matched from an import",
   "For each sign-in: the internet address and browser",
+  "If you enable notifications in the iPhone app: your device push token",
 ];
 
 const SEEN = [
@@ -34,7 +35,7 @@ const SEEN = [
 
 const SHARED = [
   "Nothing is sold. No ads and no advertising trackers",
-  "Vercel serves the site, Neon stores the database, Vercel Blob stores uploaded pictures, Resend delivers email, and Google signs you in if you choose it",
+  "Vercel serves the site, Neon stores the database, Vercel Blob stores uploaded pictures, Resend delivers email, Expo and Apple deliver iPhone push notifications, and Google signs you in if you choose it",
   "Sentry receives error reports: what broke and on which page. They are not tied to your account and carry nothing you typed and no cookies",
   "Nothing records your screen or how you use the app",
   "Search words go to TMDB, IGDB, and Open Library, without saying who is searching",
@@ -59,10 +60,6 @@ function Facts({ facts }: { facts: string[] }) {
   );
 }
 
-/**
- * What the app keeps and who sees it, as plain facts. One of the few pages open to someone who
- * is not signed in, so it carries its own way back to the front door.
- */
 export default async function PrivacyPage() {
   const signedIn = (await getSession()) !== null;
   return (
@@ -99,9 +96,9 @@ export default async function PrivacyPage() {
         <SectionHead title="Export or delete" id="yours-h" />
         <ul className="points">
           <li>
-            Download everything you have put here:{" "}
+            Export all your data anytime from{" "}
             <Link className="link" href="/settings/data">
-              Settings, Your data
+              Settings → Your data
             </Link>
           </li>
           <li>
@@ -111,13 +108,13 @@ export default async function PrivacyPage() {
             </Link>
           </li>
           <li>
-            Deleting removes your library, ratings, reviews, lists, follows, and uploaded picture at
-            once and for good
+            Deleting your account permanently removes your library, ratings, reviews, lists,
+            follows, and uploaded picture
           </li>
-          <li>A club you run passes to its longest-standing member</li>
+          <li>Any club you run transfers to its oldest member</li>
           <li>
-            An uploaded picture is also deleted when you choose another, or when a reviewer removes
-            it after a report
+            Uploaded pictures and club banners are also deleted when replaced or removed by
+            moderation, and a banner when its club is deleted
           </li>
           {contactEmail && (
             <li>
@@ -128,7 +125,7 @@ export default async function PrivacyPage() {
             </li>
           )}
         </ul>
-        <p className="mt-4 hint">Last changed {UPDATED}.</p>
+        <p className="mt-4 hint">Last changed {UPDATED}</p>
       </section>
     </div>
   );

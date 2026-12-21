@@ -90,12 +90,10 @@ describe("blocking", () => {
       code: "NOT_FOUND",
     });
 
-    // Nobody else is affected, and the blocked person is not told anything.
     expect(await linus.caller.profiles.get({ username: "grace" })).toMatchObject({
       username: "grace",
     });
     expect((await linus.caller.reviews.list({ target: { mediaId } })).others).toHaveLength(2);
-    // Nor is either named to the other among someone else's followers.
     for (const person of [ada, grace]) await person.caller.follows.follow({ username: "linus" });
     expect(await ada.caller.follows.followers({ username: "linus" })).toEqual({
       people: [expect.objectContaining({ username: "ada" })],
@@ -119,7 +117,6 @@ describe("blocking", () => {
 });
 
 describe("reports and reviewers", () => {
-  // ADMIN_EMAILS names reviewer@example.com in tests: that person is the owner.
   const owner = () => signedInAs("Reviewer");
 
   it("takes a report about a person or a review from anyone signed in, but not about themselves", async () => {
@@ -146,7 +143,6 @@ describe("reports and reviewers", () => {
     const { caller: asOwner } = await owner();
 
     await expect(ada.caller.safety.failOnPurpose()).rejects.toMatchObject({ code: "FORBIDDEN" });
-    // An ordinary thrown error, which is what reaches the reports as a fault.
     await expect(asOwner.safety.failOnPurpose()).rejects.toMatchObject({
       code: "INTERNAL_SERVER_ERROR",
     });
@@ -173,7 +169,6 @@ describe("reports and reviewers", () => {
     expect(await linus.caller.safety.reports()).toMatchObject([
       { subject: "person", about: "grace", reporter: "ada", reason: "Rude.", resolvedAt: null },
     ]);
-    // A reviewer cannot choose reviewers.
     await expect(linus.caller.safety.reviewers()).rejects.toMatchObject({ code: "FORBIDDEN" });
 
     await asOwner.safety.setRole({ username: "linus", role: "member" });

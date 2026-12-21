@@ -25,10 +25,8 @@ const fixtures: Record<string, Fixture> = {
 };
 
 const CREDENTIAL_PARAMS = ["api_key", "apiKey", "key"];
-// Hosts answered the same whatever is sent: every email gets the one recorded "sent" response.
 const BODY_IGNORED_HOSTS = new Set(["api.resend.com"]);
 
-/** Identifies a request by method, host, path, and sorted query, leaving credentials out. */
 export function fixtureKey(url: URL, init?: RequestInit): string {
   const params = new URLSearchParams(url.search);
   for (const name of CREDENTIAL_PARAMS) params.delete(name);
@@ -39,7 +37,6 @@ export function fixtureKey(url: URL, init?: RequestInit): string {
   return `${init?.method ?? "GET"} ${url.host}${url.pathname}${query}${body}`;
 }
 
-/** Stands in for `fetch` in tests: answers from recorded responses and never uses the network. */
 export const fixtureFetch: typeof fetch = async (input, init) => {
   const key = fixtureKey(new URL(input instanceof Request ? input.url : input), init);
   const fixture = fixtures[key];

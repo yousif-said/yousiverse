@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ResolveReport } from "@/components/safety/resolve-report";
 import { getViewer } from "@/components/shell/viewer";
+import { ClubBanner } from "@/components/together/club-banner";
 import { Avatar } from "@/components/ui/avatar";
 import { Crumb, PageHeader } from "@/components/ui/page-header";
 import { SectionHead } from "@/components/ui/section-head";
@@ -42,6 +43,9 @@ function ReportCard({ report }: { report: Report }) {
         {report.subject === "review" ? "a review by " : ""}
         {report.subject === "reply" ? "a reply by " : ""}
         {report.subject === "picture" ? "the picture of " : ""}
+        {report.subject === "club_picture"
+          ? `the banner of ${report.clubName ?? "a deleted club"}, run by `
+          : ""}
         <Person username={report.about} /> ·{" "}
         {agoLabel(dayOf(new Date(report.createdAt))).toLowerCase()}
       </p>
@@ -58,6 +62,18 @@ function ReportCard({ report }: { report: Report }) {
             {report.pictureStillShown
               ? "The picture as it was reported. They still show it."
               : "The picture as it was reported. They no longer show it."}
+          </figcaption>
+        </figure>
+      )}
+      {report.subject === "club_picture" && report.quoted && (
+        <figure className="report__picture">
+          {report.pictureStillShown && (
+            <ClubBanner types={[]} picture={report.quoted} className="report__banner" />
+          )}
+          <figcaption className="hint">
+            {report.pictureStillShown
+              ? "The banner as it was reported. The club still shows it."
+              : "The club no longer shows this banner."}
           </figcaption>
         </figure>
       )}
@@ -125,7 +141,6 @@ function ReportCard({ report }: { report: Report }) {
   );
 }
 
-/** What people have reported, the open ones first. For reviewers. */
 export default async function ReportsPage() {
   await requireSession("/admin/reports");
   if (!(await getViewer())?.isReviewer) notFound();
@@ -136,10 +151,10 @@ export default async function ReportsPage() {
   return (
     <div className="page page--narrow">
       <Crumb href="/admin">Moderation</Crumb>
-      <PageHeader title="Reports" lede="Nobody is notified after being reported." />
+      <PageHeader title="Reports" lede="Nobody is notified after being reported" />
       {reports.length === 0 && (
         <div className="empty">
-          <p>Nobody has reported anything.</p>
+          <p>No reports yet</p>
         </div>
       )}
       {open.length > 0 && (

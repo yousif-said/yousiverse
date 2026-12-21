@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { View } from "react-native";
 import { Text } from "./text";
 
-/** A headed group of rows. `count` sits beside the heading as a measurement. */
 export function Section({
   title,
   count,

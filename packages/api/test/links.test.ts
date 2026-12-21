@@ -38,6 +38,54 @@ describe("links", () => {
     await db.delete(users);
   });
 
+  describe("suggesting a connection", () => {
+    const suggestion = {
+      fromType: "movie",
+      fromProviderId: "603",
+      toType: "game",
+      toProviderId: "113112",
+      toTitle: "Hades",
+      kind: "same_franchise",
+    } as const;
+
+    it("waits for a reviewer, whoever sent it", async () => {
+      const matrix = await addTitle(MATRIX);
+      const { caller, user } = await signedInAs("Ada");
+
+      await caller.links.suggest(suggestion);
+
+      expect(await pendingFor(matrix)).toMatchObject([
+        { targetTitle: "Hades", state: "pending", suggestedBy: user.id },
+      ]);
+      expect(await db.select().from(mediaLinks)).toHaveLength(0);
+    });
+
+    it("stops one person at 20 waiting, until some are reviewed", async () => {
+      const matrix = await addTitle(MATRIX);
+      const ada = await signedInAs("Ada");
+      const grace = await signedInAs("Grace");
+      await db.insert(linkSuggestions).values(
+        Array.from({ length: 20 }, (_, index) => ({
+          mediaId: matrix,
+          targetType: "movie" as const,
+          targetProviderId: `waiting-${index}`,
+          targetTitle: `Film ${index}`,
+          kind: "same_franchise" as const,
+          suggestedBy: ada.user.id,
+        })),
+      );
+
+      await expect(ada.caller.links.suggest(suggestion)).rejects.toMatchObject({
+        code: "TOO_MANY_REQUESTS",
+      });
+      await grace.caller.links.suggest({ ...suggestion, toProviderId: "1942" });
+
+      await db.update(linkSuggestions).set({ state: "rejected" });
+      await ada.caller.links.suggest(suggestion);
+      expect(await pendingFor(matrix)).toHaveLength(22);
+    });
+  });
+
   describe("who may review", () => {
     it("lets only the people named in ADMIN_EMAILS review, whatever the capitals", async () => {
       const first = await reviewer();
@@ -142,7 +190,6 @@ describe("links", () => {
       await caller.links.check();
       expect(await pendingFor(hadesId)).toMatchObject([{ targetProviderId: "228525" }]);
 
-      // Hades II, were it looked up, would point back at Hades.
       const sequelId = await addTitle({
         type: "game",
         title: "Hades II",
@@ -169,7 +216,6 @@ describe("links", () => {
       const hadesId = await addTitle({ ...HADES, createdAt: new Date("2026-01-01") });
       const matrixId = await addTitle({ ...MATRIX, createdAt: new Date("2026-01-02") });
 
-      // The newest title is first in line; skipping it looks Hades up instead.
       expect(await caller.links.check({ skip: 1 })).toMatchObject({ checked: 1, remaining: 1 });
 
       expect(await pendingFor(hadesId)).toHaveLength(1);
@@ -460,7 +506,6 @@ describe("universes", () => {
   };
 
   let nextProviderId = 1;
-  /** Adds a title that has a page. Only what a test says about it matters. */
   function addPaged(values: Omit<typeof media.$inferInsert, "provider" | "providerId">) {
     const provider = values.type === "book" ? "open_library" : "tmdb";
     return addTitle({ ...values, provider, providerId: `test-${nextProviderId++}` });
@@ -470,7 +515,6 @@ describe("universes", () => {
     await db.insert(mediaLinks).values({ fromMediaId, toMediaId, kind, source: "manual" });
   }
 
-  /** A novel, its sequel, and two films of it, linked in a loop as real franchises are. */
   async function addDune() {
     const novel = await addPaged(NOVEL);
     const messiah = await addPaged(MESSIAH);
@@ -483,7 +527,6 @@ describe("universes", () => {
     return { novel, messiah, film, partTwo };
   }
 
-  /** Two titles and the link between them: the smallest universe there is. */
   async function addPair(first: string, second: string) {
     const earlier = await addPaged({ type: "game", title: first, releaseYear: 2020 });
     const later = await addPaged({ type: "game", title: second, releaseYear: 2025 });
@@ -504,7 +547,6 @@ describe("universes", () => {
 
       const universe = await signedIn.links.universe({ id: dune.novel });
 
-      // The novel has only a year, and still comes before the films that have full dates.
       expect(universe).toMatchObject({ id: dune.novel, name: "Dune", description: null });
       expect(idsOf(universe.titles)).toEqual([dune.novel, dune.messiah, dune.film, dune.partTwo]);
       expect(universe.titles[2]).toEqual({

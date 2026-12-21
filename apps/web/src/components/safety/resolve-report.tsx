@@ -8,14 +8,9 @@ import { useTRPC } from "@/trpc/client";
 
 type Props = {
   reportId: string;
-  /** What closing it can also take away: the review, the reply, or the picture reported. */
   removes: "review" | "reply" | "picture" | null;
 };
 
-/**
- * Closes a report as it stands, or by deleting the review or reply it is about, or by putting
- * the person reported back to their initials.
- */
 export function ResolveReport({ reportId, removes }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
@@ -73,7 +68,7 @@ export function ResolveReport({ reportId, removes }: Props) {
       )}
       {failed && (
         <span className="error" role="alert">
-          That did not go through. Try again.
+          Something went wrong. Try again.
         </span>
       )}
     </div>

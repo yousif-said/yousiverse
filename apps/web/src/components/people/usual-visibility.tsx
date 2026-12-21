@@ -8,12 +8,10 @@ import { toast } from "@/components/ui/toast";
 import { VISIBILITY, VISIBILITY_CHOICES, type Visibility } from "@/lib/visibility";
 import { useTRPC } from "@/trpc/client";
 
-/** Who sees what the person adds from now on. Saved as soon as it is chosen. */
 export function UsualVisibility({ initial }: { initial: Visibility | null }) {
   const trpc = useTRPC();
   const router = useRouter();
   const [chosen, setChosen] = useState<Visibility>(initial ?? "public");
-  // The first-save question can set it too; a fresh page brings what is stored.
   const [lastKnown, setLastKnown] = useState(initial);
   if (initial !== lastKnown) {
     setLastKnown(initial);
@@ -28,7 +26,7 @@ export function UsualVisibility({ initial }: { initial: Visibility | null }) {
       await save.mutateAsync({ visibility });
     } catch {
       setChosen(before);
-      toast("That did not save. Check your connection and try again.", { failed: true });
+      toast("Couldn't save. Try again.", { failed: true });
       return;
     }
     toast(`New things are visible to: ${VISIBILITY[visibility].label.toLowerCase()}`);

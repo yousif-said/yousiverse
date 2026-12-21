@@ -30,7 +30,6 @@ describe("queueOrder", () => {
   });
 
   it("puts the source first when the suggestion is about the other title", () => {
-    // Reversed: the target is the adaptation of the stored title.
     const suggestion = {
       kind: "adaptation_of",
       reversed: true,

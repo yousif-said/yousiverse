@@ -3,9 +3,7 @@ import { env } from "../env";
 import { requestJson } from "../http";
 
 const API_URL = "https://api.steampowered.com";
-/** Steam's own code for "there is such a profile" when looking up a custom profile name. */
 const VANITY_FOUND = 1;
-/** Steam answers 400, not 404, for an account id that does not exist. */
 const NOT_FOUND_STATUSES = [400];
 
 const vanityResponse = z.object({
@@ -14,7 +12,6 @@ const vanityResponse = z.object({
 
 const ownedGamesResponse = z.object({
   response: z.object({
-    // Left out entirely when the person keeps their game details private.
     games: z
       .array(
         z.object({
@@ -35,11 +32,6 @@ function endpoint(path: string, params: Record<string, string>): URL {
 
 const STEAM_ID = /^7656119\d{10}$/;
 
-/**
- * Works out a Steam account id from what a person pastes: a profile address
- * (steamcommunity.com/profiles/<id> or /id/<name>), a 17-digit id, or a custom profile name.
- * Returns null when no profile matches.
- */
 export async function resolveSteamId(profile: string): Promise<string | null> {
   const text = profile.trim().replace(/\/+$/, "");
   const fromAddress = /steamcommunity\.com\/(profiles|id)\/([^/?#]+)/i.exec(text);
@@ -57,10 +49,6 @@ export async function resolveSteamId(profile: string): Promise<string | null> {
 
 export type OwnedGame = { appId: string; name: string; playtimeMinutes: number };
 
-/**
- * The games an account owns. Returns null when Steam will not say, which means the person's
- * game details are private.
- */
 export async function getOwnedGames(steamId: string): Promise<OwnedGame[] | null> {
   const { response } = await requestJson(
     "steam",

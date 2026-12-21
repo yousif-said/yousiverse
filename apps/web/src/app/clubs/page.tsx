@@ -17,7 +17,7 @@ export default async function ClubsPage() {
     <div className="page">
       <PageHeader
         title="Clubs"
-        lede="Pick and discuss titles with others."
+        lede="Pick and discuss titles with others"
         actions={<StartClubButton />}
       />
       <Suspense fallback={<TilesBones />}>
@@ -27,7 +27,6 @@ export default async function ClubsPage() {
   );
 }
 
-/** The person's own clubs, then the public clubs they have not joined. */
 async function Clubs() {
   const queryClient = getQueryClient();
   const [mine, publicClubs] = await Promise.all([

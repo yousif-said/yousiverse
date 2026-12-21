@@ -20,7 +20,6 @@ const day = (offset: number) => new Date(Date.now() + offset * DAY_MS).toISOStri
 let movie: string;
 let show: string;
 let season: string;
-/** Two episodes that have aired and one that has not. */
 let aired: string[];
 let upcoming: string;
 
@@ -73,7 +72,6 @@ describe("finishing and rating are one act", () => {
     expect(await entryOf(caller, movie)).toBe("finished");
     expect((await caller.ratings.summary({ target: { mediaId: movie } })).mine).toBe(34);
 
-    // Out of finished and back: the rating it already has is enough.
     await caller.library.save({ mediaId: movie, status: "want" });
     await caller.library.save({ mediaId: movie, status: "finished" });
     expect(await entryOf(caller, movie)).toBe("finished");
@@ -98,7 +96,6 @@ describe("finishing and rating are one act", () => {
     });
     expect(await entryOf(caller, movie)).toBe("finished");
 
-    // Changing the rating of something already finished finishes nothing new.
     expect(await caller.ratings.save({ target: { mediaId: movie }, value: 32 })).toEqual({
       finished: false,
       watched: false,
@@ -154,70 +151,75 @@ describe("episodes", () => {
     expect(await caller.library.watchedEpisodes({ mediaId: show })).toEqual([aired[0]]);
     expect(await entryOf(caller, show)).toBe("in_progress");
 
-    // A second rating of the same episode marks nothing new.
     expect(
       await caller.ratings.save({ target: { episodeId: aired[0] as string }, value: 32 }),
     ).toMatchObject({ watched: false });
   });
 
-  it("marks an episode watched without asking for a rating", async () => {
-    const { caller } = await signedInAs("Ada");
-
-    await caller.library.setWatched({ episodeId: aired[0] as string, watched: true });
-
-    expect(await db.$count(episodeWatches)).toBe(1);
-    expect(await db.$count(ratings)).toBe(0);
-  });
-
-  it("takes an episode's rating with it when it is unmarked, and says what went", async () => {
+  it("unmarks an episode when its rating is cleared", async () => {
     const { caller } = await signedInAs("Ada");
     await caller.ratings.save({ target: { episodeId: aired[0] as string }, value: 30 });
 
-    expect(
-      await caller.library.setWatched({ episodeId: aired[0] as string, watched: false }),
-    ).toEqual({ rating: 30 });
+    await caller.ratings.remove({ target: { episodeId: aired[0] as string } });
+
     expect(await db.$count(episodeWatches)).toBe(0);
     expect(await db.$count(ratings)).toBe(0);
-
-    // Unmarking an episode that was never rated has no rating to give back.
-    await caller.library.setWatched({ episodeId: aired[0] as string, watched: true });
-    expect(
-      await caller.library.setWatched({ episodeId: aired[0] as string, watched: false }),
-    ).toEqual({ rating: null });
   });
 
-  it("marks a season's aired episodes watched at once, and clears them at once", async () => {
+  it("rates a season, which marks its aired episodes watched and starts the show", async () => {
     const ada = await signedInAs("Ada");
     const grace = await signedInAs("Grace");
-    await ada.caller.library.setWatched({ episodeId: aired[0] as string, watched: true });
-    await grace.caller.library.setWatched({ episodeId: aired[0] as string, watched: true });
+    const target = { seasonId: season };
 
-    expect(await ada.caller.library.setSeasonWatched({ seasonId: season, watched: true })).toEqual({
-      changed: 1,
+    expect(await ada.caller.ratings.save({ target, value: 32 })).toEqual({
+      finished: false,
+      watched: true,
     });
+    await grace.caller.ratings.save({ target, value: 24 });
+
     expect((await ada.caller.library.watchedEpisodes({ mediaId: show })).sort()).toEqual(
       [...aired].sort(),
     );
     expect(await ada.caller.library.watchedEpisodes({ mediaId: show })).not.toContain(upcoming);
     expect(await entryOf(ada.caller, show)).toBe("in_progress");
+    expect(await ada.caller.ratings.summary({ target })).toEqual({
+      average: 28,
+      count: 2,
+      mine: 32,
+    });
+    expect((await ada.caller.ratings.distribution({ target }))[16]).toBe(1);
+    expect(await db.$count(ratings)).toBe(0);
 
+    await ada.caller.ratings.save({ target, value: 36 });
+    expect((await ada.caller.ratings.summary({ target })).mine).toBe(36);
+    expect((await ada.caller.ratings.summary({ target: { mediaId: show } })).count).toBe(0);
+  });
+
+  it("unmarks a season's episodes when its rating is cleared, keeping the ones rated", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    await ada.caller.ratings.save({ target: { seasonId: season }, value: 32 });
+    await grace.caller.ratings.save({ target: { seasonId: season }, value: 24 });
     await ada.caller.ratings.save({ target: { episodeId: aired[1] as string }, value: 28 });
-    await grace.caller.ratings.save({ target: { episodeId: aired[0] as string }, value: 24 });
-    expect(await ada.caller.library.setSeasonWatched({ seasonId: season, watched: false })).toEqual(
-      { changed: 2 },
+
+    expect(await ada.caller.ratings.forSeasons({ mediaId: show })).toEqual([
+      { seasonId: season, average: 28, count: 2, mine: 32 },
+    ]);
+
+    await ada.caller.ratings.remove({ target: { seasonId: season } });
+
+    expect(await ada.caller.library.watchedEpisodes({ mediaId: show })).toEqual([aired[1]]);
+    expect((await ada.caller.ratings.summary({ target: { seasonId: season } })).mine).toBeNull();
+    expect((await grace.caller.library.watchedEpisodes({ mediaId: show })).sort()).toEqual(
+      [...aired].sort(),
     );
-    expect(await ada.caller.library.watchedEpisodes({ mediaId: show })).toEqual([]);
-    // The season's ratings go with its marks, and only the person's own.
-    expect(await db.$count(ratings)).toBe(1);
-    // Nobody else's marks are touched.
-    expect(await grace.caller.library.watchedEpisodes({ mediaId: show })).toEqual([aired[0]]);
   });
 
   it("leaves a show's status alone when it is finished or dropped", async () => {
     const { caller } = await signedInAs("Ada");
     await caller.library.save({ mediaId: show, status: "dropped" });
 
-    await caller.library.setSeasonWatched({ seasonId: season, watched: true });
+    await caller.ratings.save({ target: { seasonId: season }, value: 30 });
 
     expect(await entryOf(caller, show)).toBe("dropped");
   });
@@ -226,9 +228,9 @@ describe("episodes", () => {
     const { caller } = await signedInAs("Ada");
 
     await expect(
-      caller.library.setSeasonWatched({
-        seasonId: "0b0e7a52-2d0a-4d3e-9a43-0d6f3f1f6a11",
-        watched: true,
+      caller.ratings.save({
+        target: { seasonId: "0b0e7a52-2d0a-4d3e-9a43-0d6f3f1f6a11" },
+        value: 30,
       }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
@@ -244,11 +246,10 @@ describe("a person's usual visibility", () => {
     expect(await caller.home.shell()).toMatchObject({ defaultVisibility: "friends" });
     expect(await caller.profiles.me()).toMatchObject({ defaultVisibility: "friends" });
 
-    await caller.library.setWatched({ episodeId: aired[0] as string, watched: true });
+    await caller.ratings.save({ target: { episodeId: aired[0] as string }, value: 30 });
     await caller.reviews.save({ target: { mediaId: movie }, rating: 32, body: "Good." });
     const list = await caller.lists.create({ name: "Mine" });
 
-    // What was there before keeps what it had.
     expect(await caller.library.entry({ mediaId: movie })).toMatchObject({ visibility: "public" });
     expect(await caller.library.entry({ mediaId: show })).toMatchObject({ visibility: "friends" });
     const [review] = await db.select().from(reviews).where(eq(reviews.userId, user.id));
@@ -265,7 +266,6 @@ describe("a person's usual visibility", () => {
     await caller.library.save({ mediaId: movie, status: "in_progress" });
     expect(await caller.library.entry({ mediaId: movie })).toMatchObject({ visibility: "public" });
 
-    // A title that a rating puts in the library takes the usual one.
     await caller.ratings.save({ target: { mediaId: show }, value: 30 });
     expect(await caller.library.entry({ mediaId: show })).toMatchObject({
       status: "finished",

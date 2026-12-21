@@ -1,26 +1,24 @@
 import { TRPCError } from "@trpc/server";
 import type { Database } from "@yousiverse/db";
-import { follows, profiles, users } from "@yousiverse/db/schema";
+import { follows, libraryEntries, profiles, ratings, users } from "@yousiverse/db/schema";
 import { and, count, desc, eq, gte, inArray, isNull, ne, notInArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { shownPicture } from "../people";
+import { queuePush } from "../push";
 import { protectedProcedure, router } from "../trpc";
 import { notBlocked } from "../visibility";
 import { howMany, profileOf, requireProfileOwner } from "./profiles";
 
 const MAX_PEOPLE_SHOWN = 200;
-const MAX_SUGGESTIONS = 6;
+const MAX_SUGGESTIONS = 12;
 const MAX_NEWS = 50;
-/** How long a follower stays listed on the alerts page after being seen there. */
 const RECENT_MS = 30 * 24 * 60 * 60 * 1000;
+
+const publicRatingCount = sql<number>`(select count(*)::int from ${ratings} inner join ${libraryEntries} as entry on entry.media_id = ${ratings.mediaId} and entry.user_id = ${ratings.userId} where ${ratings.userId} = ${profiles.userId} and ${ratings.episodeId} is null and entry.visibility = 'public')`;
 
 const listOf = profileOf.extend({ limit: howMany });
 
-/**
- * The people on one side of a person's follows, most recent first. Only people with a username
- * are named; `unnamed` counts the rest.
- */
 async function people(
   db: Database,
   viewerId: string,
@@ -49,7 +47,6 @@ async function people(
   return { people: named, unnamed: found.length - named.length };
 }
 
-/** A person's followers who are news to them or recent, most recent first. */
 export function findLatestFollowers(db: Database, userId: string, limit = MAX_NEWS) {
   const back = alias(follows, "back");
   return db
@@ -58,7 +55,6 @@ export function findLatestFollowers(db: Database, userId: string, limit = MAX_NE
       name: users.name,
       picture: shownPicture,
       at: follows.createdAt,
-      /** True until the person has been shown this follower on their alerts page. */
       isNew: sql<boolean>`${follows.seenAt} is null`,
       isFollowing: sql<boolean>`${back.id} is not null`,
     })
@@ -77,14 +73,25 @@ export function findLatestFollowers(db: Database, userId: string, limit = MAX_NE
 }
 
 export const followsRouter = router({
-  /** Starts following the person with this username. Following twice changes nothing. */
   follow: protectedProcedure.input(profileOf).mutation(async ({ ctx, input }) => {
     const followedId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
     const followerId = ctx.session.user.id;
     if (followedId === followerId) {
-      throw new TRPCError({ code: "BAD_REQUEST", message: "You cannot follow yourself." });
+      throw new TRPCError({ code: "BAD_REQUEST", message: "You can't follow yourself" });
     }
-    await ctx.db.insert(follows).values({ followerId, followedId }).onConflictDoNothing();
+    const inserted = await ctx.db
+      .insert(follows)
+      .values({ followerId, followedId })
+      .onConflictDoNothing()
+      .returning({ id: follows.id });
+    if (inserted.length > 0) {
+      const sender = ctx.session.user.name || "Someone";
+      queuePush(ctx.later, ctx.db, [followedId], {
+        title: "New follower",
+        body: `${sender} started following you`,
+        path: "/notifications",
+      });
+    }
   }),
 
   unfollow: protectedProcedure.input(profileOf).mutation(async ({ ctx, input }) => {
@@ -94,26 +101,18 @@ export const followsRouter = router({
       .where(and(eq(follows.followerId, ctx.session.user.id), eq(follows.followedId, followedId)));
   }),
 
-  /** Who follows a person. */
   followers: protectedProcedure.input(listOf).query(async ({ ctx, input }) => {
     const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
     return people(ctx.db, ctx.session.user.id, userId, "followers", input.limit);
   }),
 
-  /** Who a person follows. */
   following: protectedProcedure.input(listOf).query(async ({ ctx, input }) => {
     const userId = await requireProfileOwner(ctx.db, input.username, ctx.session.user.id);
     return people(ctx.db, ctx.session.user.id, userId, "following", input.limit);
   }),
 
-  /**
-   * The signed-in person's latest followers: anyone not yet shown to them (`isNew`), and
-   * everyone from the last month, most recent first. Each says whether the person already
-   * follows them back.
-   */
   news: protectedProcedure.query(({ ctx }) => findLatestFollowers(ctx.db, ctx.session.user.id)),
 
-  /** Marks the signed-in person's new followers as shown to them. */
   markSeen: protectedProcedure.mutation(async ({ ctx }) => {
     await ctx.db
       .update(follows)
@@ -121,10 +120,6 @@ export const followsRouter = router({
       .where(and(eq(follows.followedId, ctx.session.user.id), isNull(follows.seenAt)));
   }),
 
-  /**
-   * The people the signed-in person follows, most recent first, each saying whether they follow
-   * back (which makes the two friends).
-   */
   mine: protectedProcedure
     .input(z.object({ limit: z.number().int().min(1).max(MAX_PEOPLE_SHOWN) }).optional())
     .query(({ ctx, input }) => {
@@ -146,11 +141,6 @@ export const followsRouter = router({
         .limit(input?.limit ?? MAX_PEOPLE_SHOWN);
     }),
 
-  /**
-   * People the signed-in person might follow and does not yet: first those who follow them,
-   * then those followed by the people they follow, the most followed among them first. Who
-   * follows whom is public, so this tells the viewer nothing a profile would not.
-   */
   suggestions: protectedProcedure.query(async ({ ctx }) => {
     const viewerId = ctx.session.user.id;
     const followed = ctx.db
@@ -159,7 +149,7 @@ export const followsRouter = router({
       .where(eq(follows.followerId, viewerId));
     const person = { username: profiles.username, name: users.name, picture: shownPicture };
 
-    const [followers, followedByFollowed] = await Promise.all([
+    const [followers, followedByFollowed, activeOverlap] = await Promise.all([
       ctx.db
         .select(person)
         .from(follows)
@@ -187,19 +177,84 @@ export const followsRouter = router({
             notBlocked(viewerId, follows.followedId),
           ),
         )
-        // Grouped by the two keys, so everything selected from either row may be.
         .groupBy(profiles.userId, users.id)
         .orderBy(desc(count()), profiles.username)
-        // Some of these may also follow the viewer, and are then listed once, as followers.
+        .limit(MAX_SUGGESTIONS * 2),
+      ctx.db
+        .select({
+          ...person,
+          sharedCount: sql<number>`(select count(*)::int from ${libraryEntries} as theirs inner join ${libraryEntries} as mine on mine.media_id = theirs.media_id and mine.user_id = ${viewerId} where theirs.user_id = ${profiles.userId} and theirs.visibility = 'public')`,
+          ratingCount: publicRatingCount,
+        })
+        .from(profiles)
+        .innerJoin(users, eq(users.id, profiles.userId))
+        .where(
+          and(
+            ne(profiles.userId, viewerId),
+            notInArray(profiles.userId, followed),
+            notBlocked(viewerId, profiles.userId),
+            sql`exists (select 1 from ${libraryEntries} where ${libraryEntries.userId} = ${profiles.userId} and ${libraryEntries.visibility} = 'public')`,
+          ),
+        )
+        .orderBy(
+          sql`(select count(*) from ${libraryEntries} as theirs inner join ${libraryEntries} as mine on mine.media_id = theirs.media_id and mine.user_id = ${viewerId} where theirs.user_id = ${profiles.userId} and theirs.visibility = 'public') desc`,
+          desc(publicRatingCount),
+          profiles.username,
+        )
         .limit(MAX_SUGGESTIONS * 2),
     ]);
 
-    const alreadyListed = new Set(followers.map((follower) => follower.username));
-    return [
-      ...followers.map((follower) => ({ ...follower, followsYou: true })),
-      ...followedByFollowed
-        .filter((other) => !alreadyListed.has(other.username))
-        .map((other) => ({ ...other, followsYou: false })),
-    ].slice(0, MAX_SUGGESTIONS);
+    const statsByName = new Map(
+      activeOverlap.map((entry) => [
+        entry.username,
+        { sharedCount: entry.sharedCount, ratingCount: entry.ratingCount },
+      ]),
+    );
+    const seen = new Set<string>();
+    const results: {
+      username: string;
+      name: string | null;
+      picture: string | null;
+      followsYou: boolean;
+      sharedCount: number;
+      ratingCount: number;
+    }[] = [];
+
+    for (const follower of followers) {
+      if (seen.has(follower.username)) continue;
+      seen.add(follower.username);
+      const stats = statsByName.get(follower.username);
+      results.push({
+        ...follower,
+        followsYou: true,
+        sharedCount: stats?.sharedCount ?? 0,
+        ratingCount: stats?.ratingCount ?? 0,
+      });
+    }
+    for (const other of followedByFollowed) {
+      if (seen.has(other.username)) continue;
+      seen.add(other.username);
+      const stats = statsByName.get(other.username);
+      results.push({
+        ...other,
+        followsYou: false,
+        sharedCount: stats?.sharedCount ?? 0,
+        ratingCount: stats?.ratingCount ?? 0,
+      });
+    }
+    for (const active of activeOverlap) {
+      if (seen.has(active.username)) continue;
+      seen.add(active.username);
+      results.push({
+        username: active.username,
+        name: active.name,
+        picture: active.picture,
+        followsYou: false,
+        sharedCount: active.sharedCount,
+        ratingCount: active.ratingCount,
+      });
+    }
+
+    return results.slice(0, MAX_SUGGESTIONS);
   }),
 });

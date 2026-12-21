@@ -9,10 +9,10 @@ describe("igdb.search", () => {
       type: "game",
       providerId: "113112",
       title: "Hades",
+      releaseDate: "2020-09-17",
       releaseYear: 2020,
       posterUrl: expect.stringMatching(/^https:\/\/images\.igdb\.com\/.+\/t_cover_big\/.+\.jpg$/),
       backdropUrl: null,
-      // How many ratings it has, which is what puts it above a namesake nobody knows.
       popularity: expect.any(Number),
       otherNames: expect.any(Array),
     });
@@ -55,7 +55,6 @@ describe("igdb.getGame", () => {
 });
 
 describe("igdb.usReleaseDate", () => {
-  /** Midnight UTC of a day, as IGDB gives dates. */
   const day = (date: string) => Date.parse(`${date}T00:00:00Z`) / 1000;
   const release = (date: string, region: string, status = "Full Release") => ({
     date: day(date),
@@ -68,7 +67,6 @@ describe("igdb.usReleaseDate", () => {
   });
 
   it("takes the earliest full release in North America or worldwide", () => {
-    // Persona 5: out in Japan in 2016, in the US in 2017.
     const persona = [
       release("2016-09-15", "japan"),
       release("2017-04-04", "north_america"),

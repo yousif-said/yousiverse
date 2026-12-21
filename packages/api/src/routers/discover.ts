@@ -7,17 +7,9 @@ import { dealByMedium } from "../recommendations/score";
 import { protectedProcedure, router } from "../trpc";
 import { withStatus } from "./catalog";
 
-/** How many titles a shelf shows: of one medium, and of all four mixed. */
 const SHELF_SHOWN = 20;
 
 export const discoverRouter = router({
-  /**
-   * One of Discover's shelves: what is trending, new, coming soon, or acclaimed, of one medium
-   * or of all four taking turns, and perhaps of one genre. The same for everyone, apart from
-   * the mark on a title already in the viewer's library. A shelf is served from its stored
-   * copy; one nobody has asked for today (a genre's) is fetched first. `incomplete` says a
-   * provider could not be reached, so something is missing or a day old.
-   */
   shelf: protectedProcedure
     .input(
       z.object({
@@ -42,7 +34,6 @@ export const discoverRouter = router({
       return { titles: await withStatus(ctx, titles), incomplete: !complete };
     }),
 
-  /** The genres Discover has shelves of, for one medium or for any, in the menu's order. */
   genres: protectedProcedure
     .input(z.object({ type: z.enum(mediaTypes).optional() }))
     .query(({ input }) =>

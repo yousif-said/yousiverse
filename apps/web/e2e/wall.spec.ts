@@ -3,7 +3,6 @@ import { expect, test } from "./test";
 
 const SOME_ID = "0b0e7a52-2d0a-4d3e-9a43-0d6f3f1f6a11";
 
-/** Every kind of page inside the app. A new page belongs here too. */
 const INSIDE = [
   "/library",
   "/calendar",
@@ -30,6 +29,7 @@ const INSIDE = [
   "/settings/data",
   "/admin",
   "/admin/links",
+  "/admin/creators",
   "/admin/reports",
   "/admin/reviewers",
   "/movies/603",
@@ -43,13 +43,12 @@ const INSIDE = [
 ];
 
 test("sends someone without an account to sign in from every page", async ({ page }) => {
-  // One visit for every kind of page there is, which is more than a usual test makes.
   test.slow();
   for (const path of INSIDE) {
     await page.goto(path);
     await expect(page, path).toHaveURL(`/sign-in?next=${encodeURIComponent(path)}`);
   }
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("One universe.");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Your youniverse.");
   await expect(page.getByRole("navigation")).toHaveCount(0);
   await expect(page.getByRole("link", { name: /Browse without/ })).toHaveCount(0);
 });
@@ -93,7 +92,6 @@ test("shows a shared title's name and artwork to a link preview, and nothing mor
   page,
   browser,
 }) => {
-  // Someone with an account has opened the title, so it is stored.
   await signIn(page);
   await page.goto("/movies/603");
   await expect(page.getByRole("heading", { level: 1, name: "The Matrix" })).toBeVisible();
@@ -106,7 +104,6 @@ test("shows a shared title's name and artwork to a link preview, and nothing mor
   expect(html).toMatch(/<meta property="og:image" content="https:\/\/image\.tmdb\.org[^"]+"/);
   expect(html).not.toContain("Where to watch");
 
-  // A title nobody has opened has nothing to show, and is not fetched for a stranger.
   const unknown = await stranger.request.get("/movies/999999998");
   expect(await unknown.text()).not.toMatch(/property="og:image" content="https:\/\/image\.tmdb/);
   await stranger.close();
@@ -128,7 +125,6 @@ test("tells a link preview what kind of page a shared club, profile, or list is,
     expect(html).toContain(`<meta property="og:title" content="${words}"`);
     expect(html).toMatch(/<meta property="og:image" content="[^"]*\/preview"/);
   }
-  // The pages that list them are not something anyone shares.
   const all = await stranger.request.get("/clubs");
   expect(await all.text()).not.toContain("Join this club");
   await stranger.close();

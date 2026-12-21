@@ -33,7 +33,6 @@ describe("priceBarPositions", () => {
 
     expect(at.target).toBeLessThan(at.lowest ?? 0);
     expect(at.lowest ?? 0).toBeLessThan(at.now);
-    // The bar starts 10% under the lowest price shown and ends at the usual price.
     expect(at.target).toBeCloseTo(((3999 - 3599.1) / (5999 - 3599.1)) * 100);
     expect(at.now).toBeCloseTo(((4799 - 3599.1) / (5999 - 3599.1)) * 100);
   });

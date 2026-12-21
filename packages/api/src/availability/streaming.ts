@@ -41,13 +41,11 @@ async function fetchOffers(title: StreamableTitle): Promise<StreamingOffer[]> {
   try {
     return await getStreamingOffers(title.type, title.providerId);
   } catch (error) {
-    // The provider not knowing a title is an answer: there is nowhere to watch it.
     if (error instanceof ProviderError && error.kind === "not_found") return [];
     throw error;
   }
 }
 
-/** Makes sure a movie's or show's stored offers are at most a week old, or `maxAgeMs` old. */
 export function ensureStreamingOffers(db: Database, title: StreamableTitle, maxAgeMs?: number) {
   return ensureChecked(
     db,
@@ -57,7 +55,6 @@ export function ensureStreamingOffers(db: Database, title: StreamableTitle, maxA
   );
 }
 
-/** The movie or TV show with this id, if it is one that streaming offers exist for. */
 export async function findStreamableTitle(
   db: Database,
   mediaId: string,

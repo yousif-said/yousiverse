@@ -1,9 +1,3 @@
-/**
- * Brand glyphs for the PC game stores IsThereAnyDeal reports prices from, and for the services an
- * import can come from, drawn on a 24 unit grid. The shapes are from the Simple Icons project
- * (CC0); each mark belongs to its owner and is used only to name the store or service. One
- * without a glyph here gets its initial.
- */
 const GLYPHS = {
   steam: {
     color: "#171a21",
@@ -80,11 +74,8 @@ const GLYPHS = {
   },
 } satisfies Record<string, StoreGlyph>;
 
-/** A brand's color behind its glyph, drawn in white unless the brand's own ink is darker. */
 export type StoreGlyph = { color: string; path: string; ink?: string };
 
-// Stores are matched by the words in their name, because the provider's names vary:
-// "Epic Game Store", "Humble Store", "GOG".
 const MATCHERS: [RegExp, keyof typeof GLYPHS][] = [
   [/steam/, "steam"],
   [/gog/, "gog"],
@@ -106,7 +97,6 @@ const MATCHERS: [RegExp, keyof typeof GLYPHS][] = [
   [/trakt/, "trakt"],
 ];
 
-/** The glyph for a store, by its name. Null for a store that has none. */
 export function storeGlyph(name: string): StoreGlyph | null {
   const lowered = name.toLowerCase();
   const match = MATCHERS.find(([pattern]) => pattern.test(lowered));

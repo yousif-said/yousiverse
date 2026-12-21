@@ -4,7 +4,6 @@ import { Medium } from "@/components/media/medium";
 import { mediaPath } from "@/lib/media";
 import type { Side } from "./sides";
 
-/** One of the two titles a link joins: its artwork in its medium's shape, its name, and its year. */
 export function PairTitle({ side }: { side: Side }) {
   return (
     <div className="pair__t">

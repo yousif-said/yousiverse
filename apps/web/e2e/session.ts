@@ -3,10 +3,6 @@ import type { Page } from "@playwright/test";
 import { serverLogPath } from "./server-log";
 import { expect } from "./test";
 
-/**
- * Every sign-in link the dev server has printed for an email address, oldest first. A link
- * counts only once the line after it has started, so one still being written is never used.
- */
 async function findSignInLinks(email: string): Promise<string[]> {
   const log = await readFile(serverLogPath, "utf8");
   const [, ...afterMarkers] = log.split(`Sign-in link for ${email}:`);
@@ -15,7 +11,6 @@ async function findSignInLinks(email: string): Promise<string[]> {
   );
 }
 
-/** The newest link the dev server printed for confirming a change of email to this address. */
 export async function findConfirmEmailLink(email: string): Promise<string | undefined> {
   const log = await readFile(serverLogPath, "utf8");
   const [, ...afterMarkers] = log.split(`Confirm-email link for ${email}:`);
@@ -24,7 +19,6 @@ export async function findConfirmEmailLink(email: string): Promise<string | unde
     .at(-1);
 }
 
-/** The newest sign-in code the dev server printed for this address. */
 export async function findSignInCode(email: string): Promise<string | undefined> {
   const log = await readFile(serverLogPath, "utf8");
   const [, ...afterMarkers] = log.split(`Sign-in code for ${email}: `);
@@ -36,25 +30,13 @@ export async function findSignInLink(email: string): Promise<string | undefined>
 }
 
 type NewPerson = {
-  /** Chosen at the welcome step. A fresh one is made up when left out. */
   username?: string;
-  /** First name, then anything after the first space as the last name. */
   name?: string;
-  /** False stops at the welcome step, for a test about that step. */
   setUp?: boolean;
-  /**
-   * False leaves them still to be asked who sees what they add, for a test about that question.
-   * Everyone else has answered "everyone" already, so their first save goes straight through.
-   */
   privacyChosen?: boolean;
-  /** True lets the tour open by itself on Home, for a test about it. Everyone else has seen it. */
   tour?: boolean;
 };
 
-/**
- * Makes this browser answer that the tour has been seen, whoever signs in. The app keeps that per
- * person in the browser's storage, under a key the test cannot know before the account exists.
- */
 async function skipTour(page: Page): Promise<void> {
   await page.addInitScript(() => {
     const getItem = Storage.prototype.getItem;
@@ -66,7 +48,6 @@ async function skipTour(page: Page): Promise<void> {
 
 const WELCOME = "Who are you here?";
 
-/** Fills in the name and username fields, on the welcome step or in Settings. */
 async function fillProfile(page: Page, username: string, name: string) {
   const [firstName = name, ...rest] = name.split(" ");
   await page.getByLabel("First name").fill(firstName);
@@ -74,15 +55,9 @@ async function fillProfile(page: Page, username: string, name: string) {
   await page.getByLabel("Username").fill(username);
 }
 
-/**
- * Signs in through the development sign-in link: as a brand-new person, or as the owner of
- * `email` when one is given. Someone new is taken through the welcome step, which asks for a
- * name and a username before anything else is shown.
- */
 export async function signIn(page: Page, email?: string, person: NewPerson = {}): Promise<void> {
   const address =
     email ?? `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`;
-  // An address used before already has links in the log; only a new one will work.
   const earlierLinks = (await findSignInLinks(address)).length;
   if (!person.tour) await skipTour(page);
   await page.goto("/sign-in");
@@ -114,7 +89,6 @@ export async function signIn(page: Page, email?: string, person: NewPerson = {})
   expect(chosen.ok()).toBe(true);
 }
 
-/** Moves the rating dial with the keyboard to so many quarter points under 10. Saves nothing. */
 export async function setDial(page: Page, quartersUnderTen: number): Promise<void> {
   const slider = page.getByRole("slider", { name: "Your rating" });
   await slider.focus();
@@ -122,7 +96,6 @@ export async function setDial(page: Page, quartersUnderTen: number): Promise<voi
   for (let step = 0; step < quartersUnderTen; step++) await slider.press("ArrowLeft");
 }
 
-/** Rates what the open page is about: sets the dial, then presses Save. */
 export async function rate(page: Page, quartersUnderTen: number): Promise<void> {
   await setDial(page, quartersUnderTen);
   const stored = page.waitForResponse(/ratings\.save/);
@@ -130,7 +103,6 @@ export async function rate(page: Page, quartersUnderTen: number): Promise<void> 
   await stored;
 }
 
-/** Reviews what the open page is about: a review needs a rating, so it sets the dial first. */
 export async function writeReview(page: Page, body: string, quartersUnderTen = 8): Promise<void> {
   await setDial(page, quartersUnderTen);
   await page.getByLabel("Your review").fill(body);
@@ -138,15 +110,10 @@ export async function writeReview(page: Page, body: string, quartersUnderTen = 8
   await expect(page.getByRole("heading", { name: "Your review", exact: true })).toBeVisible();
 }
 
-/** Opens everyone else's reviews, which are closed to begin with. */
 export async function openReviews(page: Page): Promise<void> {
   await page.getByText(/^\d+ reviews? from other users$/).click();
 }
 
-/**
- * Finishes the title on the open page: presses its finished status (by its word, such as
- * "Watched"), gives the rating the dialog asks for, and saves.
- */
 export async function finish(page: Page, word: string, quartersUnderTen = 8): Promise<void> {
   await page.getByRole("button", { name: word, exact: true }).click();
   const dialog = page.getByRole("dialog");
@@ -157,18 +124,13 @@ export async function finish(page: Page, word: string, quartersUnderTen = 8): Pr
   await expect(dialog).toBeHidden();
 }
 
-/** Changes the signed-in person's username and name in Settings. */
 export async function chooseUsername(page: Page, username: string, name: string): Promise<void> {
   await page.goto("/settings");
   await fillProfile(page, username, name);
   await page.getByRole("button", { name: "Save profile" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Profile saved" })).toBeVisible();
 }
 
-/**
- * Goes ahead with something the app asked to confirm, by the word on its button. The question
- * is the topmost dialog: it can open over another one, such as a club's settings.
- */
 export async function confirm(page: Page, word: string): Promise<void> {
   await page.getByRole("dialog").last().getByRole("button", { name: word, exact: true }).click();
 }

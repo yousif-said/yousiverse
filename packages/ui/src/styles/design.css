@@ -1,8 +1,3 @@
-/* The Yousiverse design system: every component class the app is built from.
-   The interface is monochrome and the artwork is the light source. Color on screen comes from
-   the titles themselves (a page takes its tone from its artwork) and from one hue per medium.
-   Tokens live in globals.css. */
-
 @layer components {
   .i {
     display: inline;
@@ -41,7 +36,6 @@
     transform: none;
   }
 
-  /* type */
   .d1 {
     font: 380 clamp(40px, 5.4vw, 84px) / 0.98 var(--display);
     letter-spacing: -0.028em;
@@ -91,9 +85,7 @@
     color: var(--fg-2);
     text-wrap: pretty;
   }
-  /* A link inside a sentence, and an action that reads as words ("Undo", "Clear", "Report"):
-     underlined at rest, so it is not told apart by color alone, and fading a little under the
-     pointer, as names do. The fade works on any color, a toast's ink included. */
+
   .link,
   .foot a,
   .door__credits a {
@@ -110,8 +102,7 @@
   button.link {
     font-weight: 600;
   }
-  /* A title named in running text: the story serif, in italics, brighter than the words around it.
-     The serif is drawn a little small beside the sans, so it is set a little larger. */
+
   cite {
     font-family: var(--display);
     font-size: 1.06em;
@@ -122,13 +113,12 @@
   a:hover > cite {
     color: inherit;
   }
-  /* A row's or a heading's own name is already the lead, in its own type. */
+
   :is(h1, h2, h3) cite {
     font-size: inherit;
     font-weight: inherit;
   }
-  /* A name or a title that leads somewhere shifts color a little under the pointer, and is
-     never underlined. The keyboard's focus ring is the global one. */
+
   .who,
   .card__title,
   a.row__title,
@@ -156,7 +146,7 @@
   .sh .d3 a:hover {
     color: var(--fg-2);
   }
-  /* An author's name in a book's hero is the brighter thing there, so it dims instead. */
+
   .hero__by a {
     color: var(--fg);
   }
@@ -164,7 +154,6 @@
     color: var(--fg-2);
   }
 
-  /* ---------- ambient light ---------- */
   .ambient {
     position: fixed;
     inset: 0;
@@ -188,7 +177,7 @@
     opacity: 0.3;
     filter: blur(90px) saturate(1.3);
   }
-  /* A page's own glow is drawn inside the content area, behind everything in it. */
+
   .main > .ambient {
     z-index: -1;
   }
@@ -201,7 +190,6 @@
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
-  /* ---------- shell ---------- */
   .side {
     position: fixed;
     inset: 0 auto 0 0;
@@ -225,44 +213,79 @@
     font: 500 22px / 1 var(--display);
     letter-spacing: -0.02em;
   }
-  /* The logo always turns, its arms trailing behind like a galaxy's. Small, its lines are thick
-     and its arms tinted so it stays clear; large, it is drawn finely and glows. */
-  .logo__swirl {
-    /* The drawing is centered on (0, 0). */
-    transform-origin: 0 0;
-    animation: swirl 21.5s linear infinite;
-    stroke-linejoin: round;
-    stroke-linecap: round;
-  }
-  .logo__arm {
-    stroke-width: 13;
-    fill-opacity: 0.22;
-  }
-  .logo--large .logo__arm {
-    stroke-width: 7;
-    fill-opacity: 0.14;
-  }
-  .logo__core {
-    animation: breathe 7s ease-in-out infinite;
-  }
-  @keyframes swirl {
-    to {
-      transform: rotate(360deg);
-    }
-  }
-  @keyframes breathe {
-    50% {
-      opacity: 0.55;
-    }
-  }
-  .brand svg {
-    width: 27px;
-    height: 27px;
+
+  .logo {
+    position: relative;
+    display: block;
+    width: 42px;
+    height: 42px;
     flex: none;
+    perspective: 360px;
+  }
+  .logo--large {
+    width: 104px;
+    height: 104px;
+  }
+  .logo__stage {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+  }
+  .logo__disc {
+    position: absolute;
+    inset: 0;
+    display: block;
+    backface-visibility: visible;
+    will-change: transform;
+  }
+  .logo__disc svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .logo__disc--h {
+    transform: rotateX(57deg);
+    animation: logo-spin-x 14s linear infinite;
+  }
+  .logo__disc--v {
+    transform: rotateY(57deg);
+    animation: logo-spin-y 18s linear infinite;
+  }
+  @keyframes logo-spin-x {
+    from {
+      transform: rotateX(57deg);
+    }
+    to {
+      transform: rotateX(417deg);
+    }
+  }
+  @keyframes logo-spin-y {
+    from {
+      transform: rotateY(57deg);
+    }
+    to {
+      transform: rotateY(417deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .logo__disc--h,
+    .logo__disc--v {
+      animation: none;
+    }
+  }
+  .brand .logo {
+    width: 42px;
+    height: 42px;
   }
   .brand .logo--large {
-    width: 72px;
-    height: 72px;
+    width: 104px;
+    height: 104px;
+  }
+  html:not(.dark) .logo__disc svg {
+    filter: saturate(1.16) contrast(1.06);
   }
   .side__search {
     display: flex;
@@ -328,14 +351,14 @@
   .nav a[aria-current="page"] .i {
     stroke-width: 2;
   }
-  /* A group's name, with a rule above it so the group reads as its own. */
+
   .nav__label {
     margin-top: 12px;
     padding: 14px 11px 7px;
     border-top: 1px solid var(--line-mid);
     color: var(--fg-2);
   }
-  /* The same rule with no name under it, above the places at the foot. */
+
   .nav__rule {
     margin: 0 0 7px;
     border: 0;
@@ -393,7 +416,7 @@
   .me[data-state="open"] {
     background: var(--surface-2);
   }
-  /* Open, the button and its menu share a firmer edge, so the menu reads as apart from the sidebar. */
+
   .me[data-state="open"] {
     border-color: var(--line-strong);
   }
@@ -440,7 +463,7 @@
     margin-left: 0;
     padding-bottom: 0;
   }
-  /* Google's mark sits on white whatever the button's color, so its four colors stay true. */
+
   .gmark {
     display: inline-grid;
     place-items: center;
@@ -489,7 +512,7 @@
       opacity: 0;
     }
   }
-  /* A person's own lists or clubs, under Lists or Clubs. */
+
   .nav--sub {
     margin: 2px 0 4px 20px;
     padding-left: 8px;
@@ -503,7 +526,7 @@
   .nav--sub[hidden] {
     display: none;
   }
-  /* A link with its own places under it, and the toggle beside it that shows them. */
+
   .nav__branch {
     display: flex;
     align-items: center;
@@ -549,7 +572,7 @@
     border-top: 1px solid var(--line);
     text-align: center;
   }
-  /* Credits page */
+
   .credit--lead {
     display: grid;
     gap: 12px;
@@ -580,7 +603,7 @@
     color: var(--fg);
     font-weight: 600;
   }
-  /* A provider's own mark, on white so that a dark one shows at night too. */
+
   .credits__mark {
     display: grid;
     place-items: center;
@@ -589,7 +612,7 @@
     border-radius: var(--r-sm);
     background: #fff;
   }
-  /* A page of plain facts: short lines, no paragraphs. */
+
   .points {
     max-width: 66ch;
     padding-left: 20px;
@@ -602,7 +625,6 @@
     margin-top: 6px;
   }
 
-  /* page header */
   .ph {
     display: flex;
     align-items: flex-end;
@@ -623,7 +645,7 @@
     align-items: center;
     flex-wrap: wrap;
   }
-  /* The way back: a small pill in sentence case, so it never reads as the label under it. */
+
   .crumb {
     display: inline-flex;
     align-items: center;
@@ -647,7 +669,7 @@
     background: var(--surface-2);
     border-color: var(--line-strong);
   }
-  /* An icon in a label sits on the label's middle, not on its baseline. */
+
   .label:has(> .i) {
     display: inline-flex;
     align-items: center;
@@ -656,11 +678,11 @@
   .section {
     margin-top: 56px;
   }
-  /* Content right under a page's tabs or filters, which already set it apart. */
+
   .section--tight {
     margin-top: 30px;
   }
-  /* The way back sits a little apart from the title it leads back from. */
+
   .crumb + :is(.ph, .episode) {
     margin-top: 14px;
   }
@@ -697,7 +719,6 @@
     margin-top: 4px;
   }
 
-  /* ---------- controls ---------- */
   .btn {
     display: inline-flex;
     align-items: center;
@@ -825,9 +846,6 @@
     border-radius: var(--r-sm);
   }
 
-  /* The line under the tabs is drawn inside the bar, under the chosen tab's own line: a tab
-     hanging over a border would overflow, and a bar that scrolls sideways would then scroll
-     up and down too. */
   .tabs {
     position: relative;
     display: flex;
@@ -868,11 +886,11 @@
     flex-wrap: wrap;
     margin: 20px 0 30px;
   }
-  /* A toolbar whose only filter has nothing to offer takes no room. */
+
   .toolbar:empty {
     display: none;
   }
-  /* Straight under the page's tabs, which already leave room. */
+
   .toolbar--first {
     margin-top: 0;
   }
@@ -884,7 +902,7 @@
     min-width: 0;
     max-width: 100%;
   }
-  /* The library's status and sort: always out on a wide screen, behind "Filter" on a phone. */
+
   .filters__toggle {
     display: none;
   }
@@ -902,7 +920,7 @@
       display: none;
     }
   }
-  /* "Show more" under a list that has more than is showing. */
+
   .more {
     display: flex;
     justify-content: center;
@@ -998,8 +1016,7 @@
   .textarea:hover {
     border-color: var(--fg-3);
   }
-  /* Every text field shows the keyboard the same way: its border turns to ink and thickens to
-     the width of the global focus ring. The search bar, the palette, and the review box follow. */
+
   .input:focus-visible,
   .textarea:focus-visible,
   .select:focus-visible {
@@ -1058,15 +1075,43 @@
     color: var(--ink-dark);
     background: linear-gradient(140deg, hsl(var(--h) 78% 76%), hsl(calc(var(--h) + 48) 68% 60%));
   }
+  .av-link {
+    display: inline-flex;
+    align-self: start;
+    border-radius: 50%;
+    transition: opacity 0.15s;
+  }
+  .av-link:hover {
+    opacity: 0.85;
+  }
   .avs {
     display: inline-flex;
   }
   .avs .av {
-    margin-left: calc(var(--sz) * -0.28);
     box-shadow: 0 0 0 2px var(--bg);
   }
-  .avs .av:first-child {
-    margin-left: 0;
+  .avs > * + * {
+    margin-left: -7px;
+  }
+  .creator-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 24px;
+  }
+  .creator-head__role {
+    margin-top: 4px;
+    font-size: 15px;
+    color: var(--fg-2);
+  }
+  @media (max-width: 720px) {
+    .creator-head {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .creator-head .match {
+      grid-column: 1 / -1;
+    }
   }
 
   .meter {
@@ -1133,8 +1178,7 @@
     text-align: center;
     color: var(--fg-2);
   }
-  /* An empty state stands clear of what is above it, unless that is a heading or a page's head,
-     which already does. Inside: a heading, a sentence, then the way forward. */
+
   :where(* + .empty) {
     margin-top: 24px;
   }
@@ -1151,7 +1195,7 @@
   .empty > :is(.btn, .notice__actions) {
     margin-top: 20px;
   }
-  /* A whole page with nothing to show: not found, or not loaded. */
+
   .empty--page {
     margin-top: 80px;
   }
@@ -1170,7 +1214,6 @@
     color: var(--fg-3);
   }
 
-  /* ---------- artwork: every medium keeps its own shape ---------- */
   .art {
     --h: 40;
     --s: 0;
@@ -1262,11 +1305,9 @@
     height: 13px;
     stroke-width: 2.4;
   }
-  /* Artwork glows in its own color whenever the link or box that holds it is under the pointer.
-     A card's artwork and a tile's body also lift, but only through the still element's own hover,
-     so the pointer never slips off a moving edge and sets it shaking. Nothing zooms. */
+
   a.art:hover,
-  .card:hover .art,
+  .card__art:hover .art,
   .row:hover .art,
   .post__media:hover .art,
   .thread:hover .art,
@@ -1276,32 +1317,37 @@
   .act:hover .art,
   .review:hover .art,
   .stop:hover .art,
-  .tile:hover .art,
+  .tile:where(:not(.tile--club)):hover .art,
   .map__node:hover .art,
   .map__node.is-active .art {
     box-shadow:
       0 22px 44px -18px hsl(var(--h) calc(var(--s) * 1%) 50% / 0.6),
       var(--shadow-art);
   }
-  /* A fan's overlapping artwork keeps the shadow that parts each piece from the next. */
+
   .post__media:hover .fan .art {
     box-shadow:
       -8px 0 16px -8px color-mix(in srgb, var(--ink-dark) 70%, transparent),
       0 22px 44px -18px hsl(var(--h) calc(var(--s) * 1%) 50% / 0.6),
       var(--shadow-art);
   }
-  .card:hover .art {
+  .card__art:hover .art {
     transform: translateY(-3px);
   }
 
   .card {
-    --art-h: 216px;
+    --art-h: 244px;
     display: flex;
     flex-direction: column;
     gap: 11px;
     flex: none;
     width: calc(var(--art-h) * var(--ratio));
     min-width: 0;
+  }
+  .card__art {
+    width: 100%;
+    height: var(--art-h);
+    flex: none;
   }
   .card .art {
     width: 100%;
@@ -1334,9 +1380,9 @@
   }
 
   .shelf {
-    /* Holds the screen-reader words inside its cards, which would otherwise widen the page. */
     position: relative;
     display: flex;
+    align-items: flex-start;
     gap: 20px;
     overflow-x: auto;
     padding: 6px var(--pad) 20px;
@@ -1367,15 +1413,16 @@
   }
   .wall {
     display: flex;
+    align-items: flex-start;
     flex-wrap: wrap;
     gap: 34px 22px;
   }
   .wall .card {
-    --art-h: 204px;
+    --art-h: 232px;
   }
 
   .thumb {
-    --art-h: 54px;
+    --art-h: 64px;
     height: var(--art-h);
     width: calc(var(--art-h) * var(--ratio));
   }
@@ -1407,24 +1454,22 @@
   .row:hover {
     background: var(--surface);
   }
-  /* Rows of mixed media give their artwork a column as wide as a show's, so names line up. */
+
   .row--art {
-    grid-template-columns: 96px minmax(0, 1fr) auto;
+    grid-template-columns: 114px minmax(0, 1fr) auto;
   }
   .row--art .thumb {
     justify-self: center;
   }
-  /* A row in a hairline list lights up between its lines like any row. The light is drawn
-     apart from the row, inset, so its rounded corners never bend the hairline above it. */
+
   .thread,
   .rank,
   .wait,
-  .ep,
-  .deal {
+  .ep {
     position: relative;
     isolation: isolate;
   }
-  :is(.thread, .rank, .wait, .ep, .deal)::after {
+  :is(.thread, .rank, .wait, .ep)::after {
     content: "";
     position: absolute;
     inset: 3px 0;
@@ -1435,12 +1480,11 @@
     transition: opacity 0.15s;
     pointer-events: none;
   }
-  :is(.thread, .rank, .wait, .ep, .deal):hover::after {
+  :is(.thread, .rank, .wait, .ep):hover::after {
     opacity: 1;
   }
-  /* A show is wide: at a poster's height it would be three times the poster beside it, so
-     where media mix it stands two thirds as tall and reads about as large. */
-  :is(.post__media, .came, .rank, .act) .thumb.art--tv {
+
+  :is(.post__media, .came, .rank, .act, .rel, .wait, .row--art) .thumb.art--tv {
     height: calc(var(--art-h) * 2 / 3);
     width: calc(var(--art-h) * 2 / 3 * var(--ratio));
   }
@@ -1452,17 +1496,18 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  /* Titles come in three sizes: 14px on a card, 15px in a row, 16.5px leading a ranked list. */
+
   .row__title--lead {
     font-size: 16.5px;
   }
   .row__sub {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 4px 8px;
     flex-wrap: wrap;
     margin-top: 2px;
     font-size: 12.5px;
+    line-height: 1.4;
     color: var(--fg-3);
   }
   .row__end {
@@ -1476,7 +1521,6 @@
     gap: 2px;
   }
 
-  /* ---------- title page ---------- */
   .hero {
     position: relative;
     display: flex;
@@ -1646,7 +1690,7 @@
     overflow-x: auto;
     scrollbar-width: none;
   }
-  .status button {
+  .status :is(button, a) {
     display: inline-flex;
     align-items: center;
     gap: 7px;
@@ -1661,7 +1705,7 @@
       background 0.15s,
       color 0.15s;
   }
-  .status button:hover {
+  .status :is(button, a):hover {
     color: var(--fg);
     background: var(--surface-2);
   }
@@ -1669,12 +1713,12 @@
     background: var(--fg);
     color: var(--on-fg);
   }
-  .status button .i {
+  .status :is(button, a) .i {
     width: 15px;
     height: 15px;
     stroke-width: 2.2;
   }
-  /* Four statuses do not fit across a phone, and none may hide off its edge: two rows of two. */
+
   @media (max-width: 520px) {
     .status {
       display: grid;
@@ -1750,7 +1794,6 @@
     text-align: right;
   }
 
-  /* the rating instrument */
   .dial {
     display: grid;
     grid-template-columns: 180px minmax(0, 1fr);
@@ -1934,7 +1977,6 @@
     font-weight: 600;
   }
 
-  /* where to watch / buy */
   .offers {
     border: 1px solid var(--line);
     border-radius: var(--r-lg);
@@ -2039,25 +2081,8 @@
   .svc[aria-pressed="false"] {
     opacity: 0.86;
   }
-  .deal {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: 16px;
-    align-items: center;
-    padding: 13px 22px;
-    border-top: 1px solid var(--line);
-  }
-  .deal::after {
-    inset: 3px 8px;
-  }
-  .deal__price {
-    font: 600 16px / 1 var(--mono);
-    font-variant-numeric: tabular-nums;
-  }
-  .deal__was {
-    font: 400 12.5px / 1 var(--mono);
+  .svc s {
     color: var(--fg-3);
-    text-decoration: line-through;
   }
   .pricebar {
     position: relative;
@@ -2105,7 +2130,6 @@
     background: var(--good);
   }
 
-  /* episodes */
   .heat {
     position: relative;
     display: flex;
@@ -2261,7 +2285,6 @@
     stroke-width: 2.4;
   }
 
-  /* universe strip */
   .uni {
     position: relative;
     display: flex;
@@ -2317,10 +2340,9 @@
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone) 25%, transparent);
   }
   .uni__node .card {
-    --art-h: 132px;
+    --art-h: 156px;
   }
 
-  /* reviews */
   .review {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -2328,7 +2350,7 @@
     padding: 22px 0;
     border-top: 1px solid var(--line);
   }
-  /* What the person thinks, in one block: their rating, then their review. */
+
   .verdict {
     display: grid;
     gap: 16px;
@@ -2352,7 +2374,7 @@
     grid-column: 1 / -1;
     margin-bottom: 6px;
   }
-  /* Everyone else's reviews stand apart from the person's own, closed until asked for. */
+
   .others {
     margin-top: 14px;
   }
@@ -2391,6 +2413,10 @@
     border-top: 0;
   }
   .review__who {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
     font-weight: 600;
     font-size: 14.5px;
   }
@@ -2436,12 +2462,10 @@
   .composer__bar {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 12px;
+    gap: 10px 20px;
     margin-top: 8px;
   }
 
-  /* ---------- home ---------- */
   .hello {
     display: flex;
     flex-direction: column;
@@ -2462,7 +2486,7 @@
     box-shadow: var(--shadow-art);
     transition: box-shadow 0.3s var(--ease);
   }
-  /* The lead glows in its title's color under the pointer, as artwork does; nothing in it zooms. */
+
   .resume__main:hover {
     box-shadow:
       0 22px 44px -18px hsl(var(--tone-h) calc(var(--tone-s) * 1%) 50% / 0.6),
@@ -2477,7 +2501,7 @@
     object-fit: cover;
     object-position: center 25%;
   }
-  /* A cover alone: its own colors, blurred, behind the cover standing whole at the side. */
+
   .resume__main > .resume__blur {
     inset: -15%;
     width: 130%;
@@ -2489,9 +2513,9 @@
     flex: none;
     align-self: center;
     width: 204px;
-    /* The title's link covers the whole card; the cover must not sit in its way. */
+
     pointer-events: none;
-    /* At the card's far side, however wide the card is. */
+
     margin-left: auto;
     box-shadow: var(--shadow-pop);
   }
@@ -2532,7 +2556,7 @@
   }
   .act {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) 64px;
+    grid-template-columns: auto minmax(0, 1fr) 78px;
     gap: 14px;
     align-items: start;
     padding: 16px 0;
@@ -2549,7 +2573,7 @@
     font-size: 14.5px;
     line-height: 1.4;
   }
-  /* Who did it and what they did it to stand a little above the words between them. */
+
   .act__line b,
   .act__line .who {
     font-size: 15.5px;
@@ -2572,7 +2596,7 @@
   }
   .came {
     display: grid;
-    grid-template-columns: 90px minmax(0, 1fr);
+    grid-template-columns: 104px minmax(0, 1fr);
     gap: 14px;
     align-items: center;
     padding: 14px;
@@ -2586,7 +2610,7 @@
     margin-top: 10px;
   }
   .came .thumb {
-    --art-h: 76px;
+    --art-h: 88px;
     justify-self: center;
   }
   .came__t {
@@ -2600,9 +2624,6 @@
     margin: 2px 0 10px;
   }
 
-  /* ---------- library ---------- */
-  /* Every status after the first starts below a hairline, so each group reads as its own. */
-  /* The library's shelves: what is under way is the largest, and the rest follow it quietly. */
   .lgroup + .lgroup {
     margin-top: 26px;
     padding-top: 26px;
@@ -2621,17 +2642,16 @@
     color: var(--fg-3);
   }
   .lgroup .card {
-    --art-h: 156px;
-  }
-  .lgroup[data-status="in_progress"] .card {
     --art-h: 216px;
   }
+  .lgroup[data-status="in_progress"] .card {
+    --art-h: 244px;
+  }
 
-  /* ---------- calendar ---------- */
   .cal {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 292px;
-    gap: 56px;
+    grid-template-columns: minmax(0, 1fr) 272px;
+    gap: 36px;
     align-items: start;
   }
   .cal__aside {
@@ -2658,7 +2678,7 @@
     padding: 18px 0;
     border-top: 1px solid var(--line);
   }
-  /* The week's heading already draws the line above its first day. */
+
   .cal__weekhead + .day {
     border-top: 0;
   }
@@ -2687,10 +2707,10 @@
     gap: 4px;
   }
   .row.rel {
-    grid-template-columns: 194px minmax(0, 1fr) auto;
+    grid-template-columns: 152px minmax(0, 1fr) auto;
   }
   .rel .thumb {
-    --art-h: 108px;
+    --art-h: 124px;
     justify-self: center;
   }
   .month {
@@ -2766,14 +2786,13 @@
     border-radius: 50%;
   }
 
-  /* ---------- feed ---------- */
   .feed {
     display: grid;
     grid-template-columns: minmax(0, 680px) 300px;
     gap: 72px;
     align-items: start;
   }
-  /* The People page's second column holds rows of people with a button each. */
+
   .feed--people {
     grid-template-columns: minmax(0, 680px) 360px;
     gap: 0 56px;
@@ -2818,7 +2837,7 @@
     border-color: var(--line-strong);
   }
   .post__media .thumb {
-    --art-h: 104px;
+    --art-h: 118px;
   }
   .post__quote {
     margin-top: 12px;
@@ -2839,7 +2858,7 @@
     margin-left: 0;
   }
   .fan .thumb {
-    --art-h: 92px;
+    --art-h: 104px;
   }
   .person {
     display: grid;
@@ -2859,14 +2878,12 @@
     color: var(--fg-3);
   }
 
-  /* ---------- clubs & lists ---------- */
   .tiles {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
     gap: 18px;
   }
-  /* The tile's link stays where it is and its body lifts inside it, so the pointer never slips
-     off a moving edge and sets it shaking. */
+
   .tile {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -2899,7 +2916,7 @@
   .tile__art {
     display: flex;
     align-items: flex-end;
-    height: 132px;
+    height: 148px;
   }
   .tile__art .art {
     margin-left: -14px;
@@ -2908,18 +2925,18 @@
     margin-left: 0;
   }
   .tile__art .thumb {
-    --art-h: 124px;
+    --art-h: 140px;
   }
   .tile__art .thumb:nth-child(2) {
-    --art-h: 110px;
+    --art-h: 124px;
   }
   .tile__art .thumb:nth-child(3) {
-    --art-h: 96px;
+    --art-h: 108px;
   }
   .tile__art .thumb:nth-child(4) {
-    --art-h: 84px;
+    --art-h: 94px;
   }
-  /* A list with no titles yet keeps the room its artwork will fill. */
+
   .tile__none {
     display: grid;
     place-items: center;
@@ -2930,19 +2947,19 @@
     font-size: 13px;
     color: var(--fg-3);
   }
-  /* The first of the person's own lists, as wide as two where there is room for two. */
+
   @media (min-width: 1080px) {
     .tile--lead {
       grid-column: span 2;
     }
     .tile--lead .tile__art {
-      height: 188px;
+      height: 208px;
     }
     .tile--lead .tile__art .thumb {
-      --art-h: 180px;
+      --art-h: 200px;
     }
     .tile--lead .tile__art .thumb:nth-child(n + 2) {
-      --art-h: 160px;
+      --art-h: 178px;
     }
   }
   .tile__about {
@@ -2968,7 +2985,7 @@
     font-size: 13px;
     color: var(--fg-2);
   }
-  /* An episode's page: its still, then its head, rating, and the rest in one column. */
+
   .episode {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -2995,11 +3012,11 @@
   li:first-child > .thread {
     border-top: 0;
   }
-  /* A discussion named without its club's pick or an icon: Home's list. */
+
   .thread--plain {
     grid-template-columns: minmax(0, 1fr) auto;
   }
-  /* What a discussion is about comes first and reads loudest; who started it, last. */
+
   .thread__about {
     display: flex;
     align-items: center;
@@ -3042,7 +3059,7 @@
     color: var(--fg-3);
     margin-top: 5px;
   }
-  /* The club a discussion belongs to, where discussions of several clubs are listed together. */
+
   .thread__club {
     display: inline-flex;
     align-items: center;
@@ -3084,7 +3101,7 @@
   }
   .rank {
     display: grid;
-    grid-template-columns: 56px 150px minmax(0, 1fr) auto;
+    grid-template-columns: 56px 172px minmax(0, 1fr) auto;
     gap: 18px;
     align-items: center;
     padding: 14px 10px;
@@ -3100,11 +3117,10 @@
     text-align: right;
   }
   .rank .thumb {
-    --art-h: 84px;
+    --art-h: 96px;
     justify-self: center;
   }
 
-  /* ---------- profile ---------- */
   .prof {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
@@ -3135,15 +3151,21 @@
     background: var(--surface);
     overflow: hidden;
   }
-  .taste > div {
+  .taste > :is(div, a) {
     padding: 20px 22px;
     border-left: 1px solid var(--line);
     display: flex;
     flex-direction: column;
     gap: 8px;
   }
-  .taste > div:first-child {
+  .taste > :first-child {
     border-left: 0;
+  }
+  .taste > a {
+    transition: background 0.15s;
+  }
+  .taste > a:hover {
+    background: var(--surface-2);
   }
   .taste b {
     font: 380 40px / 1 var(--display);
@@ -3190,7 +3212,6 @@
     letter-spacing: -0.02em;
   }
 
-  /* ---------- alerts, import, account ---------- */
   .split {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 320px;
@@ -3199,7 +3220,7 @@
   }
   .wait {
     display: grid;
-    grid-template-columns: 116px minmax(0, 1fr) minmax(0, 240px) auto;
+    grid-template-columns: 134px minmax(0, 1fr) minmax(0, 240px) auto;
     gap: 18px;
     align-items: center;
     padding: 14px 10px;
@@ -3209,7 +3230,7 @@
     border-top: 0;
   }
   .wait .thumb {
-    --art-h: 64px;
+    --art-h: 74px;
     justify-self: center;
   }
   .wait .row__sub {
@@ -3259,7 +3280,7 @@
     width: 24px;
     height: 24px;
   }
-  /* The short steps under a step's heading. */
+
   .howto {
     list-style: decimal;
     padding-left: 20px;
@@ -3333,7 +3354,7 @@
     font-size: 13px;
     color: var(--fg-2);
   }
-  /* One page of Settings, under the tabs that name it: a column narrow enough for its forms. */
+
   .set__sec {
     max-width: 720px;
     margin-top: 30px;
@@ -3385,7 +3406,7 @@
   .kv:first-child {
     border-top: 0;
   }
-  /* One setting alone in a panel takes the panel's own padding. */
+
   .panel > .kv:only-child {
     padding: 0;
   }
@@ -3396,7 +3417,6 @@
     max-width: 56ch;
   }
 
-  /* ---------- moderation: one box for each job ---------- */
   .jobs {
     display: grid;
     gap: 14px;
@@ -3453,7 +3473,6 @@
     }
   }
 
-  /* ---------- review queue ---------- */
   .pair {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
@@ -3464,7 +3483,7 @@
     border-radius: var(--r-lg);
     background: var(--surface);
   }
-  /* Which Youniverse the pair is about, and what approving it would do. */
+
   .pair__of {
     grid-column: 1 / -1;
     display: flex;
@@ -3490,10 +3509,10 @@
     align-items: center;
   }
   .pair__t .thumb {
-    --art-h: 84px;
+    --art-h: 96px;
   }
   .pair__t .thumb.art--tv {
-    --art-h: 56px;
+    --art-h: 64px;
   }
   .pair__rel {
     display: flex;
@@ -3510,29 +3529,18 @@
     gap: 8px;
   }
 
-  /* ---------- search palette, menus, modal, toasts ---------- */
-  .palette,
   .modal {
     position: fixed;
     inset: 0;
     z-index: 80;
     display: grid;
     justify-items: center;
-    align-items: start;
-    padding: 11vh 20px 20px;
+    align-items: center;
+    padding: 20px;
     background: var(--scrim);
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
     animation: fade 0.18s both;
-  }
-  .modal {
-    align-items: center;
-    padding-top: 20px;
-  }
-  @keyframes fade {
-    from {
-      opacity: 0;
-    }
   }
   .pal {
     width: min(680px, 100%);
@@ -3589,12 +3597,12 @@
     text-align: left;
   }
   .pal__item .thumb {
-    --art-h: 38px;
+    --art-h: 44px;
     justify-self: center;
   }
-  /* A show at the poster's height would overflow the column; it keeps its shape, shorter. */
+
   .pal__item .thumb.art--tv {
-    --art-h: 24px;
+    --art-h: 28px;
   }
   .pal__item .pal__ico {
     width: 34px;
@@ -3674,7 +3682,7 @@
     background: var(--surface-2);
     color: var(--fg);
   }
-  /* The keyboard's place in a menu is the global ring, drawn inside so neighbours keep it whole. */
+
   .menu :is(button, a, [role^="menuitem"]):focus-visible {
     outline: 2px solid var(--fg);
     outline-offset: -2px;
@@ -3707,13 +3715,11 @@
     gap: 20px;
     animation: pop 0.24s var(--ease) both;
   }
-  /* A dialog taller than the screen scrolls; its parts keep their height. Left to shrink, a part
-     that scrolls sideways (tabs) collapses to nothing and the rest spills over the buttons. The
-     search palette is the exception: it stays its height and its list of results scrolls inside. */
+
   .dialog:not(.pal) > * {
     flex-shrink: 0;
   }
-  /* Wide enough for the rating dial. */
+
   .dialog.dialog--wide {
     width: min(680px, 100%);
   }
@@ -3726,6 +3732,49 @@
   }
   .ep__rated:hover {
     background: var(--surface-2);
+  }
+  .season-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 44px;
+    margin-top: 18px;
+    padding: 0 10px 12px;
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .season-head__name {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font: 700 18px / 1.2 var(--sans);
+  }
+  .season-head__name .hint {
+    font-weight: 500;
+  }
+  .season-head__rated {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 12px;
+    margin-right: -12px;
+    border-radius: 999px;
+    transition: background 0.15s;
+  }
+  .season-head__rated:hover {
+    background: var(--surface-2);
+  }
+  .season-head__rated .score {
+    font-size: 20px;
+  }
+  .season-head__rated .meter {
+    --sz: 24px;
+    --w: 3.5px;
+  }
+  @media (max-width: 480px) {
+    .season-head__rated .label {
+      display: none;
+    }
   }
 
   .dialog__foot {
@@ -3787,7 +3836,7 @@
     box-shadow: var(--shadow-pop);
     animation: toast 0.3s var(--ease) both;
   }
-  /* A toast is ink on ivory, the other way round from the page: a title in it takes its ink. */
+
   .toast cite {
     color: inherit;
   }
@@ -3816,7 +3865,6 @@
     }
   }
 
-  /* ---------- front door ---------- */
   .door {
     position: relative;
     display: grid;
@@ -3930,7 +3978,6 @@
     background: var(--surface);
   }
 
-  /* ---------- more parts: form fields, errors, skeletons, service marks ---------- */
   .btn:disabled,
   .btn[aria-disabled="true"],
   .iconbtn:disabled {
@@ -3952,7 +3999,7 @@
   .select {
     appearance: none;
     padding-right: 36px;
-    /* The chevron is two strokes drawn in the text's own faint color, so it follows the look. */
+
     background-image:
       linear-gradient(45deg, transparent 40%, var(--fg-3) 40% 60%, transparent 60%),
       linear-gradient(-45deg, transparent 40%, var(--fg-3) 40% 60%, transparent 60%);
@@ -3980,8 +4027,7 @@
     font-weight: 500;
     color: var(--warn);
   }
-  /* Artwork that is missing, or whose picture would not load: the title set in type on a panel
-     tinted with the title's color. */
+
   .art--blank,
   .art:has(> .art__lost) {
     container-type: inline-size;
@@ -3995,8 +4041,7 @@
   .art:has(> .art__lost) .art__title {
     background: none;
   }
-  /* No picture and so no color of its own: the same night sky for every such title, lit from
-     one corner in its medium's color. */
+
   .art--generic {
     --m: var(--movie);
     background:
@@ -4022,7 +4067,7 @@
   .art--generic.art--book {
     --m: var(--book);
   }
-  /* A block still loading, in the shape of what is coming. */
+
   .skel {
     border-radius: var(--r-sm);
     background: var(--surface-2);
@@ -4033,7 +4078,7 @@
       opacity: 0.45;
     }
   }
-  /* A service's own logo or a store's brand glyph, in place of initials. */
+
   .svc__mark {
     overflow: hidden;
   }
@@ -4050,7 +4095,6 @@
     height: 14px;
   }
 
-  /* ---------- smaller screens ---------- */
   @media (max-width: 1240px) {
     :root {
       --pad: 32px;
@@ -4083,11 +4127,11 @@
     :root {
       --side-w: 0px;
     }
-    /* Below a wide screen the sidebar is a drawer, opened from the bar along the top. */
+
     .side {
       width: min(86vw, 320px);
       z-index: 60;
-      /* Solid here: over a page, a see-through drawer shows that page's artwork through itself. */
+
       background: var(--bg);
       -webkit-backdrop-filter: none;
       backdrop-filter: none;
@@ -4152,6 +4196,10 @@
       padding: 0;
       font-size: 20px;
     }
+    .topbar .brand .logo {
+      width: 34px;
+      height: 34px;
+    }
     .scrim {
       display: block;
       position: fixed;
@@ -4171,7 +4219,7 @@
     }
     .taside {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
     }
     .feed {
       grid-template-columns: minmax(0, 1fr);
@@ -4179,7 +4227,7 @@
     .feed > aside {
       display: none;
     }
-    /* On a narrow screen a person's own people come first, then what they are up to. */
+
     .feed--people > aside {
       display: flex;
       order: -1;
@@ -4188,7 +4236,7 @@
     .taste {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .taste > div {
+    .taste > :is(div, a) {
       border-top: 1px solid var(--line);
     }
     .taste > div:last-child {
@@ -4196,7 +4244,6 @@
     }
   }
   @media (max-width: 760px) {
-    /* On a phone the cover sits above the words, so neither is squeezed. */
     .resume__main:has(.resume__cover) {
       flex-direction: column-reverse;
       align-items: flex-start;
@@ -4221,9 +4268,7 @@
       padding-top: 180px;
       padding-bottom: 28px;
     }
-    /* The hero is as tall as what it holds here, and that changes (a status adds a row of
-       buttons). The picture keeps one height whatever the hero's, so it never rescales; under
-       it is the dark its fade already ends in. */
+
     .hero:not(.hero--plain) .hero__bg {
       background: var(--ink-dark);
     }
@@ -4295,37 +4340,49 @@
       font-size: 30px;
     }
     .wait {
-      grid-template-columns: 90px minmax(0, 1fr) auto;
+      grid-template-columns: 104px minmax(0, 1fr) auto;
     }
     .wait .thumb {
-      --art-h: 50px;
+      --art-h: 58px;
     }
     .wait > :nth-child(3) {
       grid-column: 2 / -1;
       grid-row: 2;
     }
     .rank {
-      grid-template-columns: 30px 104px minmax(0, 1fr) auto;
+      grid-template-columns: 30px 118px minmax(0, 1fr) auto;
       gap: 4px 12px;
     }
     .rank .thumb {
+      --art-h: 66px;
+    }
+    .row--art {
+      grid-template-columns: 76px minmax(0, 1fr);
+      gap: 8px 12px;
+      padding: 10px 8px;
+    }
+    .row--art .thumb {
       --art-h: 58px;
+      grid-row: 1 / span 2;
+    }
+    .row--art > :nth-child(3) {
+      grid-column: 2;
+      justify-self: start;
     }
     .row.rel {
-      grid-template-columns: 90px minmax(0, 1fr);
+      grid-template-columns: 80px minmax(0, 1fr);
     }
     .row.rel .row__end {
       grid-column: 2;
       justify-content: flex-start;
     }
     .rel .thumb {
-      --art-h: 50px;
+      --art-h: 58px;
     }
     .rank__n {
       font-size: 26px;
     }
-    /* The score drops under the title, where there is room; the owner's remove button stays
-       at the row's far end, level with its middle. */
+
     .rank > .rank__n,
     .rank > .thumb {
       grid-row: 1 / span 2;
@@ -4346,13 +4403,26 @@
       grid-template-columns: minmax(0, 1fr);
     }
     .wall {
-      gap: 26px 14px;
+      gap: 24px 12px;
     }
     .wall .card {
-      --art-h: 150px;
+      --art-h: 204px;
+      max-width: 100%;
     }
     .card {
-      --art-h: 168px;
+      --art-h: 188px;
+    }
+    .wall .card:has(.art--tv) {
+      --art-h: 162px;
+    }
+    .shelf .card:has(.art--tv) {
+      --art-h: 158px;
+    }
+    .lgroup .card {
+      --art-h: 186px;
+    }
+    .lgroup[data-status="in_progress"] .card {
+      --art-h: 196px;
     }
     .tiles {
       grid-template-columns: minmax(0, 1fr);
@@ -4368,6 +4438,19 @@
       grid-template-columns: minmax(0, 1fr);
       padding: 0 20px;
     }
+    .door__copy {
+      padding: 32px 0 40px;
+      gap: 20px;
+    }
+    .door__cta {
+      max-width: 100%;
+      width: 100%;
+    }
+    .door .brand .logo--large,
+    .welcome .brand .logo--large {
+      width: 64px;
+      height: 64px;
+    }
     .door__wall {
       position: absolute;
       inset: 0;
@@ -4382,13 +4465,9 @@
       right: 16px;
       bottom: 20px;
     }
-    .palette {
-      padding-top: 16px;
-    }
   }
 }
 
-/* ---------- view transitions & motion ---------- */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 0.28s;
@@ -4397,17 +4476,16 @@
   animation-duration: 0.42s;
   animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
-/* ---------- touch screens ---------- */
+
 @layer components {
   @media (pointer: coarse) {
-    /* iOS zooms the whole page into any field whose text is under 16px. */
     input,
     textarea,
     select,
     .input {
       font-size: 16px;
     }
-    /* Small controls grow to a size a thumb can hit. */
+
     .iconbtn--sm {
       min-width: 44px;
       min-height: 44px;
@@ -4415,21 +4493,30 @@
     .seg :is(button, a) {
       min-height: 40px;
     }
-    /* The mark stays its size; the area that takes the tap grows around it. */
+
+    .card__acts {
+      gap: 8px;
+    }
     .tick,
     .card__menu {
       position: relative;
     }
-    .tick::after,
-    .card__menu::after {
+    .card__menu {
+      width: 30px;
+      height: 28px;
+    }
+    .tick::after {
       content: "";
       position: absolute;
       inset: -9px;
     }
+    .card__menu::after {
+      content: "";
+      position: absolute;
+      inset: -8px -3px;
+    }
   }
 
-  /* A row of filters that scrolls sideways fades at the edge it continues past, so a choice
-     cut off by the screen reads as "more this way". With nothing to scroll there is no fade. */
   @supports (animation-timeline: scroll()) {
     .seg,
     .tabs {
@@ -4450,8 +4537,6 @@
     }
   }
 
-  /* The four media marks, a touch larger than the icons around them: they are how a title's
-     kind is told at a glance. */
   .med .i {
     width: 17px;
     height: 17px;

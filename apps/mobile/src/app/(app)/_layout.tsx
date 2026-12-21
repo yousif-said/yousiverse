@@ -1,34 +1,55 @@
-import { useQuery } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import * as Notifications from "expo-notifications";
+import { Stack, useRouter } from "expo-router";
 import { useEffect } from "react";
+import { Platform } from "react-native";
 import { Failed, Loading } from "@/components/states";
 import { useTRPC } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
+import { getPushToken, routeFromPush } from "@/lib/push";
 import { useTheme } from "@/lib/theme";
 
-/**
- * Everything behind sign-in. Someone new gives a first name and chooses a username before any
- * other screen is shown, as on the web.
- */
 export default function AppLayout() {
   const trpc = useTRPC();
+  const queryClient = useQueryClient();
+  const router = useRouter();
   const theme = useTheme();
   const shell = useQuery(trpc.home.shell.queryOptions());
+  const { mutate: registerPush } = useMutation(trpc.push.register.mutationOptions());
 
-  // The server no longer knows this session (it ended, or was ended elsewhere): back to sign-in.
   const signedOut = shell.error?.data?.code === "UNAUTHORIZED";
   useEffect(() => {
-    if (signedOut) void authClient.signOut();
-  }, [signedOut]);
+    if (!signedOut) return;
+    queryClient.clear();
+    void authClient.signOut();
+  }, [signedOut, queryClient]);
+
+  const ready = Boolean(shell.data && !shell.data.needsSetup);
+  useEffect(() => {
+    if (!ready) return;
+    let active = true;
+    void getPushToken().then((token) => {
+      if (active && token && Platform.OS === "ios") {
+        registerPush({ token, platform: "ios" });
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [ready, registerPush]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
+      const target = routeFromPush(response.notification.request.content.data);
+      if (target) router.push(target);
+    });
+    return () => sub.remove();
+  }, [ready, router]);
 
   if (shell.isPending || signedOut) return <Loading />;
   if (shell.isError) {
-    return (
-      <Failed
-        message="Yousiverse could not be reached. Check your connection."
-        onRetry={() => shell.refetch()}
-      />
-    );
+    return <Failed message="Couldn't reach Yousiverse" onRetry={() => shell.refetch()} />;
   }
 
   const { needsSetup } = shell.data;
@@ -48,6 +69,11 @@ export default function AppLayout() {
       <Stack.Protected guard={!needsSetup}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="title/[type]/[id]" options={{ title: "" }} />
+        <Stack.Screen name="credits" options={{ title: "Credits" }} />
+        <Stack.Screen name="movies/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="tv/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="games/[id]" options={{ headerShown: false }} />
+        <Stack.Screen name="books/[id]" options={{ headerShown: false }} />
       </Stack.Protected>
     </Stack>
   );

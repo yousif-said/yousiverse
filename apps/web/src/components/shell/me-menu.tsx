@@ -17,20 +17,16 @@ import { profilePath } from "@/lib/profile";
 
 type Props = {
   name: string;
-  /** Null until the person has chosen one. */
   username: string | null;
-  /** Their picture, for `Avatar`. Null for initials. */
   picture: string | null;
 };
 
-/** The signed-in person at the foot of the sidebar: their profile, settings, help, look, and way out. */
 export function MeMenu({ name, username, picture }: Props) {
   const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
   const isNight = resolvedTheme !== "light";
 
   async function signOut() {
-    // The auth client is loaded only when it is needed, not with every page.
     const { authClient } = await import("@/lib/auth-client");
     await authClient.signOut();
     router.push("/");
@@ -67,7 +63,6 @@ export function MeMenu({ name, username, picture }: Props) {
             Settings
           </Link>
         </DropdownMenuItem>
-        {/* Help is the tour. It opens after the menu has closed and given focus back to its button. */}
         <DropdownMenuItem onSelect={() => requestAnimationFrame(() => openTour())}>
           <Icon name="help" />
           Help

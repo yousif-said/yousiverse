@@ -17,13 +17,12 @@ import { SignOutButton } from "./sign-out-button";
 import { SubscriptionTiles } from "./subscription-tiles";
 import { UsualVisibility } from "./usual-visibility";
 
-/** The pages of Settings, in the order its menu lists them. The first is `/settings`. */
 export const SETTINGS_SECTIONS = [
   { id: "profile", title: "Profile" },
   { id: "privacy", title: "Privacy" },
   { id: "subscriptions", title: "Subscriptions" },
   { id: "appearance", title: "Appearance" },
-  { id: "emails", title: "Alert Emails" },
+  { id: "emails", title: "Alert emails" },
   { id: "blocked", title: "Blocked" },
   { id: "data", title: "Your data" },
   { id: "sign-in", title: "Sign-in" },
@@ -37,10 +36,9 @@ export function isSettingsSection(value: unknown): value is SettingsSection {
 export const settingsPath = (section: SettingsSection) =>
   section === "profile" ? "/settings" : `/settings/${section}`;
 
-/** What each page is for, under its heading. */
 const SUBS: Partial<Record<SettingsSection, string>> = {
-  subscriptions: "Select your subscriptions.",
-  blocked: "Blocked users will not be notified.",
+  subscriptions: "Select your subscriptions",
+  blocked: "Blocked users are not notified",
 };
 
 async function Profile() {
@@ -76,7 +74,7 @@ async function Subscriptions() {
   return (
     <div className="note">
       <Icon name="info" />
-      <span>The list of services could not be loaded right now. Try again in a little while.</span>
+      <span>Couldn't load services. Try again.</span>
     </div>
   );
 }
@@ -93,15 +91,26 @@ async function Blocked() {
 
 function Data() {
   return (
-    <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-      <a className="btn btn--soft" href="/settings/export" download>
-        <Icon name="upload" />
-        Download your data
-      </a>
-      <Link className="btn btn--soft" href="/import">
-        <Icon name="import" />
-        Import your history
-      </Link>
+    <div className="flex flex-col gap-4">
+      <p className="dim">Download a copy of your library, ratings, reviews, and lists</p>
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        <a className="btn btn--soft" href="/settings/export?format=json" download>
+          <Icon name="upload" />
+          Download JSON
+        </a>
+        <a className="btn btn--soft" href="/settings/export?format=csv" download>
+          <Icon name="upload" />
+          Download CSV
+        </a>
+        <a className="btn btn--soft" href="/settings/export?format=md" download>
+          <Icon name="upload" />
+          Download Markdown
+        </a>
+        <Link className="btn btn--soft" href="/import">
+          <Icon name="import" />
+          Import your history
+        </Link>
+      </div>
     </div>
   );
 }
@@ -123,9 +132,9 @@ function SignIn({ user }: { user: { email: string; createdAt: Date } }) {
           </dd>
         </div>
         <div className="kv">
-          <dt className="dim">Signs in with</dt>
+          <dt className="dim">Sign-in methods</dt>
           <dd className="text-right">
-            <b>Google, or a magic link sent by email</b>
+            <b>Google or email link</b>
           </dd>
         </div>
       </dl>
@@ -138,10 +147,6 @@ function SignIn({ user }: { user: { email: string; createdAt: Date } }) {
   );
 }
 
-/**
- * One page of Settings, with the tabs for all of them above it. Each has its own
- * address, so nothing is reached by scrolling past everything else.
- */
 export async function SettingsView({ section }: { section: SettingsSection }) {
   const { user } = await requireSession(settingsPath(section));
   const title = SETTINGS_SECTIONS.find((each) => each.id === section)?.title;
@@ -159,7 +164,6 @@ export async function SettingsView({ section }: { section: SettingsSection }) {
         }))}
       />
       <section className="set__sec" aria-labelledby="settings-section">
-        {/* The tab already names the page, so its heading is for screen readers only. */}
         <h2 className="sr-only" id="settings-section">
           {title}
         </h2>

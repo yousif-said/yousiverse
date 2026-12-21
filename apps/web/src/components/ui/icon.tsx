@@ -1,7 +1,6 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
 
-/** The app's own icon set: one weight, drawn on a 24 unit grid, colored by the text around it. */
 const SHAPES = {
   home: <path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" />,
   library: (
@@ -27,7 +26,6 @@ const SHAPES = {
       <path d="M3 19.5c.6-3.2 3-5 6-5s5.4 1.8 6 5M15.5 5.6a3.2 3.2 0 0 1 0 5.8M17.5 14.8c1.9.6 3.1 2.2 3.5 4.7" />
     </>
   ),
-  // Two circles overlapping: what several people have in common.
   together: (
     <>
       <circle cx="9" cy="12" r="5.5" />
@@ -190,7 +188,6 @@ type Props = {
   className?: string;
 };
 
-/** Decorative by default: say what a control does in its own label, not in its icon. */
 export function Icon({ name, size, className }: Props) {
   return (
     <svg

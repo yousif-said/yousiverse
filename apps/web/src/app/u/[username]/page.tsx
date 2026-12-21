@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getProfile, ProfileView } from "@/components/people/profile-view";
 import { isLibraryStatus } from "@/lib/library";
 import { isMediaType } from "@/lib/media";
-import { isProfilePeopleSide, isProfileTab, shownFrom } from "@/lib/profile";
+import { isProfilePeopleSide, isProfileSort, isProfileTab, shownFrom } from "@/lib/profile";
 
 type Props = PageProps<"/u/[username]">;
 
@@ -21,7 +21,7 @@ export default async function ProfilePage({ params, searchParams }: Props) {
       tab={isProfileTab(query.tab) ? query.tab : "library"}
       type={isMediaType(query.type) ? query.type : undefined}
       status={isLibraryStatus(query.status) ? query.status : undefined}
-      genre={typeof query.genre === "string" ? query.genre : undefined}
+      sort={isProfileSort(query.sort) ? query.sort : "rating"}
       show={shownFrom(query.show)}
       asOthers={query.view === "others"}
       people={isProfilePeopleSide(query.people) ? query.people : undefined}

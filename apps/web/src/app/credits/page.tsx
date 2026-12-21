@@ -6,10 +6,9 @@ import { getSession } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "Credits",
-  description: "Where Yousiverse's information about movies, shows, games, and books comes from.",
+  description: "Data sources for movies, shows, games, and books",
 };
 
-/** TMDB leads the page with its own logo and notice; these follow it. */
 const SOURCES = [
   { name: "IGDB", href: "https://www.igdb.com", logo: "/credits/igdb.svg" },
   { name: "Open Library", href: "https://openlibrary.org", logo: "/credits/openlibrary.png" },
@@ -18,10 +17,6 @@ const SOURCES = [
   { name: "Wikidata", href: "https://www.wikidata.org", logo: "/credits/wikidata.svg" },
 ] as const;
 
-/**
- * Every data provider's credit, in the wording its terms ask for. One of the few pages open
- * to someone who is not signed in, linked from the foot of every page.
- */
 export default async function CreditsPage() {
   const signedIn = (await getSession()) !== null;
   return (
@@ -35,7 +30,6 @@ export default async function CreditsPage() {
       <PageHeader title="Credits" />
 
       <div className="credit credit--lead">
-        {/* TMDB's terms ask for its own logo, unaltered, beside the credit. */}
         <a href="https://www.themoviedb.org">
           {/* biome-ignore lint/performance/noImgElement: a 2 KB vector file; there is nothing to optimize. */}
           <img src="/credits/tmdb.svg" alt="The Movie Database (TMDB)" width={154} height={20} />

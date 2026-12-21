@@ -302,6 +302,55 @@
       "when": 1797141385491,
       "tag": "0042_even_sauron",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797148341680,
+      "tag": "0043_free_starfox",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797206278268,
+      "tag": "0044_green_bishop",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797216334760,
+      "tag": "0045_damp_wraith",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1797836033771,
+      "tag": "0046_overjoyed_havok",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797884001074,
+      "tag": "0047_silky_doomsday",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797887969843,
+      "tag": "0048_pale_vision",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797891648723,
+      "tag": "0049_mature_bastion",
+      "breakpoints": true
     }
   ]
 }

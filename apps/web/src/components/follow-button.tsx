@@ -10,15 +10,11 @@ import { useTRPC } from "@/trpc/client";
 type Props = {
   username: string;
   initiallyFollowing: boolean;
-  /** Whether this person follows the signed-in person, so that following them makes friends. */
   followsYou?: boolean;
-  /** What to call the person when confirming. Defaults to their username. */
   name?: string;
-  /** `sm` sits at the end of a row of people; `default` leads a profile. */
   size?: "sm" | "default";
 };
 
-/** Follows or unfollows a person. */
 export function FollowButton({
   username,
   initiallyFollowing,
@@ -29,7 +25,6 @@ export function FollowButton({
   const trpc = useTRPC();
   const router = useRouter();
   const [following, setFollowing] = useState(initiallyFollowing);
-  // A fresh page (after following from elsewhere on it) brings the stored answer; follow that.
   const [lastKnown, setLastKnown] = useState(initiallyFollowing);
   if (initiallyFollowing !== lastKnown) {
     setLastKnown(initiallyFollowing);
@@ -68,7 +63,7 @@ export function FollowButton({
       </Button>
       {failed && (
         <span role="alert" className="error">
-          That did not go through. Check your connection and try again.
+          Something went wrong. Try again.
         </span>
       )}
     </span>

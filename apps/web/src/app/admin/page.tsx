@@ -13,16 +13,15 @@ export const metadata: Metadata = { title: "Moderation" };
 
 type Job = { href: string; icon: IconName; title: string; what: string; waiting: string };
 
-/** Where reviewers start: what is waiting for them, and for the owner, who the reviewers are. */
 export default async function ReviewPage() {
   await requireSession("/admin");
   const viewer = await getViewer();
-  // The page does not exist for anyone who is not a reviewer.
   if (!viewer?.isReviewer) notFound();
 
   const queryClient = getQueryClient();
-  const [{ pendingCount }, reviewers] = await Promise.all([
+  const [{ pendingCount }, creators, reviewers] = await Promise.all([
     queryClient.fetchQuery(trpc.links.suggestions.queryOptions()),
+    queryClient.fetchQuery(trpc.creators.featured.queryOptions()),
     viewer.isOwner ? queryClient.fetchQuery(trpc.safety.reviewers.queryOptions()) : null,
   ]);
   const jobs: Job[] = [
@@ -32,6 +31,13 @@ export default async function ReviewPage() {
       title: "Check Youniverse links",
       what: "Approve and reject suggested links, or link two titles yourself.",
       waiting: `${pluralize(pendingCount, "suggestion")} waiting`,
+    },
+    {
+      href: "/admin/creators",
+      icon: "spark",
+      title: "Choose creators",
+      what: "Add and remove the creators on the Youniverses page.",
+      waiting: pluralize(creators.length, "creator"),
     },
     {
       href: "/admin/reports",
@@ -79,7 +85,7 @@ export default async function ReviewPage() {
           style={{ marginTop: 28, display: "flex", gap: 12, alignItems: "center" }}
         >
           <TestErrorReport />
-          <span>Checks that a failure in the app reaches your error reports.</span>
+          <span>Checks that app errors reach Sentry</span>
         </p>
       )}
     </div>

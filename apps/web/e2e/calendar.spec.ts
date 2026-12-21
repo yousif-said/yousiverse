@@ -8,10 +8,7 @@ test("shows a signed-in person their library's calendar, with type filters", asy
   await expect(page).toHaveURL("/calendar");
   await expect(page.getByRole("heading", { level: 1, name: "Calendar" })).toBeVisible();
 
-  // A new account's library is empty, so nothing of theirs is coming up.
-  await expect(
-    page.getByText("Nothing in your library has a release date in the next 90 days"),
-  ).toBeVisible();
+  await expect(page.getByText("No upcoming releases in the next 90 days")).toBeVisible();
 
   const types = page.getByRole("navigation", { name: "Filter by type" });
   await expect(types.getByRole("link", { name: /^Books/ })).toHaveCount(0);

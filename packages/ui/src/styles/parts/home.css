@@ -1,8 +1,4 @@
-/* Styles that only Home, the front door, and the library need, beyond design.css. Keep to the tokens in globals.css. */
-
 @layer components {
-  /* ---------- home ---------- */
-  /* Home's notifications: each kind under a small heading of its own. */
   .notes__kind + .notes__kind {
     margin-top: 26px;
   }
@@ -10,7 +6,114 @@
     display: block;
     margin-bottom: 10px;
   }
-  /* A lead whose title has no artwork still needs a ground for the type set over it. */
+
+  .duo--balanced {
+    align-items: start;
+    gap: 24px;
+  }
+  .home-panel {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    padding: 20px;
+  }
+  .home-feed > .home-act + .home-act {
+    border-top: 1px solid var(--line);
+  }
+  .notes__grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .notes__card {
+    background: var(--bg-raised);
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    padding: 12px 14px;
+  }
+  .notes__card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .notes__card-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--fg);
+  }
+  .notes__list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .notes__item {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 6px 8px;
+    margin: 0 -8px;
+    border-radius: var(--r-sm);
+    transition: background 0.15s;
+  }
+  .notes__item:hover {
+    background: var(--surface-2);
+  }
+  .notes__item-main {
+    font-size: 13.5px;
+    font-weight: 550;
+    color: var(--fg);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .notes__item-sub {
+    font-size: 12.5px;
+    color: var(--fg-3);
+  }
+
+  .door__media {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 22px;
+  }
+  .door__features {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .door__feat {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 12px 14px;
+    border-radius: var(--r-md);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--fg-2);
+  }
+  .door__feat b {
+    color: var(--fg);
+    font-size: 14px;
+  }
+  .door__feat-ic {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--r-sm);
+    background: var(--surface-2);
+    color: var(--fg);
+    margin-bottom: 4px;
+  }
+
   .resume__main--blank {
     background: linear-gradient(
       160deg,
@@ -18,8 +121,7 @@
       var(--bg-raised)
     );
   }
-  /* The lead's title link covers the whole card, and its focus ring goes round the card. The
-     episode's buttons, and what they say when they fail, sit above it. */
+
   .resume__link::after {
     content: "";
     position: absolute;
@@ -50,34 +152,36 @@
   .resume__body .bar {
     max-width: 340px;
   }
-  /* A service's name and mark, small enough to sit on a card's second line. */
+
   .svc--mini {
     height: 26px;
     padding: 0 9px 0 3px;
     border-radius: var(--r-sm);
     font-size: 12px;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
   }
   .svc--mini .svc__mark {
     width: 20px;
     height: 20px;
     border-radius: var(--r-xs);
     font-size: 10px;
+    flex: none;
   }
 
-  /* ---------- the front door ---------- */
-  /* The shell's rule hides the name beside the logo on narrow screens; the door keeps it. */
-  .door .brand span {
+  .door .brand > span:where(:not(.logo)) {
     display: inline;
     font-size: 25px;
   }
-  /* Out of the sidebar, the logo stands without the sidebar's padding. */
+
   .brand--bare {
     padding: 0;
   }
   .door__points b {
     color: var(--fg);
   }
-  /* The email field and its button share a row, and stack once the row is too narrow. */
+
   .door__form {
     display: flex;
     flex-wrap: wrap;
@@ -91,35 +195,91 @@
   .door__form .btn {
     flex: 1 0 auto;
   }
-  /* What was sent and where, announced as one message when the panel changes. */
+
   .sent__what {
     display: flex;
     flex-direction: column;
     gap: 14px;
   }
-  /* The shell's footer is hidden behind the door, so the artwork's credits are given here. */
+
   .door__credits {
     max-width: 58ch;
     line-height: 1.6;
   }
 
-  /* ---------- library ---------- */
-  /* The menu at the end of a shelf card's second line: move the title, or take it out. */
+  .card__body {
+    min-width: 0;
+    padding-inline: 4px;
+    container-type: inline-size;
+  }
+  .card__meta {
+    flex-wrap: nowrap;
+    gap: 5px;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 24px;
+    white-space: nowrap;
+  }
+  .card__meta > :not(.card__acts) {
+    min-width: 0;
+  }
+  .card__meta > :is(.med, .score, .i),
+  .card__meta > span:has(> .i) {
+    flex: none;
+  }
+  .card__meta > span:not(.card__acts):not(.score):not(.med) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  @container (max-width: 132px) {
+    .card__meta {
+      flex-wrap: wrap;
+      row-gap: 4px;
+    }
+  }
+  .card__acts {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex: none;
+  }
   .card__menu {
     display: grid;
     place-items: center;
-    width: 26px;
+    box-sizing: border-box;
+    width: 24px;
     height: 22px;
+    padding: 0;
     margin-left: auto;
-    border-radius: var(--r-sm);
-    color: var(--fg-3);
+    border-radius: var(--r-xs);
+    color: var(--fg-2);
+    background: var(--surface-2);
+    border: 1px solid var(--line-strong);
     transition:
       background 0.15s,
+      border-color 0.15s,
       color 0.15s;
   }
+  .card__acts .card__menu {
+    margin-left: 0;
+  }
   .card__menu:hover,
+  .card__menu:focus-visible,
   .card__menu[data-state="open"] {
     background: var(--surface-3);
     color: var(--fg);
+    border-color: color-mix(in srgb, var(--fg) 22%, var(--line-strong));
+  }
+  @media (max-width: 640px) {
+    .home-panel {
+      padding: 16px 14px;
+    }
+    .door__features {
+      gap: 8px;
+    }
+    .door__feat {
+      padding: 10px 12px;
+    }
   }
 }

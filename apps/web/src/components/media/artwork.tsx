@@ -10,29 +10,16 @@ import { ArtLink } from "./art-link";
 
 type Props = {
   title: TitleArt;
-  /** How large the image needs to be: small for thumbnails, medium for cards, large for heroes. */
   size?: ImageSize;
-  /** Link to the title's page. Off for artwork on the page it would link to. */
   link?: boolean;
-  /**
-   * Leave the link out of the tab order and the accessibility tree, because the title is
-   * written and linked right beside it. A show's card has no such text, so never set it there.
-   */
   decorative?: boolean;
-  /** The signed-in person's status for this title, shown as a mark in the corner. */
   status?: LibraryStatus | null;
-  /** Load at once instead of lazily: for the one piece of artwork at the top of a page. */
   priority?: boolean;
-  /** The poster at the top of a title's own page: the artwork clicked to get here grows into it. */
   arrives?: boolean;
   className?: string;
   style?: CSSProperties;
 };
 
-/**
- * A title's artwork in its medium's own shape: a movie is a poster, a show is a screen with its
- * name set over it, a game is a case, and a book is a book with a spine.
- */
 export function Artwork({
   title,
   size = "medium",
@@ -52,8 +39,6 @@ export function Artwork({
     !source && title.artHue == null && "art--generic",
     className,
   );
-  // Without a stored color the glow comes from `ArtColors`, which measures a small copy of the
-  // image in the browser and colors every artwork showing it.
   const unmeasured = source && title.artHue == null;
   const measuring = unmeasured ? { "data-measure": imageAt(source, "small") } : {};
   const styles = {
@@ -93,12 +78,19 @@ export function Artwork({
       </ViewTransition>
     );
   }
+  const heroSource = title.backdropUrl ?? title.posterUrl;
+  const posterLarge =
+    title.type !== "tv" && title.posterUrl && title.posterUrl !== heroSource
+      ? imageAt(title.posterUrl, "large")
+      : undefined;
   return (
     <ArtLink
       href={mediaPath(title.type, title.providerId)}
       morph={morphName(title)}
       className={classes}
       style={styles}
+      data-preload-img={heroSource ? imageAt(heroSource, "large") : undefined}
+      data-preload-poster={posterLarge}
       {...measuring}
       {...(decorative ? { "aria-hidden": true, tabIndex: -1 } : { "aria-label": title.title })}
     >
@@ -107,7 +99,6 @@ export function Artwork({
   );
 }
 
-/** Artwork at thumbnail size, for rows and tiles. Set its height with `--art-h` where it sits. */
 export function Thumb({ className, size = "small", ...props }: Props) {
   return <Artwork {...props} size={size} className={cn("thumb", className)} />;
 }

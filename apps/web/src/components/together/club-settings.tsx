@@ -12,17 +12,13 @@ import { toast } from "@/components/ui/toast";
 import type { Club } from "@/lib/clubs";
 import { useTRPC } from "@/trpc/client";
 import { type ClubDetails, ClubForm } from "./club-form";
+import { ClubPicturePicker } from "./club-picture-picker";
 
 type Props = {
   club: Club;
-  /** The full address that lets someone see the club and join it. */
   inviteLink: string;
 };
 
-/**
- * For a club's owner: the dialog that changes the club's details, replaces its invite link,
- * takes members out, and deletes it.
- */
 export function ClubSettings({ club, inviteLink }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
@@ -42,13 +38,12 @@ export function ClubSettings({ club, inviteLink }: Props) {
     router.refresh();
   }
 
-  /** Runs one of the changes below the form, saying so under it if the change fails. */
   async function attempt(change: () => Promise<void>, failure: string) {
     setProblem(undefined);
     try {
       await change();
     } catch {
-      setProblem(`${failure} Check your connection and try again.`);
+      setProblem(`${failure} Try again.`);
     }
   }
 
@@ -61,9 +56,9 @@ export function ClubSettings({ club, inviteLink }: Props) {
     if (!sure) return;
     return attempt(async () => {
       await resetInvite.mutateAsync({ id: club.id });
-      toast("New invite link made. The old one no longer works.");
+      toast("New invite link created. The old link no longer works.");
       router.refresh();
-    }, "A new link could not be made.");
+    }, "Couldn't create a new link.");
   }
 
   async function takeOut(username: string) {
@@ -74,13 +69,13 @@ export function ClubSettings({ club, inviteLink }: Props) {
       await removeMember.mutateAsync({ id: club.id, username });
       toast(`${username} is no longer a member`);
       router.refresh();
-    }, "The member could not be removed.");
+    }, "Couldn't remove that member.");
   }
 
   async function deleteClub() {
     const sure = await confirmAction({
       title: `Delete “${club.name}” for everyone?`,
-      body: "Its picks and discussions go with it. This cannot be undone.",
+      body: "Its picks and discussions go with it. This can't be undone.",
       confirm: "Delete club",
     });
     if (!sure) return;
@@ -89,7 +84,7 @@ export function ClubSettings({ club, inviteLink }: Props) {
       toast("Club deleted");
       router.push("/clubs");
       router.refresh();
-    }, "The club could not be deleted.");
+    }, "Couldn't delete the club.");
   }
 
   return (
@@ -108,6 +103,11 @@ export function ClubSettings({ club, inviteLink }: Props) {
       </DialogTrigger>
       <DialogContent>
         <ClubForm heading="Edit club" club={club} submitLabel="Save changes" save={save}>
+          <ClubPicturePicker
+            clubId={club.id}
+            currentPicture={club.picture}
+            canUpload={club.canUploadPictures}
+          />
           <div className="field">
             <label htmlFor={inviteId}>Invite link</label>
             <Input
@@ -150,7 +150,7 @@ export function ClubSettings({ club, inviteLink }: Props) {
           )}
           <div className="field">
             <span className="hint">
-              Deleting the club removes its picks and discussions for every member.
+              Deleting the club removes its picks and discussions for every member
             </span>
             <button
               type="button"

@@ -1,14 +1,16 @@
 import { Medium } from "@/components/media/medium";
+import { StatusMenu } from "@/components/media/status-menu";
 import { Shelf, TitleCard } from "@/components/media/title-card";
 import { getViewer } from "@/components/shell/viewer";
-import { Icon } from "@/components/ui/icon";
 import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
 import { SectionHead } from "@/components/ui/section-head";
 import type { LibraryStatus } from "@/lib/library";
+import { getMarks } from "@/lib/marks";
 import type { MediaType } from "@/lib/media";
 import {
   PROFILE_TABS,
   type ProfilePeopleSide,
+  type ProfileSort,
   type ProfileTab,
   profilePath,
   profileTabPath,
@@ -32,22 +34,6 @@ const TAB_LABELS: Record<ProfileTab, string> = {
   clubs: "Clubs",
 };
 
-/** What a profile says when its owner does not usually share with everyone. */
-const KEEPS_TO = {
-  public: null,
-  friends: {
-    icon: "clubs",
-    title: "Mostly for friends.",
-    what: "shares with friends first, so some of what is here may be hidden from you.",
-  },
-  private: {
-    icon: "lock",
-    title: "Private profile.",
-    what: "keeps things private, so you only see what was chosen to be shown.",
-  },
-} as const;
-
-/** The profile a username in an address names, or the not-found page when nobody has it. */
 export function getProfile(username: string, people?: ProfilePeopleSide) {
   return orNotFound(
     getQueryClient().fetchQuery(
@@ -58,45 +44,31 @@ export function getProfile(username: string, people?: ProfilePeopleSide) {
 }
 
 type Props = {
-  /** The username as the address has it. */
   username: string;
   tab: ProfileTab;
-  /** Filters for the library tab. */
   type?: MediaType;
   status?: LibraryStatus;
-  genre?: string;
-  /** One of the two lists of people, to open over the profile from the start. */
+  sort?: ProfileSort;
   people?: ProfilePeopleSide;
-  /** How many rows of the library or reviews to show, once "Show more" has been used. */
   show?: number;
-  /** For the profile's owner: show it as everyone else sees it. */
   asOthers?: boolean;
 };
 
-/**
- * A person's profile: who they are, their taste in numbers, and what they share, one tab at a
- * time. The viewer sees only what they are allowed to. Its owner sees all of it, or switches
- * to what everyone else sees.
- */
 export async function ProfileView({
   username: asked,
   tab,
   type,
   status,
-  genre,
+  sort = "rating",
   people,
   show,
   asOthers: askedAsOthers = false,
 }: Props) {
-  // Only the owner's view changes with this; the API ignores it from anyone else.
   const asOthers = askedAsOthers || undefined;
   const queryClient = getQueryClient();
-  // Usernames are stored in lower case, so this is the name the profile will come back with.
-  // Each of these checks for itself what the viewer may see; asking for them beside the profile
-  // saves waiting for it first. Their answers are read below, once the profile is found.
   const named = decodeURIComponent(asked).toLowerCase();
   void queryClient.prefetchQuery(trpc.profiles.stats.queryOptions({ username: named, asOthers }));
-  prefetchTab(tab, { username: named, asOthers, type, status, show, genre });
+  prefetchTab(tab, { username: named, asOthers, type, status, show, sort });
 
   const profile = await getProfile(asked, people);
   const { username, isOwner } = profile;
@@ -104,6 +76,10 @@ export async function ProfileView({
     queryClient.fetchQuery(trpc.profiles.stats.queryOptions({ username, asOthers })),
     getViewer(),
   ]);
+  const canEditStatus = Boolean(viewer && !asOthers);
+  const viewerMarks = canEditStatus
+    ? await getMarks(stats.highestRated.map((title) => title.mediaId))
+    : null;
 
   const counts: Record<ProfileTab, number> = {
     library: stats.counts.titles,
@@ -111,7 +87,6 @@ export async function ProfileView({
     lists: stats.counts.lists,
     clubs: stats.counts.clubs,
   };
-  const keeps = KEEPS_TO[profile.keepsTo];
   const [firstName = profile.name] = profile.name.split(" ");
 
   return (
@@ -121,7 +96,7 @@ export async function ProfileView({
         <div className="toolbar__group mt-5">
           <LinkSegmented
             small
-            label="Whose view of your profile"
+            label="Preview profile as"
             choices={[
               { href: profilePath(username), label: "Your view", current: !asOthers },
               {
@@ -133,20 +108,17 @@ export async function ProfileView({
           />
           <span className="hint">
             {asOthers
-              ? "How your profile appears to everybody."
-              : "Includes your private and friends-only items."}
+              ? "How others see your profile"
+              : "Includes your private and friends-only items"}
           </span>
         </div>
       )}
-      {!isOwner && keeps && (
-        <div className="note mt-5">
-          <Icon name={keeps.icon} />
-          <span>
-            <b>{keeps.title}</b> {firstName} {keeps.what}
-          </span>
-        </div>
-      )}
-      <TasteStrip stats={stats} rater={isOwner ? "you rate" : `${firstName} rates`} />
+      <TasteStrip
+        stats={stats}
+        rater={isOwner ? "you rate" : `${firstName} rates`}
+        username={username}
+        asOthers={asOthers}
+      />
 
       {stats.highestRated.length > 0 && (
         <section className="section" aria-labelledby="highest-rated-heading">
@@ -156,11 +128,24 @@ export async function ProfileView({
               <TitleCard
                 key={title.mediaId}
                 title={title}
+                status={isOwner ? undefined : viewerMarks?.status.get(title.mediaId)}
                 meta={
                   <>
                     <Medium type={title.type} label={false} />
                     <TheirScore value={title.rating} username={username} mine={isOwner} />
                     <span>{title.releaseYear ?? ""}</span>
+                    {viewerMarks && (
+                      <span className="card__acts">
+                        <StatusMenu
+                          mediaId={title.mediaId}
+                          type={title.type}
+                          title={title.title}
+                          releaseDate={title.releaseDate}
+                          status={viewerMarks.status.get(title.mediaId)}
+                          rating={viewerMarks.rating.get(title.mediaId) ?? null}
+                        />
+                      </span>
+                    )}
                   </>
                 }
               />
@@ -185,9 +170,10 @@ export async function ProfileView({
               username={username}
               isOwner={isOwner}
               asOthers={asOthers}
+              canEditStatus={canEditStatus}
               type={type}
               status={status}
-              genre={genre}
+              sort={sort}
               show={show}
             />
           )}

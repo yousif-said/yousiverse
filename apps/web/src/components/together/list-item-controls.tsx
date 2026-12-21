@@ -9,7 +9,6 @@ import { useTRPC } from "@/trpc/client";
 
 type Item = { listId: string; mediaId: string; title: string };
 
-/** Takes a title off a list, for the list's owner. */
 export function RemoveListItemButton({ listId, mediaId, title }: Item) {
   const trpc = useTRPC();
   const router = useRouter();

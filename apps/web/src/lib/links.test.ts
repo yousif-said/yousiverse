@@ -51,7 +51,6 @@ describe("universeTitle", () => {
   });
 });
 
-// Each link reads from the later title to the one it is based on or follows.
 const LINKS = [
   { fromMediaId: "messiah", toMediaId: "novel", kind: "sequel_of" },
   { fromMediaId: "film", toMediaId: "novel", kind: "adaptation_of" },

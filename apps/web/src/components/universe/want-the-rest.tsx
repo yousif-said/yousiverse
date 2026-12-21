@@ -8,18 +8,14 @@ import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
 
-// The API adds this many titles in one request.
 const TITLES_PER_REQUEST = 60;
 
 type RestProps = {
   universeName: string;
-  /** The titles of the universe that are not in the person's library. */
   mediaIds: string[];
-  /** What the button says: "Want the other 5". */
   label: string;
 };
 
-/** Puts every title of a universe that is not in the person's library on their want list. */
 export function WantTheRest({ universeName, mediaIds, label }: RestProps) {
   const trpc = useTRPC();
   const router = useRouter();
@@ -38,7 +34,6 @@ export function WantTheRest({ universeName, mediaIds, label }: RestProps) {
     } catch {
       setFailed(true);
     }
-    // Even a run that stopped partway has added some, and the page should show them.
     router.refresh();
   }
 
@@ -56,7 +51,7 @@ export function WantTheRest({ universeName, mediaIds, label }: RestProps) {
       </button>
       {failed && (
         <p role="alert" className="error">
-          Not all of them could be added. Check your connection and try again.
+          Couldn't add all titles. Try again.
         </p>
       )}
     </>

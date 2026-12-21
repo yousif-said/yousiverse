@@ -1,14 +1,19 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
+import { KindChoice } from "@/components/find/kind-choice";
 import { SearchField } from "@/components/find/search-field";
 import { FollowButton } from "@/components/follow-button";
 import { Activity } from "@/components/people/activity";
 import { PersonRow, relationOf } from "@/components/people/person-row";
 import { PeopleBones } from "@/components/states/page-skeletons";
+import { Avatar } from "@/components/ui/avatar";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionHead } from "@/components/ui/section-head";
 import { ShowMore } from "@/components/ui/show-more";
+import { pluralize } from "@/lib/format";
+import { profilePath } from "@/lib/profile";
 import { requireSession } from "@/lib/session";
 import { getQueryClient, trpc } from "@/trpc/server";
 
@@ -21,7 +26,7 @@ const SIDE_LABELS: Record<Side, string> = {
   following: "Following",
   followers: "Followers",
 };
-/** How many of a list show beside the activity before "Show more". */
+
 const PEOPLE_SHOWN = 8;
 const EMPTY: Record<Side, string> = {
   friends: "No friends yet",
@@ -29,7 +34,6 @@ const EMPTY: Record<Side, string> = {
   followers: "No followers yet",
 };
 
-/** A page marker from the address bar, if it is one the activity can use. */
 const MARKER = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}\|(library|review|list)\|[0-9a-f-]{36}$/;
 const markerOf = (value: string | string[] | undefined) =>
   typeof value === "string" && MARKER.test(value) ? value : undefined;
@@ -37,7 +41,7 @@ const queryOf = (q: string | string[] | undefined) =>
   (typeof q === "string" ? q : "").trim().slice(0, 50);
 const sidePath = (side: Side) => (side === "friends" ? "/people" : `/people?show=${side}`);
 
-type Person = { username: string; name: string };
+type Person = { username: string; name: string | null; picture?: string | null };
 type Relations = { following: string[]; followedBy: string[] };
 
 function People({ people, relations, me }: { people: Person[]; relations: Relations; me: string }) {
@@ -49,7 +53,7 @@ function People({ people, relations, me }: { people: Person[]; relations: Relati
         return (
           <PersonRow
             key={person.username}
-            person={person}
+            person={{ ...person, name: person.name ?? person.username }}
             relation={relationOf(following, followsYou)}
           >
             {person.username === me ? (
@@ -57,7 +61,7 @@ function People({ people, relations, me }: { people: Person[]; relations: Relati
             ) : (
               <FollowButton
                 username={person.username}
-                name={person.name}
+                name={person.name ?? person.username}
                 initiallyFollowing={following}
                 followsYou={followsYou}
               />
@@ -69,7 +73,6 @@ function People({ people, relations, me }: { people: Person[]; relations: Relati
   );
 }
 
-/** People whose name or username contains the text. */
 async function Found({ query, me }: { query: string; me: string }) {
   const queryClient = getQueryClient();
   const people = await queryClient.fetchQuery(trpc.profiles.search.queryOptions({ query }));
@@ -93,14 +96,8 @@ async function Found({ query, me }: { query: string; me: string }) {
 
 type CircleProps = { side: Side; all: boolean; me: string; before: string | undefined };
 
-/**
- * The viewer's own circle. What it is up to is one thing, and who is in it another, so they sit
- * side by side: the activity, and beside it friends, following, and followers under one set of
- * tabs, then who might join.
- */
 async function Circle({ side, all, me, before }: CircleProps) {
   const queryClient = getQueryClient();
-  // Read by the activity itself; started here so it does not wait for the lists of people.
   void queryClient.prefetchQuery(trpc.feed.following.queryOptions({ before }));
   const [following, followers, suggestions] = await Promise.all([
     queryClient.fetchQuery(trpc.follows.mine.queryOptions()),
@@ -121,57 +118,87 @@ async function Circle({ side, all, me, before }: CircleProps) {
   };
 
   return (
-    <div className="feed feed--people section--tight">
-      {/* The heading has a row to itself, so the side panel starts level with the activity. */}
-      <SectionHead id="people-activity" title="Activity" />
-      <section aria-labelledby="people-activity">
-        <Activity before={before} />
-      </section>
-      <aside className="flex flex-col gap-4.5">
-        <section className="panel" aria-label={SIDE_LABELS[side]}>
-          <LinkTabs
-            label="Users you know"
-            className="mb-2"
-            choices={SIDES.map((option) => ({
-              href: sidePath(option),
-              label: SIDE_LABELS[option],
-              count: lists[option].length,
-              current: option === side,
-            }))}
-          />
-          {lists[side].length === 0 ? (
-            <p className="dim py-3">{EMPTY[side]}</p>
-          ) : (
-            <People
-              people={all ? lists[side] : lists[side].slice(0, PEOPLE_SHOWN)}
-              relations={relations}
-              me={me}
-            />
-          )}
-          {!all && lists[side].length > PEOPLE_SHOWN && (
-            <ShowMore href={`/people?show=${side}&all=1`} />
-          )}
+    <>
+      {suggestions.length > 0 && (
+        <section className="section--tight" aria-labelledby="discover-people-h">
+          <SectionHead id="discover-people-h" title="Discover people" />
+          <div className="people-grid">
+            {suggestions.slice(0, 6).map((person) => {
+              const label =
+                person.sharedCount > 0
+                  ? `${pluralize(person.sharedCount, "shared title")}`
+                  : person.followsYou
+                    ? "Follows you"
+                    : person.ratingCount > 0
+                      ? `${pluralize(person.ratingCount, "rating")}`
+                      : `@${person.username}`;
+              return (
+                <div key={person.username} className="people-card">
+                  <Avatar
+                    username={person.username}
+                    name={person.name}
+                    picture={person.picture}
+                    size={52}
+                    linked
+                  />
+                  <div className="min-w-0 flex-1">
+                    <Link href={profilePath(person.username)} className="row__title block truncate">
+                      {person.name ?? person.username}
+                    </Link>
+                    <div className="row__sub truncate">@{person.username}</div>
+                    <div className="hint mt-1">{label}</div>
+                  </div>
+                  <FollowButton
+                    username={person.username}
+                    name={person.name ?? person.username}
+                    initiallyFollowing={false}
+                    followsYou={person.followsYou}
+                  />
+                </div>
+              );
+            })}
+          </div>
         </section>
-        {suggestions.length > 0 && (
-          <section className="panel" aria-labelledby="people-suggested">
-            <div className="panel__head">
-              <h2 className="panel__title" id="people-suggested">
-                Users you may know
-              </h2>
-            </div>
-            <People people={suggestions} relations={relations} me={me} />
+      )}
+
+      <div className="feed feed--people section">
+        <div className="home-panel">
+          <SectionHead id="people-activity" title="Activity" />
+          <section aria-labelledby="people-activity">
+            <Activity before={before} />
           </section>
-        )}
-      </aside>
-    </div>
+        </div>
+        <aside className="flex flex-col gap-4.5">
+          <section className="panel" aria-label={SIDE_LABELS[side]}>
+            <LinkTabs
+              label="Users you know"
+              className="mb-2"
+              choices={SIDES.map((option) => ({
+                href: sidePath(option),
+                label: SIDE_LABELS[option],
+                count: lists[option].length,
+                current: option === side,
+              }))}
+            />
+            {lists[side].length === 0 ? (
+              <p className="dim py-3">{EMPTY[side]}</p>
+            ) : (
+              <People
+                people={all ? lists[side] : lists[side].slice(0, PEOPLE_SHOWN)}
+                relations={relations}
+                me={me}
+              />
+            )}
+            {!all && lists[side].length > PEOPLE_SHOWN && (
+              <ShowMore href={`/people?show=${side}&all=1`} />
+            )}
+          </section>
+        </aside>
+      </div>
+    </>
   );
 }
 
-/**
- * Everything about other people in one place: what the ones the viewer follows are up to, a search
- * by name or username, and the viewer's friends, who they follow, and who follows them. Titles are
- * searched elsewhere.
- */
 export default async function PeoplePage({ searchParams }: PageProps<"/people">) {
   const { q, show, all, before: marker } = await searchParams;
   const query = queryOf(q);
@@ -189,8 +216,13 @@ export default async function PeoplePage({ searchParams }: PageProps<"/people">)
 
   return (
     <div className="page">
-      <PageHeader title="People" />
+      <PageHeader title="People" lede="Friends, activity, and members with similar taste" />
       <SearchField initialQuery={query} people />
+      {query && (
+        <div className="mt-5">
+          <KindChoice query={query} current="users" />
+        </div>
+      )}
       <Suspense
         key={query || `${side}/${before ?? ""}`}
         fallback={query ? undefined : <PeopleBones />}

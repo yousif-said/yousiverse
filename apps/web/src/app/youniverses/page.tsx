@@ -2,12 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { TilesBones } from "@/components/states/skeleton";
-import { Avatar } from "@/components/ui/avatar";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { PageHeader } from "@/components/ui/page-header";
-import { UniverseTile } from "@/components/universe/universe-tile";
-import { creatorPath, tradeOf } from "@/lib/creators";
-import { pluralize } from "@/lib/format";
+import { SuggestUniverseDialog } from "@/components/universe/suggest-universe-dialog";
+import { CreatorSearchGrid, UniverseSearchGrid } from "@/components/universe/universe-search-grid";
 import { universeProgress } from "@/lib/links";
 import { requireSession } from "@/lib/session";
 import { getMarksOfAll } from "@/lib/universes";
@@ -15,16 +13,14 @@ import { getQueryClient, trpc } from "@/trpc/server";
 
 export const metadata: Metadata = {
   title: "Youniverses",
-  description:
-    "Books, films, shows, and games that tell one story, mapped across every medium they reach.",
+  description: "Explore how movies, shows, games, and books connect across franchises and creators",
 };
 
-/** Shown until a reviewer has linked two titles. Reviewers are pointed at where that is done. */
 async function NoUniverses() {
   const canReview = await getQueryClient().fetchQuery(trpc.links.canReview.queryOptions());
   return (
     <div className="empty">
-      <h2 className="d3">No Youniverses yet.</h2>
+      <h2 className="d3">No Youniverses yet</h2>
       <Link className="btn btn--primary" href={canReview ? "/admin/links" : "/search"}>
         {canReview ? "Review suggested links" : "Find a title"}
       </Link>
@@ -37,7 +33,11 @@ export default async function YouniversesPage({ searchParams }: PageProps<"/youn
   const ofCreators = (await searchParams).tab === "creators";
   return (
     <div className="page">
-      <PageHeader title="Youniverses" lede="Explore your favorite collections." />
+      <PageHeader
+        title="Youniverses"
+        lede="Explore how movies, shows, games, and books connect across franchises and creators"
+        actions={<SuggestUniverseDialog />}
+      />
       <LinkTabs
         label="Kind of Youniverse"
         choices={[
@@ -52,73 +52,40 @@ export default async function YouniversesPage({ searchParams }: PageProps<"/youn
   );
 }
 
-/**
- * The creators behind what the viewer has: anyone credited on three or more titles in their
- * library, each leading to everything that creator made.
- */
 async function Creators() {
-  const creators = await getQueryClient().fetchQuery(trpc.creators.mine.queryOptions());
+  const queryClient = getQueryClient();
+  const [creators, canReview] = await Promise.all([
+    queryClient.fetchQuery(trpc.creators.featured.queryOptions()),
+    queryClient.fetchQuery(trpc.links.canReview.queryOptions()),
+  ]);
   if (creators.length === 0) {
     return (
       <div className="empty">
-        <h2 className="d3">No creators yet.</h2>
-        <p>Anyone behind three titles in your library shows here.</p>
-        <Link className="btn btn--primary" href="/search">
-          Find a title
-        </Link>
+        <h2 className="d3">No creators yet</h2>
+        {canReview && (
+          <Link className="btn btn--primary" href="/admin/creators">
+            Choose creators
+          </Link>
+        )}
       </div>
     );
   }
-  return (
-    <ul className="creators">
-      {creators.map((creator) => (
-        <li key={`${creator.kind}:${creator.id}`}>
-          <Link className="row" href={creatorPath(creator.kind, creator.id)}>
-            <Avatar
-              username={creator.name}
-              name={creator.name}
-              picture={creator.photoUrl}
-              title={creator.name}
-              size={48}
-            />
-            <span className="min-w-0">
-              <span className="row__title">{creator.name}</span>
-              <span className="row__sub block">
-                {tradeOf(creator.knownFor) ?? "Creator"} · {pluralize(creator.titles, "title")} in
-                your library
-                {creator.finished > 0 && `, ${creator.finished} finished`}
-              </span>
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
+  return <CreatorSearchGrid items={creators} />;
 }
 
-/** Every universe as a tile, with how far through each the viewer is. */
 async function Universes() {
   const universes = await getQueryClient().fetchQuery(trpc.links.universes.queryOptions());
   const { status } = await getMarksOfAll(
     universes.flatMap((universe) => universe.titles.map((title) => title.mediaId)),
   );
 
+  if (universes.length === 0) return <NoUniverses />;
   return (
-    <>
-      {universes.length === 0 ? (
-        <NoUniverses />
-      ) : (
-        <div className="tiles">
-          {universes.map((universe) => (
-            <UniverseTile
-              key={universe.id}
-              universe={universe}
-              heading="h2"
-              finished={universeProgress(universe.titles, status).finished}
-            />
-          ))}
-        </div>
-      )}
-    </>
+    <UniverseSearchGrid
+      items={universes.map((universe) => ({
+        ...universe,
+        finished: universeProgress(universe.titles, status).finished,
+      }))}
+    />
   );
 }

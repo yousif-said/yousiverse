@@ -5,44 +5,58 @@ export type ImportProgress = RouterOutputs["imports"]["get"]["progress"];
 
 type SourceInfo = {
   name: string;
-  /** Step one, as short steps: getting the export, or opening the profile up to be read. */
   steps: string[];
 };
 
-/** Every service an import can come from, in the order they are offered. */
 export const SOURCES: Record<ImportSource, SourceInfo> = {
   letterboxd: {
     name: "Letterboxd",
-    steps: ["Open Settings", "Select Data", "Select Export your data"],
+    steps: [
+      "Sign in on letterboxd.com and open Settings",
+      "Select Data, then Export Your Data",
+      "Upload the downloaded .zip (or ratings.csv / watched.csv / watchlist.csv inside)",
+    ],
   },
   imdb: {
     name: "IMDb",
     steps: [
-      "Open Your ratings or Your watchlist",
-      "Select Export",
-      "Download the file from your Exports page",
+      "Sign in on imdb.com and open Your Ratings or Your Watchlist",
+      "Select the Export button to generate a CSV",
+      "Open Your Exports and download the CSV file",
     ],
   },
   goodreads: {
     name: "Goodreads",
-    steps: ["Open My Books", "Select Import and export", "Select Export library"],
+    steps: [
+      "Sign in on goodreads.com and open My Books",
+      "Under Tools in the left sidebar, select Import and export",
+      "Select Export Library and download goodreads_library_export.csv",
+    ],
   },
   storygraph: {
     name: "StoryGraph",
     steps: [
-      "Open Manage account",
-      "Select Manage your data",
-      "Select Export StoryGraph library",
-      "Download the file from the link",
+      "Sign in on app.thestorygraph.com and open Manage Account",
+      "Select Manage Your Data",
+      "Select Export StoryGraph Library and generate your export",
+      "Download the CSV file once ready",
     ],
   },
   steam: {
     name: "Steam",
-    steps: ["Open Edit profile", "Select Privacy settings", "Set Game details to Public"],
+    steps: [
+      "Open Steam, then Edit Profile → Privacy Settings",
+      "Set Game details to Public",
+      "Paste your Steam profile URL or 17-digit SteamID64 below",
+    ],
   },
   trakt: {
     name: "Trakt",
-    steps: ["Open Settings", "Turn off Private"],
+    steps: [
+      "Open Trakt Settings",
+      "Make sure your profile is not set to Private",
+      "Enter your public Trakt username below",
+    ],
   },
 };
 
@@ -50,12 +64,11 @@ export const IMPORT_SOURCES = Object.keys(SOURCES) as ImportSource[];
 
 type ProfileField = { label: string; placeholder: string; hint?: string };
 
-/** The services read from a public profile instead of exported files, and how to name it. */
 export const PROFILE_FIELDS: Record<"steam" | "trakt", ProfileField> = {
   steam: {
     label: "Steam profile address or ID",
     placeholder: "steamcommunity.com/id/yourname",
-    hint: "Paste your profile's address or your 17-digit Steam ID.",
+    hint: "Paste your profile URL or 17-digit Steam ID",
   },
   trakt: { label: "Trakt username", placeholder: "yourname" },
 };
@@ -67,7 +80,6 @@ export function isFileSource(source: ImportSource): source is FileSource {
   return !(source in PROFILE_FIELDS);
 }
 
-/** Titles an import could not add: nothing in the catalog matched with confidence. */
 export function unmatchedCount(progress: ImportProgress): number {
   return progress.not_found + progress.failed;
 }

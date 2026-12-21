@@ -1,5 +1,5 @@
 import { db } from "@yousiverse/db";
-import { media, users } from "@yousiverse/db/schema";
+import { listItems, media, users } from "@yousiverse/db/schema";
 import { beforeEach, describe, expect, it } from "vitest";
 import { anonymous, signedIn, signedInAs } from "./helpers";
 
@@ -45,6 +45,39 @@ describe("lists", () => {
     await db.delete(users);
     await db.delete(media);
     titles = await addTitles();
+  });
+
+  it("puts a list of more than 500 titles in the order asked", async () => {
+    const { caller } = await signedInAs("Ada");
+    const { id } = await caller.lists.create({ name: "Everything" });
+    const many = await db
+      .insert(media)
+      .values(
+        Array.from({ length: 501 }, (_, index) => ({
+          type: "movie" as const,
+          title: `Film ${index}`,
+          provider: "tmdb" as const,
+          providerId: `many-${index}`,
+        })),
+      )
+      .returning({ id: media.id });
+    await db.insert(listItems).values(many.map(({ id: mediaId }) => ({ listId: id, mediaId })));
+    const order = many.map(({ id: mediaId }) => mediaId).reverse();
+
+    await caller.lists.reorder({ listId: id, mediaIds: order });
+
+    const { items } = await caller.lists.get({ id });
+    expect(items.map((item) => item.mediaId)).toEqual(order);
+  });
+
+  it("lets only a list's owner put it in order", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    const { id } = await ada.caller.lists.create({ name: "Hers" });
+
+    await expect(
+      grace.caller.lists.reorder({ listId: id, mediaIds: [titles.matrix] }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 
   it("requires signing in to make a list", async () => {
@@ -110,6 +143,7 @@ describe("lists", () => {
         type: "movie",
         providerId: "603",
         title: "The Matrix",
+        releaseDate: null,
         releaseYear: 1999,
         posterUrl: "https://image.tmdb.org/t/p/original/matrix.jpg",
         backdropUrl: "https://image.tmdb.org/t/p/original/matrix-wide.jpg",
@@ -153,6 +187,7 @@ describe("lists", () => {
       type: "movie",
       providerId: "603",
       title: "The Matrix",
+      releaseDate: null,
       releaseYear: 1999,
       posterUrl: "https://image.tmdb.org/t/p/original/matrix.jpg",
       backdropUrl: "https://image.tmdb.org/t/p/original/matrix-wide.jpg",
@@ -167,7 +202,6 @@ describe("lists", () => {
     const grace = await signedInAs("Grace");
     const linus = await signedInAs("Linus");
     await ada.caller.follows.follow({ username: "grace" });
-    // Linus follows Ada, which does not show her his lists.
     await linus.caller.follows.follow({ username: "ada" });
     await ada.caller.lists.create({ name: "Ada's own" });
     await linus.caller.lists.create({ name: "Linus's list" });
@@ -199,7 +233,6 @@ describe("lists", () => {
       { id: expect.any(String), name: "Rainy day films", owner: "ada", mine: true },
       { id: expect.any(String), name: "Films for a rainy day", owner: "grace", mine: false },
     ]);
-    // The text is matched literally.
     expect(await ada.caller.lists.search({ query: "%" })).toMatchObject([
       { name: "100% favourites" },
     ]);
@@ -222,7 +255,6 @@ describe("lists", () => {
       await grace.caller.lists.addItem({ listId: id, mediaId: titles.matrix });
     }
 
-    // Ada follows Grace, but Grace does not follow back: they are not friends.
     expect(await ada.caller.lists.fromFollowing()).toEqual([]);
 
     await grace.caller.follows.follow({ username: "ada" });

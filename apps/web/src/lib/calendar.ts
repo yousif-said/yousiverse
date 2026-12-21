@@ -4,34 +4,26 @@ import type { MediaType } from "./media";
 
 export type CalendarEntry = RouterOutputs["calendar"]["upcoming"]["entries"][number];
 export type CalendarDay = { date: string; entries: CalendarEntry[] };
-/** A stretch of the calendar under one heading: "This week", "Next week", or a month. */
 export type CalendarWeek = { name: string; days: CalendarDay[] };
 export type MonthGrid = {
   name: string;
   year: number;
-  /** Empty cells before the 1st, so that it falls under its weekday in a week that starts on Sunday. */
   leading: number;
   days: string[];
 };
 
-/** Calendar dates carry no time, so they are read as UTC to keep the day they name. */
 const asDate = (isoDate: string) => new Date(`${isoDate}T00:00:00Z`);
 const format = (isoDate: string, options: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" }).format(asDate(isoDate));
 
-/** "Fri". */
 export const shortWeekday = (isoDate: string) => format(isoDate, { weekday: "short" });
-/** "December 4". */
 export const monthAndDay = (isoDate: string) => format(isoDate, { month: "long", day: "numeric" });
 const monthName = (isoDate: string) => format(isoDate, { month: "long" });
 
-/** The day of the month, without a leading zero. */
 export const dayOfMonth = (isoDate: string) => Number(isoDate.slice(8));
 
-// What a provider calls an episode it has no name for.
 const UNNAMED_EPISODE = /^Episode \d+$/;
 
-/** What an entry is, beyond its title: which episodes air, or where a release comes out. */
 export function entryDetail(entry: CalendarEntry): string {
   if (entry.kind === "release") {
     if (entry.title.type === "movie") return "In theaters";
@@ -48,10 +40,6 @@ export function entryDetail(entry: CalendarEntry): string {
     : `${season}, episodes ${entry.firstEpisode} to ${entry.lastEpisode}`;
 }
 
-/**
- * Splits entries, already in date order, into this week, next week, and then one group for each
- * month after that, each holding its days. A week ends on Sunday.
- */
 export function byWeek(entries: CalendarEntry[], today: string): CalendarWeek[] {
   const endOfWeek = addDays(today, (7 - asDate(today).getUTCDay()) % 7);
   const endOfNext = addDays(endOfWeek, 7);
@@ -75,7 +63,6 @@ export function byWeek(entries: CalendarEntry[], today: string): CalendarWeek[] 
   return weeks;
 }
 
-/** Every month from the one `from` falls in to the one `until` falls in, as a grid of days. */
 export function monthGrids(from: string, until: string): MonthGrid[] {
   const grids: MonthGrid[] = [];
   let first = `${from.slice(0, 7)}-01`;

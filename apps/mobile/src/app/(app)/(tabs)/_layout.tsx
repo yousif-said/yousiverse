@@ -3,11 +3,9 @@ import { NativeTabs } from "expo-router/native-tabs";
 import { useTRPC } from "@/lib/api";
 import { useTheme } from "@/lib/theme";
 
-/** The tab bar is the system's own, in the interface's ink: color belongs to the artwork. */
 export default function TabsLayout() {
   const theme = useTheme();
   const trpc = useTRPC();
-  // Already asked for by the layout above, so this reads its answer.
   const { data: shell } = useQuery(trpc.home.shell.queryOptions());
   const waiting = shell
     ? shell.alertsCameThrough +

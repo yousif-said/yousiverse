@@ -6,7 +6,6 @@ import { INK_LIGHT, useTheme } from "@/lib/theme";
 import { ratioOf, type TitleArt, toneOf } from "@/lib/titles";
 import { Text } from "./text";
 
-/** Each medium keeps its shape: a poster, a screen, a case, a book with a spine. */
 const CORNERS = {
   movie: { borderRadius: 5 },
   tv: { borderRadius: 10 },
@@ -21,21 +20,15 @@ const CORNERS = {
 
 type Props = {
   title: TitleArt;
-  /** The height it is drawn at; its width follows from its medium's shape. */
   height: number;
   size?: "small" | "medium" | "large";
 };
 
-/**
- * A title's artwork in its medium's own shape. Without a picture, or when the picture will not
- * load (a provider's image host can be down while the app is up), the title is set in type on
- * its own color.
- */
 export function Artwork({ title, height, size = "medium" }: Props) {
   const theme = useTheme();
-  const [failed, setFailed] = useState(false);
+  const [failedSource, setFailedSource] = useState<string | null>(null);
   const source = title.type === "tv" ? (title.backdropUrl ?? title.posterUrl) : title.posterUrl;
-  const shown = source && !failed;
+  const shown = source && failedSource !== source;
   const width = Math.round(height * ratioOf(title));
 
   return (
@@ -52,15 +45,28 @@ export function Artwork({ title, height, size = "medium" }: Props) {
       ]}
     >
       {shown ? (
-        <Image
-          source={imageAt(source, size)}
-          style={StyleSheet.absoluteFill}
-          contentFit="cover"
-          transition={150}
-          recyclingKey={source}
-          onError={() => setFailed(true)}
-          accessible={false}
-        />
+        <>
+          <Image
+            source={imageAt(source, size)}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            transition={150}
+            recyclingKey={source}
+            onError={() => setFailedSource(source)}
+            accessible={false}
+          />
+          {title.type === "tv" && (
+            <View style={styles.tvScrim}>
+              <Text
+                kind="small"
+                numberOfLines={2}
+                style={[styles.tvName, { fontSize: Math.max(9.5, Math.min(14, width / 11)) }]}
+              >
+                {title.title}
+              </Text>
+            </View>
+          )}
+        </>
       ) : (
         <Text
           kind="small"
@@ -77,4 +83,11 @@ export function Artwork({ title, height, size = "medium" }: Props) {
 const styles = StyleSheet.create({
   art: { overflow: "hidden", borderWidth: StyleSheet.hairlineWidth, justifyContent: "flex-end" },
   name: { color: INK_LIGHT, padding: 6, lineHeight: undefined },
+  tvScrim: {
+    paddingHorizontal: 6,
+    paddingTop: 14,
+    paddingBottom: 5,
+    backgroundColor: "rgba(11, 11, 13, 0.56)",
+  },
+  tvName: { color: INK_LIGHT, fontWeight: "600", lineHeight: undefined },
 });

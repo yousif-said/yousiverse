@@ -22,7 +22,6 @@ beforeEach(async () => {
   await db.delete(discoverChecks);
   await db.delete(media);
   await db.delete(users);
-  // The shelves were recorded on one day; "new" and "coming soon" are counted from it.
   vi.useFakeTimers({ now: new Date(`${SHELVES_RECORDED_ON}T17:00:00Z`), toFake: ["Date"] });
 });
 
@@ -144,7 +143,6 @@ describe("discover.shelf", () => {
     expect(sciFi.titles.length).toBeGreaterThan(5);
     expect(sciFi.titles.every((title) => title.genres.includes("Science Fiction"))).toBe(true);
 
-    // Shooters are games: a shelf of them for movies is empty, and asks no provider.
     expect(
       await caller.discover.shelf({ kind: "trending", type: "movie", genre: "shooter" }),
     ).toEqual({ titles: [], incomplete: false });

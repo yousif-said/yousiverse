@@ -4,10 +4,6 @@ import { Input } from "@yousiverse/ui/components/input";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 
-/**
- * Changes the email a person signs in with. A link goes to the new address, and nothing
- * changes until they open it.
- */
 export function ChangeEmail({ current }: { current: string }) {
   const [sentTo, setSentTo] = useState<string>();
   const [problem, setProblem] = useState<string>();

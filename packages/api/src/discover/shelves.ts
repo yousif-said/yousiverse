@@ -7,23 +7,17 @@ import * as openLibrary from "@yousiverse/integrations/open-library";
 import * as tmdb from "@yousiverse/integrations/tmdb";
 import { asc, eq, inArray } from "drizzle-orm";
 import { usToday } from "../calendar/dates";
+import { PROVIDER_FOR } from "../catalog/import";
 import { type Genre, genreSlug, providerWord } from "../genres";
 import type { StepRunner } from "../step-runner";
 
 export const SHELF_KINDS = ["trending", "new", "soon", "acclaimed"] as const satisfies ShelfKind[];
 
-/** One of Discover's shelves: a kind, of one medium, and perhaps of one genre. */
 export type Shelf = { kind: ShelfKind; type: MediaType; genre?: Genre };
 
-/** The name a shelf is stored under: "trending:movie", or "acclaimed:game:shooter". */
 export const shelfKey = ({ kind, type, genre }: Shelf) =>
   genre ? `${kind}:${type}:${genreSlug(genre)}` : `${kind}:${type}`;
 
-/**
- * The shelves of one kind there are for these media. Books have nothing coming soon, because
- * Open Library knows no dates ahead of time, and a genre has a shelf only in the media whose
- * provider has a word for it.
- */
 export function shelvesOf(kind: ShelfKind, types: readonly MediaType[], genre?: Genre): Shelf[] {
   return types
     .filter((type) => !(kind === "soon" && type === "book"))
@@ -31,7 +25,6 @@ export function shelvesOf(kind: ShelfKind, types: readonly MediaType[], genre?: 
     .map((type) => ({ kind, type, genre }));
 }
 
-/** The shelves the daily job keeps: every kind of every medium, of no one genre. */
 export const DAILY_SHELVES: Shelf[] = SHELF_KINDS.flatMap((kind) => shelvesOf(kind, mediaTypes));
 
 function fetchShelf({ kind, type, genre }: Shelf, today: string): Promise<CatalogSearchResult[]> {
@@ -41,7 +34,6 @@ function fetchShelf({ kind, type, genre }: Shelf, today: string): Promise<Catalo
     case "tv":
       return tmdb.getShelf(type, kind, { today, genre: word });
     case "game":
-      // IGDB counts in seconds; the middle of the day keeps the same question all day.
       return igdb.getShelf(kind, { now: new Date(`${today}T12:00:00Z`), genre: word });
     case "book":
       return kind === "soon"
@@ -50,10 +42,6 @@ function fetchShelf({ kind, type, genre }: Shelf, today: string): Promise<Catalo
   }
 }
 
-/**
- * Fetches a shelf and stores it in place of what it held. Titles are kept as the provider
- * described them: none joins the catalog until someone opens it. Returns how many it holds.
- */
 export async function refreshShelf(db: Database, shelf: Shelf, today: string): Promise<number> {
   const key = shelfKey(shelf);
   const unique = new Map(
@@ -66,7 +54,7 @@ export async function refreshShelf(db: Database, shelf: Shelf, today: string): P
     providerId: title.providerId,
     title: title.title,
     releaseYear: title.releaseYear,
-    releaseDate: title.releaseDate ?? null,
+    releaseDate: title.releaseDate,
     posterUrl: title.posterUrl,
     backdropUrl: title.backdropUrl,
     genres: title.genres ?? [],
@@ -83,19 +71,9 @@ export async function refreshShelf(db: Database, shelf: Shelf, today: string): P
   return rows.length;
 }
 
-/** A shelf is fetched again once its copy is this old: what is trending changes by the day. */
 const REFRESH_AFTER_MS = 24 * 60 * 60 * 1000;
+const providerOf = (type: MediaType) => PROVIDER_FOR[type];
 
-const providerOf = (type: MediaType) =>
-  type === "movie" || type === "tv" ? "tmdb" : type === "game" ? "igdb" : "open_library";
-
-/**
- * Makes sure each shelf is stored and at most a day old. The daily job keeps the usual
- * shelves fresh, so this fetches only a genre's shelf the first time it is asked for that day,
- * or everything on a database nobody has filled yet. Each provider is asked for one shelf at
- * a time and the providers side by side. Returns false when a shelf could not be had; what
- * was stored before, if anything, stays.
- */
 export async function ensureShelves(
   db: Database,
   shelves: Shelf[],
@@ -134,7 +112,6 @@ export async function ensureShelves(
   return answers.every(Boolean);
 }
 
-/** What these shelves hold, each in its provider's order. */
 export function readShelves(db: Database, shelves: Shelf[]) {
   if (shelves.length === 0) return Promise.resolve([]);
   return db
@@ -154,11 +131,6 @@ export function readShelves(db: Database, shelves: Shelf[]) {
     .orderBy(asc(discoverTitles.position));
 }
 
-/**
- * The daily job: fetches every usual shelf again, one step each, so a provider that fails is
- * tried again without the others being asked twice. A shelf that cannot be had keeps
- * yesterday's copy.
- */
 export async function runDiscoverRefresh(
   db: Database,
   step: StepRunner,

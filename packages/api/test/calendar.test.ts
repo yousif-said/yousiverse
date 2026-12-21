@@ -40,10 +40,15 @@ const movie = (
     ...extra,
   });
 
-/** A title as the calendar returns it, when nothing but its name and address was stored. */
-const summary = (fields: { type: string; title: string; providerId?: string }) => ({
+const summary = (fields: {
+  type: string;
+  title: string;
+  providerId?: string;
+  releaseDate?: string;
+}) => ({
   mediaId: expect.any(String),
   providerId: expect.any(String),
+  releaseDate: null,
   releaseYear: null,
   posterUrl: null,
   backdropUrl: null,
@@ -53,7 +58,6 @@ const summary = (fields: { type: string; title: string; providerId?: string }) =
   ...fields,
 });
 
-/** A show with one season whose episodes air on the given dates. */
 async function show(title: string, airDates: (string | null)[], seasonNumber = 2) {
   const mediaId = await addTitle({
     type: "tv",
@@ -109,7 +113,12 @@ describe("calendar.upcoming", () => {
     expect(entries[2]).toEqual({
       kind: "release",
       date: inDays(10),
-      title: summary({ type: "game", providerId: "77", title: "A Game" }),
+      title: summary({
+        type: "game",
+        providerId: "77",
+        title: "A Game",
+        releaseDate: inDays(10),
+      }),
       platforms: [],
     });
   });
@@ -141,6 +150,7 @@ describe("calendar.upcoming", () => {
           type: "game",
           providerId: "77",
           title: "A Game",
+          releaseDate: inDays(10),
           releaseYear: 2027,
           posterUrl: "https://images.example/cover.jpg",
           backdropUrl: "https://images.example/wide.jpg",
@@ -213,7 +223,6 @@ describe("calendar.upcoming", () => {
       provider: "igdb",
       providerId: "77",
     });
-    // Three episodes on one day are one entry; a fourth a week later is another.
     await show("A Show", [inDays(5), inDays(5), inDays(5), inDays(12), inDays(-3)]);
     await ada.caller.library.save({ mediaId: mine, status: "want" });
 
@@ -264,7 +273,6 @@ describe("calendar refresh", () => {
 
   const immediately: StepRunner = (_name, work) => work();
 
-  /** Puts a title in a library, since only those are refreshed. */
   async function inLibrary(mediaId: string, userId: string, status: "want" | "dropped" = "want") {
     await db.insert(libraryEntries).values({ userId, mediaId, status });
   }
@@ -356,7 +364,6 @@ describe("calendar refresh", () => {
 
   it("refreshes what is due, tolerating a provider failure, and then has nothing left", async () => {
     const { user } = await signedInAs("Ada");
-    // Listed by an import: no details yet. The recorded answers know The Matrix.
     const matrixId = await addTitle({
       type: "movie",
       title: "The Matrix",
@@ -376,13 +383,11 @@ describe("calendar refresh", () => {
 
     const [matrix] = await db.select().from(media).where(eq(media.id, matrixId));
     expect(matrix).toMatchObject({ releaseDate: "1999-03-31", syncedAt: expect.any(Date) });
-    // The Matrix came out long ago, so it is settled. The title that failed is still due.
     expect(await findTitlesToRefresh(db)).toEqual([{ type: "movie", providerId: "424242" }]);
   });
 
   it("sends a title its provider has removed to the back of the line", async () => {
     const { user } = await signedInAs("Ada");
-    // The recorded answers say TMDB has no such movie.
     const goneId = await addTitle({
       type: "movie",
       title: "Removed",

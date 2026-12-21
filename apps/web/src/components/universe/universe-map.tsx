@@ -21,11 +21,6 @@ import { MapLines } from "./map-lines";
 
 type Props = { universe: Universe; status: Statuses };
 
-/**
- * One universe as a map: a lane for each medium, a column for each year or few years, and a line
- * for each verified link. Lines stay quiet until a title is pointed at or focused; then its own
- * light up and everything else fades. Without the lines it is still a grid of links.
- */
 export function UniverseMap({ universe, status }: Props) {
   const scroller = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState<string | null>(null);
@@ -39,7 +34,6 @@ export function UniverseMap({ universe, status }: Props) {
   const linked = neighborsOf(universe, active);
   const kinds = new Set(universe.links.map((link) => link.kind));
 
-  // A universe wider than the page opens with the way in on screen, and fades at a cut-off edge.
   useEffect(() => {
     const box = scroller.current;
     if (!box) return;
@@ -89,7 +83,6 @@ export function UniverseMap({ universe, status }: Props) {
         {way?.id === title.mediaId && <span className="map__flag">{way.label}</span>}
         <span className="map__pic">
           <Artwork title={title} size="small" link={false} />
-          {/* Its place in its series, filled as far as the person has got with it. */}
           <span className={cn("map__n", mark && `is-${mark}`)} aria-hidden="true">
             {numbered ? place.index + 1 : ""}
           </span>

@@ -6,9 +6,7 @@ export type Club = RouterOutputs["clubs"]["get"];
 export type ClubAccess = Club["access"];
 
 type AccessInfo = {
-  /** What the club is: "Invite only". */
   label: string;
-  /** The same thing as an answer to "Who can join": "Invite link only". */
   choice: string;
   icon: IconName;
 };
@@ -20,7 +18,6 @@ export const ACCESS: Record<ClubAccess, AccessInfo> = {
 
 export const CLUB_ACCESS_LEVELS = Object.keys(ACCESS) as ClubAccess[];
 
-/** "Books", "Movies and TV", "Movies, TV, and games". */
 export function coveredTypes(types: MediaType[]): string {
   const names = types.map((type, index) =>
     index === 0 || type === "tv" ? MEDIA[type].label : MEDIA[type].plural,

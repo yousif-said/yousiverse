@@ -9,19 +9,16 @@ test("asks someone new for a name and a username before anything else", async ({
   const username = `e2e_${Date.now().toString(36)}`;
   const body = `Credited review ${username}`;
 
-  // Every page shows the step until it is done.
   await page.goto("/library");
   await expect(page.getByRole("heading", { name: "Who are you here?" })).toBeVisible();
   await page.getByLabel("Username").fill(username.toUpperCase());
   await page.getByLabel("Last name").fill("Tester");
-  // A first name is required; a last name is not.
   await page.getByLabel("First name").fill("");
   await page.getByRole("button", { name: "Continue" }).click();
   await expect(page.getByRole("heading", { name: "Who are you here?" })).toBeVisible();
   await page.getByLabel("First name").fill("Eve");
   await page.getByRole("button", { name: "Continue" }).click();
 
-  // Then, once and only if they like, the streaming services they pay for.
   await expect(page.getByRole("heading", { name: "Select your subscriptions" })).toBeVisible();
   const stored = page.waitForResponse(/subscriptions\.set/);
   await page.getByRole("button", { name: "Netflix", exact: true }).click();
@@ -39,12 +36,10 @@ test("asks someone new for a name and a username before anything else", async ({
   await expect(page.getByLabel("First name")).toHaveValue("Eve");
   await expect(page.getByLabel("Last name")).toHaveValue("Tester");
 
-  // What they post is credited to them.
   await page.goto("/games/113112");
   await setDial(page, 8);
   await page.getByLabel("Your review").fill(body);
   await page.getByRole("button", { name: "Post review" }).click();
-  // Their first save, so it asks who should see what they add.
   await page.getByRole("button", { name: "Save and continue" }).click();
   await expect(page.getByRole("heading", { name: "Your review", exact: true })).toBeVisible();
   const visitor = await browser.newPage();
@@ -99,8 +94,6 @@ test("chooses a drawing as a picture, shown on the profile, and goes back to ini
   await page.getByRole("button", { name: "Change picture" }).click();
   const dialog = page.getByRole("dialog", { name: "Your picture" });
   await expect(dialog.getByRole("button", { name: "Save picture" })).toBeDisabled();
-  // The drawings are radio buttons: arrow keys move between them. A person clicks the drawing,
-  // which is the radio button's label.
   await dialog
     .locator("label")
     .filter({ has: page.getByRole("radio", { name: "Detective" }) })
@@ -109,7 +102,7 @@ test("chooses a drawing as a picture, shown on the profile, and goes back to ini
   await page.keyboard.press("ArrowRight");
   await expect(dialog.getByRole("radio", { name: "Astronaut" })).toBeChecked();
   await dialog.getByRole("button", { name: "Save picture" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Picture saved." })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Picture saved" })).toBeVisible();
 
   await page.goto(`/u/${username}`);
   await expect(page.locator(".prof .av--art svg")).toBeVisible();
@@ -118,7 +111,7 @@ test("chooses a drawing as a picture, shown on the profile, and goes back to ini
   await page.getByRole("button", { name: "Change picture" }).click();
   await dialog.getByRole("button", { name: "Initials" }).click();
   await dialog.getByRole("button", { name: "Save picture" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Picture saved." })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Picture saved" })).toBeVisible();
   await page.goto(`/u/${username}`);
   await expect(page.locator(".prof .av")).toHaveText("PP");
 });

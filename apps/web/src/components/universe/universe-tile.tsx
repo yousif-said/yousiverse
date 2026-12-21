@@ -9,16 +9,12 @@ import { toneStyle } from "@/lib/titles";
 
 type Props = {
   universe: UniverseSummary;
-  /** How many of its titles the signed-in person has finished. */
   finished: number;
-  /** The level of its name in the page's outline: `h2` where no section heading is above it. */
   heading?: "h2" | "h3";
 };
 
-// A lead with no measured color leaves the tile plain instead of borrowing the page's color.
 const PLAIN = { "--tone-s": 0 } as CSSProperties;
 
-/** A universe as a tile: its first titles fanned out, what it is, and how far through it you are. */
 export function UniverseTile({ universe, finished, heading: Heading = "h3" }: Props) {
   const headingId = useId();
   const { titles } = universe;
@@ -53,7 +49,7 @@ export function UniverseTile({ universe, finished, heading: Heading = "h3" }: Pr
             ))}
             <span>{pluralize(titles.length, "title")}</span>
           </span>
-          <span className="score score--mine" title="Titles you have finished">
+          <span className="score score--mine" title="Completed titles">
             <Meter value={(finished / titles.length) * 100} />
             You: {finished} of {titles.length}
             <span className="sr-only"> finished</span>

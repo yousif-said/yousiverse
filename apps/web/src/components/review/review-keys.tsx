@@ -4,13 +4,8 @@ import { useEffect, useRef } from "react";
 
 const DECISIONS: Record<string, string> = { a: "approve", r: "reject" };
 
-/** Where a letter is being typed or already means something, so it must not settle a link. */
 const TAKES_LETTERS = 'input, textarea, select, [contenteditable], [role="dialog"], [role="menu"]';
 
-/**
- * Lets a reviewer work through the queue from the keyboard: A approves and R rejects the
- * suggestion the focus is in, or the first one when the focus is elsewhere.
- */
 export function ReviewKeys({ children }: { children: React.ReactNode }) {
   const queue = useRef<HTMLDivElement>(null);
 

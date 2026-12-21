@@ -1,5 +1,5 @@
 import { db } from "@yousiverse/db";
-import { follows, users } from "@yousiverse/db/schema";
+import { follows, media, users } from "@yousiverse/db/schema";
 import { and, eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { anonymous, signedIn, signedInAs } from "./helpers";
@@ -135,19 +135,64 @@ describe("follows", () => {
     const marie = await signedInAs("Marie");
     await signedInAs("Alan");
     await signedInAs("Barbara");
-    // Ada follows Grace and Linus, who both follow Alan; only Linus follows Barbara.
     await ada.caller.follows.follow({ username: "grace" });
     await ada.caller.follows.follow({ username: "linus" });
     await grace.caller.follows.follow({ username: "alan" });
     await linus.caller.follows.follow({ username: "alan" });
     await linus.caller.follows.follow({ username: "barbara" });
-    // Marie follows Ada and is not followed back.
     await marie.caller.follows.follow({ username: "ada" });
 
     expect(await ada.caller.follows.suggestions()).toEqual([
-      { username: "marie", name: "Marie", picture: null, followsYou: true },
-      { username: "alan", name: "Alan", picture: null, followsYou: false },
-      { username: "barbara", name: "Barbara", picture: null, followsYou: false },
+      {
+        username: "marie",
+        name: "Marie",
+        picture: null,
+        followsYou: true,
+        sharedCount: 0,
+        ratingCount: 0,
+      },
+      {
+        username: "alan",
+        name: "Alan",
+        picture: null,
+        followsYou: false,
+        sharedCount: 0,
+        ratingCount: 0,
+      },
+      {
+        username: "barbara",
+        name: "Barbara",
+        picture: null,
+        followsYou: false,
+        sharedCount: 0,
+        ratingCount: 0,
+      },
+    ]);
+  });
+
+  it("counts only the ratings of titles a person shows to everyone", async () => {
+    await db.delete(media);
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    const added = await db
+      .insert(media)
+      .values(
+        ["603", "604", "605"].map((providerId) => ({
+          type: "movie" as const,
+          title: `Film ${providerId}`,
+          provider: "tmdb" as const,
+          providerId,
+        })),
+      )
+      .returning({ id: media.id });
+    const seenBy = ["public", "friends", "private"] as const;
+    for (const [index, { id: mediaId }] of added.entries()) {
+      const visibility = seenBy[index];
+      await grace.caller.library.save({ mediaId, status: "finished", rating: 32, visibility });
+    }
+
+    expect(await ada.caller.follows.suggestions()).toMatchObject([
+      { username: "grace", ratingCount: 1 },
     ]);
   });
 
@@ -156,14 +201,20 @@ describe("follows", () => {
     const grace = await signedInAs("Grace");
     const linus = await signedInAs("Linus");
     await signedInAs("Marie");
-    // Grace follows Ada back, and follows Linus, who also follows Ada.
     await ada.caller.follows.follow({ username: "grace" });
     await grace.caller.follows.follow({ username: "ada" });
     await grace.caller.follows.follow({ username: "linus" });
     await linus.caller.follows.follow({ username: "ada" });
 
     expect(await ada.caller.follows.suggestions()).toEqual([
-      { username: "linus", name: "Linus", picture: null, followsYou: true },
+      {
+        username: "linus",
+        name: "Linus",
+        picture: null,
+        followsYou: true,
+        sharedCount: 0,
+        ratingCount: 0,
+      },
     ]);
 
     await ada.caller.follows.follow({ username: "linus" });
@@ -177,7 +228,6 @@ describe("follows", () => {
     await quiet.caller.follows.follow({ username: "ada" });
 
     expect(await grace.caller.follows.suggestions()).toEqual([]);
-    // Quiet follows Ada but has no profile to follow back.
     expect(await ada.caller.follows.suggestions()).toEqual([]);
     expect(JSON.stringify(await ada.caller.follows.suggestions())).not.toContain("example.com");
     await expect(anonymous.follows.suggestions()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
@@ -212,7 +262,6 @@ describe("profiles.search", () => {
     expect(await signedIn.profiles.search({ query: "race" })).toEqual([
       { username: "grace", name: "Grace", picture: null },
     ]);
-    // A person without a username has no profile to find.
     expect(await signedIn.profiles.search({ query: "hidden" })).toEqual([]);
   });
 
@@ -243,12 +292,10 @@ describe("profiles.search", () => {
       { username: "linus", name: "Linus", isNew: true, isFollowing: false },
       { username: "grace", name: "Grace", isNew: true, isFollowing: true },
     ]);
-    // What is news to Ada is not news to anyone else.
     expect(await grace.caller.follows.news()).toMatchObject([{ username: "ada" }]);
 
     await ada.caller.follows.markSeen();
 
-    // They stay listed for a month, no longer as news.
     expect(await ada.caller.follows.news()).toMatchObject([
       { username: "linus", isNew: false },
       { username: "grace", isNew: false },
@@ -257,7 +304,6 @@ describe("profiles.search", () => {
     expect(await ada.caller.home.summary()).toMatchObject({ newFollowers: [] });
     expect(await grace.caller.follows.news()).toMatchObject([{ username: "ada", isNew: true }]);
 
-    // Following again after unfollowing is news again.
     await linus.caller.follows.unfollow({ username: "ada" });
     await linus.caller.follows.follow({ username: "ada" });
     expect(await ada.caller.follows.news()).toMatchObject([

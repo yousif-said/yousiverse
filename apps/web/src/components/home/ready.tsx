@@ -1,16 +1,16 @@
 import { ServiceMark } from "@/components/media/service-mark";
+import { StatusMenu } from "@/components/media/status-menu";
 import { Shelf, TitleCard } from "@/components/media/title-card";
 import { SectionHead } from "@/components/ui/section-head";
 import type { HomeSummary } from "@/lib/home";
 
-/** Wanted movies and shows that one of the person's own subscriptions already carries. */
 export function Ready({ titles }: { titles: HomeSummary["ready"] }) {
   return (
     <section className="section" aria-labelledby="ready-h">
       <SectionHead
         id="ready-h"
         title="Ready when you are"
-        sub="From your want list, on services you already pay for"
+        sub="From your want list, streaming on your services"
         more={{ href: "/settings/subscriptions", label: "Your subscriptions" }}
       />
       <Shelf>
@@ -19,10 +19,21 @@ export function Ready({ titles }: { titles: HomeSummary["ready"] }) {
             key={title.mediaId}
             title={title}
             meta={
-              <span className="svc svc--mini">
-                <ServiceMark name={service.name} logoUrl={service.logoUrl} />
-                {service.name}
-              </span>
+              <>
+                <span className="svc svc--mini">
+                  <ServiceMark name={service.name} logoUrl={service.logoUrl} />
+                  <span className="truncate">{service.name}</span>
+                </span>
+                <span className="card__acts">
+                  <StatusMenu
+                    mediaId={title.mediaId}
+                    type={title.type}
+                    title={title.title}
+                    releaseDate={title.releaseDate}
+                    status="want"
+                  />
+                </span>
+              </>
             }
           />
         ))}

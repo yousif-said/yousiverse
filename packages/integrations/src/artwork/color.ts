@@ -1,16 +1,7 @@
-/**
- * An image's dominant color, from its pixels. Pure, so the server measures a stored poster with
- * it and the browser measures one it is showing that has not been stored yet, the same way.
- */
-
-/** The side, in pixels, an image is scaled to before it is measured. */
 export const SAMPLE = 32;
 const BINS = 36;
-/** Pixels with less color than this are grey for our purposes and are not counted. */
 const MIN_CHROMA = 0.08;
-/** Below this share of colored pixels an image counts as having no color of its own. */
 const MIN_COLORED_SHARE = 0.04;
-/** How far, in degrees, a pixel's hue may be from the peak and still count toward it. */
 const NEIGHBORHOOD = 25;
 
 type Pixel = { hue: number; saturation: number; chroma: number };
@@ -31,13 +22,11 @@ function toPixel(red: number, green: number, blue: number): Pixel {
   };
 }
 
-/** Degrees between two hues, the short way round the wheel. */
 function hueDistance(a: number, b: number): number {
   const distance = Math.abs(a - b) % 360;
   return distance > 180 ? 360 - distance : distance;
 }
 
-/** The color most of an image's colored area shares, from its raw RGB pixels. */
 export function dominantColor(rgb: Uint8Array): { hue: number; saturation: number } {
   const pixels: Pixel[] = [];
   for (let i = 0; i + 2 < rgb.length; i += 3) {
@@ -51,7 +40,6 @@ export function dominantColor(rgb: Uint8Array): { hue: number; saturation: numbe
     const bin = Math.floor(pixel.hue / (360 / BINS)) % BINS;
     bins[bin] = (bins[bin] as number) + pixel.chroma;
   }
-  // Neighboring bins count toward each other, so a color spread over two bins is not split.
   const smoothed = bins.map(
     (weight, bin) =>
       weight + ((bins[(bin + 1) % BINS] as number) + (bins[(bin + BINS - 1) % BINS] as number)) / 2,

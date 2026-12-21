@@ -3,16 +3,14 @@ import Link from "next/link";
 import { Thumb } from "@/components/media/artwork";
 import { Medium } from "@/components/media/medium";
 import { Average, Score } from "@/components/media/score";
-import { WantButton } from "@/components/media/want-button";
+import { StatusMenu } from "@/components/media/status-menu";
 import { Icon } from "@/components/ui/icon";
-import { STATUS_ICONS, statusLabel } from "@/lib/library";
 import type { Universe, UniverseTitle } from "@/lib/links";
 import { mediaPath } from "@/lib/media";
 import { basedOn, placeLine, placesOf, type Statuses, wayIn } from "@/lib/universe-layout";
 
 type Props = {
   universe: Universe;
-  /** The titles to show: all of them, or those of the chosen media. */
   shown: UniverseTitle[];
   status: Statuses;
   rating: Record<string, number>;
@@ -21,10 +19,6 @@ type Props = {
 
 const anchor = (mediaId: string) => `stop-${mediaId}`;
 
-/**
- * One universe as a journey from top to bottom, a year at a time. Each title says which series it
- * belongs to and where in it, and what it is based on links back up the page.
- */
 export function UniverseList({ universe, shown, status, rating, average }: Props) {
   const places = placesOf(universe);
   const way = wayIn(universe.titles, status);
@@ -93,18 +87,15 @@ export function UniverseList({ universe, shown, status, rating, average }: Props
                       </div>
                       <div className="stop__end">
                         <Score value={rating[title.mediaId]} />
-                        {mark ? (
-                          <span className="chip">
-                            <Icon name={STATUS_ICONS[mark]} size="sm" />
-                            {statusLabel(mark, title.type)}
-                          </span>
-                        ) : (
-                          <WantButton
-                            mediaId={title.mediaId}
-                            type={title.type}
-                            title={title.title}
-                          />
-                        )}
+                        <StatusMenu
+                          mediaId={title.mediaId}
+                          type={title.type}
+                          title={title.title}
+                          releaseDate={title.releaseDate}
+                          status={mark}
+                          rating={rating[title.mediaId] ?? null}
+                          variant="button"
+                        />
                       </div>
                     </li>
                   );

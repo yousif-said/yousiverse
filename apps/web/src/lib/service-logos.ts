@@ -1,6 +1,3 @@
-// Written by `bun run --cwd packages/integrations logos`. Do not edit by hand.
-
-/** The service logos the app holds its own copy of, by file name, in `public/services`. */
 export const SERVICE_LOGOS: ReadonlySet<string> = new Set([
   "126_generic_v4.png",
   "165_generic_v4.png",

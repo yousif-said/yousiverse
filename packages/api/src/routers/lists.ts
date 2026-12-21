@@ -23,8 +23,8 @@ import { areFriends, isBlockedBetween, visibleToOthers } from "../visibility";
 
 const MAX_LISTS_FROM_FOLLOWING = 24;
 const MAX_LISTS_FOUND = 8;
-/** How many titles a list's tile shows. */
 const TILE_TITLES = 4;
+const MAX_TITLES_REORDERED = 5000;
 
 const listId = z.uuid();
 const mediaId = z.uuid();
@@ -32,14 +32,12 @@ const details = {
   name: z.string().trim().min(1).max(100),
   description: z.string().trim().max(500).optional(),
   visibility: z.enum(visibilities).optional(),
-  // The media types the list is for, in the order of `mediaTypes`. None means any.
   mediaTypes: z
     .array(z.enum(mediaTypes))
     .optional()
     .transform((chosen) => chosen && mediaTypes.filter((type) => chosen.includes(type))),
 };
 
-/** Stops anyone but a list's owner from changing it, without revealing that it exists. */
 async function requireOwnList(db: Database, userId: string, id: string) {
   const [list] = await db
     .select({ id: lists.id, mediaTypes: lists.mediaTypes })
@@ -49,24 +47,20 @@ async function requireOwnList(db: Database, userId: string, id: string) {
   return list;
 }
 
-/** A list with no media types takes any title; one with some takes only those. */
 function requireCovered(list: { mediaTypes: MediaType[] }, type: MediaType) {
   if (list.mediaTypes.length > 0 && !list.mediaTypes.includes(type)) {
     throw new TRPCError({
       code: "BAD_REQUEST",
-      message: "This list is not for that kind of title.",
+      message: "This list doesn't include that media type",
     });
   }
 }
 
 async function putOnList(db: Database, listId: string, mediaId: string) {
   await db.insert(listItems).values({ listId, mediaId }).onConflictDoNothing();
-  // The database's clock, as a new list's own time is, so the two always sort in the order they happened.
   await db.update(lists).set({ updatedAt: sql`now()` }).where(eq(lists.id, listId));
 }
 
-// Written out with table names: in a query on `lists` alone, column references are generated
-// without them, and a bare "id" inside the subquery would mean the item's own id.
 export const itemCount = sql<number>`(select count(*)::int from "list_items" inner join "media" on "media"."id" = "list_items"."media_id" where "list_items"."list_id" = "lists"."id" and "media"."provider_id" is not null)`;
 
 const tileFields = {
@@ -78,10 +72,6 @@ const tileFields = {
   itemCount,
 };
 
-/**
- * Adds to each list its first few titles, in the list's own order, so it can be shown by its
- * artwork. The caller decides which lists the viewer may see; this reads whatever it is given.
- */
 export async function withArtwork<List extends { id: string }>(
   db: Database,
   found: List[],
@@ -126,7 +116,6 @@ export async function withArtwork<List extends { id: string }>(
 }
 
 export const listsRouter = router({
-  /** The signed-in person's lists, most recently changed first, each with its first titles. */
   mine: protectedProcedure.query(async ({ ctx }) =>
     withArtwork(
       ctx.db,
@@ -138,10 +127,6 @@ export const listsRouter = router({
     ),
   ),
 
-  /**
-   * Lists made by the people the signed-in person follows, most recently changed first. Only
-   * lists the viewer may see: public ones, and friends-only ones made by a friend.
-   */
   fromFollowing: protectedProcedure.query(async ({ ctx }) => {
     const viewerId = ctx.session.user.id;
     const followed = ctx.db
@@ -170,10 +155,6 @@ export const listsRouter = router({
     );
   }),
 
-  /**
-   * Lists whose name contains the text, for the search: the viewer's own first, then anyone's
-   * that the viewer may see.
-   */
   search: protectedProcedure
     .input(z.object({ query: z.string().trim().min(1).max(100) }))
     .query(({ ctx, input }) => {
@@ -193,7 +174,6 @@ export const listsRouter = router({
         .limit(MAX_LISTS_FOUND);
     }),
 
-  /** The signed-in person's lists, each saying whether it holds the given title. */
   forTitle: protectedProcedure.input(z.object({ mediaId })).query(({ ctx, input }) =>
     ctx.db
       .select({
@@ -211,10 +191,6 @@ export const listsRouter = router({
       .orderBy(lists.name),
   ),
 
-  /**
-   * A list and its titles. A private list exists only for its owner, and a friends-only list
-   * only for its owner and their friends.
-   */
   get: protectedProcedure.input(z.object({ id: listId })).query(async ({ ctx, input }) => {
     const [list] = await ctx.db
       .select({
@@ -224,7 +200,6 @@ export const listsRouter = router({
         description: lists.description,
         visibility: lists.visibility,
         mediaTypes: lists.mediaTypes,
-        // Null when the owner has not chosen a username.
         owner: profiles.username,
         ownerName: shownName,
         ownerPicture: shownPicture,
@@ -235,29 +210,26 @@ export const listsRouter = router({
     if (!list) throw new TRPCError({ code: "NOT_FOUND" });
     const viewerId = ctx.session.user.id;
     const isOwner = list.userId === viewerId;
-    const blocked =
-      viewerId !== undefined && (await isBlockedBetween(ctx.db, viewerId, list.userId));
-    const allowed =
-      isOwner ||
-      (!blocked &&
-        (list.visibility === "public" ||
-          (list.visibility === "friends" &&
-            viewerId !== undefined &&
-            (await areFriends(ctx.db, viewerId, list.userId)))));
-    if (!allowed) throw new TRPCError({ code: "NOT_FOUND" });
+    if (!isOwner) {
+      if (list.visibility === "private") throw new TRPCError({ code: "NOT_FOUND" });
+      const [blocked, friends] = await Promise.all([
+        isBlockedBetween(ctx.db, viewerId, list.userId),
+        list.visibility === "friends" ? areFriends(ctx.db, viewerId, list.userId) : true,
+      ]);
+      if (blocked || !friends) throw new TRPCError({ code: "NOT_FOUND" });
+    }
 
     const items = await ctx.db
       .select({ ...titleSummary, genres: media.genres })
       .from(listItems)
       .innerJoin(media, eq(media.id, listItems.mediaId))
       .where(eq(listItems.listId, list.id))
-      .orderBy(listItems.createdAt, media.title);
+      .orderBy(sql`${listItems.position} asc nulls last`, listItems.createdAt, media.title);
 
     const { userId: _userId, ...publicFields } = list;
     return {
       ...publicFields,
       isOwner,
-      // Each title's genres in the app's own words, for the page to filter by.
       items: withPages(items).map((item) => ({ ...item, genres: genresOf(item.genres) })),
     };
   }),
@@ -276,10 +248,6 @@ export const listsRouter = router({
     return list;
   }),
 
-  /**
-   * Replaces a list's name and description. Leaving out `visibility` or `mediaTypes` keeps
-   * them as they are. A media type cannot be taken away while the list holds titles of it.
-   */
   update: protectedProcedure
     .input(z.object({ id: listId, ...details }))
     .mutation(async ({ ctx, input }) => {
@@ -295,7 +263,7 @@ export const listsRouter = router({
         if (left) {
           throw new TRPCError({
             code: "BAD_REQUEST",
-            message: "The list still holds titles of a kind you unticked. Remove them first.",
+            message: "Remove titles of unchecked media types before saving",
           });
         }
       }
@@ -311,10 +279,6 @@ export const listsRouter = router({
       .where(and(eq(lists.id, input.id), eq(lists.userId, ctx.session.user.id)));
   }),
 
-  /**
-   * Puts a title on a list. A title already there is left alone.
-   * A list that is for some media types refuses the others.
-   */
   addItem: protectedProcedure
     .input(z.object({ listId, mediaId }))
     .mutation(async ({ ctx, input }) => {
@@ -328,10 +292,6 @@ export const listsRouter = router({
       await putOnList(ctx.db, input.listId, input.mediaId);
     }),
 
-  /**
-   * Puts a search result on a list: a title named by its provider's id, which is stored the
-   * first time anyone needs it, as when its page is opened.
-   */
   addFound: protectedProcedure
     .input(z.object({ listId, type: z.enum(mediaTypes), providerId: z.string().min(1).max(20) }))
     .mutation(async ({ ctx, input }) => {
@@ -352,5 +312,21 @@ export const listsRouter = router({
       await ctx.db
         .delete(listItems)
         .where(and(eq(listItems.listId, input.listId), eq(listItems.mediaId, input.mediaId)));
+    }),
+
+  reorder: protectedProcedure
+    .input(z.object({ listId, mediaIds: z.array(mediaId).max(MAX_TITLES_REORDERED) }))
+    .mutation(async ({ ctx, input }) => {
+      await requireOwnList(ctx.db, ctx.session.user.id, input.listId);
+      await ctx.db.transaction(async (tx) => {
+        const order = sql`${sql.param(input.mediaIds)}::uuid[]`;
+        await tx
+          .update(listItems)
+          .set({ position: sql`array_position(${order}, ${listItems.mediaId}) - 1` })
+          .where(
+            and(eq(listItems.listId, input.listId), sql`${listItems.mediaId} = any(${order})`),
+          );
+        await tx.update(lists).set({ updatedAt: sql`now()` }).where(eq(lists.id, input.listId));
+      });
     }),
 });

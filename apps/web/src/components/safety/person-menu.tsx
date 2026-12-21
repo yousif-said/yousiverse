@@ -25,14 +25,9 @@ import { ReportDialog } from "./report-dialog";
 type Props = {
   username: string;
   name: string;
-  /** Whether they show a picture of their own choosing, which can then be reported by itself. */
   hasPicture: boolean;
 };
 
-/**
- * What else a person can do about someone else, on their profile: block them, or report them
- * or their picture.
- */
 export function PersonMenu({ username, name, hasPicture }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
@@ -49,7 +44,6 @@ export function PersonMenu({ username, name, hasPicture }: Props) {
       return;
     }
     toast(`Blocked ${name}`);
-    // Their profile no longer exists for the person who blocked them.
     router.push("/people");
     router.refresh();
   }
@@ -82,13 +76,12 @@ export function PersonMenu({ username, name, hasPicture }: Props) {
         <DialogContent>
           <DialogTitle>Block {name}?</DialogTitle>
           <DialogDescription>
-            You will stop following each other, and neither of you will see the other’s profile,
-            reviews, lists, or activity. {name} is not told. You can unblock them in Settings, under
-            Blocked.
+            You'll unfollow each other and won't see each other's profile, reviews, lists, or
+            activity. {name} won't be notified. You can unblock them anytime in Settings.
           </DialogDescription>
           {failed && (
             <p className="error" role="alert">
-              {name} could not be blocked. Try again in a moment.
+              Couldn't block {name}. Try again.
             </p>
           )}
           <DialogFooter>

@@ -210,7 +210,6 @@ describe("media.episodes", () => {
   });
 
   it("does not ask the provider for anything", async () => {
-    // No response is recorded for this show, so asking the provider would fail the request.
     const [show] = await db
       .insert(media)
       .values({ type: "tv", title: "Offline", provider: "tmdb", providerId: "424242" })

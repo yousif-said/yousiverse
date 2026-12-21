@@ -5,11 +5,6 @@ import { z } from "zod";
 import { ensureServiceList } from "../availability/services";
 import { protectedProcedure, router } from "../trpc";
 
-/**
- * The services most people in the US have, in the order they are offered, by the name the
- * provider gives each. The provider's own order puts small channels above these, so the first
- * screen of choices is ours. Any of these it stops listing is simply left out.
- */
 export const POPULAR_SERVICES = [
   "Netflix",
   "Hulu",
@@ -29,10 +24,6 @@ export const POPULAR_SERVICES = [
   "Crunchyroll Premium",
 ];
 
-/**
- * The better known of the rest, most widely used first, for "More services". The provider
- * ranks only a handful and lists the others by name, so this order is ours too.
- */
 const MORE_SERVICES = [
   "Discovery+",
   "AMC+",
@@ -67,10 +58,6 @@ const MORE_SERVICES = [
 const SERVICE_ORDER = [...POPULAR_SERVICES, ...MORE_SERVICES];
 
 export const subscriptionsRouter = router({
-  /**
-   * Every subscription service, in `SERVICE_ORDER` and then the provider's order, with
-   * whether the signed-in person says they have it. Null when the list is not known yet because the provider could not be reached.
-   */
   services: protectedProcedure.query(async ({ ctx }) => {
     if (!(await ensureServiceList(ctx.db))) return null;
 
@@ -91,7 +78,6 @@ export const subscriptionsRouter = router({
       )
       .where(and(eq(streamingServices.subscription, true), isNotNull(streamingServices.rank)))
       .orderBy(asc(streamingServices.rank));
-    // A sort keeps the order of equals, so everything not named stays in the provider's order.
     const place = (name: string) => {
       const index = SERVICE_ORDER.indexOf(name);
       return index === -1 ? SERVICE_ORDER.length : index;
@@ -99,10 +85,6 @@ export const subscriptionsRouter = router({
     return services.sort((a, b) => place(a.name) - place(b.name));
   }),
 
-  /**
-   * The services the signed-in person says they have, most widely used first. Reads only what
-   * is stored, so it is safe on pages that must not reach a provider.
-   */
   mine: protectedProcedure.query(({ ctx }) =>
     ctx.db
       .select({
@@ -116,7 +98,6 @@ export const subscriptionsRouter = router({
       .orderBy(asc(streamingServices.rank), asc(streamingServices.name)),
   ),
 
-  /** Says the signed-in person has, or no longer has, a subscription. */
   set: protectedProcedure
     .input(z.object({ serviceId: z.uuid(), subscribed: z.boolean() }))
     .mutation(async ({ ctx, input }) => {

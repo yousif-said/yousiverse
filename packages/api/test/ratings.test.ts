@@ -198,7 +198,6 @@ describe("ratings", () => {
   });
 
   describe("from the people you follow", () => {
-    /** Ada follows Grace and Linus; Grace follows her back, so they are friends. */
     async function people() {
       const [ada, grace, linus, marie] = await Promise.all([
         signedInAs("Ada"),
@@ -221,7 +220,6 @@ describe("ratings", () => {
       }
       await grace.caller.ratings.save({ target: { mediaId: ids.movie }, value: 30 });
       await linus.caller.ratings.save({ target: { mediaId: ids.movie }, value: 38 });
-      // Marie is not followed, so her rating only counts in the average.
       await marie.caller.ratings.save({ target: { mediaId: ids.movie }, value: 40 });
 
       expect(await fromFollowing(ada.caller)).toEqual([
@@ -255,8 +253,6 @@ describe("ratings", () => {
         rating: 30,
         visibility: "private",
       });
-      // A rating with no library entry (from before removing took the rating with it): nothing
-      // says who may see it.
       await db.insert(ratings).values({ userId: linus.user.id, mediaId: ids.movie, value: 38 });
 
       expect(await fromFollowing(ada.caller)).toEqual([]);

@@ -10,12 +10,9 @@ const handler = (req: Request) =>
     endpoint: "/api/trpc",
     req,
     router: appRouter,
-    // As many calls as a page ever sends together, so one request cannot carry thousands.
     maxBatchSize: MAX_BATCH_SIZE,
     createContext: ({ resHeaders }) =>
       createTRPCContext({ headers: req.headers, resHeaders, later: after }),
-    // tRPC answers a failed call itself, so nothing is thrown for Next to report. Only the
-    // procedure's name goes along: its input could hold what someone wrote.
     onError: ({ error, path }) => {
       if (isFault(error.code)) Sentry.captureException(error, { tags: { procedure: path } });
     },

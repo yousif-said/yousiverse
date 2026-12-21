@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { createTRPCClient, httpBatchLink } from "@trpc/client";
+import { createTRPCClient, httpBatchLink, httpLink, splitLink } from "@trpc/client";
 import { createTRPCContext } from "@trpc/tanstack-react-query";
 import type { AppRouter } from "@yousiverse/api";
 import { type ReactNode, useState } from "react";
@@ -8,15 +8,14 @@ import { API_URL } from "./config";
 
 export const { TRPCProvider, useTRPC } = createTRPCContext<AppRouter>();
 
-/** Calls sent together in one request. The server refuses more than 20 (`MAX_BATCH_SIZE`). */
 const MAX_BATCH_SIZE = 10;
+const ALONE = new Set(["catalog.search", "recommendations.like"]);
 
 function makeQueryClient() {
   return new QueryClient({
     defaultOptions: {
       queries: {
         staleTime: 30_000,
-        // A refusal the API meant (not signed in, not found) will not change on a second try.
         retry: (failures, error) => failures < 2 && !isRefusal(error),
       },
     },
@@ -30,21 +29,25 @@ function isRefusal(error: unknown): boolean {
   return code !== undefined && REFUSALS.has(code);
 }
 
-/** The typed API, with the session cookie from the keychain on every request. */
+const linkOptions = {
+  url: `${API_URL}/api/trpc`,
+  async headers() {
+    const cookie = await authClient.getCookie();
+    return cookie ? { cookie } : {};
+  },
+  fetch: (url: RequestInfo | URL, options?: RequestInit) =>
+    fetch(url, { ...options, credentials: "omit" }),
+};
+
 export function ApiProvider({ children }: { children: ReactNode }) {
   const [queryClient] = useState(makeQueryClient);
   const [trpcClient] = useState(() =>
     createTRPCClient<AppRouter>({
       links: [
-        httpBatchLink({
-          url: `${API_URL}/api/trpc`,
-          maxItems: MAX_BATCH_SIZE,
-          async headers() {
-            const cookie = await authClient.getCookie();
-            return cookie ? { cookie } : {};
-          },
-          // The cookie is set above; letting the system add its own would send two.
-          fetch: (url, options) => fetch(url, { ...options, credentials: "omit" }),
+        splitLink({
+          condition: (op) => ALONE.has(op.path),
+          true: httpLink(linkOptions),
+          false: httpBatchLink({ ...linkOptions, maxItems: MAX_BATCH_SIZE }),
         }),
       ],
     }),
@@ -58,7 +61,6 @@ export function ApiProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** What to tell a person when a call failed: the API's own words when it meant the refusal. */
 export function messageOf(error: unknown, otherwise: string): string {
   if (
     isRefusal(error) ||

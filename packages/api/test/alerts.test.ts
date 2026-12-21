@@ -22,7 +22,14 @@ import {
   STREAMING_REFRESHES_PER_RUN,
   triggerMetAlerts,
 } from "../src/alerts/run";
+import { sendPushToUsers } from "../src/push";
 import { anonymous, signedIn, signedInAs } from "./helpers";
+
+vi.mock("../src/push", async (original) => ({
+  ...(await original<typeof import("../src/push")>()),
+  sendPushToUsers: vi.fn(async () => {}),
+}));
+const pushedTo = () => vi.mocked(sendPushToUsers).mock.calls.flatMap(([, userIds]) => userIds);
 
 type Person = Awaited<ReturnType<typeof signedInAs>>;
 
@@ -32,9 +39,8 @@ async function addTitle(values: typeof media.$inferInsert) {
   return title.id;
 }
 
-// The Matrix is on YouTube TV (a subscription) and Pluto TV (free) in the recorded answers.
 const MATRIX = { type: "movie", title: "The Matrix", provider: "tmdb", providerId: "603" } as const;
-// A movie the availability provider does not know: nowhere to watch it.
+
 const OBSCURE = {
   type: "movie",
   title: "Obscure",
@@ -48,7 +54,6 @@ const PIRANESI = {
   providerId: "OL20893680W",
 } as const;
 
-/** Hades, which costs $24.99 in every store in the recorded answers. */
 async function addHades() {
   const id = await addTitle({
     type: "game",
@@ -60,7 +65,6 @@ async function addHades() {
   return id;
 }
 
-/** Stores a service and an offer of a title on it, as a refresh would. */
 async function offerOn(
   mediaId: string,
   name: string,
@@ -157,7 +161,6 @@ describe("alerts", () => {
           targetCents: null,
           triggeredAt: null,
           outcome: null,
-          // Nothing has come through yet, so there is nothing new to see.
           isNew: false,
         },
       ]);
@@ -183,7 +186,6 @@ describe("alerts", () => {
         caller.alerts.set({ mediaId, kind: "on_my_subscriptions" }),
       ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
 
-      // With a subscription the title is not on, there is something to wait for.
       const services = await caller.subscriptions.services();
       const netflix = services?.find((service) => service.name === "Netflix");
       await caller.subscriptions.set({ serviceId: netflix?.id ?? "", subscribed: true });
@@ -291,7 +293,6 @@ describe("alerts", () => {
               artSaturation: 40,
               posterAspect: null,
             },
-            // Setting the alert looked the movie up, to see whether there was anything to wait for.
             checkedAt: expect.any(Date),
             price: null,
           },
@@ -330,7 +331,6 @@ describe("alerts", () => {
       const ada = await signedInAs("Ada");
       const gameId = await addHades();
       const movieId = await addTitle(OBSCURE);
-      // Alerts as an import or an older version would leave them: nothing fetched yet.
       await db
         .insert(alerts)
         .values({ userId: ada.user.id, mediaId: gameId, kind: "price_at_most", targetCents: 500 });
@@ -353,7 +353,6 @@ describe("alerts", () => {
       const ada = await signedInAs("Ada");
       const gameId = await addHades();
       await ada.caller.alerts.set({ mediaId: gameId, kind: "price_at_most", targetCents: 1000 });
-      // Not an alert the app would set on a game, but the stored prices must not leak onto it.
       await db.insert(alerts).values({ userId: ada.user.id, mediaId: gameId, kind: "streamable" });
 
       const { alerts: mine } = await ada.caller.alerts.mine();
@@ -496,7 +495,6 @@ describe("alerts", () => {
           notifiedAt: null,
         },
       ]);
-      // It fires once.
       expect(await triggerMetAlerts(db)).toBe(0);
     });
 
@@ -539,7 +537,6 @@ describe("alerts", () => {
       const ada = await signedInAs("Ada");
       const matrixId = await addTitle(MATRIX);
       const obscureId = await addTitle(OBSCURE);
-      // Set before the movie could be streamed, as far as the app knew.
       await waitingAlert(ada, matrixId, "streamable");
       await waitingAlert(ada, obscureId, "streamable");
 
@@ -561,13 +558,14 @@ describe("alerts", () => {
         outcome: "now streaming on Pluto TV and YouTube TV",
       });
       expect(waits).toMatchObject({ title: { title: "Obscure" }, triggeredAt: null });
-      // The next run has nothing to report.
       expect(await notifyNextPeople(db)).toMatchObject({ emailed: 0, muted: 0, finished: true });
       expect(await db.select().from(sentEmails)).toHaveLength(1);
     });
   });
 
   describe("reporting", () => {
+    beforeEach(() => vi.mocked(sendPushToUsers).mockClear());
+
     async function triggered(person: Person, title: typeof media.$inferInsert, outcome: string) {
       const mediaId = await addTitle(title);
       await db.insert(alerts).values({
@@ -605,6 +603,7 @@ describe("alerts", () => {
       expect(sent[0]?.text).toContain("- The Matrix is now streaming on Pluto TV:");
       expect(sent[0]?.text).toContain(`/alerts/unsubscribe?token=${preferences?.unsubscribeToken}`);
       expect((await db.select().from(alerts)).every((alert) => alert.notifiedAt)).toBe(true);
+      expect(pushedTo()).toEqual([ada.user.id]);
     });
 
     it("emails nobody who turned alert emails off, and still settles their alerts", async () => {
@@ -615,6 +614,7 @@ describe("alerts", () => {
       expect(await notifyNextPeople(db)).toMatchObject({ emailed: 0, muted: 1, finished: true });
 
       expect(await db.select().from(sentEmails)).toHaveLength(0);
+      expect(pushedTo()).toEqual([ada.user.id]);
       expect(await db.select().from(alerts)).toMatchObject([{ notifiedAt: expect.any(Date) }]);
       expect((await ada.caller.alerts.mine()).alerts).toMatchObject([
         { outcome: "now streaming on Pluto TV" },
@@ -640,6 +640,7 @@ describe("alerts", () => {
       const stillToReport = await db.select().from(alerts).where(eq(alerts.userId, ada.user.id));
       expect(stillToReport).toMatchObject([{ notifiedAt: null }]);
       expect(await db.select().from(sentEmails)).toHaveLength(ALERTS_DAILY_LIMIT);
+      expect(pushedTo()).toEqual([grace.user.id]);
     });
 
     it("carries on to the next person when one email fails, leaving that person's alerts waiting", async () => {
@@ -666,11 +667,10 @@ describe("alerts", () => {
 
       const waiting = await db.select().from(alerts).where(isNull(alerts.notifiedAt));
       expect(waiting).toMatchObject([{ userId: ada.user.id }]);
-      // Only the email that went out is counted against the day's limit.
+      expect(pushedTo()).toEqual([grace.user.id]);
       expect(await db.select().from(sentEmails)).toMatchObject([
         { recipient: "grace@example.com" },
       ]);
-      // The next batch of the same run starts after the person who failed.
       expect(await notifyNextPeople(db, 1)).toMatchObject({
         emailed: 0,
         failed: 0,
@@ -692,7 +692,6 @@ describe("alerts", () => {
       );
 
       await notifyNextPeople(db);
-      // As if the step had stopped after the email went out but before it was written down.
       await db.update(alerts).set({ notifiedAt: null });
       await notifyNextPeople(db);
 

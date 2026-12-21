@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import type { Database } from "@yousiverse/db";
 import {
   blocks,
+  clubs,
   follows,
   media,
   memberRoles,
@@ -16,19 +17,16 @@ import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { adminEmails } from "../env";
 import { shownPicture } from "../people";
-import { setPicture } from "../pictures";
+import { setClubPicture, setPicture } from "../pictures";
 import { adminProcedure, ownerProcedure, protectedProcedure, router } from "../trpc";
 import { notBlocked, visibleToOthers } from "../visibility";
+import { requireVisibleClub } from "./clubs";
 import { profileOf, requireProfileOwner } from "./profiles";
 
 const MAX_REPORTS_SHOWN = 200;
 const MAX_OPEN_REPORTS_PER_PERSON = 20;
 const reason = z.string().trim().min(1).max(1000);
 
-/**
- * Finds a person by username whoever is asking. Blocking and unblocking cannot use the lookup
- * the rest of the app does, which finds nobody once a block is in place.
- */
 async function findPerson(db: Database, username: string) {
   const [person] = await db
     .select({ userId: profiles.userId })
@@ -38,20 +36,15 @@ async function findPerson(db: Database, username: string) {
   return person.userId;
 }
 
-/** The same, refusing the viewer's own username. */
 async function requireOther(db: Database, username: string, viewerId: string) {
   const userId = await findPerson(db, username);
   if (userId === viewerId) {
-    throw new TRPCError({ code: "BAD_REQUEST", message: "That is your own account." });
+    throw new TRPCError({ code: "BAD_REQUEST", message: "You can't do that to your own account" });
   }
   return userId;
 }
 
 export const safetyRouter = router({
-  /**
-   * Blocks a person. From then on neither follows the other, and neither is shown the other's
-   * profile, reviews, lists, or activity. Blocking twice changes nothing.
-   */
   block: protectedProcedure.input(profileOf).mutation(async ({ ctx, input }) => {
     const viewerId = ctx.session.user.id;
     const otherId = await requireOther(ctx.db, input.username, viewerId);
@@ -71,7 +64,6 @@ export const safetyRouter = router({
     });
   }),
 
-  /** Lifts the signed-in person's block. The follows it removed do not come back. */
   unblock: protectedProcedure.input(profileOf).mutation(async ({ ctx, input }) => {
     const otherId = await findPerson(ctx.db, input.username);
     await ctx.db
@@ -79,7 +71,6 @@ export const safetyRouter = router({
       .where(and(eq(blocks.blockerId, ctx.session.user.id), eq(blocks.blockedId, otherId)));
   }),
 
-  /** The people the signed-in person has blocked, most recent first. */
   blocked: protectedProcedure.query(({ ctx }) =>
     ctx.db
       .select({ username: profiles.username, name: users.name, picture: shownPicture })
@@ -90,11 +81,6 @@ export const safetyRouter = router({
       .orderBy(desc(blocks.createdAt)),
   ),
 
-  /**
-   * Asks the reviewers to look at a person, one review, or a person's picture. A review's words,
-   * or the picture, are kept with the report as they were. Answers TOO_MANY_REQUESTS once a
-   * person has many reports still open.
-   */
   report: protectedProcedure
     .input(
       z.discriminatedUnion("subject", [
@@ -102,6 +88,7 @@ export const safetyRouter = router({
         z.object({ subject: z.literal("review"), reviewId: z.uuid(), reason }),
         z.object({ subject: z.literal("picture"), username: z.string().max(100), reason }),
         z.object({ subject: z.literal("reply"), replyId: z.uuid(), reason }),
+        z.object({ subject: z.literal("club_picture"), clubId: z.uuid(), reason }),
       ]),
     )
     .mutation(async ({ ctx, input }) => {
@@ -113,7 +100,7 @@ export const safetyRouter = router({
       if (open >= MAX_OPEN_REPORTS_PER_PERSON) {
         throw new TRPCError({
           code: "TOO_MANY_REQUESTS",
-          message: "You have many reports waiting to be read. Wait until some have been.",
+          message: "You have too many open reports. Wait until some are reviewed.",
         });
       }
 
@@ -142,9 +129,22 @@ export const safetyRouter = router({
         });
         return;
       }
+      if (input.subject === "club_picture") {
+        const { club } = await requireVisibleClub(ctx.db, input.clubId, reporterId);
+        if (club.ownerId === reporterId || !club.pictureUrl) {
+          throw new TRPCError({ code: "NOT_FOUND" });
+        }
+        await ctx.db.insert(reports).values({
+          reporterId,
+          subject: "club_picture",
+          aboutUserId: club.ownerId,
+          clubId: club.id,
+          quoted: club.pictureUrl,
+          reason: input.reason,
+        });
+        return;
+      }
       if (input.subject === "reply") {
-        // Only a reply the reporter can read: one under a review they may see, by someone
-        // neither has blocked.
         const [reply] = await ctx.db
           .select({
             id: reviewReplies.id,
@@ -192,7 +192,6 @@ export const safetyRouter = router({
       });
     }),
 
-  /** Every report, the ones still open first and then the newest. For reviewers. */
   reports: adminProcedure.query(async ({ ctx }) => {
     const reporter = alias(profiles, "reporter");
     const found = await ctx.db
@@ -203,15 +202,15 @@ export const safetyRouter = router({
         quoted: reports.quoted,
         createdAt: reports.createdAt,
         resolvedAt: reports.resolvedAt,
-        // Null once that person's account is gone.
         about: profiles.username,
         aboutName: users.name,
-        /** For a report about a picture: whether it is still the one they show. */
-        pictureStillShown: sql<boolean>`${reports.subject} = 'picture' and ${reports.quoted} = ${shownPicture}`,
+        pictureStillShown: sql<boolean>`coalesce(case ${reports.subject}
+          when 'picture' then ${reports.quoted} = ${shownPicture}
+          when 'club_picture' then ${reports.quoted} = ${clubs.pictureUrl}
+        end, false)`,
+        clubName: clubs.name,
         reporter: reporter.username,
-        /** The reported review, while it still exists, with where to read it. */
         reviewId: reviews.id,
-        /** The reported reply, while it still exists. */
         replyId: reviewReplies.id,
         titleType: media.type,
         titleProviderId: media.providerId,
@@ -224,17 +223,12 @@ export const safetyRouter = router({
       .leftJoin(reviews, eq(reviews.id, reports.reviewId))
       .leftJoin(reviewReplies, eq(reviewReplies.id, reports.replyId))
       .leftJoin(media, eq(media.id, reviews.mediaId))
+      .leftJoin(clubs, eq(clubs.id, reports.clubId))
       .orderBy(sql`${reports.resolvedAt} is not null`, desc(reports.createdAt))
       .limit(MAX_REPORTS_SHOWN);
     return found;
   }),
 
-  /**
-   * Closes a report. `removeReview` also deletes the review it was about, which closes every
-   * other open report about that review too; `removeReply` does the same for a reply. `removePicture` puts the person reported back to
-   * their initials, if the picture reported is still the one they show (an upload is deleted),
-   * and closes every other open report about their picture.
-   */
   resolve: adminProcedure
     .input(
       z.object({
@@ -251,6 +245,7 @@ export const safetyRouter = router({
           subject: reports.subject,
           reviewId: reports.reviewId,
           replyId: reports.replyId,
+          clubId: reports.clubId,
           aboutUserId: reports.aboutUserId,
           quoted: reports.quoted,
         })
@@ -269,6 +264,16 @@ export const safetyRouter = router({
           await setPicture(ctx.db, aboutPicture, { kind: "initials" });
         }
       }
+      const aboutClub = report.subject === "club_picture" && report.clubId;
+      if (input.removePicture && aboutClub) {
+        const [club] = await ctx.db
+          .select({ pictureUrl: clubs.pictureUrl })
+          .from(clubs)
+          .where(eq(clubs.id, aboutClub));
+        if (club && club.pictureUrl === report.quoted) {
+          await setClubPicture(ctx.db, aboutClub, { kind: "none" });
+        }
+      }
       await ctx.db.transaction(async (tx) => {
         if (input.removeReply && report.subject === "reply" && report.replyId) {
           await tx.delete(reviewReplies).where(eq(reviewReplies.id, report.replyId));
@@ -277,7 +282,6 @@ export const safetyRouter = router({
             .set(resolved)
             .where(and(eq(reports.replyId, report.replyId), isNull(reports.resolvedAt)));
         }
-        // A report about a reply names the review it is under, which is not what was reported.
         if (input.removeReview && report.subject === "review" && report.reviewId) {
           await tx.delete(reviews).where(eq(reviews.id, report.reviewId));
           await tx
@@ -297,16 +301,26 @@ export const safetyRouter = router({
               ),
             );
         }
+        if (input.removePicture && aboutClub) {
+          await tx
+            .update(reports)
+            .set(resolved)
+            .where(
+              and(
+                eq(reports.subject, "club_picture"),
+                eq(reports.clubId, aboutClub),
+                isNull(reports.resolvedAt),
+              ),
+            );
+        }
         await tx.update(reports).set(resolved).where(eq(reports.id, report.id));
       });
     }),
 
-  /** How many reports are still open, for the reviewers' way in. */
   openReports: adminProcedure.query(({ ctx }) =>
     ctx.db.$count(reports, isNull(reports.resolvedAt)),
   ),
 
-  /** The people the owner has made reviewers. For the owner. */
   reviewers: ownerProcedure.query(({ ctx }) =>
     ctx.db
       .select({ username: profiles.username, name: users.name, picture: shownPicture })
@@ -316,15 +330,10 @@ export const safetyRouter = router({
       .orderBy(profiles.username),
   ),
 
-  /**
-   * Fails on purpose, the way an unplanned fault would, so the owner can see that error
-   * reports reach them. It changes nothing.
-   */
   failOnPurpose: ownerProcedure.mutation(() => {
     throw new Error("A test error, sent on purpose from the Review page.");
   }),
 
-  /** Makes a person a reviewer, or an ordinary member again. For the owner. */
   setRole: ownerProcedure
     .input(profileOf.extend({ role: z.enum(memberRoles) }))
     .mutation(async ({ ctx, input }) => {
@@ -334,12 +343,12 @@ export const safetyRouter = router({
         .innerJoin(users, eq(users.id, profiles.userId))
         .where(eq(profiles.username, input.username.toLowerCase()));
       if (!person) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "Nobody has that username." });
+        throw new TRPCError({ code: "NOT_FOUND", message: "User not found" });
       }
       if (adminEmails.has(person.email.toLowerCase())) {
         throw new TRPCError({
           code: "BAD_REQUEST",
-          message: "The owner can already do everything a reviewer can.",
+          message: "The owner already has all reviewer permissions",
         });
       }
       await ctx.db

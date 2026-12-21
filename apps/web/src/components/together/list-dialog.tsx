@@ -31,9 +31,7 @@ type List = Pick<
 >;
 
 type FormProps = {
-  /** The list being edited. Left out to make a new one. */
   list?: List;
-  /** Called once the list is saved, so the dialog can close. */
   onSaved: () => void;
 };
 
@@ -131,7 +129,7 @@ function ListForm({ list, onSaved }: FormProps) {
       </div>
       <div className="field">
         <span id={`${id}-for`}>
-          Media types <span className="hint">(leave unselected to allow all)</span>
+          Media types <span className="hint">(optional)</span>
         </span>
         <MediaPicks labelledBy={`${id}-for`} value={mediaTypes} onChange={setMediaTypes} />
       </div>
@@ -170,10 +168,6 @@ function ListForm({ list, onSaved }: FormProps) {
   );
 }
 
-/**
- * The button and dialog that make a list or, given a list, change its name, its description,
- * who can see it, and the kinds of title it is for, or delete it.
- */
 export function ListDialog({ list }: { list?: List }) {
   const [open, setOpen] = useState(false);
   return (

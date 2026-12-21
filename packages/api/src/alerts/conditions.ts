@@ -8,7 +8,6 @@ import {
 } from "@yousiverse/db/schema";
 import { and, asc, eq, inArray, isNull, lte } from "drizzle-orm";
 
-/** An alert whose wait is over, with what was found in words: "now $9.99 at Steam". */
 export type MetAlert = { alertId: string; outcome: string };
 
 const MAX_SERVICES_NAMED = 3;
@@ -34,11 +33,6 @@ function grouped(rows: { alertId: string; service: string }[]): Map<string, stri
   return services;
 }
 
-/**
- * Finds the waiting alerts that the stored availability and prices now satisfy. Reads only what
- * is already stored, so it is cheap; refreshing that data is a separate step. `alertId` limits
- * the search to one alert.
- */
 export async function findMetAlerts(db: Database, alertId?: string): Promise<MetAlert[]> {
   const waiting = (kind: (typeof alerts.$inferSelect)["kind"]) =>
     and(
@@ -89,7 +83,6 @@ export async function findMetAlerts(db: Database, alertId?: string): Promise<Met
 
   const cheapest = new Map<string, string>();
   for (const deal of cheapEnough) {
-    // Cheapest first, so the first deal seen for an alert is the one to report.
     if (!cheapest.has(deal.alertId)) {
       cheapest.set(deal.alertId, `now ${priceText(deal.priceCents)} at ${deal.shop}`);
     }

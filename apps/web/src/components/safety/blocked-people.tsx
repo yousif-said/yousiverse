@@ -9,7 +9,6 @@ import { useTRPC } from "@/trpc/client";
 
 type Person = { username: string; name: string; picture: string | null };
 
-/** The people the viewer has blocked, each with the way to let them back in. */
 export function BlockedPeople({ people }: { people: Person[] }) {
   const trpc = useTRPC();
   const router = useRouter();
@@ -28,7 +27,13 @@ export function BlockedPeople({ people }: { people: Person[] }) {
     router.refresh();
   }
 
-  if (people.length === 0) return <p className="dim">You have not blocked anyone.</p>;
+  if (people.length === 0) {
+    return (
+      <div className="empty">
+        <p>No blocked users</p>
+      </div>
+    );
+  }
   return (
     <>
       <ul>
@@ -57,7 +62,7 @@ export function BlockedPeople({ people }: { people: Person[] }) {
       </ul>
       {failed && (
         <p className="error" role="alert">
-          That did not go through. Try again in a moment.
+          Something went wrong. Try again.
         </p>
       )}
     </>

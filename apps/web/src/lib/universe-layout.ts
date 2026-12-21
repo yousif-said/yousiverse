@@ -2,16 +2,10 @@ import type { LibraryStatus } from "./library";
 import { directRelations, type Universe, type UniverseTitle } from "./links";
 import { MEDIA, type MediaType } from "./media";
 
-/** The signed-in person's status for each title, by media id. */
 export type Statuses = Record<string, LibraryStatus>;
 
-// Top to bottom, a story usually starts as a book and ends as a game.
 export const LANES: MediaType[] = ["book", "movie", "tv", "game"];
 
-/**
- * Where a person begins: the first title before they have finished or started any, then the one
- * they are on, or else the first they have not finished.
- */
 export function wayIn(
   titles: UniverseTitle[],
   status: Statuses,
@@ -26,7 +20,6 @@ export function wayIn(
   return next ? { id: next.mediaId, label: "Up next" } : null;
 }
 
-/** "2000–01" for a column of the map that holds more than one year. */
 export function yearSpan(from: number | null, to: number | null): string {
   if (from === null) return "TBA";
   if (to === null || to === from) return String(from);
@@ -41,14 +34,8 @@ export type MapColumn = {
   cells: Partial<Record<MediaType, UniverseTitle[]>>;
 };
 
-// The most years one column of the map spans.
 const YEARS_PER_COLUMN = 3;
 
-/**
- * The map's columns, in release order. Years that follow each other share a column while their
- * titles sit in different lanes, so a long universe is about half as wide; nothing ever stands
- * left of anything older than it. Titles with no year make the last column.
- */
 export function mapColumns(titles: UniverseTitle[]): MapColumn[] {
   const byYear = new Map<number | null, UniverseTitle[]>();
   for (const title of titles) {
@@ -78,16 +65,13 @@ export function mapColumns(titles: UniverseTitle[]): MapColumn[] {
 export type Series = {
   id: string;
   type: MediaType;
-  /** What its titles' names share: "Harry Potter". Empty when they share nothing. */
   name: string;
-  /** In release order. */
   titles: UniverseTitle[];
 };
 
 const CONNECTORS = new Set(["and", "the", "of", "a", "an", "in"]);
 const bare = (word: string) => word.toLowerCase().replace(/[:,–—-]+$/, "");
 
-/** The words every name starts with, without a dangling "and the": "Harry Potter". */
 export function sharedStart(names: string[]): string {
   const [first = [], ...rest] = names.map((name) => name.split(/\s+/));
   if (rest.length === 0) return "";
@@ -103,7 +87,6 @@ export function sharedStart(names: string[]): string {
   return shared.length >= 3 ? shared : "";
 }
 
-/** A name without the words its series already says: "Chamber of Secrets". */
 export function shortName(title: string, prefix: string): string {
   if (!prefix || !title.toLowerCase().startsWith(prefix.toLowerCase())) return title;
   const rest = title
@@ -113,10 +96,6 @@ export function shortName(title: string, prefix: string): string {
   return rest ? rest.charAt(0).toUpperCase() + rest.slice(1) : title;
 }
 
-/**
- * The universe split into series: titles of one medium joined by sequel links. A title in no
- * series is a series of one.
- */
 export function seriesOf(universe: Universe): Series[] {
   const parent = new Map(universe.titles.map((title) => [title.mediaId, title.mediaId]));
   const root = (id: string): string => {
@@ -144,13 +123,10 @@ export function seriesOf(universe: Universe): Series[] {
 
 export type Place = {
   series: Series;
-  /** Counted from 0. */
   index: number;
-  /** Its name without its series' words. */
   short: string;
 };
 
-/** For each title: its series, where it stands in it, and its shortened name. */
 export function placesOf(universe: Universe): Map<string, Place> {
   const places = new Map<string, Place>();
   for (const series of seriesOf(universe)) {
@@ -169,7 +145,6 @@ const SERIES_WORDS: Record<MediaType, { one: string; many: string }> = {
   book: { one: "Book", many: "books" },
 };
 
-/** "Harry Potter films · Film 2 of 8" for a title in a series; null for one that stands alone. */
 export function placeLine({ series, index }: Place): string | null {
   if (series.titles.length < 2) return null;
   const words = SERIES_WORDS[series.type];
@@ -179,7 +154,6 @@ export function placeLine({ series, index }: Place): string | null {
   return `${name} · ${words.one} ${index + 1} of ${series.titles.length}`;
 }
 
-/** The titles a title is adapted from: what the list names under it. */
 export function basedOn(universe: Universe, mediaId: string): UniverseTitle[] {
   return (
     directRelations(universe.links, universe.titles, mediaId).find(
@@ -188,7 +162,6 @@ export function basedOn(universe: Universe, mediaId: string): UniverseTitle[] {
   );
 }
 
-/** The media ids joined to this one by a line on the map. */
 export function neighborsOf(universe: Universe, mediaId: string | null): Set<string> {
   if (!mediaId) return new Set();
   return new Set(

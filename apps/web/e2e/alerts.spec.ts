@@ -7,15 +7,13 @@ test("sets a price alert on a game, sees it on the alerts page, and removes it",
   await signIn(page);
   await page.goto("/games/113112");
   const prices = page.getByRole("region", { name: "Where to buy" });
-  const price = prices.getByLabel("Tell me when it costs this or less");
+  const price = prices.getByLabel("Alert me at or below");
 
-  // One click offers a price just under today's best; any other price goes in the field.
   await prices.getByRole("button", { name: "Other price" }).click();
   await price.fill("cheap");
   await prices.getByRole("button", { name: "Set alert" }).click();
-  await expect(prices.getByRole("alert")).toHaveText("Enter a price in dollars, like 9.99.");
+  await expect(prices.getByRole("alert")).toHaveText("Enter a price in dollars, like 9.99");
 
-  // The game already costs $24.99, so an alert at that price has nothing to wait for.
   await price.fill("24.99");
   await prices.getByRole("button", { name: "Set alert" }).click();
   await expect(prices.getByRole("alert")).toContainText("No alert needed: it is now $24.99");
@@ -58,8 +56,6 @@ test("offers streaming alerts on a movie only when they can be set", async ({ pa
   await page.goto("/movies/603");
   const watch = page.getByRole("region", { name: "Where to watch" });
 
-  // The Matrix can already be streamed and this person has ticked nothing, so the page asks
-  // for subscriptions instead of offering an alert that would be refused.
   await expect(watch.getByRole("link", { name: "Select your subscriptions" })).toBeVisible();
   await expect(watch.getByRole("button", { name: /^Tell me when/ })).toHaveCount(0);
 
@@ -81,11 +77,11 @@ test("offers streaming alerts on a movie only when they can be set", async ({ pa
 
 test("stops alert emails from an unsubscribe link without signing in", async ({ page }) => {
   await page.goto("/alerts/unsubscribe");
-  await expect(page.getByText("This link is missing its code.")).toBeVisible();
+  await expect(page.getByText("Invalid unsubscribe link.")).toBeVisible();
 
   await page.goto("/alerts/unsubscribe?token=not-a-real-token");
   await page.getByRole("button", { name: "Stop alert emails" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Done." })).toContainText(
-    "Done. You will not get alert emails any more.",
-  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "Alert emails turned off." }),
+  ).toContainText("Alert emails turned off.");
 });

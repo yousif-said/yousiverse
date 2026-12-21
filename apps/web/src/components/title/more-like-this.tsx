@@ -1,22 +1,21 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Shelf, TitleCard } from "@/components/media/title-card";
+import { CrossPickTile } from "@/components/media/cross-card";
+import { StatusMenu } from "@/components/media/status-menu";
+import { Shelf, TitleCard, YearMeta } from "@/components/media/title-card";
 import { Icon } from "@/components/ui/icon";
 import { SectionHead } from "@/components/ui/section-head";
 import { useTRPC } from "@/trpc/client";
 
-/**
- * Titles like this one, as its provider names them. Asked for once the page is showing, since
- * the first time costs a provider request and the page must not wait for it; until the answer
- * comes there is nothing here, and nothing if there are none.
- */
 export function MoreLikeThis({ mediaId }: { mediaId: string }) {
   const trpc = useTRPC();
   const alike = useQuery(trpc.recommendations.like.queryOptions({ mediaId }));
   const titles = alike.data?.titles ?? [];
-  const failed = alike.isError || (alike.data?.incomplete && titles.length === 0);
-  if (titles.length === 0 && !failed) return null;
+  const cross = alike.data?.cross ?? [];
+  const failed =
+    alike.isError || (alike.data?.incomplete && titles.length === 0 && cross.length === 0);
+  if (titles.length === 0 && cross.length === 0 && !failed) return null;
 
   return (
     <section aria-labelledby="alike-h">
@@ -24,18 +23,48 @@ export function MoreLikeThis({ mediaId }: { mediaId: string }) {
       {failed ? (
         <p role="status" className="note">
           <Icon name="info" size="sm" />
-          <span>Similar titles could not be loaded right now. Try again in a little while.</span>
+          <span>Similar titles couldn't load. Try again.</span>
         </p>
       ) : (
-        <Shelf>
-          {titles.map((title) => (
-            <TitleCard
-              key={`${title.type}:${title.providerId}`}
-              title={title}
-              status={title.status}
-            />
-          ))}
-        </Shelf>
+        <>
+          {titles.length > 0 && (
+            <Shelf>
+              {titles.map((title) => (
+                <TitleCard
+                  key={`${title.type}:${title.providerId}`}
+                  title={title}
+                  status={title.status}
+                  meta={
+                    <>
+                      <YearMeta title={title} />
+                      <span className="card__acts">
+                        <StatusMenu
+                          type={title.type}
+                          providerId={title.providerId}
+                          title={title.title}
+                          releaseDate={title.releaseDate}
+                          status={title.status}
+                        />
+                      </span>
+                    </>
+                  }
+                />
+              ))}
+            </Shelf>
+          )}
+          {cross.length > 0 && (
+            <div className="alike-cross">
+              <h3 className="label alike-cross__head">Across media</h3>
+              <div className="shelf-wrap">
+                <div className="alike-cross__shelf">
+                  {cross.map((pick) => (
+                    <CrossPickTile key={`${pick.type}:${pick.providerId}`} pick={pick} />
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </>
       )}
     </section>
   );

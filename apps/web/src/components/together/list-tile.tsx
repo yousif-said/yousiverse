@@ -10,17 +10,13 @@ import { toneStyle } from "@/lib/titles";
 
 type Props = {
   list: RouterOutputs["lists"]["mine"][number] & {
-    /** Who made the list, when it is not the viewer's own. */
     owner?: string;
   };
-  /** The first of a person's own lists is drawn larger than the rest. */
   lead?: boolean;
 };
 
-// A lead with no measured color leaves the tile plain instead of borrowing the page's color.
 const PLAIN = { "--tone-s": 0 } as CSSProperties;
 
-/** A list in a grid of lists: its first titles, fanned, and how many it holds. */
 export function ListTile({ list, lead = false }: Props) {
   const first = list.artwork[0];
   return (

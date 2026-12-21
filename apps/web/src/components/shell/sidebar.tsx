@@ -26,7 +26,6 @@ const TOGETHER: Item[] = [
   { href: "/clubs", label: "Clubs", icon: "clubs" },
 ];
 
-/** The person's own places under one link: their lists under Lists, their clubs under Clubs. */
 type Branch = { what: string; places: { id: string; name: string; hue?: number | null }[] };
 
 function Items({ items, branches = {} }: { items: Item[]; branches?: Record<string, Branch> }) {
@@ -60,7 +59,6 @@ function Items({ items, branches = {} }: { items: Item[]; branches?: Record<stri
   });
 }
 
-/** Every place in the app, grouped: yours, together, and what is waiting for you. */
 export function Sidebar({ viewer }: { viewer: Viewer }) {
   const waiting =
     viewer.alertsCameThrough +

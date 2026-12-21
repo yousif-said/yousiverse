@@ -1,37 +1,56 @@
 import Link from "next/link";
-import { TitleCard, Wall, YearMeta } from "@/components/media/title-card";
-import { WallBones } from "@/components/states/skeleton";
+import { Artwork } from "@/components/media/artwork";
+import { Medium } from "@/components/media/medium";
+import { StatusMenu } from "@/components/media/status-menu";
+import { Shelf, TitleCard, Wall, YearMeta } from "@/components/media/title-card";
+import { TitleRow } from "@/components/media/title-row";
+import { ShelfBones, WallBones } from "@/components/states/skeleton";
 import { Avatar } from "@/components/ui/avatar";
+import { FilterToggle } from "@/components/ui/filter-toggle";
 import { Icon } from "@/components/ui/icon";
+import { LinkSegmented } from "@/components/ui/link-tabs";
 import { SectionHead } from "@/components/ui/section-head";
+import { SortMenu } from "@/components/ui/sort-menu";
 import { UniverseTile } from "@/components/universe/universe-tile";
 import { authorPath, creatorLine, personPath } from "@/lib/creators";
+import { pluralize } from "@/lib/format";
 import { universeProgress } from "@/lib/links";
-import { MEDIA, MEDIA_TYPES, type MediaType, searchPath } from "@/lib/media";
+import { MEDIA, MEDIA_TYPES, type MediaType, mediaPath, searchPath } from "@/lib/media";
 import { getMarksOfAll } from "@/lib/universes";
 import { getQueryClient, trpc } from "@/trpc/server";
 
-/** How many results each medium shows when all four are on the page together. */
-const PREVIEW_COUNT = 6;
-const PLACEHOLDER_COUNT = 4;
+const PREVIEW_COUNT = 10;
+const PLACEHOLDER_COUNT = 6;
 
-/** Where each medium's results come from, said under its heading. */
-const SOURCES: Record<MediaType, string> = {
-  movie: "From TMDB",
-  tv: "From TMDB",
-  game: "From IGDB",
-  book: "From Open Library",
+export const SEARCH_SORTS = ["relevance", "newest", "oldest", "title"] as const;
+export type SearchSort = (typeof SEARCH_SORTS)[number];
+const SEARCH_SORT_LABELS: Record<SearchSort, string> = {
+  relevance: "Best match",
+  newest: "Newest",
+  oldest: "Oldest",
+  title: "A to Z",
 };
+export const isSearchSort = (value: unknown): value is SearchSort =>
+  SEARCH_SORTS.includes(value as SearchSort);
 
-/**
- * One medium's results. Every part of the page that needs them asks through here, and the
- * request's query client answers all but the first from what it already holds.
- */
+export function searchViewPath(
+  query: string,
+  type?: MediaType,
+  opts?: { sort?: SearchSort; view?: "grid" | "list"; unseen?: boolean },
+): string {
+  const params = new URLSearchParams();
+  if (query) params.set("q", query);
+  if (type) params.set("type", type);
+  if (opts?.sort && opts.sort !== "relevance") params.set("sort", opts.sort);
+  if (opts?.view && opts.view !== "grid") params.set("view", opts.view);
+  if (opts?.unseen) params.set("hide", "library");
+  return params.size > 0 ? `/search?${params}` : "/search";
+}
+
 export function searchTitles(query: string, type: MediaType) {
   return getQueryClient().fetchQuery(trpc.catalog.search.queryOptions({ query, types: [type] }));
 }
 
-/** Youniverses whose name contains the text. There are few enough to look through them all. */
 async function searchUniverses(query: string) {
   const universes = await getQueryClient().fetchQuery(trpc.links.universes.queryOptions());
   return universes.filter(({ name }) => name.toLowerCase().includes(query.toLowerCase()));
@@ -39,18 +58,71 @@ async function searchUniverses(query: string) {
 
 const headingId = (type: MediaType) => `${type}-results`;
 
+export async function TopMatch({ query }: { query: string }) {
+  const found = await Promise.all(MEDIA_TYPES.map((type) => searchTitles(query, type)));
+  const [best] = found.flatMap((bucket) => bucket.results).sort((a, b) => b.score - a.score);
+  if (!best) return null;
+
+  return (
+    <section className="search-top" aria-label="Top match">
+      <div className="search-top__art">
+        <Artwork title={best} size="medium" />
+      </div>
+      <div className="min-w-0 search-top__body">
+        <div className="search-top__eyebrow">
+          <span className="chip chip--line">Top match</span>
+          <Medium type={best.type} />
+          {best.releaseYear && <span className="mono">{best.releaseYear}</span>}
+          {best.authors?.[0] && <span>{best.authors[0]}</span>}
+        </div>
+        <Link
+          className="search-top__title d3"
+          href={mediaPath(best.type, best.providerId)}
+          prefetch={false}
+        >
+          {best.title}
+        </Link>
+        {best.genres && best.genres.length > 0 && (
+          <div className="search-top__genres">
+            {best.genres.slice(0, 3).map((genre) => (
+              <span key={genre} className="chip">
+                {genre}
+              </span>
+            ))}
+          </div>
+        )}
+        <div className="search-top__acts">
+          <StatusMenu
+            type={best.type}
+            providerId={best.providerId}
+            title={best.title}
+            releaseDate={best.releaseDate}
+            status={best.status}
+            variant="button"
+          />
+        </div>
+      </div>
+    </section>
+  );
+}
+
 type ResultsProps = {
   query: string;
   type: MediaType;
-  /** Show only the first few, with the way to the rest: for the page that holds every medium. */
   preview: boolean;
+  sort?: SearchSort;
+  view?: "grid" | "list";
+  unseen?: boolean;
 };
 
-/**
- * One medium's matches as a wall of cards. On the page that holds every medium, a medium with
- * no matches takes no room; on its own page it says so.
- */
-export async function TitleResults({ query, type, preview }: ResultsProps) {
+export async function TitleResults({
+  query,
+  type,
+  preview,
+  sort = "relevance",
+  view = "grid",
+  unseen = false,
+}: ResultsProps) {
   const { results, unavailable } = await searchTitles(query, type);
   const { label, plural } = MEDIA[type];
 
@@ -60,7 +132,7 @@ export async function TitleResults({ query, type, preview }: ResultsProps) {
         <SectionHead id={headingId(type)} title={label} />
         <p role="alert" className="note">
           <Icon name="info" size="sm" />
-          <span>{label} search is unavailable right now. Try again in a minute.</span>
+          <span>{label} search isn't available. Try again.</span>
         </p>
       </section>
     );
@@ -70,7 +142,7 @@ export async function TitleResults({ query, type, preview }: ResultsProps) {
     return (
       <div className="empty section--tight">
         <p>
-          No {plural} match “{query}”. Check the spelling, or try fewer words.
+          No {plural} match “{query}”
         </p>
         <Link className="btn btn--soft btn--sm" href={searchPath(query)}>
           Search everything
@@ -79,63 +151,208 @@ export async function TitleResults({ query, type, preview }: ResultsProps) {
     );
   }
 
-  const shown = preview ? results.slice(0, PREVIEW_COUNT) : results;
-  const more =
-    shown.length < results.length
-      ? { href: searchPath(query, type), label: `See all ${results.length} ${plural}` }
-      : undefined;
+  if (preview) {
+    const shown = results.slice(0, PREVIEW_COUNT);
+    const more =
+      shown.length < results.length
+        ? { href: searchPath(query, type), label: `See all ${results.length} ${plural}` }
+        : undefined;
+    return (
+      <section className="section--tight panel search-group" aria-labelledby={headingId(type)}>
+        <SectionHead
+          id={headingId(type)}
+          title={label}
+          sub={pluralize(results.length, "result")}
+          more={more}
+        />
+        <Shelf>
+          {shown.map((result) => (
+            <TitleCard
+              key={result.providerId}
+              title={result}
+              status={result.status}
+              meta={
+                <>
+                  <YearMeta title={result} />
+                  {result.authors?.[0] && <span>{result.authors[0]}</span>}
+                  <span className="card__acts">
+                    <StatusMenu
+                      type={result.type}
+                      providerId={result.providerId}
+                      title={result.title}
+                      releaseDate={result.releaseDate}
+                      status={result.status}
+                    />
+                  </span>
+                </>
+              }
+            />
+          ))}
+        </Shelf>
+      </section>
+    );
+  }
+
+  const filtered = unseen ? results.filter((result) => !result.status) : results;
+  const shown = [...filtered].sort((a, b) => {
+    if (sort === "newest") {
+      return (b.releaseYear ?? 0) - (a.releaseYear ?? 0) || a.title.localeCompare(b.title);
+    }
+    if (sort === "oldest") {
+      return (a.releaseYear ?? 9999) - (b.releaseYear ?? 9999) || a.title.localeCompare(b.title);
+    }
+    if (sort === "title") {
+      return a.title.localeCompare(b.title);
+    }
+    return 0;
+  });
+
   return (
     <section className="section--tight" aria-labelledby={headingId(type)}>
-      <SectionHead id={headingId(type)} title={label} sub={SOURCES[type]} more={more} />
-      <Wall>
-        {shown.map((result) => (
-          <TitleCard
-            key={result.providerId}
-            title={result}
-            status={result.status}
-            meta={
-              <>
-                <YearMeta title={result} />
-                {result.authors?.[0] && <span>{result.authors[0]}</span>}
-              </>
-            }
+      <SectionHead id={headingId(type)} title={label} sub={pluralize(shown.length, "result")} />
+      <div className="toolbar toolbar--first">
+        <div className="toolbar__group">
+          <FilterToggle
+            href={searchViewPath(query, type, { sort, view, unseen: !unseen })}
+            active={unseen}
+            label="New to me"
           />
-        ))}
-      </Wall>
+        </div>
+        <div className="toolbar__group">
+          <SortMenu
+            label="Sort results"
+            chosen={sort}
+            choices={SEARCH_SORTS.map((option) => ({
+              value: option,
+              label: SEARCH_SORT_LABELS[option],
+              href: searchViewPath(query, type, { sort: option, view, unseen }),
+            }))}
+          />
+          <LinkSegmented
+            small
+            label="View"
+            choices={[
+              {
+                href: searchViewPath(query, type, { sort, view: "grid", unseen }),
+                label: "Grid",
+                icon: "grid",
+                current: view === "grid",
+              },
+              {
+                href: searchViewPath(query, type, { sort, view: "list", unseen }),
+                label: "List",
+                icon: "list",
+                current: view === "list",
+              },
+            ]}
+          />
+        </div>
+      </div>
+
+      {shown.length === 0 ? (
+        <div className="empty section--tight">
+          <p>All results are already in your library</p>
+          <Link
+            className="btn btn--soft btn--sm"
+            href={searchViewPath(query, type, { sort, view, unseen: false })}
+          >
+            Show all
+          </Link>
+        </div>
+      ) : view === "grid" ? (
+        <Wall>
+          {shown.map((result) => (
+            <TitleCard
+              key={result.providerId}
+              title={result}
+              status={result.status}
+              meta={
+                <>
+                  <YearMeta title={result} />
+                  {result.authors?.[0] && <span>{result.authors[0]}</span>}
+                  <span className="card__acts">
+                    <StatusMenu
+                      type={result.type}
+                      providerId={result.providerId}
+                      title={result.title}
+                      releaseDate={result.releaseDate}
+                      status={result.status}
+                    />
+                  </span>
+                </>
+              }
+            />
+          ))}
+        </Wall>
+      ) : (
+        <ul className="rows works">
+          {shown.map((result) => (
+            <li key={result.providerId}>
+              <TitleRow
+                title={result}
+                sub={
+                  <>
+                    <Medium type={result.type} />
+                    <span className="mono">{result.releaseYear ?? "TBA"}</span>
+                    {result.authors?.[0] && <span>{result.authors[0]}</span>}
+                    {result.genres?.slice(0, 2).map((genre) => (
+                      <span key={genre} className="chip">
+                        {genre}
+                      </span>
+                    ))}
+                  </>
+                }
+                end={
+                  <StatusMenu
+                    type={result.type}
+                    providerId={result.providerId}
+                    title={result.title}
+                    releaseDate={result.releaseDate}
+                    status={result.status}
+                    variant="button"
+                  />
+                }
+              />
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }
 
-/** Stands in for one medium's results while its source answers, in that medium's shape. */
-export function ResultsPlaceholder({ type }: { type: MediaType }) {
+export function ResultsPlaceholder({
+  type,
+  preview = true,
+}: {
+  type: MediaType;
+  preview?: boolean;
+}) {
   return (
-    <section className="section--tight" aria-labelledby={headingId(type)}>
-      <SectionHead id={headingId(type)} title={MEDIA[type].label} sub={SOURCES[type]} />
+    <section
+      className={preview ? "section--tight panel search-group" : "section--tight"}
+      aria-labelledby={headingId(type)}
+    >
+      <SectionHead id={headingId(type)} title={MEDIA[type].label} />
       <div role="status" aria-label={`Searching ${MEDIA[type].plural}`}>
-        <WallBones count={PLACEHOLDER_COUNT} type={type} />
+        {preview ? <ShelfBones count={6} /> : <WallBones count={PLACEHOLDER_COUNT} type={type} />}
       </div>
     </section>
   );
 }
 
-/** How many titles match, for a tab. Shows nothing while a source is unavailable. */
 export async function ResultCount({ query, types }: { query: string; types: MediaType[] }) {
   const found = await Promise.all(types.map((type) => searchTitles(query, type)));
   if (found.some(({ unavailable }) => unavailable.length > 0)) return null;
   const total = found.reduce((sum, { results }) => sum + results.length, 0);
   return (
     <>
-      {/* Spoken between the two, as `LinkTabs` does for a count it is given: "Movies, 9". */}
       <span className="sr-only">, </span>
       <span className="n">{total.toLocaleString("en-US")}</span>
     </>
   );
 }
 
-/**
- * Says so when no medium has a match. While a source is unavailable it stays quiet: that
- * source's own message already says what is missing.
- */
 export async function NothingFound({ query }: { query: string }) {
   const [universes, ...found] = await Promise.all([
     searchUniverses(query),
@@ -146,16 +363,11 @@ export async function NothingFound({ query }: { query: string }) {
   }
   return (
     <div className="empty section--tight">
-      <p>
-        {universes.length > 0
-          ? `No titles match “${query}”.`
-          : `Nothing matches “${query}”. Check the spelling, or try fewer words.`}
-      </p>
+      <p>{universes.length > 0 ? `No titles match “${query}”` : `Nothing matches “${query}”`}</p>
     </div>
   );
 }
 
-/** Youniverses whose name matches, as tiles. Nothing when none does. */
 export async function UniverseResults({ query }: { query: string }) {
   const universes = await searchUniverses(query);
   if (universes.length === 0) return null;
@@ -179,8 +391,7 @@ export async function UniverseResults({ query }: { query: string }) {
   );
 }
 
-/** The people a search may have been about. They come back with the titles, so this asks nothing new. */
-async function searchCreators(query: string) {
+export async function searchCreators(query: string) {
   const [screen, page] = await Promise.all([
     searchTitles(query, "movie"),
     searchTitles(query, "book"),
@@ -188,7 +399,6 @@ async function searchCreators(query: string) {
   return { people: screen.creators.people, authors: page.creators.authors };
 }
 
-/** How many creators match, for their tab. */
 export async function CreatorCount({ query }: { query: string }) {
   const { people, authors } = await searchCreators(query);
   return (
@@ -199,10 +409,6 @@ export async function CreatorCount({ query }: { query: string }) {
   );
 }
 
-/**
- * Directors, actors, writers, and authors whose name matches, each with their picture where
- * there is one and what they do. Each leads to a page of what they made.
- */
 export async function CreatorResults({ query }: { query: string }) {
   const { people, authors } = await searchCreators(query);
   if (people.length === 0 && authors.length === 0) {
@@ -228,23 +434,25 @@ export async function CreatorResults({ query }: { query: string }) {
                 name={person.name}
                 picture={person.photoUrl}
                 title={person.name}
-                size={40}
+                size={48}
               />
               <span className="min-w-0">
                 <span className="row__title">{person.name}</span>
                 <span className="row__sub block">{creatorLine(person)}</span>
               </span>
+              <Icon name="arrow-r" size="sm" className="search-creator__go" />
             </Link>
           </li>
         ))}
         {authors.map((author) => (
           <li key={`author:${author.name}`}>
             <Link className="row" href={authorPath(author.key ?? author.name)}>
-              <Avatar username={author.name} name={author.name} title={author.name} size={40} />
+              <Avatar username={author.name} name={author.name} title={author.name} size={48} />
               <span className="min-w-0">
                 <span className="row__title">{author.name}</span>
                 <span className="row__sub block">Author</span>
               </span>
+              <Icon name="arrow-r" size="sm" className="search-creator__go" />
             </Link>
           </li>
         ))}

@@ -5,8 +5,8 @@ import { Post } from "@/components/together/post";
 import { Icon } from "@/components/ui/icon";
 import { agoLabel } from "@/lib/days";
 import { getQueryClient, trpc } from "@/trpc/server";
+import { OlderActivity } from "./older-activity";
 
-/** What the people the viewer follows did, a day at a time, newest first. */
 export async function Activity({ before }: { before: string | undefined }) {
   const feed = await getQueryClient().fetchQuery(trpc.feed.following.queryOptions({ before }));
 
@@ -18,19 +18,20 @@ export async function Activity({ before }: { before: string | undefined }) {
           <span>
             Showing older activity.{" "}
             <Link className="link" href="/people">
-              Back to the newest
+              Back to newest
             </Link>
+            .
           </span>
         </div>
       )}
       {feed.items.length === 0 && (
         <div className="empty">
           {before ? (
-            <p>Nothing older than this.</p>
+            <p>You've reached the end</p>
           ) : feed.followedCount === 0 ? (
             <p>Follow users to see their activity</p>
           ) : (
-            <p>Nothing from the users you follow yet.</p>
+            <p>No recent activity from users you follow</p>
           )}
         </div>
       )}
@@ -44,14 +45,7 @@ export async function Activity({ before }: { before: string | undefined }) {
           </ul>
         </Fragment>
       ))}
-      {feed.olderThan && (
-        <Link
-          className="btn btn--soft mt-6"
-          href={`/people?before=${encodeURIComponent(feed.olderThan)}#people-activity`}
-        >
-          Older activity
-        </Link>
-      )}
+      {feed.olderThan && <OlderActivity initialCursor={feed.olderThan} />}
     </>
   );
 }

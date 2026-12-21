@@ -13,7 +13,6 @@ export const { TRPCProvider, useTRPC } = createTRPCContext<AppRouter>();
 let browserQueryClient: QueryClient | undefined;
 
 function getQueryClient() {
-  // The server gets a fresh client per request; the browser keeps one for the session.
   if (typeof window === "undefined") return makeQueryClient();
   browserQueryClient ??= makeQueryClient();
   return browserQueryClient;
@@ -25,7 +24,6 @@ function getBaseUrl() {
   return `http://localhost:${process.env.PORT ?? 3000}`;
 }
 
-/** Pass as a query's `trpc.context` to send it on its own, so a slower one beside it cannot hold it up. */
 export const ALONE = { alone: true };
 
 export function TRPCReactProvider({ children }: { children: React.ReactNode }) {
@@ -33,8 +31,6 @@ export function TRPCReactProvider({ children }: { children: React.ReactNode }) {
   const [trpcClient] = useState(() =>
     createTRPCClient<AppRouter>({
       links: [
-        // Requests made together travel together and are answered together, which is right
-        // unless one is much slower than the rest: a query marked `ALONE` goes by itself.
         splitLink({
           condition: (operation) => operation.context.alone === true,
           true: httpLink({ url: `${getBaseUrl()}/api/trpc` }),

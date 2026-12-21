@@ -6,13 +6,11 @@ import { Text } from "./text";
 
 type Props = {
   title: string;
-  /** Pulling down asks again. */
   refreshing?: boolean;
   onRefresh?: () => void;
   children: ReactNode;
 };
 
-/** A tab's screen: its name set large, then what it holds, scrolling under the tab bar. */
 export function Screen({ title, refreshing = false, onRefresh, children }: Props) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();

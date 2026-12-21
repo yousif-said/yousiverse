@@ -44,7 +44,6 @@ async function addTitles() {
   };
 }
 
-/** Puts a title in a person's library as finished and rates it, in quarter points. */
 async function finishAndRate(
   person: Person,
   mediaId: string,
@@ -106,7 +105,6 @@ describe("public profiles", () => {
     await ada.caller.library.save({ mediaId: ids.matrix, status: "finished", rating: 30 });
     await ada.caller.library.save({ mediaId: ids.hades, status: "want", visibility: "private" });
 
-    // Asking to see it as others do narrows the owner's view and nobody else's.
     for (const reader of [signedIn, ada.caller]) {
       const entries = await reader.profiles.library({ username: "ada", asOthers: true });
       expect(entries.map(({ title, status }) => ({ title, status }))).toEqual([
@@ -151,6 +149,7 @@ describe("public profiles", () => {
         type: "movie",
         providerId: "603",
         title: "The Matrix",
+        releaseDate: null,
         releaseYear: 1999,
         posterUrl: "https://image.tmdb.org/t/p/original/matrix.jpg",
         backdropUrl: null,
@@ -160,7 +159,6 @@ describe("public profiles", () => {
         status: "finished",
         rating: 36,
       },
-      // Neither Ada's rating of one episode nor Grace's rating of the show is Ada's rating of it.
       expect.objectContaining({ title: "Severance", status: "in_progress", rating: null }),
     ]);
   });
@@ -223,6 +221,7 @@ describe("public profiles", () => {
       "posterAspect",
       "posterUrl",
       "providerId",
+      "releaseDate",
       "releaseYear",
       "title",
       "type",
@@ -387,7 +386,6 @@ describe("public profiles", () => {
       const ada = await signedInAs("Ada");
       await ada.caller.library.save({ mediaId: ids.show, status: "in_progress" });
       await ada.caller.ratings.save({ target: { episodeId: ids.episode }, value: 40 });
-      // Rating a title puts it in the library; taking it out again leaves the rating behind.
       await ada.caller.ratings.save({ target: { mediaId: ids.matrix }, value: 40 });
       await ada.caller.library.remove({ mediaId: ids.matrix });
 
