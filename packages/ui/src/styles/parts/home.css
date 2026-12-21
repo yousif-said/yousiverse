@@ -203,7 +203,7 @@
     line-height: 1.6;
   }
 
-  .card > div {
+  .card__body {
     padding-inline: 4px;
   }
   .card__meta {

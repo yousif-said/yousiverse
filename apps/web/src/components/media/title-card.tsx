@@ -26,8 +26,10 @@ export function TitleCard({ title, meta, why, status }: Props) {
   const isShow = title.type === "tv";
   return (
     <article className="card" style={{ "--ratio": ratioOf(title) } as CSSProperties}>
-      <Artwork title={title} status={status} decorative={!isShow} />
-      <div>
+      <div className="card__art">
+        <Artwork title={title} status={status} decorative={!isShow} />
+      </div>
+      <div className="card__body">
         {!isShow && (
           <Link className="card__title" href={mediaPath(title.type, title.providerId)}>
             {title.title}

@@ -68,8 +68,9 @@
       box-shadow 0.3s var(--ease);
   }
 
-  .card:hover .art {
+  .card__art:hover .art {
     rotate: var(--tilt, 0deg);
+    transition-delay: 80ms;
   }
 
   .nav a[aria-current="page"]:not(:has(.badge))::after {

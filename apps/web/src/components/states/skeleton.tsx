@@ -76,7 +76,7 @@ export function CardBones({ type }: { type: MediaType }) {
   return (
     <div className="card" style={{ "--ratio": ratioOf({ type }) } as CSSProperties}>
       <div className={`art art--${type} skel`} />
-      <div>
+      <div className="card__body">
         <Bone as="text" width="78%" />
         <Bone as="text" width="46%" className="mt-2" />
       </div>

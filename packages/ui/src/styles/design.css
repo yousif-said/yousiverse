@@ -1270,7 +1270,7 @@
   }
 
   a.art:hover,
-  .card:hover .art,
+  .card__art:hover .art,
   .row:hover .art,
   .post__media:hover .art,
   .thread:hover .art,
@@ -1294,7 +1294,7 @@
       0 22px 44px -18px hsl(var(--h) calc(var(--s) * 1%) 50% / 0.6),
       var(--shadow-art);
   }
-  .card:hover .art {
+  .card__art:hover .art {
     transform: translateY(-3px);
   }
 
@@ -1306,6 +1306,11 @@
     flex: none;
     width: calc(var(--art-h) * var(--ratio));
     min-width: 0;
+  }
+  .card__art {
+    width: 100%;
+    height: var(--art-h);
+    flex: none;
   }
   .card .art {
     width: 100%;
@@ -1340,6 +1345,7 @@
   .shelf {
     position: relative;
     display: flex;
+    align-items: flex-start;
     gap: 20px;
     overflow-x: auto;
     padding: 6px var(--pad) 20px;
@@ -1370,6 +1376,7 @@
   }
   .wall {
     display: flex;
+    align-items: flex-start;
     flex-wrap: wrap;
     gap: 34px 22px;
   }
