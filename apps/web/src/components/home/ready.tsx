@@ -1,4 +1,5 @@
 import { ServiceMark } from "@/components/media/service-mark";
+import { StatusMenu } from "@/components/media/status-menu";
 import { Shelf, TitleCard } from "@/components/media/title-card";
 import { SectionHead } from "@/components/ui/section-head";
 import type { HomeSummary } from "@/lib/home";
@@ -18,10 +19,20 @@ export function Ready({ titles }: { titles: HomeSummary["ready"] }) {
             key={title.mediaId}
             title={title}
             meta={
-              <span className="svc svc--mini">
-                <ServiceMark name={service.name} logoUrl={service.logoUrl} />
-                {service.name}
-              </span>
+              <>
+                <span className="svc svc--mini">
+                  <ServiceMark name={service.name} logoUrl={service.logoUrl} />
+                  {service.name}
+                </span>
+                <span className="card__acts">
+                  <StatusMenu
+                    mediaId={title.mediaId}
+                    type={title.type}
+                    title={title.title}
+                    status="want"
+                  />
+                </span>
+              </>
             }
           />
         ))}

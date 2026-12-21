@@ -243,6 +243,7 @@
     color: var(--fg);
   }
   .card__menu--add,
+  .card__menu--status,
   .card__menu--hide {
     width: 24px;
     height: 22px;
@@ -260,6 +261,17 @@
     background: color-mix(in srgb, var(--good) 22%, transparent);
     color: var(--good);
     border-color: color-mix(in srgb, var(--good) 40%, transparent);
+  }
+  .card__menu--status {
+    color: var(--fg-2);
+    background: var(--surface-2);
+    border: 1px solid var(--line-strong);
+  }
+  .card__menu--status:hover,
+  .card__menu--status:focus-visible,
+  .card__menu--status[data-state="open"] {
+    background: var(--surface-3);
+    color: var(--fg);
   }
   .card__menu--hide {
     color: color-mix(in srgb, var(--warn) 86%, var(--fg));

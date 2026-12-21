@@ -1,9 +1,11 @@
 import { Medium } from "@/components/media/medium";
+import { StatusMenu } from "@/components/media/status-menu";
 import { Shelf, TitleCard } from "@/components/media/title-card";
 import { getViewer } from "@/components/shell/viewer";
 import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
 import { SectionHead } from "@/components/ui/section-head";
 import type { LibraryStatus } from "@/lib/library";
+import { getMarks } from "@/lib/marks";
 import type { MediaType } from "@/lib/media";
 import {
   PROFILE_TABS,
@@ -74,6 +76,10 @@ export async function ProfileView({
     queryClient.fetchQuery(trpc.profiles.stats.queryOptions({ username, asOthers })),
     getViewer(),
   ]);
+  const canEditStatus = Boolean(viewer && !asOthers);
+  const viewerMarks = canEditStatus
+    ? await getMarks(stats.highestRated.map((title) => title.mediaId))
+    : null;
 
   const counts: Record<ProfileTab, number> = {
     library: stats.counts.titles,
@@ -122,11 +128,23 @@ export async function ProfileView({
               <TitleCard
                 key={title.mediaId}
                 title={title}
+                status={isOwner ? undefined : viewerMarks?.status.get(title.mediaId)}
                 meta={
                   <>
                     <Medium type={title.type} label={false} />
                     <TheirScore value={title.rating} username={username} mine={isOwner} />
                     <span>{title.releaseYear ?? ""}</span>
+                    {viewerMarks && (
+                      <span className="card__acts">
+                        <StatusMenu
+                          mediaId={title.mediaId}
+                          type={title.type}
+                          title={title.title}
+                          status={viewerMarks.status.get(title.mediaId)}
+                          rating={viewerMarks.rating.get(title.mediaId) ?? null}
+                        />
+                      </span>
+                    )}
                   </>
                 }
               />
@@ -151,6 +169,7 @@ export async function ProfileView({
               username={username}
               isOwner={isOwner}
               asOthers={asOthers}
+              canEditStatus={canEditStatus}
               type={type}
               status={status}
               sort={sort}

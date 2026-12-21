@@ -3,6 +3,7 @@ import { cn } from "cn";
 import Link from "next/link";
 import { Artwork } from "@/components/media/artwork";
 import { Medium } from "@/components/media/medium";
+import { StatusMenu } from "@/components/media/status-menu";
 import { Shelf, TitleCard } from "@/components/media/title-card";
 import { SectionHead } from "@/components/ui/section-head";
 import { formatRuntime } from "@/lib/format";
@@ -118,6 +119,14 @@ function Where({ entry, today }: { entry: Entry; today: string }) {
     <>
       <Medium type={entry.type} label={false} />
       <span>{line?.text ?? statusLabel("in_progress", entry.type)}</span>
+      <span className="card__acts">
+        <StatusMenu
+          mediaId={entry.mediaId}
+          type={entry.type}
+          title={entry.title}
+          status="in_progress"
+        />
+      </span>
     </>
   );
 }

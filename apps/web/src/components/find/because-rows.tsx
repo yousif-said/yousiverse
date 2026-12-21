@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Medium } from "@/components/media/medium";
 import { Average } from "@/components/media/score";
+import { StatusMenu } from "@/components/media/status-menu";
 import { Shelf, TitleCard, YearMeta } from "@/components/media/title-card";
 import { TitleNames } from "@/components/media/title-names";
-import { WantFound } from "@/components/media/want-found";
 import { HeadBones, ShelfBones } from "@/components/states/skeleton";
 import { HideSuggestion, type Suggested } from "@/components/suggest/hide-suggestion";
 import { GenreFilter, genreNamed } from "@/components/ui/genre-filter";
@@ -19,7 +19,7 @@ type Suggestion = Suggested & { average: number | null };
 function SuggestionActions({ title }: { title: Suggested }) {
   return (
     <span className="card__acts">
-      <WantFound type={title.type} providerId={title.providerId} title={title.title} compact />
+      <StatusMenu type={title.type} providerId={title.providerId} title={title.title} />
       <HideSuggestion title={title} />
     </span>
   );

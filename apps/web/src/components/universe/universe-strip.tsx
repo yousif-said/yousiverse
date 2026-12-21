@@ -1,4 +1,5 @@
-import { TitleCard } from "@/components/media/title-card";
+import { StatusMenu } from "@/components/media/status-menu";
+import { TitleCard, YearMeta } from "@/components/media/title-card";
 import { SectionHead } from "@/components/ui/section-head";
 import { pluralize } from "@/lib/format";
 import { relationTo, universePath, universeProgress, universeTitle } from "@/lib/links";
@@ -10,7 +11,7 @@ export async function UniverseStrip({ mediaId }: { mediaId: string }) {
   if (!universe) return null;
 
   const { titles, links } = universe;
-  const { status } = await getMarks(titles.map((title) => title.mediaId));
+  const { status, rating } = await getMarks(titles.map((title) => title.mediaId));
   const mediums = new Set(titles.map((title) => title.type)).size;
   const summary = `${pluralize(titles.length, "title")} across ${pluralize(mediums, "medium", "mediums")}.`;
 
@@ -37,7 +38,24 @@ export async function UniverseStrip({ mediaId }: { mediaId: string }) {
                 {here ? "You are here" : relationTo(links, mediaId, title.mediaId)}
               </span>
               <span className="uni__rail" />
-              <TitleCard title={title} status={status.get(title.mediaId)} />
+              <TitleCard
+                title={title}
+                status={status.get(title.mediaId)}
+                meta={
+                  <>
+                    <YearMeta title={title} />
+                    <span className="card__acts">
+                      <StatusMenu
+                        mediaId={title.mediaId}
+                        type={title.type}
+                        title={title.title}
+                        status={status.get(title.mediaId)}
+                        rating={rating.get(title.mediaId) ?? null}
+                      />
+                    </span>
+                  </>
+                }
+              />
             </div>
           );
         })}

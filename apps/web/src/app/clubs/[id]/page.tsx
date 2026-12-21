@@ -7,6 +7,7 @@ import { FollowButton } from "@/components/follow-button";
 import { Thumb } from "@/components/media/artwork";
 import { Medium } from "@/components/media/medium";
 import { Average } from "@/components/media/score";
+import { StatusMenu } from "@/components/media/status-menu";
 import { Shelf, TitleCard } from "@/components/media/title-card";
 import { MemberName } from "@/components/member-name";
 import { PersonRow } from "@/components/people/person-row";
@@ -393,12 +394,24 @@ export default async function ClubPage(props: Props) {
                         <TitleCard
                           key={pick.mediaId}
                           title={pick}
+                          status={marks.status.get(pick.mediaId)}
                           meta={
                             <>
                               {!only && club.mediaTypes.length > 1 && (
                                 <Medium type={pick.type} label={false} />
                               )}
                               <ClubRating rating={pick.clubRating} />
+                              {viewer && (
+                                <span className="card__acts">
+                                  <StatusMenu
+                                    mediaId={pick.mediaId}
+                                    type={pick.type}
+                                    title={pick.title}
+                                    status={marks.status.get(pick.mediaId)}
+                                    rating={marks.rating.get(pick.mediaId) ?? null}
+                                  />
+                                </span>
+                              )}
                             </>
                           }
                           why={

@@ -120,6 +120,13 @@ export const libraryRouter = router({
       });
     }),
 
+  ensure: protectedProcedure
+    .input(z.object({ type: z.enum(mediaTypes), providerId: z.string().min(1).max(20) }))
+    .mutation(async ({ ctx, input }) => {
+      const mediaId = await ensureImported(ctx.db, input, { later: ctx.later });
+      return { mediaId };
+    }),
+
   wantFound: protectedProcedure
     .input(z.object({ type: z.enum(mediaTypes), providerId: z.string().min(1).max(20) }))
     .mutation(async ({ ctx, input }) => {

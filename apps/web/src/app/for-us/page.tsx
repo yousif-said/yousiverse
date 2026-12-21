@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BecauseRowsPlaceholder } from "@/components/find/because-rows";
+import { StatusMenu } from "@/components/media/status-menu";
 import { Shelf, TitleCard, YearMeta } from "@/components/media/title-card";
 import { getViewer } from "@/components/shell/viewer";
 import { FriendPicker } from "@/components/suggest/friend-picker";
@@ -23,6 +24,7 @@ import {
   withMeFrom,
 } from "@/lib/for-us";
 import { formatRating } from "@/lib/format";
+import { getMarks } from "@/lib/marks";
 import { MEDIA_TYPES, type MediaType } from "@/lib/media";
 import { requireSession } from "@/lib/session";
 import { typesFrom, withTypes } from "@/lib/type-filter";
@@ -156,6 +158,7 @@ async function Together({
       ),
       getViewer(),
     ]);
+  const marks = await getMarks([...wanted, ...behind].map((title) => title.mediaId));
   const genreFilter = genres.length > 0 && (
     <div className="toolbar toolbar--first mt-4">
       <GenreFilter
@@ -221,7 +224,14 @@ async function Together({
                 meta={
                   <>
                     <YearMeta title={title} />
-                    <HideSuggestion title={title} />
+                    <span className="card__acts">
+                      <StatusMenu
+                        type={title.type}
+                        providerId={title.providerId}
+                        title={title.title}
+                      />
+                      <HideSuggestion title={title} />
+                    </span>
                   </>
                 }
                 why={
@@ -252,7 +262,21 @@ async function Together({
               <TitleCard
                 key={title.mediaId}
                 title={title}
-                meta={<YearMeta title={title} />}
+                status={marks.status.get(title.mediaId)}
+                meta={
+                  <>
+                    <YearMeta title={title} />
+                    <span className="card__acts">
+                      <StatusMenu
+                        mediaId={title.mediaId}
+                        type={title.type}
+                        title={title.title}
+                        status={marks.status.get(title.mediaId)}
+                        rating={marks.rating.get(title.mediaId) ?? null}
+                      />
+                    </span>
+                  </>
+                }
                 why={
                   <>
                     {wantedByLabel(title.wantedBy, title.everyone, me)}
@@ -265,7 +289,21 @@ async function Together({
               <TitleCard
                 key={title.mediaId}
                 title={title}
-                meta={<YearMeta title={title} />}
+                status={marks.status.get(title.mediaId)}
+                meta={
+                  <>
+                    <YearMeta title={title} />
+                    <span className="card__acts">
+                      <StatusMenu
+                        mediaId={title.mediaId}
+                        type={title.type}
+                        title={title.title}
+                        status={marks.status.get(title.mediaId)}
+                        rating={marks.rating.get(title.mediaId) ?? null}
+                      />
+                    </span>
+                  </>
+                }
                 why={`${wantedByLabel(title.wantedBy, false, me)}. ${alreadyLabel(title, me)}.`}
               />
             ))}

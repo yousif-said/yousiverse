@@ -2,17 +2,15 @@ import type { RouterOutputs } from "@yousiverse/api";
 import Link from "next/link";
 import { Medium } from "@/components/media/medium";
 import { Meter, Score } from "@/components/media/score";
+import { StatusMenu } from "@/components/media/status-menu";
 import { TitleCard, Wall } from "@/components/media/title-card";
 import { TitleRow } from "@/components/media/title-row";
-import { WantFound } from "@/components/media/want-found";
 import { Avatar } from "@/components/ui/avatar";
-import { Icon } from "@/components/ui/icon";
 import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
 import { Crumb } from "@/components/ui/page-header";
 import { SortMenu } from "@/components/ui/sort-menu";
 import { creatorPath, lineOfWork, ROLES, type Role, tradeOf } from "@/lib/creators";
 import { formatRating, pluralize } from "@/lib/format";
-import { STATUS_ICONS, statusLabel } from "@/lib/library";
 import { MEDIA, MEDIA_TYPES, type MediaType, mediaPath } from "@/lib/media";
 
 type Creator = RouterOutputs["creators"]["get"];
@@ -242,16 +240,15 @@ export function CreatorPage({ creator, type, role, sort, view }: Props) {
                       <Medium type={credit.type} label={false} />
                       <Score value={credit.rating} />
                       <span>{credit.releaseYear ?? "TBA"}</span>
-                      {!credit.status && (
-                        <span className="card__acts">
-                          <WantFound
-                            type={credit.type}
-                            providerId={credit.providerId}
-                            title={credit.title}
-                            compact
-                          />
-                        </span>
-                      )}
+                      <span className="card__acts">
+                        <StatusMenu
+                          type={credit.type}
+                          providerId={credit.providerId}
+                          title={credit.title}
+                          status={credit.status}
+                          rating={credit.rating}
+                        />
+                      </span>
                     </>
                   }
                 />
@@ -273,18 +270,14 @@ export function CreatorPage({ creator, type, role, sort, view }: Props) {
                     end={
                       <>
                         <Score value={credit.rating} />
-                        {credit.status ? (
-                          <span className="chip">
-                            <Icon name={STATUS_ICONS[credit.status]} size="sm" />
-                            {statusLabel(credit.status, credit.type)}
-                          </span>
-                        ) : (
-                          <WantFound
-                            type={credit.type}
-                            providerId={credit.providerId}
-                            title={credit.title}
-                          />
-                        )}
+                        <StatusMenu
+                          type={credit.type}
+                          providerId={credit.providerId}
+                          title={credit.title}
+                          status={credit.status}
+                          rating={credit.rating}
+                          variant="button"
+                        />
                       </>
                     }
                   />

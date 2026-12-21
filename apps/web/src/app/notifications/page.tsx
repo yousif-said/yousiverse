@@ -7,7 +7,7 @@ import { CameCard } from "@/components/alerts/came-card";
 import { NewAlertButton } from "@/components/alerts/new-alert-button";
 import { WaitingRow } from "@/components/alerts/waiting-row";
 import { Thumb } from "@/components/media/artwork";
-import { WantButton } from "@/components/media/want-button";
+import { StatusMenu } from "@/components/media/status-menu";
 import { MemberName } from "@/components/member-name";
 import { DismissRecommendation } from "@/components/notifications/dismiss-recommendation";
 import { MarkSeen } from "@/components/notifications/mark-seen";
@@ -27,7 +27,6 @@ import { SectionHead } from "@/components/ui/section-head";
 import { clubPath, discussionPath } from "@/lib/clubs";
 import { agoLabel, dayOf, midSentence } from "@/lib/days";
 import { pluralize } from "@/lib/format";
-import { STATUS_ICONS, statusLabel } from "@/lib/library";
 import { mediaPath } from "@/lib/media";
 import { requireSession } from "@/lib/session";
 import { getQueryClient, trpc } from "@/trpc/server";
@@ -340,14 +339,13 @@ async function Notifications({ tab }: { tab: Tab }) {
                     {each.note && <p className="act__quote">“{each.note}”</p>}
                   </div>
                   <div className="row__end">
-                    {each.status ? (
-                      <span className="chip" title="In your library">
-                        <Icon name={STATUS_ICONS[each.status]} size="sm" />
-                        {statusLabel(each.status, each.type)}
-                      </span>
-                    ) : (
-                      <WantButton mediaId={each.mediaId} type={each.type} title={each.title} />
-                    )}
+                    <StatusMenu
+                      mediaId={each.mediaId}
+                      type={each.type}
+                      title={each.title}
+                      status={each.status}
+                      variant="button"
+                    />
                     <DismissRecommendation id={each.id} title={each.title} />
                   </div>
                 </li>

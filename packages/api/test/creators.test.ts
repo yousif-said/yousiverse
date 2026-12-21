@@ -274,6 +274,17 @@ describe("creators.authorNamed", () => {
   });
 });
 
+describe("library.ensure", () => {
+  it("imports a catalog title and returns its mediaId without adding it to the library", async () => {
+    const ada = await signedInAs("Ada");
+
+    const { mediaId } = await ada.caller.library.ensure({ type: "movie", providerId: MATRIX });
+
+    expect(mediaId).toBeTruthy();
+    expect(await ada.caller.library.entry({ mediaId })).toBeNull();
+  });
+});
+
 describe("library.wantFound", () => {
   it("stores a title by its provider's id and puts it on the want list", async () => {
     const ada = await signedInAs("Ada");

@@ -3,11 +3,11 @@ import Link from "next/link";
 import { Thumb } from "@/components/media/artwork";
 import { Medium } from "@/components/media/medium";
 import { Average, Score } from "@/components/media/score";
+import { StatusMenu } from "@/components/media/status-menu";
 import { Icon } from "@/components/ui/icon";
 import type { Universe, UniverseTitle } from "@/lib/links";
 import { mediaPath } from "@/lib/media";
 import { basedOn, placeLine, placesOf, type Statuses, wayIn } from "@/lib/universe-layout";
-import { UniverseStatusControl } from "./universe-status-control";
 
 type Props = {
   universe: Universe;
@@ -87,11 +87,13 @@ export function UniverseList({ universe, shown, status, rating, average }: Props
                       </div>
                       <div className="stop__end">
                         <Score value={rating[title.mediaId]} />
-                        <UniverseStatusControl
+                        <StatusMenu
                           mediaId={title.mediaId}
                           type={title.type}
                           title={title.title}
                           status={mark}
+                          rating={rating[title.mediaId] ?? null}
+                          variant="button"
                         />
                       </div>
                     </li>

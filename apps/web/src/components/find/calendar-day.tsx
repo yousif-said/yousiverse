@@ -1,19 +1,19 @@
 import { cn } from "cn";
 import { Medium } from "@/components/media/medium";
+import { StatusMenu } from "@/components/media/status-menu";
 import { TitleRow } from "@/components/media/title-row";
-import { WantButton } from "@/components/media/want-button";
-import { Icon } from "@/components/ui/icon";
 import { type CalendarDay as Day, dayOfMonth, entryDetail, shortWeekday } from "@/lib/calendar";
 import { untilLabel } from "@/lib/days";
-import { type LibraryStatus, STATUS_ICONS, statusLabel } from "@/lib/library";
+import type { LibraryStatus } from "@/lib/library";
 
 type Props = {
   day: Day;
   today: string;
   statuses: Map<string, LibraryStatus>;
+  ratings: Map<string, number>;
 };
 
-export function CalendarDay({ day, today, statuses }: Props) {
+export function CalendarDay({ day, today, statuses, ratings }: Props) {
   const isToday = day.date === today;
   return (
     <div className={cn("day", isToday && "today")} id={`day-${day.date}`}>
@@ -39,14 +39,14 @@ export function CalendarDay({ day, today, statuses }: Props) {
               end={
                 <>
                   <span className="chip chip--line">{untilLabel(day.date, today)}</span>
-                  {status ? (
-                    <span className="chip" title="In your library">
-                      <Icon name={STATUS_ICONS[status]} size="sm" />
-                      {statusLabel(status, title.type)}
-                    </span>
-                  ) : (
-                    <WantButton mediaId={title.mediaId} type={title.type} title={title.title} />
-                  )}
+                  <StatusMenu
+                    mediaId={title.mediaId}
+                    type={title.type}
+                    title={title.title}
+                    status={status}
+                    rating={ratings.get(title.mediaId) ?? null}
+                    variant="button"
+                  />
                 </>
               }
             />

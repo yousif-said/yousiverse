@@ -1,11 +1,11 @@
 import { Medium } from "@/components/media/medium";
 import { Score } from "@/components/media/score";
+import { StatusMenu } from "@/components/media/status-menu";
 import { Shelf, TitleCard, Wall } from "@/components/media/title-card";
 import { Icon } from "@/components/ui/icon";
 import { SectionHead } from "@/components/ui/section-head";
 import { type LibraryStatus, SHELF_ORDER, STATUS_ICONS, STATUS_LABELS } from "@/lib/library";
 import { LIMITED_TO, type LibraryListEntry, progressLine } from "@/lib/library-view";
-import { EntryMenu } from "./entry-menu";
 
 type Props = {
   entries: LibraryListEntry[];
@@ -27,7 +27,15 @@ function EntryMeta({ entry, today }: { entry: LibraryListEntry; today: string })
           <span className="sr-only">{limitedTo.label}</span>
         </span>
       )}
-      <EntryMenu entry={entry} />
+      <span className="card__acts">
+        <StatusMenu
+          mediaId={entry.mediaId}
+          type={entry.type}
+          title={entry.title}
+          status={entry.status}
+          rating={entry.rating}
+        />
+      </span>
     </>
   );
 }

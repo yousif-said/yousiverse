@@ -1,3 +1,4 @@
+import { StatusMenu } from "@/components/media/status-menu";
 import { Shelf, TitleCard, YearMeta } from "@/components/media/title-card";
 import { TitleNames } from "@/components/media/title-names";
 import { HideSuggestion } from "@/components/suggest/hide-suggestion";
@@ -25,7 +26,14 @@ export async function BecauseYouRated() {
               meta={
                 <>
                   <YearMeta title={title} />
-                  <HideSuggestion title={title} />
+                  <span className="card__acts">
+                    <StatusMenu
+                      type={title.type}
+                      providerId={title.providerId}
+                      title={title.title}
+                    />
+                    <HideSuggestion title={title} />
+                  </span>
                 </>
               }
               why={
@@ -61,7 +69,10 @@ export async function BecauseYouRated() {
             meta={
               <>
                 <YearMeta title={title} />
-                <HideSuggestion title={title} />
+                <span className="card__acts">
+                  <StatusMenu type={title.type} providerId={title.providerId} title={title.title} />
+                  <HideSuggestion title={title} />
+                </span>
               </>
             }
           />

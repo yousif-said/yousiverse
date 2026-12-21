@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PhoneFilters } from "@/components/library/phone-filters";
 import { Thumb } from "@/components/media/artwork";
 import { Medium } from "@/components/media/medium";
+import { StatusMenu } from "@/components/media/status-menu";
 import { TitleCard, Wall } from "@/components/media/title-card";
 import { Spoiler } from "@/components/title/spoiler";
 import { ClubTile } from "@/components/together/club-tile";
@@ -12,6 +13,7 @@ import { SortMenu } from "@/components/ui/sort-menu";
 import { agoLabel, dayOf } from "@/lib/days";
 import { formatRating } from "@/lib/format";
 import { LIBRARY_STATUSES, type LibraryStatus, STATUS_LABELS, statusLabel } from "@/lib/library";
+import { getMarks } from "@/lib/marks";
 import { MEDIA, type MediaType, mediaPath } from "@/lib/media";
 import {
   PROFILE_SORT_LABELS,
@@ -32,6 +34,7 @@ type Owner = {
 };
 
 type LibraryProps = Owner & {
+  canEditStatus?: boolean;
   type?: MediaType;
   status?: LibraryStatus;
   sort?: ProfileSort;
@@ -89,6 +92,7 @@ export async function ProfileLibrary({
   username,
   isOwner,
   asOthers,
+  canEditStatus = false,
   type,
   status,
   sort = "rating",
@@ -101,6 +105,8 @@ export async function ProfileLibrary({
     queryClient.fetchQuery(trpc.profiles.stats.queryOptions({ username, asOthers })),
   ]);
   const entries = found.slice(0, shown);
+  const viewerMarks =
+    canEditStatus && !isOwner ? await getMarks(entries.map((entry) => entry.mediaId)) : null;
   const filtered = Boolean(type || status);
 
   return (
@@ -192,11 +198,25 @@ export async function ProfileLibrary({
             <TitleCard
               key={entry.mediaId}
               title={entry}
+              status={isOwner ? undefined : viewerMarks?.status.get(entry.mediaId)}
               meta={
                 <>
                   {!type && <Medium type={entry.type} label={false} />}
                   <TheirScore value={entry.rating} username={username} mine={isOwner} />
                   <span>{statusLabel(entry.status, entry.type)}</span>
+                  {canEditStatus && (
+                    <span className="card__acts">
+                      <StatusMenu
+                        mediaId={entry.mediaId}
+                        type={entry.type}
+                        title={entry.title}
+                        status={isOwner ? entry.status : viewerMarks?.status.get(entry.mediaId)}
+                        rating={
+                          isOwner ? entry.rating : (viewerMarks?.rating.get(entry.mediaId) ?? null)
+                        }
+                      />
+                    </span>
+                  )}
                 </>
               }
             />

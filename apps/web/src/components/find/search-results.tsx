@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { StatusMenu } from "@/components/media/status-menu";
 import { TitleCard, Wall, YearMeta } from "@/components/media/title-card";
 import { WallBones } from "@/components/states/skeleton";
 import { Avatar } from "@/components/ui/avatar";
@@ -85,6 +86,14 @@ export async function TitleResults({ query, type, preview }: ResultsProps) {
               <>
                 <YearMeta title={result} />
                 {result.authors?.[0] && <span>{result.authors[0]}</span>}
+                <span className="card__acts">
+                  <StatusMenu
+                    type={result.type}
+                    providerId={result.providerId}
+                    title={result.title}
+                    status={result.status}
+                  />
+                </span>
               </>
             }
           />

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Thumb } from "@/components/media/artwork";
 import { Medium } from "@/components/media/medium";
 import { Meter, Score } from "@/components/media/score";
-import { WantButton } from "@/components/media/want-button";
+import { StatusMenu } from "@/components/media/status-menu";
 import { MemberName } from "@/components/member-name";
 import { AddListTitles } from "@/components/together/add-found";
 import { CopyLinkButton } from "@/components/together/copy-link-button";
@@ -19,7 +19,6 @@ import { Crumb, PageHeader } from "@/components/ui/page-header";
 import { SortMenu } from "@/components/ui/sort-menu";
 import { VisibilityChip } from "@/components/ui/visibility-chip";
 import { pluralize } from "@/lib/format";
-import { STATUS_ICONS, statusLabel } from "@/lib/library";
 import { getMarks } from "@/lib/marks";
 import { isMediaType, MEDIA, MEDIA_TYPES, type MediaType, mediaPath } from "@/lib/media";
 import { previewOf } from "@/lib/preview";
@@ -245,22 +244,18 @@ export default async function ListPage({ params, searchParams }: Props) {
                     <div className="row__sub">
                       <Medium type={item.type} />
                       <span>{item.releaseYear ?? ""}</span>
-                      {status && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="inline-flex items-center gap-1">
-                            <Icon name={STATUS_ICONS[status]} size="sm" />
-                            {statusLabel(status, item.type)}
-                          </span>
-                        </>
-                      )}
                     </div>
                   </div>
                   <div className="row__end">
                     <Score value={marks.rating.get(item.mediaId)} />
-                    {!status && (
-                      <WantButton mediaId={item.mediaId} type={item.type} title={item.title} />
-                    )}
+                    <StatusMenu
+                      mediaId={item.mediaId}
+                      type={item.type}
+                      title={item.title}
+                      status={status}
+                      rating={marks.rating.get(item.mediaId) ?? null}
+                      variant="button"
+                    />
                     {canReorder && (
                       <MoveListItemButtons
                         listId={list.id}

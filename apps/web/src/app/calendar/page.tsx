@@ -75,7 +75,13 @@ async function Calendar({ type }: { type: Exclude<MediaType, "book"> | undefined
                 </h2>
               </div>
               {days.map((day) => (
-                <CalendarDay key={day.date} day={day} today={today} statuses={marks.status} />
+                <CalendarDay
+                  key={day.date}
+                  day={day}
+                  today={today}
+                  statuses={marks.status}
+                  ratings={marks.rating}
+                />
               ))}
             </section>
           ))}

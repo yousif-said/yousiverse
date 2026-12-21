@@ -4,8 +4,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { Artwork } from "@/components/media/artwork";
 import { Medium } from "@/components/media/medium";
+import { StatusMenu } from "@/components/media/status-menu";
 import { Shelf, TitleCard, Wall, YearMeta } from "@/components/media/title-card";
-import { WantFound } from "@/components/media/want-found";
 import { HeadBones, ShelfBones } from "@/components/states/skeleton";
 import { FilterToggle } from "@/components/ui/filter-toggle";
 import { GenreFilter, genreNamed } from "@/components/ui/genre-filter";
@@ -76,13 +76,13 @@ async function Spotlight({ type, genre, unseen }: SpotlightProps) {
               View title
               <Icon name="arrow-r" size="sm" />
             </Link>
-            {!candidate.status && (
-              <WantFound
-                type={candidate.type}
-                providerId={candidate.providerId}
-                title={candidate.title}
-              />
-            )}
+            <StatusMenu
+              type={candidate.type}
+              providerId={candidate.providerId}
+              title={candidate.title}
+              status={candidate.status}
+              variant="button"
+            />
           </div>
         </div>
       </div>
@@ -154,16 +154,14 @@ async function DiscoverShelf({ kind, title, type, genre, unseen, expanded }: She
                 ) : (
                   <YearMeta title={found} />
                 )}
-                {!found.status && (
-                  <span className="card__acts">
-                    <WantFound
-                      type={found.type}
-                      providerId={found.providerId}
-                      title={found.title}
-                      compact
-                    />
-                  </span>
-                )}
+                <span className="card__acts">
+                  <StatusMenu
+                    type={found.type}
+                    providerId={found.providerId}
+                    title={found.title}
+                    status={found.status}
+                  />
+                </span>
               </>
             }
           />

@@ -14,9 +14,16 @@ import { RatingScale } from "./rating-scale";
 
 const MAX_REVIEW_LENGTH = 10_000;
 
+type FinishTarget = {
+  mediaId?: string;
+  type: MediaType;
+  providerId?: string;
+  title: string;
+};
+
 type Props = {
-  title: { mediaId: string; type: MediaType; title: string } | null;
-  onClose: (finished: boolean) => void;
+  title: FinishTarget | null;
+  onClose: (finished: boolean, mediaId?: string) => void;
 };
 
 export function FinishDialog({ title, onClose }: Props) {
@@ -24,15 +31,16 @@ export function FinishDialog({ title, onClose }: Props) {
   const reviewId = useId();
   const [rating, setRating] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
+  const ensure = useMutation(trpc.library.ensure.mutationOptions());
   const finish = useMutation(trpc.library.save.mutationOptions());
   const review = useMutation(trpc.reviews.save.mutationOptions());
-  const busy = finish.isPending || review.isPending;
+  const busy = ensure.isPending || finish.isPending || review.isPending;
   const done = title ? statusLabel("finished", title.type).toLowerCase() : "";
 
-  function close(finished: boolean) {
+  function close(finished: boolean, mediaId?: string) {
     setRating(null);
     setFailed(false);
-    onClose(finished);
+    onClose(finished, mediaId);
   }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -41,9 +49,17 @@ export function FinishDialog({ title, onClose }: Props) {
     const body = String(new FormData(event.currentTarget).get("review")).trim();
     if (!(await beforeFirstSave())) return;
     setFailed(false);
+    let id: string | null = title.mediaId ?? null;
     try {
-      await finish.mutateAsync({ mediaId: title.mediaId, status: "finished", rating });
-      if (body) await review.mutateAsync({ target: { mediaId: title.mediaId }, body });
+      if (!id && title.providerId) {
+        id = (await ensure.mutateAsync({ type: title.type, providerId: title.providerId })).mediaId;
+      }
+      if (!id) {
+        setFailed(true);
+        return;
+      }
+      await finish.mutateAsync({ mediaId: id, status: "finished", rating });
+      if (body) await review.mutateAsync({ target: { mediaId: id }, body });
     } catch {
       setFailed(true);
       return;
@@ -53,7 +69,7 @@ export function FinishDialog({ title, onClose }: Props) {
         <cite>{title.title}</cite>: {done}, rated {formatRating(rating)}
       </>,
     );
-    close(true);
+    close(true, id);
   }
 
   return (
