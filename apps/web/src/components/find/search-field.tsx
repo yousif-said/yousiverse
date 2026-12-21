@@ -20,6 +20,7 @@ export function SearchField({ initialQuery, type, people = false }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [value, setValue] = useState(initialQuery);
+  const inputRef = useRef<HTMLInputElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   useEffect(() => {
@@ -53,6 +54,7 @@ export function SearchField({ initialQuery, type, people = false }: Props) {
         <div className="pal__in searchbar">
           <Icon name="search" size="lg" />
           <input
+            ref={inputRef}
             id="search-q"
             name="q"
             type="search"
@@ -71,6 +73,20 @@ export function SearchField({ initialQuery, type, people = false }: Props) {
               search(next, DEBOUNCE_MS);
             }}
           />
+          {value.length > 0 && (
+            <button
+              type="button"
+              className="iconbtn iconbtn--sm"
+              aria-label="Clear search"
+              onClick={() => {
+                setValue("");
+                search("", 0);
+                inputRef.current?.focus();
+              }}
+            >
+              <Icon name="x" size="sm" />
+            </button>
+          )}
         </div>
       </form>
     </search>

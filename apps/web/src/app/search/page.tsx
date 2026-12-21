@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { KindChoice } from "@/components/find/kind-choice";
 import { SearchField } from "@/components/find/search-field";
 import {
   CreatorResults,
+  isSearchSort,
   NothingFound,
   ResultCount,
   ResultsPlaceholder,
   TitleResults,
+  TopMatch,
   UniverseResults,
 } from "@/components/find/search-results";
 import { type LinkChoice, LinkTabs } from "@/components/ui/link-tabs";
@@ -52,10 +55,13 @@ function TypeTabs({ query, selected }: { query: string; selected: MediaType | un
 }
 
 export default async function SearchPage({ searchParams }: PageProps<"/search">) {
-  const { q, type } = await searchParams;
+  const { q, type, sort: rawSort, view: rawView, hide } = await searchParams;
   const query = queryOf(q);
   const selected: SearchView | undefined =
     type === "creators" || isMediaType(type) ? type : undefined;
+  const sort = isSearchSort(rawSort) ? rawSort : "relevance";
+  const view = rawView === "list" ? "list" : "grid";
+  const unseen = hide === "library";
   await requireSession(searchPath(query, selected));
   const creatorsOnly = selected === "creators";
   const medium = creatorsOnly ? undefined : selected;
@@ -81,6 +87,11 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
             <>
               <TypeTabs query={query} selected={medium} />
               {!medium && (
+                <Suspense key={`top-${query}`}>
+                  <TopMatch query={query} />
+                </Suspense>
+              )}
+              {!medium && (
                 <Suspense key={`universes-${query}`}>
                   <UniverseResults query={query} />
                 </Suspense>
@@ -88,10 +99,17 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
 
               {sections.map((section) => (
                 <Suspense
-                  key={`${section}-${query}`}
-                  fallback={<ResultsPlaceholder type={section} />}
+                  key={`${section}-${query}-${sort}-${view}-${unseen}`}
+                  fallback={<ResultsPlaceholder type={section} preview={!medium} />}
                 >
-                  <TitleResults query={query} type={section} preview={!medium} />
+                  <TitleResults
+                    query={query}
+                    type={section}
+                    preview={!medium}
+                    sort={medium ? sort : "relevance"}
+                    view={medium ? view : "grid"}
+                    unseen={medium ? unseen : false}
+                  />
                 </Suspense>
               ))}
               {!medium && (
@@ -105,6 +123,20 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
       ) : (
         <div className="empty">
           <p>Search movies, shows, games, books, and creators</p>
+          <div className="search-empty-links">
+            <Link className="btn btn--soft btn--sm" href="/discover">
+              Discover
+            </Link>
+            <Link className="btn btn--soft btn--sm" href="/recommendations">
+              For you
+            </Link>
+            <Link className="btn btn--soft btn--sm" href="/youniverses">
+              Youniverses
+            </Link>
+            <Link className="btn btn--soft btn--sm" href="/people">
+              People
+            </Link>
+          </div>
         </div>
       )}
     </div>
