@@ -22,7 +22,7 @@ export function Ready({ titles }: { titles: HomeSummary["ready"] }) {
               <>
                 <span className="svc svc--mini">
                   <ServiceMark name={service.name} logoUrl={service.logoUrl} />
-                  {service.name}
+                  <span className="truncate">{service.name}</span>
                 </span>
                 <span className="card__acts">
                   <StatusMenu

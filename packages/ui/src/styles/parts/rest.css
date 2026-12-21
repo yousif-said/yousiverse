@@ -179,8 +179,8 @@
   }
   .skel--thumb {
     flex: none;
-    height: var(--art-h, 54px);
-    width: calc(var(--art-h, 54px) * var(--ratio, 0.667));
+    height: var(--art-h, 64px);
+    width: calc(var(--art-h, 64px) * var(--ratio, 0.667));
     border-radius: 3px;
   }
 
@@ -189,11 +189,11 @@
     margin: 17px 0;
   }
   .rel .skel--thumb {
-    --art-h: 64px;
+    --art-h: 74px;
     justify-self: center;
   }
   .wait .skel--thumb {
-    --art-h: 64px;
+    --art-h: 74px;
   }
 
   .main > .page[aria-busy="true"] {

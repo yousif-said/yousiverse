@@ -158,12 +158,16 @@
     padding: 0 9px 0 3px;
     border-radius: var(--r-sm);
     font-size: 12px;
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
   }
   .svc--mini .svc__mark {
     width: 20px;
     height: 20px;
     border-radius: var(--r-xs);
     font-size: 10px;
+    flex: none;
   }
 
   .door .brand span {
@@ -204,13 +208,34 @@
   }
 
   .card__body {
+    min-width: 0;
     padding-inline: 4px;
+    container-type: inline-size;
   }
   .card__meta {
     flex-wrap: nowrap;
-    gap: 6px;
+    gap: 5px;
+    min-width: 0;
+    max-width: 100%;
     min-height: 24px;
     white-space: nowrap;
+  }
+  .card__meta > :not(.card__acts) {
+    min-width: 0;
+  }
+  .card__meta > :is(.med, .score, .i),
+  .card__meta > span:has(> .i) {
+    flex: none;
+  }
+  .card__meta > span:not(.card__acts):not(.score):not(.med) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  @container (max-width: 132px) {
+    .card__meta {
+      flex-wrap: wrap;
+      row-gap: 4px;
+    }
   }
   .card__acts {
     margin-left: auto;
