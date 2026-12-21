@@ -1,6 +1,8 @@
 import { TRPCError } from "@trpc/server";
 import {
   books,
+  discoverTitles,
+  hiddenRecommendationSeeds,
   hiddenSuggestions,
   libraryEntries,
   media,
@@ -119,39 +121,62 @@ export const recommendationsRouter = router({
       ]);
 
       const seedIds = seeds.map((seed) => seed.mediaId);
-      const [listed, known, written, hidden] = await Promise.all([
-        readSimilar(ctx.db, seedIds),
-        ctx.db
-          .select({ type: media.type, providerId: media.providerId })
-          .from(media)
-          .where(
-            or(
-              inArray(
-                media.id,
-                ctx.db
-                  .select({ mediaId: libraryEntries.mediaId })
-                  .from(libraryEntries)
-                  .where(eq(libraryEntries.userId, userId)),
-              ),
-              inArray(
-                media.id,
-                ctx.db
-                  .select({ mediaId: ratings.mediaId })
-                  .from(ratings)
-                  .where(eq(ratings.userId, userId)),
+      const [listed, known, written, hidden, hiddenSeeds, seedGenres, discoverPool] =
+        await Promise.all([
+          readSimilar(ctx.db, seedIds),
+          ctx.db
+            .select({ type: media.type, providerId: media.providerId })
+            .from(media)
+            .where(
+              or(
+                inArray(
+                  media.id,
+                  ctx.db
+                    .select({ mediaId: libraryEntries.mediaId })
+                    .from(libraryEntries)
+                    .where(eq(libraryEntries.userId, userId)),
+                ),
+                inArray(
+                  media.id,
+                  ctx.db
+                    .select({ mediaId: ratings.mediaId })
+                    .from(ratings)
+                    .where(eq(ratings.userId, userId)),
+                ),
               ),
             ),
-          ),
-        ctx.db
-          .select({ mediaId: books.mediaId, authors: books.authors })
-          .from(books)
-          .where(inArray(books.mediaId, seedIds)),
-        ctx.db
-          .select({ type: hiddenSuggestions.type, providerId: hiddenSuggestions.providerId })
-          .from(hiddenSuggestions)
-          .where(eq(hiddenSuggestions.userId, userId)),
-      ]);
+          ctx.db
+            .select({ mediaId: books.mediaId, authors: books.authors })
+            .from(books)
+            .where(inArray(books.mediaId, seedIds)),
+          ctx.db
+            .select({ type: hiddenSuggestions.type, providerId: hiddenSuggestions.providerId })
+            .from(hiddenSuggestions)
+            .where(eq(hiddenSuggestions.userId, userId)),
+          ctx.db
+            .select({ mediaId: hiddenRecommendationSeeds.mediaId })
+            .from(hiddenRecommendationSeeds)
+            .where(eq(hiddenRecommendationSeeds.userId, userId)),
+          ctx.db
+            .select({ id: media.id, genres: media.genres })
+            .from(media)
+            .where(inArray(media.id, seedIds)),
+          ctx.db
+            .selectDistinctOn([discoverTitles.type, discoverTitles.providerId], {
+              type: discoverTitles.type,
+              providerId: discoverTitles.providerId,
+              title: discoverTitles.title,
+              releaseYear: discoverTitles.releaseYear,
+              posterUrl: discoverTitles.posterUrl,
+              backdropUrl: discoverTitles.backdropUrl,
+              genres: discoverTitles.genres,
+            })
+            .from(discoverTitles)
+            .orderBy(discoverTitles.type, discoverTitles.providerId, asc(discoverTitles.position))
+            .limit(300),
+        ]);
 
+      const hiddenSeedIds = new Set(hiddenSeeds.map((row) => row.mediaId));
       const taken = new Set([...known, ...hidden].map(keyOf));
       const authorOf = new Map(written.map((book) => [book.mediaId, book.authors[0] ?? null]));
       const open = listed.filter((title) => !taken.has(keyOf(title)));
@@ -183,6 +208,7 @@ export const recommendationsRouter = router({
       }
 
       const suggested = liked.flatMap((seed) => {
+        if (hiddenSeedIds.has(seed.mediaId)) return [];
         const titles = (rowOf.get(seed.mediaId) ?? [])
           .slice(0, TITLES_PER_ROW)
           .map((entry) => entry.title);
@@ -234,15 +260,75 @@ export const recommendationsRouter = router({
                 .where(and(inArray(media.id, [...reasonOf.keys()]), hasPage))
                 .orderBy(asc(media.title)),
             );
-      const linked = across
+      const universeLinked = across
         .flatMap(({ genres, ...title }) => {
           const seed = reasonOf.get(title.mediaId);
           const wanted = seed && seed.type !== title.type && !taken.has(keyOf(title));
           return wanted && asked({ type: title.type, genres })
-            ? { ...title, because: seed.title }
+            ? {
+                ...title,
+                because: seed.title,
+                matchKind: "universe" as const,
+                sharedGenres: [] as string[],
+              }
             : [];
         })
         .slice(0, MAX_LINKED);
+
+      const usedLinkedKeys = new Set(universeLinked.map(keyOf));
+      const genresBySeed = new Map(seedGenres.map((row) => [row.id, genresOf(row.genres)]));
+      const tasteCandidates: {
+        type: (typeof mediaTypes)[number];
+        providerId: string;
+        title: string;
+        releaseYear: number | null;
+        posterUrl: string | null;
+        backdropUrl: string | null;
+        because: string;
+        matchKind: "taste";
+        sharedGenres: string[];
+        score: number;
+      }[] = [];
+
+      for (const candidate of discoverPool) {
+        const key = keyOf(candidate);
+        if (taken.has(key) || usedLinkedKeys.has(key)) continue;
+        if (!asked({ type: candidate.type, genres: candidate.genres })) continue;
+        const candGenres = new Set(genresOf(candidate.genres));
+        if (candGenres.size === 0) continue;
+        let bestSeed: (typeof liked)[number] | null = null;
+        let bestShared: string[] = [];
+        for (const seed of liked) {
+          if (seed.type === candidate.type || hiddenSeedIds.has(seed.mediaId)) continue;
+          const sg = genresBySeed.get(seed.mediaId) ?? [];
+          const shared = sg.filter((g) => candGenres.has(g));
+          if (shared.length > bestShared.length) {
+            bestShared = shared;
+            bestSeed = seed;
+          }
+        }
+        if (bestSeed && bestShared.length >= 2) {
+          tasteCandidates.push({
+            type: candidate.type,
+            providerId: candidate.providerId,
+            title: candidate.title,
+            releaseYear: candidate.releaseYear,
+            posterUrl: candidate.posterUrl,
+            backdropUrl: candidate.backdropUrl,
+            because: bestSeed.title,
+            matchKind: "taste",
+            sharedGenres: bestShared.slice(0, 2),
+            score: bestShared.length * 10 + bestSeed.rating,
+          });
+        }
+      }
+
+      const tasteLinked = tasteCandidates
+        .sort((a, b) => b.score - a.score || a.title.localeCompare(b.title))
+        .slice(0, Math.max(0, MAX_LINKED - universeLinked.length))
+        .map(({ score: _score, ...item }) => item);
+
+      const linked = [...universeLinked, ...tasteLinked];
 
       return {
         picks,
@@ -304,6 +390,44 @@ export const recommendationsRouter = router({
       .from(hiddenSuggestions)
       .where(eq(hiddenSuggestions.userId, ctx.session.user.id))
       .orderBy(desc(hiddenSuggestions.hiddenAt), asc(hiddenSuggestions.id)),
+  ),
+
+  hideSeed: protectedProcedure
+    .input(z.object({ mediaId: z.uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db
+        .insert(hiddenRecommendationSeeds)
+        .values({ userId: ctx.session.user.id, mediaId: input.mediaId })
+        .onConflictDoNothing();
+    }),
+
+  restoreSeed: protectedProcedure
+    .input(z.object({ mediaId: z.uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      await ctx.db
+        .delete(hiddenRecommendationSeeds)
+        .where(
+          and(
+            eq(hiddenRecommendationSeeds.userId, ctx.session.user.id),
+            eq(hiddenRecommendationSeeds.mediaId, input.mediaId),
+          ),
+        );
+    }),
+
+  hiddenSeeds: protectedProcedure.query(({ ctx }) =>
+    ctx.db
+      .select({
+        mediaId: media.id,
+        type: media.type,
+        providerId: media.providerId,
+        title: media.title,
+        releaseYear: media.releaseYear,
+        hiddenAt: hiddenRecommendationSeeds.hiddenAt,
+      })
+      .from(hiddenRecommendationSeeds)
+      .innerJoin(media, eq(media.id, hiddenRecommendationSeeds.mediaId))
+      .where(eq(hiddenRecommendationSeeds.userId, ctx.session.user.id))
+      .orderBy(desc(hiddenRecommendationSeeds.hiddenAt)),
   ),
 
   friends: protectedProcedure.query(async ({ ctx }) =>

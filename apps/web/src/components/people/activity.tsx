@@ -5,6 +5,7 @@ import { Post } from "@/components/together/post";
 import { Icon } from "@/components/ui/icon";
 import { agoLabel } from "@/lib/days";
 import { getQueryClient, trpc } from "@/trpc/server";
+import { OlderActivity } from "./older-activity";
 
 export async function Activity({ before }: { before: string | undefined }) {
   const feed = await getQueryClient().fetchQuery(trpc.feed.following.queryOptions({ before }));
@@ -43,14 +44,7 @@ export async function Activity({ before }: { before: string | undefined }) {
           </ul>
         </Fragment>
       ))}
-      {feed.olderThan && (
-        <Link
-          className="btn btn--soft mt-6"
-          href={`/people?before=${encodeURIComponent(feed.olderThan)}#people-activity`}
-        >
-          Older activity
-        </Link>
-      )}
+      {feed.olderThan && <OlderActivity initialCursor={feed.olderThan} />}
     </>
   );
 }

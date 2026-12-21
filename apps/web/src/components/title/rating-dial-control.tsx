@@ -10,7 +10,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { beforeFirstSave } from "@/components/ui/first-save";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
-import { formatRating, pluralize } from "@/lib/format";
+import { formatRating } from "@/lib/format";
 import { profilePath } from "@/lib/profile";
 import type { RatingTarget } from "@/lib/targets";
 import { useTRPC } from "@/trpc/client";
@@ -31,8 +31,8 @@ type Props = {
 };
 
 const SAVED_SHOWN_MS = 1800;
+const DIALOG_CLOSES_AFTER_MS = 1100;
 const HALF_POINTS = Array.from({ length: MAX_RATING / 2 + 1 }, (_, index) => index);
-const outOfTen = (quarterPoints: number) => (quarterPoints / 4).toFixed(1);
 
 function Histogram({ bars, value }: { bars: number[]; value: number | null }) {
   const peak = Math.max(...bars, 1);
@@ -54,8 +54,8 @@ export function RatingDialControl({
   initialValue,
   bars,
   following,
-  average,
-  count,
+  average: _average,
+  count: _count,
   alsoDone,
   keptBy,
   inDialog,
@@ -94,14 +94,13 @@ export function RatingDialControl({
     setFailed(false);
     try {
       const done = await save.mutateAsync({ target, value });
-      if (done.finished || done.watched) toast(alsoDone);
-      else if (inDialog) toast("Rating saved");
+      if (!inDialog && (done.finished || done.watched)) toast(alsoDone);
     } catch {
       setFailed(true);
       return;
     }
     settle(value, "Saved");
-    inDialog?.onSaved();
+    if (inDialog) setTimeout(inDialog.onSaved, DIALOG_CLOSES_AFTER_MS);
   }
 
   async function clear() {
@@ -132,8 +131,6 @@ export function RatingDialControl({
   }
 
   const rated = value !== null;
-  const followingAverage =
-    following.reduce((sum, rating) => sum + rating.value, 0) / (following.length || 1);
 
   const dial = (
     <section className="dial" aria-label="Your rating">
@@ -225,21 +222,8 @@ export function RatingDialControl({
         </p>
       )}
 
-      <div className="dial__foot">
-        {average === null ? (
-          <span>No ratings yet.</span>
-        ) : (
-          <span>
-            Everyone <b>{outOfTen(average)}</b> from {pluralize(count, "rating")}
-          </span>
-        )}
-        {following.length > 0 && (
-          <span>
-            Following <b>{outOfTen(followingAverage)}</b> from{" "}
-            {pluralize(following.length, "rating")}
-          </span>
-        )}
-        <span className="dimmer" style={{ marginLeft: "auto" }}>
+      <div className="dial__foot dial__foot--tight">
+        <span className="dimmer">
           {rated && !clearable && !unsaved
             ? keptBy === "review"
               ? "To clear your rating, delete your review first"

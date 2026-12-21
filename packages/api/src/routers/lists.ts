@@ -223,7 +223,7 @@ export const listsRouter = router({
       .from(listItems)
       .innerJoin(media, eq(media.id, listItems.mediaId))
       .where(eq(listItems.listId, list.id))
-      .orderBy(listItems.createdAt, media.title);
+      .orderBy(sql`${listItems.position} asc nulls last`, listItems.createdAt, media.title);
 
     const { userId: _userId, ...publicFields } = list;
     return {
@@ -311,5 +311,22 @@ export const listsRouter = router({
       await ctx.db
         .delete(listItems)
         .where(and(eq(listItems.listId, input.listId), eq(listItems.mediaId, input.mediaId)));
+    }),
+
+  reorder: protectedProcedure
+    .input(z.object({ listId, mediaIds: z.array(mediaId).max(500) }))
+    .mutation(async ({ ctx, input }) => {
+      await requireOwnList(ctx.db, ctx.session.user.id, input.listId);
+      await ctx.db.transaction(async (tx) => {
+        for (let index = 0; index < input.mediaIds.length; index++) {
+          const itemMediaId = input.mediaIds[index];
+          if (!itemMediaId) continue;
+          await tx
+            .update(listItems)
+            .set({ position: index })
+            .where(and(eq(listItems.listId, input.listId), eq(listItems.mediaId, itemMediaId)));
+        }
+        await tx.update(lists).set({ updatedAt: sql`now()` }).where(eq(lists.id, input.listId));
+      });
     }),
 });

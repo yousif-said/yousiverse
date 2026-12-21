@@ -4,8 +4,6 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { Artwork } from "@/components/media/artwork";
 import { Medium } from "@/components/media/medium";
-import { Meter } from "@/components/media/score";
-import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { daysBetween, shortDate, usToday } from "@/lib/days";
 import { pluralize } from "@/lib/format";
@@ -13,9 +11,6 @@ import type { LibraryEntry } from "@/lib/library";
 import type { MediaType } from "@/lib/media";
 import { type TitleArt, tonedClass, toneStyle } from "@/lib/titles";
 import { universePath } from "@/lib/universes";
-import type { FollowedRating } from "./friends-panel";
-import { ProgressLine } from "./progress";
-import { RecommendButton } from "./recommend-button";
 import { StatusControl } from "./status-control";
 
 const RELEASE_LABELS: Record<MediaType, string> = {
@@ -31,27 +26,12 @@ type Props = {
   by: React.ReactNode;
   tagline: string | null;
   comingOn: string | null;
-  average: number | null;
-  ratingCount: number;
-  followed: FollowedRating[];
   universe: { id: string; name: string } | null;
   entry: LibraryEntry | null;
   rated: boolean;
 };
 
-export function Hero({
-  title,
-  meta,
-  by,
-  tagline,
-  comingOn,
-  average,
-  ratingCount,
-  followed,
-  universe,
-  entry,
-  rated,
-}: Props) {
+export function Hero({ title, meta, by, tagline, comingOn, universe, entry, rated }: Props) {
   const isShow = title.type === "tv";
   const behind = title.backdropUrl ?? title.posterUrl;
 
@@ -98,32 +78,23 @@ export function Hero({
               entry={entry && { status: entry.status, visibility: entry.visibility }}
               rated={rated}
             />
-            <RecommendButton mediaId={title.mediaId} title={title.title} />
           </div>
-          {entry && <ProgressLine entry={entry} />}
-          <Stats
-            type={title.type}
-            comingOn={comingOn}
-            average={average}
-            ratingCount={ratingCount}
-            followed={followed}
-            universe={universe}
-          />
+          <Stats type={title.type} comingOn={comingOn} universe={universe} />
         </div>
       </div>
     </header>
   );
 }
 
-type StatsProps = Pick<Props, "comingOn" | "average" | "ratingCount" | "followed" | "universe"> & {
+type StatsProps = Pick<Props, "comingOn" | "universe"> & {
   type: MediaType;
 };
 
-function Stats({ type, comingOn, average, ratingCount, followed, universe }: StatsProps) {
-  if (!comingOn && average === null && followed.length === 0 && !universe) return null;
+function Stats({ type, comingOn, universe }: StatsProps) {
+  if (!comingOn && !universe) return null;
   return (
     <div className="hero__stats">
-      {comingOn ? (
+      {comingOn && (
         <>
           <div className="stat">
             <span className="label">{RELEASE_LABELS[type]}</span>
@@ -134,37 +105,6 @@ function Stats({ type, comingOn, average, ratingCount, followed, universe }: Sta
             <b>{pluralize(daysBetween(usToday(), comingOn), "day")}</b>
           </div>
         </>
-      ) : (
-        average !== null && (
-          <div className="stat">
-            <span className="label">Everyone</span>
-            <b>
-              <Meter value={(average / 40) * 100} />
-              {(average / 4).toFixed(1)}
-              <span className="sr-only"> out of 10, from {pluralize(ratingCount, "rating")}</span>
-            </b>
-          </div>
-        )
-      )}
-      {followed.length > 0 && (
-        <div className="stat">
-          <span className="label">Following</span>
-          <b>
-            <span className="avs">
-              {followed.slice(0, 4).map(({ username, name, picture }) => (
-                <Avatar
-                  key={username}
-                  username={username}
-                  name={name}
-                  picture={picture}
-                  size={26}
-                  linked
-                />
-              ))}
-            </span>
-            <span className="sr-only">{pluralize(followed.length, "rating")}</span>
-          </b>
-        </div>
       )}
       {universe && (
         <Link className="stat" href={universePath(universe.id)}>

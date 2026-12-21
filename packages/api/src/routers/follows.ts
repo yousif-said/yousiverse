@@ -1,6 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import type { Database } from "@yousiverse/db";
-import { follows, profiles, users } from "@yousiverse/db/schema";
+import { follows, libraryEntries, profiles, ratings, users } from "@yousiverse/db/schema";
 import { and, count, desc, eq, gte, inArray, isNull, ne, notInArray, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
@@ -10,7 +10,7 @@ import { notBlocked } from "../visibility";
 import { howMany, profileOf, requireProfileOwner } from "./profiles";
 
 const MAX_PEOPLE_SHOWN = 200;
-const MAX_SUGGESTIONS = 6;
+const MAX_SUGGESTIONS = 12;
 const MAX_NEWS = 50;
 const RECENT_MS = 30 * 24 * 60 * 60 * 1000;
 
@@ -134,7 +134,7 @@ export const followsRouter = router({
       .where(eq(follows.followerId, viewerId));
     const person = { username: profiles.username, name: users.name, picture: shownPicture };
 
-    const [followers, followedByFollowed] = await Promise.all([
+    const [followers, followedByFollowed, activeOverlap] = await Promise.all([
       ctx.db
         .select(person)
         .from(follows)
@@ -162,19 +162,84 @@ export const followsRouter = router({
             notBlocked(viewerId, follows.followedId),
           ),
         )
-        // Grouped by the two keys, so everything selected from either row may be.
         .groupBy(profiles.userId, users.id)
         .orderBy(desc(count()), profiles.username)
-        // Some of these may also follow the viewer, and are then listed once, as followers.
+        .limit(MAX_SUGGESTIONS * 2),
+      ctx.db
+        .select({
+          ...person,
+          sharedCount: sql<number>`(select count(*)::int from ${libraryEntries} as theirs inner join ${libraryEntries} as mine on mine.media_id = theirs.media_id and mine.user_id = ${viewerId} where theirs.user_id = ${profiles.userId} and theirs.visibility = 'public')`,
+          ratingCount: sql<number>`(select count(*)::int from ${ratings} where ${ratings.userId} = ${profiles.userId} and ${ratings.episodeId} is null)`,
+        })
+        .from(profiles)
+        .innerJoin(users, eq(users.id, profiles.userId))
+        .where(
+          and(
+            ne(profiles.userId, viewerId),
+            notInArray(profiles.userId, followed),
+            notBlocked(viewerId, profiles.userId),
+            sql`exists (select 1 from ${libraryEntries} where ${libraryEntries.userId} = ${profiles.userId} and ${libraryEntries.visibility} = 'public')`,
+          ),
+        )
+        .orderBy(
+          sql`(select count(*) from ${libraryEntries} as theirs inner join ${libraryEntries} as mine on mine.media_id = theirs.media_id and mine.user_id = ${viewerId} where theirs.user_id = ${profiles.userId} and theirs.visibility = 'public') desc`,
+          sql`(select count(*) from ${ratings} where ${ratings.userId} = ${profiles.userId} and ${ratings.episodeId} is null) desc`,
+          profiles.username,
+        )
         .limit(MAX_SUGGESTIONS * 2),
     ]);
 
-    const alreadyListed = new Set(followers.map((follower) => follower.username));
-    return [
-      ...followers.map((follower) => ({ ...follower, followsYou: true })),
-      ...followedByFollowed
-        .filter((other) => !alreadyListed.has(other.username))
-        .map((other) => ({ ...other, followsYou: false })),
-    ].slice(0, MAX_SUGGESTIONS);
+    const statsByName = new Map(
+      activeOverlap.map((entry) => [
+        entry.username,
+        { sharedCount: entry.sharedCount, ratingCount: entry.ratingCount },
+      ]),
+    );
+    const seen = new Set<string>();
+    const results: {
+      username: string;
+      name: string | null;
+      picture: string | null;
+      followsYou: boolean;
+      sharedCount: number;
+      ratingCount: number;
+    }[] = [];
+
+    for (const follower of followers) {
+      if (seen.has(follower.username)) continue;
+      seen.add(follower.username);
+      const stats = statsByName.get(follower.username);
+      results.push({
+        ...follower,
+        followsYou: true,
+        sharedCount: stats?.sharedCount ?? 0,
+        ratingCount: stats?.ratingCount ?? 0,
+      });
+    }
+    for (const other of followedByFollowed) {
+      if (seen.has(other.username)) continue;
+      seen.add(other.username);
+      const stats = statsByName.get(other.username);
+      results.push({
+        ...other,
+        followsYou: false,
+        sharedCount: stats?.sharedCount ?? 0,
+        ratingCount: stats?.ratingCount ?? 0,
+      });
+    }
+    for (const active of activeOverlap) {
+      if (seen.has(active.username)) continue;
+      seen.add(active.username);
+      results.push({
+        username: active.username,
+        name: active.name,
+        picture: active.picture,
+        followsYou: false,
+        sharedCount: active.sharedCount,
+        ratingCount: active.ratingCount,
+      });
+    }
+
+    return results.slice(0, MAX_SUGGESTIONS);
   }),
 });

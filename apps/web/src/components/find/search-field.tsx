@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { Icon } from "@/components/ui/icon";
 import { type SearchView, searchPath } from "@/lib/media";
 
@@ -19,7 +19,12 @@ const peoplePath = (query: string) =>
 export function SearchField({ initialQuery, type, people = false }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const [value, setValue] = useState(initialQuery);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => {
+    setValue(initialQuery);
+  }, [initialQuery]);
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
@@ -38,7 +43,7 @@ export function SearchField({ initialQuery, type, people = false }: Props) {
         action={people ? "/people" : "/search"}
         onSubmit={(event) => {
           event.preventDefault();
-          search(String(new FormData(event.currentTarget).get("q") ?? ""), 0);
+          search(value, 0);
         }}
       >
         {type && <input type="hidden" name="type" value={type} />}
@@ -51,7 +56,7 @@ export function SearchField({ initialQuery, type, people = false }: Props) {
             id="search-q"
             name="q"
             type="search"
-            defaultValue={initialQuery}
+            value={value}
             placeholder={
               people ? "Search users" : type === "creators" ? "Search creators" : "Search titles"
             }
@@ -60,7 +65,11 @@ export function SearchField({ initialQuery, type, people = false }: Props) {
             autoFocus={!people || initialQuery !== ""}
             maxLength={people ? 50 : 100}
             aria-busy={isPending}
-            onChange={(event) => search(event.currentTarget.value, DEBOUNCE_MS)}
+            onChange={(event) => {
+              const next = event.currentTarget.value;
+              setValue(next);
+              search(next, DEBOUNCE_MS);
+            }}
           />
         </div>
       </form>

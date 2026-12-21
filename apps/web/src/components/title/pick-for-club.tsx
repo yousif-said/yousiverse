@@ -5,6 +5,7 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogTitle,
   DialogTrigger,
@@ -30,6 +31,7 @@ type OwnClub = {
 
 type Props = {
   mediaId: string;
+  title: string;
   type: MediaType;
   clubs: OwnClub[];
 };
@@ -40,7 +42,7 @@ function saved(added: OwnClub[], removed: OwnClub[]): string {
   return added.length > 0 ? `Picked for ${only.name}` : `Removed from the picks of ${only.name}`;
 }
 
-export function PickForClub({ mediaId, type, clubs }: Props) {
+export function PickForClub({ mediaId, title, type, clubs }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -94,7 +96,10 @@ export function PickForClub({ mediaId, type, clubs }: Props) {
       <DialogContent>
         {clubs.length === 0 ? (
           <>
-            <DialogTitle>Pick for a club</DialogTitle>
+            <div>
+              <DialogTitle>Pick for a club</DialogTitle>
+              <DialogDescription>{title}</DialogDescription>
+            </div>
             <p className="dim">
               You are not in a club yet.{" "}
               <Link className="link" href="/clubs">
@@ -112,7 +117,10 @@ export function PickForClub({ mediaId, type, clubs }: Props) {
           </>
         ) : (
           <>
-            <DialogTitle>Pick for a club</DialogTitle>
+            <div>
+              <DialogTitle>Pick for a club</DialogTitle>
+              <DialogDescription>{title}</DialogDescription>
+            </div>
             <ul className="rows">
               {clubs.map((club) => (
                 <CheckRow

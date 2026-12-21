@@ -143,9 +143,30 @@ describe("follows", () => {
     await marie.caller.follows.follow({ username: "ada" });
 
     expect(await ada.caller.follows.suggestions()).toEqual([
-      { username: "marie", name: "Marie", picture: null, followsYou: true },
-      { username: "alan", name: "Alan", picture: null, followsYou: false },
-      { username: "barbara", name: "Barbara", picture: null, followsYou: false },
+      {
+        username: "marie",
+        name: "Marie",
+        picture: null,
+        followsYou: true,
+        sharedCount: 0,
+        ratingCount: 0,
+      },
+      {
+        username: "alan",
+        name: "Alan",
+        picture: null,
+        followsYou: false,
+        sharedCount: 0,
+        ratingCount: 0,
+      },
+      {
+        username: "barbara",
+        name: "Barbara",
+        picture: null,
+        followsYou: false,
+        sharedCount: 0,
+        ratingCount: 0,
+      },
     ]);
   });
 
@@ -160,7 +181,14 @@ describe("follows", () => {
     await linus.caller.follows.follow({ username: "ada" });
 
     expect(await ada.caller.follows.suggestions()).toEqual([
-      { username: "linus", name: "Linus", picture: null, followsYou: true },
+      {
+        username: "linus",
+        name: "Linus",
+        picture: null,
+        followsYou: true,
+        sharedCount: 0,
+        ratingCount: 0,
+      },
     ]);
 
     await ada.caller.follows.follow({ username: "linus" });

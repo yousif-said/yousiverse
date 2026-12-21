@@ -2,12 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { TilesBones } from "@/components/states/skeleton";
-import { Avatar } from "@/components/ui/avatar";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { PageHeader } from "@/components/ui/page-header";
-import { UniverseTile } from "@/components/universe/universe-tile";
-import { creatorPath, tradeOf } from "@/lib/creators";
-import { pluralize } from "@/lib/format";
+import { SuggestUniverseDialog } from "@/components/universe/suggest-universe-dialog";
+import { CreatorSearchGrid, UniverseSearchGrid } from "@/components/universe/universe-search-grid";
 import { universeProgress } from "@/lib/links";
 import { requireSession } from "@/lib/session";
 import { getMarksOfAll } from "@/lib/universes";
@@ -39,6 +37,7 @@ export default async function YouniversesPage({ searchParams }: PageProps<"/youn
       <PageHeader
         title="Youniverses"
         lede="Franchises and creators mapped across movies, shows, games, and books"
+        actions={<SuggestUniverseDialog />}
       />
       <LinkTabs
         label="Kind of Youniverse"
@@ -72,30 +71,7 @@ async function Creators() {
       </div>
     );
   }
-  return (
-    <ul className="creators">
-      {creators.map((creator) => (
-        <li key={`${creator.kind}:${creator.id}`}>
-          <Link className="row" href={creatorPath(creator.kind, creator.id)}>
-            <Avatar
-              username={creator.name}
-              name={creator.name}
-              picture={creator.photoUrl}
-              title={creator.name}
-              size={48}
-            />
-            <span className="min-w-0">
-              <span className="row__title">{creator.name}</span>
-              <span className="row__sub block">
-                {tradeOf(creator.knownFor) ?? "Creator"} · {pluralize(creator.titles, "title")}
-                {creator.finished > 0 && ` · ${creator.finished} finished`}
-              </span>
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
+  return <CreatorSearchGrid items={creators} />;
 }
 
 async function Universes() {
@@ -104,22 +80,13 @@ async function Universes() {
     universes.flatMap((universe) => universe.titles.map((title) => title.mediaId)),
   );
 
+  if (universes.length === 0) return <NoUniverses />;
   return (
-    <>
-      {universes.length === 0 ? (
-        <NoUniverses />
-      ) : (
-        <div className="tiles">
-          {universes.map((universe) => (
-            <UniverseTile
-              key={universe.id}
-              universe={universe}
-              heading="h2"
-              finished={universeProgress(universe.titles, status).finished}
-            />
-          ))}
-        </div>
-      )}
-    </>
+    <UniverseSearchGrid
+      items={universes.map((universe) => ({
+        ...universe,
+        finished: universeProgress(universe.titles, status).finished,
+      }))}
+    />
   );
 }

@@ -1,9 +1,12 @@
+import { DRAWN_PREFIX, type Drawing } from "@yousiverse/api/drawings";
 import { cn } from "cn";
 import type { ReactNode } from "react";
+import { DrawnAvatar } from "@/components/people/drawn-avatars";
 import type { MediaType } from "@/lib/media";
 
 type Props = {
   types: MediaType[];
+  picture?: string | null;
   className?: string;
 };
 
@@ -65,7 +68,25 @@ const OBJECTS: Record<MediaType, ReactNode> = {
   ),
 };
 
-export function ClubBanner({ types, className }: Props) {
+export function ClubBanner({ types, picture, className }: Props) {
+  if (picture?.startsWith(DRAWN_PREFIX)) {
+    const drawing = picture.slice(DRAWN_PREFIX.length) as Drawing;
+    return (
+      <div className={cn("banner banner--picture", className)} aria-hidden="true">
+        <span className="inline-block size-18 overflow-hidden rounded-full">
+          <DrawnAvatar drawing={drawing} />
+        </span>
+      </div>
+    );
+  }
+  if (picture) {
+    return (
+      <div className={cn("banner banner--picture", className)} aria-hidden="true">
+        {/* biome-ignore lint/performance/noImgElement: club pictures are hosted externally on Vercel Blob. */}
+        <img className="club-banner-img" src={picture} alt="" />
+      </div>
+    );
+  }
   return (
     <div className={cn("banner", className)} data-worlds={types.length} aria-hidden="true">
       {types.map((type) => (

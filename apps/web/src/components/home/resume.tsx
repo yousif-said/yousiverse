@@ -1,7 +1,6 @@
 import { imageAt } from "@yousiverse/integrations/images";
 import { cn } from "cn";
 import Link from "next/link";
-import type { CSSProperties } from "react";
 import { Artwork } from "@/components/media/artwork";
 import { Medium } from "@/components/media/medium";
 import { Shelf, TitleCard } from "@/components/media/title-card";
@@ -61,11 +60,6 @@ function LeadTitle({ lead, today }: { lead: Lead; today: string }) {
           </p>
         ) : (
           line && <p className="resume__line">{line.text}</p>
-        )}
-        {line && line.percent !== null && (
-          <div className="bar" style={{ "--v": line.percent } as CSSProperties}>
-            <i />
-          </div>
         )}
         {episodeOut && (
           <LeadActions

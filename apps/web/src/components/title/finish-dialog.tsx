@@ -1,13 +1,7 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogTitle,
-} from "@yousiverse/ui/components/dialog";
+import { Dialog, DialogContent, DialogFooter, DialogTitle } from "@yousiverse/ui/components/dialog";
 import { cn } from "cn";
 import { useId, useState } from "react";
 import { beforeFirstSave } from "@/components/ui/first-save";
@@ -67,10 +61,7 @@ export function FinishDialog({ title, onClose }: Props) {
       <DialogContent>
         <form onSubmit={submit} className="contents">
           <div>
-            <DialogTitle>Rate it to mark it as {done}</DialogTitle>
-            <DialogDescription>
-              Your rating is what finishes <cite>{title?.title}</cite>; a review is up to you.
-            </DialogDescription>
+            <DialogTitle>Rate to mark as {done}</DialogTitle>
           </div>
           <div className="finish">
             <div className={cn("dial__num", rating === null && "is-empty")}>

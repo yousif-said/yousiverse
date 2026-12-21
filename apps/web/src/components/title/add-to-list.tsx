@@ -12,6 +12,7 @@ import {
 } from "@yousiverse/ui/components/dialog";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { MediaPicks } from "@/components/together/media-picks";
 import { useUsualVisibility } from "@/components/ui/first-save";
 import { Icon } from "@/components/ui/icon";
 import { Segmented } from "@/components/ui/segmented";
@@ -181,8 +182,10 @@ function NewList({ onCreated, onCancel }: NewListProps) {
   const nameId = useId();
   const descriptionId = useId();
   const visId = useId();
+  const typesId = useId();
   const usual = useUsualVisibility();
   const [visibility, setVisibility] = useState<Visibility>(usual);
+  const [mediaTypes, setMediaTypes] = useState<MediaType[]>([]);
   const [failed, setFailed] = useState(false);
   const create = useMutation(trpc.lists.create.mutationOptions());
   const nameField = useRef<HTMLInputElement>(null);
@@ -199,8 +202,9 @@ function NewList({ onCreated, onCancel }: NewListProps) {
         name,
         description: String(form.get("description")),
         visibility,
+        mediaTypes,
       });
-      onCreated({ id, name, visibility, itemCount: 0, mediaTypes: [], contains: false });
+      onCreated({ id, name, visibility, itemCount: 0, mediaTypes, contains: false });
     } catch {
       setFailed(true);
     }
@@ -241,6 +245,12 @@ function NewList({ onCreated, onCancel }: NewListProps) {
           value={visibility}
           onChange={setVisibility}
         />
+      </div>
+      <div className="field">
+        <span id={typesId}>
+          Media types <span className="hint">(optional)</span>
+        </span>
+        <MediaPicks labelledBy={typesId} value={mediaTypes} onChange={setMediaTypes} />
       </div>
       {failed && (
         <p role="alert" className="error">

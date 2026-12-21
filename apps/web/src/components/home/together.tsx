@@ -1,11 +1,9 @@
 import Link from "next/link";
-import { CameCard } from "@/components/alerts/came-card";
 import { Thumb } from "@/components/media/artwork";
-import { NewFollowers } from "@/components/people/new-followers";
 import { TheirScore } from "@/components/people/their-score";
 import { Spoiler } from "@/components/title/spoiler";
 import { Avatar } from "@/components/ui/avatar";
-import { Icon } from "@/components/ui/icon";
+import { Icon, type IconName } from "@/components/ui/icon";
 import { SectionHead } from "@/components/ui/section-head";
 import { clubPath, discussionPath } from "@/lib/clubs";
 import { agoLabel, dayOf, midSentence } from "@/lib/days";
@@ -18,7 +16,7 @@ function Activity({ item, today }: { item: ActivityItem; today: string }) {
   const titleHref = mediaPath(item.title.type, item.title.providerId);
   const episode = item.kind === "review" ? item.episode : null;
   return (
-    <li className="act">
+    <li className="act home-act">
       <Avatar
         username={item.username}
         name={item.personName}
@@ -26,7 +24,7 @@ function Activity({ item, today }: { item: ActivityItem; today: string }) {
         size={40}
         linked
       />
-      <div>
+      <div className="min-w-0">
         <p className="act__line">
           <Link href={profilePath(item.username)} className="who">
             <b>{item.username}</b>
@@ -43,7 +41,7 @@ function Activity({ item, today }: { item: ActivityItem; today: string }) {
           </Link>
           {item.rating !== null && (
             <>
-              {"  "}
+              {"  "}
               <TheirScore username={item.username} value={item.rating} />
             </>
           )}
@@ -65,97 +63,80 @@ function Activity({ item, today }: { item: ActivityItem; today: string }) {
 
 function FromFollowing({ summary }: { summary: HomeSummary }) {
   const { activity, followingCount, today } = summary;
-  if (activity.length === 0) {
-    return (
-      <div>
-        <SectionHead title="From users you follow" />
+  return (
+    <div className="home-panel">
+      <SectionHead
+        title="From users you follow"
+        more={activity.length > 0 ? { href: "/people", label: "All activity" } : undefined}
+      />
+      {activity.length === 0 ? (
         <div className="empty">
           <p>
             {followingCount > 0
-              ? "The users you follow have not added or reviewed anything you can see yet."
-              : "Follow users to see what they are watching, playing, and reading."}
+              ? "No recent activity from users you follow"
+              : "Follow users to see what they watch, play, and read"}
           </p>
           <Link className="btn btn--soft btn--sm" href="/people">
             <Icon name="feed" size="sm" />
             {followingCount > 0 ? "Find more users" : "Find users to follow"}
           </Link>
         </div>
-      </div>
-    );
-  }
-  return (
-    <div>
-      <SectionHead
-        title="From users you follow"
-        more={{ href: "/people", label: "All activity" }}
-      />
-      <ul>
-        {activity.map((item) => (
-          <Activity key={`${item.kind}:${item.id}`} item={item} today={today} />
-        ))}
-      </ul>
+      ) : (
+        <ul className="home-feed">
+          {activity.map((item) => (
+            <Activity key={`${item.kind}:${item.id}`} item={item} today={today} />
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
 
-function ClubDiscussions({ summary }: { summary: HomeSummary }) {
-  const { discussions, today } = summary;
+function NoteGroup({
+  title,
+  icon,
+  count,
+  href,
+  children,
+}: {
+  title: string;
+  icon: IconName;
+  count: number;
+  href: string;
+  children: React.ReactNode;
+}) {
   return (
-    <ul>
-      {discussions.map((thread) => (
-        <li key={thread.id}>
-          <Link className="thread thread--plain" href={discussionPath(thread.club.id, thread.id)}>
-            <div>
-              <div className="thread__t">{thread.title}</div>
-              <div className="thread__s">
-                <span className="thread__club">
-                  <Icon name="clubs" size="sm" />
-                  <span className="sr-only">In the club </span>
-                  {thread.club.name}
-                </span>
-                {thread.replyCount > 0 ? "last reply" : "started"}{" "}
-                {midSentence(agoLabel(dayOf(new Date(thread.activeAt)), today))}
-              </div>
-            </div>
-            <span className="thread__n">
-              <Icon name="msg" size="sm" />
-              {thread.replyCount}
-              <span className="sr-only">{thread.replyCount === 1 ? " reply" : " replies"}</span>
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <section className="notes__card" aria-label={title}>
+      <div className="notes__card-head">
+        <span className="notes__card-title">
+          <Icon name={icon} size="sm" />
+          {title}
+        </span>
+        <Link className="chip hover:opacity-80" href={href}>
+          {count}
+        </Link>
+      </div>
+      <ul className="notes__list">{children}</ul>
+    </section>
   );
 }
 
-function NewsRow({
+function NoteItem({
   href,
-  children,
-  sub,
+  primary,
+  secondary,
 }: {
   href: string;
-  children: React.ReactNode;
-  sub: string;
+  primary: string;
+  secondary: string;
 }) {
   return (
     <li>
-      <Link className="thread thread--plain" href={href}>
-        <div>
-          <div className="thread__t">{children}</div>
-          <div className="thread__s">{sub}</div>
-        </div>
+      <Link className="notes__item" href={href}>
+        <span className="notes__item-main">{primary}</span>
+        <span className="notes__item-sub">{secondary}</span>
       </Link>
     </li>
-  );
-}
-
-function Kind({ name, children }: { name: string; children: React.ReactNode }) {
-  return (
-    <section className="notes__kind" aria-label={name}>
-      <h3 className="label">{name}</h3>
-      {children}
-    </section>
   );
 }
 
@@ -167,6 +148,7 @@ export function Together({ summary }: { summary: HomeSummary }) {
     newCurrentPicks,
     newRecommendations,
     newReplies,
+    today,
   } = summary;
   const hasAlerts = cameThrough.length > 0;
   const hasClubNews = discussions.length + newCurrentPicks.length > 0;
@@ -180,77 +162,107 @@ export function Together({ summary }: { summary: HomeSummary }) {
       </section>
     );
   }
+
   return (
-    <section className="section duo">
+    <section className="section duo duo--balanced">
       <FromFollowing summary={summary} />
-      <div className="notes">
+      <div className="home-panel notes">
         <SectionHead title="Notifications" more={{ href: "/notifications", label: "See all" }} />
-        {hasFollowers && (
-          <Kind name="New followers">
-            <NewFollowers followers={newFollowers} />
-          </Kind>
-        )}
-        {hasAlerts && (
-          <Kind name="Available now">
-            {cameThrough.map((alert) => (
-              <CameCard
-                key={alert.id}
-                alert={{
-                  ...alert,
-                  triggeredAt: alert.triggeredAt ? new Date(alert.triggeredAt) : null,
-                }}
-              />
-            ))}
-          </Kind>
-        )}
-        {newRecommendations.length > 0 && (
-          <Kind name="Recommended to you">
-            <ul>
-              {newRecommendations.map((each) => (
-                <NewsRow
+        <div className="notes__grid">
+          {hasAlerts && (
+            <NoteGroup
+              title="Available now"
+              icon="bell"
+              count={cameThrough.length}
+              href="/notifications?show=alerts"
+            >
+              {cameThrough.slice(0, 2).map((alert) => (
+                <NoteItem
+                  key={alert.id}
+                  href="/notifications?show=alerts"
+                  primary={alert.title.title}
+                  secondary={alert.kind === "price_at_most" ? "Price dropped" : "Now streaming"}
+                />
+              ))}
+            </NoteGroup>
+          )}
+          {hasFollowers && (
+            <NoteGroup
+              title="New followers"
+              icon="user"
+              count={newFollowers.length}
+              href="/notifications?show=followers"
+            >
+              {newFollowers.slice(0, 2).map((follower) => (
+                <NoteItem
+                  key={follower.username}
+                  href={profilePath(follower.username)}
+                  primary={follower.name ?? follower.username}
+                  secondary={`@${follower.username}`}
+                />
+              ))}
+            </NoteGroup>
+          )}
+          {newRecommendations.length > 0 && (
+            <NoteGroup
+              title="Recommended"
+              icon="spark"
+              count={newRecommendations.length}
+              href="/notifications?show=recommended"
+            >
+              {newRecommendations.slice(0, 2).map((each) => (
+                <NoteItem
                   key={each.id}
                   href="/notifications?show=recommended"
-                  sub={`From ${each.fromName ?? each.from}`}
-                >
-                  <cite>{each.title}</cite>
-                </NewsRow>
+                  primary={each.title}
+                  secondary={`From ${each.fromName ?? each.from}`}
+                />
               ))}
-            </ul>
-          </Kind>
-        )}
-        {newReplies.length > 0 && (
-          <Kind name="Replies to your reviews">
-            <ul>
-              {newReplies.map((reply) => (
-                <NewsRow
+            </NoteGroup>
+          )}
+          {newReplies.length > 0 && (
+            <NoteGroup
+              title="Replies"
+              icon="msg"
+              count={newReplies.length}
+              href="/notifications?show=replies"
+            >
+              {newReplies.slice(0, 2).map((reply) => (
+                <NoteItem
                   key={reply.id}
                   href="/notifications?show=replies"
-                  sub={`${reply.authorName ?? reply.author ?? "A Yousiverse member"} replied`}
-                >
-                  <cite>{reply.title}</cite>
-                </NewsRow>
+                  primary={reply.title}
+                  secondary={`${reply.authorName ?? reply.author ?? "A member"} replied`}
+                />
               ))}
-            </ul>
-          </Kind>
-        )}
-        {hasClubNews && (
-          <Kind name="In your clubs">
-            {newCurrentPicks.length > 0 && (
-              <ul>
-                {newCurrentPicks.map((pick) => (
-                  <NewsRow
-                    key={pick.club.id}
-                    href={clubPath(pick.club.id)}
-                    sub={`${pick.club.name}: current pick`}
-                  >
-                    <cite>{pick.title}</cite>
-                  </NewsRow>
-                ))}
-              </ul>
-            )}
-            {discussions.length > 0 && <ClubDiscussions summary={summary} />}
-          </Kind>
-        )}
+            </NoteGroup>
+          )}
+          {hasClubNews && (
+            <NoteGroup
+              title="Clubs"
+              icon="clubs"
+              count={newCurrentPicks.length + discussions.length}
+              href="/notifications?show=clubs"
+            >
+              {newCurrentPicks.slice(0, 1).map((pick) => (
+                <NoteItem
+                  key={pick.club.id}
+                  href={clubPath(pick.club.id)}
+                  primary={pick.title}
+                  secondary={`${pick.club.name} · current pick`}
+                />
+              ))}
+              {discussions.slice(0, 2).map((thread) => (
+                <NoteItem
+                  key={thread.id}
+                  href={discussionPath(thread.club.id, thread.id)}
+                  primary={thread.title}
+                  secondary={`${thread.club.name} · ${midSentence(agoLabel(dayOf(new Date(thread.activeAt)), today))}`}
+                />
+              ))}
+            </NoteGroup>
+          )}
+        </div>
       </div>
     </section>
   );

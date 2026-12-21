@@ -93,10 +93,10 @@
     height: 30px;
     margin: 0 auto 16px;
     background:
-      radial-gradient(circle at 6px 22px, var(--movie) 2px, transparent 2.6px),
-      radial-gradient(circle at 22px 9px, var(--tv) 2.6px, transparent 3.2px),
-      radial-gradient(circle at 39px 20px, var(--game) 1.8px, transparent 2.4px),
-      radial-gradient(circle at 58px 6px, var(--book) 2.2px, transparent 2.8px),
+      radial-gradient(circle at 6px 22px, var(--movie) 2.3px, transparent 3px),
+      radial-gradient(circle at 22px 9px, var(--tv) 2.8px, transparent 3.5px),
+      radial-gradient(circle at 39px 20px, var(--game) 2.1px, transparent 2.8px),
+      radial-gradient(circle at 58px 6px, var(--book) 2.8px, transparent 3.5px),
       url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 30' fill='none' stroke='%23888' stroke-width='1' stroke-linecap='round'%3E%3Cpath d='M6 22 22 9l17 11 19-14' opacity='.55'/%3E%3C/svg%3E")
       center / contain no-repeat;
   }

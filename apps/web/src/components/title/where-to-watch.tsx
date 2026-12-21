@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { ServiceMark } from "@/components/media/service-mark";
 import { agoLabel, dayOf, midSentence, usToday } from "@/lib/days";
-import { formatPrice } from "@/lib/format";
+import { formatPrice, pluralize } from "@/lib/format";
 import { getQueryClient, trpc } from "@/trpc/server";
 import { ComingOut, NewTab, OffersLoading, OffersNote, OUTBOUND } from "./offers";
 import { AlertToggle } from "./offers-alert";
@@ -19,9 +19,6 @@ const ALERT_LABELS: Record<StreamingAlert, string> = {
   on_my_subscriptions: "Tell me when it's on my services",
   streamable: "Tell me when it can be streamed",
 };
-
-const listed = new Intl.ListFormat("en-US", { type: "conjunction" });
-const namesOf = (offers: Offer[]) => listed.format(offers.map((offer) => offer.service));
 
 function Tile({ offer }: { offer: Offer }) {
   return (
@@ -130,11 +127,11 @@ async function Offers({ title }: Props) {
               {offers.length === 0
                 ? "Not available in the US right now"
                 : elsewhere.length > 0
-                  ? `Streaming on ${namesOf(elsewhere)}`
+                  ? `On ${pluralize(elsewhere.length, "other service")}`
                   : ofKind("free").length > 0
                     ? "Available free with ads"
                     : ofKind("rent").length > 0 || ofKind("buy").length > 0
-                      ? "Only available to rent or buy"
+                      ? "Rent or buy only"
                       : "Not on any subscription"}
             </p>
           </div>

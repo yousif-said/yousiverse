@@ -3688,15 +3688,46 @@
   .ep__rated:hover {
     background: var(--surface-2);
   }
-  .season-rating {
+  .season-head {
     display: flex;
     align-items: center;
-    gap: 8px;
-    margin-left: auto;
-    flex: none;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 44px;
+    margin-top: 18px;
+    padding: 0 10px 12px;
+    border-bottom: 1px solid var(--line-strong);
+  }
+  .season-head__name {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    font: 700 18px / 1.2 var(--sans);
+  }
+  .season-head__name .hint {
+    font-weight: 500;
+  }
+  .season-head__rated {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 12px;
+    margin-right: -12px;
+    border-radius: 999px;
+    transition: background 0.15s;
+  }
+  .season-head__rated:hover {
+    background: var(--surface-2);
+  }
+  .season-head__rated .score {
+    font-size: 20px;
+  }
+  .season-head__rated .meter {
+    --sz: 24px;
+    --w: 3.5px;
   }
   @media (max-width: 480px) {
-    .season-rating .hint {
+    .season-head__rated .label {
       display: none;
     }
   }

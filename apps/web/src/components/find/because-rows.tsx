@@ -1,17 +1,18 @@
 import Link from "next/link";
-import { Thumb } from "@/components/media/artwork";
+import { Medium } from "@/components/media/medium";
 import { Average } from "@/components/media/score";
 import { Shelf, TitleCard, YearMeta } from "@/components/media/title-card";
 import { TitleNames } from "@/components/media/title-names";
+import { WantFound } from "@/components/media/want-found";
 import { HeadBones, ShelfBones } from "@/components/states/skeleton";
 import { HideSuggestion, type Suggested } from "@/components/suggest/hide-suggestion";
 import { GenreFilter, genreNamed } from "@/components/ui/genre-filter";
 import { Icon } from "@/components/ui/icon";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { SectionHead } from "@/components/ui/section-head";
-import { formatRating } from "@/lib/format";
-import { MEDIA, type MediaType, mediaPath } from "@/lib/media";
+import { MEDIA, type MediaType } from "@/lib/media";
 import { getQueryClient, trpc } from "@/trpc/server";
+import { BecauseRow } from "./because-row";
 
 type Suggestion = Suggested & { average: number | null };
 
@@ -78,25 +79,32 @@ export async function BecauseRows({ type, genre: genreAsked }: Props) {
       {incomplete && (
         <p role="status" className="note section">
           <Icon name="info" size="sm" />
-          <span>Some suggestions could not be loaded right now. Try again in a little while.</span>
+          <span>Some suggestions could not be loaded right now</span>
         </p>
       )}
 
       {picks.length > 0 && (
-        <section className="section" aria-labelledby="picks-h">
-          <SectionHead id="picks-h" title="Top picks for you" />
+        <section className="section fy-studio" aria-labelledby="picks-h">
+          <SectionHead id="picks-h" title="Top picks for you" sub="Matched across your favorites" />
           <Shelf>
             {picks.map((title) => (
-              <TitleCard
-                key={`${title.type}:${title.providerId}`}
-                title={title}
-                meta={<SuggestionMeta title={title} />}
-                why={
-                  <>
-                    Like <TitleNames names={title.because.slice(0, 2)} />
-                  </>
-                }
-              />
+              <div key={`${title.type}:${title.providerId}`} className="card__slot">
+                <TitleCard
+                  title={title}
+                  meta={<SuggestionMeta title={title} />}
+                  why={
+                    <>
+                      Like <TitleNames names={title.because.slice(0, 2)} />
+                    </>
+                  }
+                />
+                <WantFound
+                  type={title.type}
+                  providerId={title.providerId}
+                  title={title.title}
+                  compact
+                />
+              </div>
             ))}
           </Shelf>
         </section>
@@ -127,62 +135,66 @@ export async function BecauseRows({ type, genre: genreAsked }: Props) {
       )}
 
       {linked.length > 0 && (
-        <section className="section" aria-labelledby="linked-h">
-          <SectionHead id="linked-h" title="In other media" />
+        <section className="section fy-cross" aria-labelledby="linked-h">
+          <SectionHead
+            id="linked-h"
+            title="Across media"
+            sub="Universe links and genre matches in other media"
+          />
           <Shelf>
             {linked.map((title) => (
-              <TitleCard
-                key={`${title.type}:${title.providerId}`}
-                title={title}
-                meta={
-                  <>
-                    <YearMeta title={title} />
-                    <HideSuggestion title={title} />
-                  </>
-                }
-                why={
-                  <>
-                    From <TitleNames names={[title.because]} />
-                  </>
-                }
-              />
+              <div key={`${title.type}:${title.providerId}`} className="card__slot">
+                <TitleCard
+                  title={title}
+                  meta={
+                    <>
+                      <Medium type={title.type} label={false} />
+                      <YearMeta title={title} />
+                      <HideSuggestion title={title} />
+                    </>
+                  }
+                  why={
+                    title.matchKind === "universe" ? (
+                      <>
+                        From <TitleNames names={[title.because]} />
+                      </>
+                    ) : (
+                      <>
+                        Like <TitleNames names={[title.because]} />
+                        {title.sharedGenres.length > 0 && ` · ${title.sharedGenres.join(", ")}`}
+                      </>
+                    )
+                  }
+                />
+                <WantFound
+                  type={title.type}
+                  providerId={title.providerId}
+                  title={title.title}
+                  compact
+                />
+              </div>
             ))}
           </Shelf>
         </section>
       )}
 
-      {rows.map(({ seed, titles }) => {
-        const headingId = `because-${seed.type}-${seed.providerId}`;
-        const labelId = `${headingId}-label`;
-        return (
-          <section key={headingId} className="section" aria-labelledby={`${labelId} ${headingId}`}>
-            <SectionHead
-              id={headingId}
-              art={<Thumb title={seed} decorative />}
-              eyebrow={
-                <span className="label" id={labelId}>
-                  {seed.author ? `More by ${seed.author}` : "Because you rated"}
-                </span>
-              }
-              title={
-                <>
-                  <Link href={mediaPath(seed.type, seed.providerId)}>{seed.title}</Link>{" "}
-                  <span className="dimmer">{formatRating(seed.rating)}</span>
-                </>
-              }
-            />
-            <Shelf>
-              {titles.map((title) => (
-                <TitleCard
-                  key={`${title.type}:${title.providerId}`}
-                  title={title}
-                  meta={<SuggestionMeta title={title} />}
+      {rows.map(({ seed, titles }) => (
+        <BecauseRow key={`${seed.type}:${seed.providerId}`} seed={seed}>
+          <Shelf>
+            {titles.map((title) => (
+              <div key={`${title.type}:${title.providerId}`} className="card__slot">
+                <TitleCard title={title} meta={<SuggestionMeta title={title} />} />
+                <WantFound
+                  type={title.type}
+                  providerId={title.providerId}
+                  title={title.title}
+                  compact
                 />
-              ))}
-            </Shelf>
-          </section>
-        );
-      })}
+              </div>
+            ))}
+          </Shelf>
+        </BecauseRow>
+      ))}
     </>
   );
 }

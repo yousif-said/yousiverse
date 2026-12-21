@@ -12,6 +12,7 @@ import { toast } from "@/components/ui/toast";
 import type { Club } from "@/lib/clubs";
 import { useTRPC } from "@/trpc/client";
 import { type ClubDetails, ClubForm } from "./club-form";
+import { ClubPicturePicker } from "./club-picture-picker";
 
 type Props = {
   club: Club;
@@ -102,6 +103,11 @@ export function ClubSettings({ club, inviteLink }: Props) {
       </DialogTrigger>
       <DialogContent>
         <ClubForm heading="Edit club" club={club} submitLabel="Save changes" save={save}>
+          <ClubPicturePicker
+            clubId={club.id}
+            currentPicture={club.picture}
+            canUpload={club.canUploadPictures}
+          />
           <div className="field">
             <label htmlFor={inviteId}>Invite link</label>
             <Input

@@ -1,17 +1,20 @@
+import { imageAt } from "@yousiverse/integrations/images";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { Artwork } from "@/components/media/artwork";
 import { Medium } from "@/components/media/medium";
 import { Shelf, TitleCard, Wall, YearMeta } from "@/components/media/title-card";
 import { WantFound } from "@/components/media/want-found";
 import { HeadBones, ShelfBones } from "@/components/states/skeleton";
+import { FilterToggle } from "@/components/ui/filter-toggle";
 import { GenreFilter, genreNamed } from "@/components/ui/genre-filter";
 import { Icon } from "@/components/ui/icon";
 import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionHead } from "@/components/ui/section-head";
 import { shortDate } from "@/lib/days";
-import { isMediaType, MEDIA, MEDIA_TYPES, type MediaType } from "@/lib/media";
+import { isMediaType, MEDIA, MEDIA_TYPES, type MediaType, mediaPath } from "@/lib/media";
 import { requireSession } from "@/lib/session";
 import { getQueryClient, trpc } from "@/trpc/server";
 
@@ -35,6 +38,56 @@ function discoverPath(type?: MediaType, genre?: string, shelf?: Kind, unseen?: b
   if (shelf) params.set("shelf", shelf);
   if (unseen) params.set("hide", "library");
   return params.size > 0 ? `/discover?${params}` : "/discover";
+}
+
+type SpotlightProps = { type?: MediaType; genre?: string; unseen?: boolean };
+
+async function Spotlight({ type, genre, unseen }: SpotlightProps) {
+  const { titles } = await getQueryClient().fetchQuery(
+    trpc.discover.shelf.queryOptions({ kind: "trending", type, genre }),
+  );
+  const candidate = unseen ? titles.find((t) => !t.status) : titles[0];
+  if (!candidate) return null;
+  const href = mediaPath(candidate.type, candidate.providerId);
+  const bg = candidate.backdropUrl ?? candidate.posterUrl;
+
+  return (
+    <section className="disc-spot night" aria-label="Featured">
+      {bg && (
+        // biome-ignore lint/performance/noImgElement: provider CDNs serve sized images.
+        <img
+          className="disc-spot__bg"
+          src={imageAt(bg, candidate.backdropUrl ? "large" : "small")}
+          alt=""
+        />
+      )}
+      <div className="disc-spot__scrim" />
+      <div className="disc-spot__in">
+        <Artwork title={candidate} size="large" link={false} className="disc-spot__art" />
+        <div className="min-w-0 disc-spot__body">
+          <div className="disc-spot__eyebrow">
+            <span className="chip chip--line">Featured</span>
+            <Medium type={candidate.type} />
+            {candidate.releaseYear && <span className="mono">{candidate.releaseYear}</span>}
+          </div>
+          <h2 className="d2 disc-spot__title">{candidate.title}</h2>
+          <div className="disc-spot__acts">
+            <Link className="btn btn--primary" href={href}>
+              View title
+              <Icon name="arrow-r" size="sm" />
+            </Link>
+            {!candidate.status && (
+              <WantFound
+                type={candidate.type}
+                providerId={candidate.providerId}
+                title={candidate.title}
+              />
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
 }
 
 type ShelfProps = {
@@ -186,17 +239,18 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
           />
         </div>
         <div className="toolbar__group">
-          <Link
+          <FilterToggle
             href={discoverPath(type, genre, chosenShelf, !unseen)}
-            className={unseen ? "btn btn--primary btn--sm" : "btn btn--soft btn--sm"}
-            aria-pressed={unseen}
-            scroll={false}
-          >
-            {unseen && <Icon name="check" size="sm" />}
-            Hide in library
-          </Link>
+            active={unseen}
+            label="Not in my library"
+          />
         </div>
       </div>
+      {!chosenShelf && (
+        <Suspense fallback={null}>
+          <Spotlight type={type} genre={genre} unseen={unseen} />
+        </Suspense>
+      )}
       {shownShelves.map(({ kind, title }) => (
         <Suspense
           key={`${kind}-${type}-${genre}-${unseen}-${Boolean(chosenShelf)}`}

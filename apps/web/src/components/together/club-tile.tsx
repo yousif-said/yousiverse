@@ -27,7 +27,7 @@ export function ClubTile({ club, joined }: Props) {
       style={lead?.artHue == null ? PLAIN : toneStyle(lead)}
     >
       <div className="tile__body">
-        <ClubBanner types={club.mediaTypes} className="tile__banner" />
+        <ClubBanner types={club.mediaTypes} picture={club.picture} className="tile__banner" />
         {club.picks.length > 0 && (
           <div className="tile__art">
             {club.picks.map((pick) => (

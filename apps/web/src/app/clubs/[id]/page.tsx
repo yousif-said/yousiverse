@@ -89,12 +89,12 @@ function DiscussionRow({ clubId, discussion }: { clubId: string; discussion: Dis
   const lastActive = midSentence(agoLabel(dayOf(new Date(discussion.activeAt))));
   return (
     <li>
-      <Link className="thread" href={discussionPath(clubId, discussion.id)}>
+      <Link className="thread club-thread-card" href={discussionPath(clubId, discussion.id)}>
         {about ? (
           <Thumb title={about} link={false} />
         ) : (
-          <span className="thread__open" aria-hidden="true">
-            <Icon name="msg" />
+          <span className="thread__open club-hash" aria-hidden="true">
+            #
           </span>
         )}
         <div className="min-w-0">
@@ -105,7 +105,7 @@ function DiscussionRow({ clubId, discussion }: { clubId: string; discussion: Dis
                 <cite>{about.title}</cite>
               </>
             ) : (
-              <span>Open discussion</span>
+              <span>General</span>
             )}
           </div>
           <div className="thread__t">{discussion.title}</div>
@@ -159,308 +159,333 @@ export default async function ClubPage(props: Props) {
       <Ambient src={lead ? ambientOf(lead) : null} />
       <div className={cn("page", tonedClass(lead))} style={toneStyle(lead)}>
         <Crumb href="/clubs">Clubs</Crumb>
-        <ClubBanner types={club.mediaTypes} className="clubsky" />
-        <PageHeader
-          size="item"
-          title={club.name}
-          eyebrow={
+        <div className="club-server-head">
+          <ClubBanner types={club.mediaTypes} picture={club.picture} className="clubsky" />
+          <PageHeader
+            size="item"
+            title={club.name}
+            eyebrow={
+              <div className="tile__meta">
+                <span className="inline-flex gap-3">
+                  {club.mediaTypes.map((mediaType) => (
+                    <span key={mediaType} className={`med med--${mediaType}`}>
+                      <Icon name={MEDIA[mediaType].icon} size="sm" />
+                      {MEDIA[mediaType].label}
+                    </span>
+                  ))}
+                </span>
+                <AccessChip access={club.access} />
+              </div>
+            }
+            actions={
+              <>
+                {club.isMember && <InviteFriendsButton clubId={club.id} />}
+                {club.isOwner ? (
+                  <>
+                    <CopyLinkButton path={clubPath(club.id, club.inviteCode)}>
+                      <Icon name="link" />
+                      Copy invite link
+                    </CopyLinkButton>
+                    <ClubSettings
+                      club={club}
+                      inviteLink={`${await siteOrigin()}${clubPath(club.id, club.inviteCode)}`}
+                    />
+                  </>
+                ) : (
+                  (club.isMember || club.canJoin) && (
+                    <ClubMembership
+                      club={{ id: club.id, name: club.name, access: club.access }}
+                      isMember={club.isMember}
+                      invite={invite}
+                    />
+                  )
+                )}
+                {club.invitation && (
+                  <DeclineInvitationButton
+                    club={{ id: club.id, name: club.name }}
+                    leaveTo="/clubs"
+                  />
+                )}
+              </>
+            }
+          >
+            {club.description && <p className="lede whitespace-pre-line">{club.description}</p>}
             <div className="tile__meta">
-              <span className="inline-flex gap-3">
-                {club.mediaTypes.map((type) => (
-                  <span key={type} className={`med med--${type}`}>
-                    <Icon name={MEDIA[type].icon} size="sm" />
-                    {MEDIA[type].label}
-                  </span>
-                ))}
+              {club.members.length > 0 && (
+                <span className="avs">
+                  {club.members.slice(0, MEMBERS_IN_HEAD).map((member) => (
+                    <Avatar
+                      key={member.username}
+                      username={member.username}
+                      name={member.name}
+                      picture={member.picture}
+                      size={28}
+                      linked
+                    />
+                  ))}
+                </span>
+              )}
+              <span>
+                {pluralize(club.memberCount, "member")} · Admin:{" "}
+                {club.isOwner ? "you" : <MemberName username={club.owner} />}
               </span>
-              <AccessChip access={club.access} />
             </div>
-          }
-          actions={
-            <>
-              {club.isMember && <InviteFriendsButton clubId={club.id} />}
-              {club.isOwner ? (
-                <>
-                  <CopyLinkButton path={clubPath(club.id, club.inviteCode)}>
-                    <Icon name="link" />
-                    Copy invite link
-                  </CopyLinkButton>
-                  <ClubSettings
-                    club={club}
-                    inviteLink={`${await siteOrigin()}${clubPath(club.id, club.inviteCode)}`}
-                  />
-                </>
-              ) : (
-                (club.isMember || club.canJoin) && (
-                  <ClubMembership
-                    club={{ id: club.id, name: club.name, access: club.access }}
-                    isMember={club.isMember}
-                    invite={invite}
-                  />
-                )
-              )}
-              {club.invitation && (
-                <DeclineInvitationButton club={{ id: club.id, name: club.name }} leaveTo="/clubs" />
-              )}
-            </>
-          }
-        >
-          {club.description && <p className="lede whitespace-pre-line">{club.description}</p>}
-          <div className="tile__meta">
-            {club.members.length > 0 && (
-              <span className="avs">
-                {club.members.slice(0, MEMBERS_IN_HEAD).map((member) => (
-                  <Avatar
-                    key={member.username}
-                    username={member.username}
-                    name={member.name}
-                    picture={member.picture}
-                    size={28}
-                    linked
-                  />
-                ))}
-              </span>
-            )}
-            <span>
-              {pluralize(club.memberCount, "member")} · Admin:{" "}
-              {club.isOwner ? "you" : <MemberName username={club.owner} />}
-            </span>
-          </div>
-        </PageHeader>
+          </PageHeader>
+        </div>
+
         {club.invitation && (
           <p className="note mt-5">
             <Icon name="clubs" />
             <span>
-              <MemberName username={club.invitation.by} /> invited you to this club.
+              <MemberName username={club.invitation.by} /> invited you to this club
             </span>
           </p>
         )}
 
         {inside ? (
-          <>
-            {current && (
-              <section className="section" aria-labelledby="current-h">
-                <SectionHead title="Current pick" id="current-h" />
-                <div className="nowpick">
-                  <Thumb title={current} size="medium" decorative />
-                  <div className="min-w-0">
-                    <Link
-                      className="nowpick__title"
-                      href={mediaPath(current.type, current.providerId)}
-                    >
-                      {current.title}
-                    </Link>
-                    <div className="row__sub">
-                      <Medium type={current.type} />
-                      <span>{current.releaseYear ?? "TBA"}</span>
-                      <ClubRating rating={current.clubRating} />
-                    </div>
-                    {current.ratings.length > 0 && (
-                      <ul className="nowpick__ratings" aria-label="Members' ratings">
-                        {current.ratings.map((rating) => (
-                          <li key={rating.username}>
-                            <Avatar
-                              username={rating.username}
-                              name={rating.name}
-                              picture={rating.picture}
-                              size={26}
-                              linked
-                            />
-                            {rating.isViewer ? (
-                              <span>You</span>
-                            ) : (
-                              <MemberName username={rating.username} />
-                            )}
-                            <TheirScore
-                              username={rating.username}
-                              value={rating.value}
-                              mine={rating.isViewer}
-                            />
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    <div className="nowpick__acts">
-                      {current.discussion && (
-                        <Link
-                          className="btn btn--soft btn--sm"
-                          href={discussionPath(club.id, current.discussion.id)}
-                        >
-                          <Icon name="msg" size="sm" />
-                          {current.discussion.title}
-                        </Link>
+          <div className="club-workspace section">
+            <div className="club-main">
+              {current && (
+                <section className="panel club-spotlight" aria-labelledby="current-h">
+                  <SectionHead title="Pinned pick" id="current-h" />
+                  <div className="nowpick">
+                    <Thumb title={current} size="medium" decorative />
+                    <div className="min-w-0">
+                      <Link
+                        className="nowpick__title"
+                        href={mediaPath(current.type, current.providerId)}
+                      >
+                        {current.title}
+                      </Link>
+                      <div className="row__sub">
+                        <Medium type={current.type} />
+                        <span>{current.releaseYear ?? "TBA"}</span>
+                        <ClubRating rating={current.clubRating} />
+                      </div>
+                      {current.ratings.length > 0 && (
+                        <ul className="nowpick__ratings" aria-label="Members' ratings">
+                          {current.ratings.map((rating) => (
+                            <li key={rating.username}>
+                              <Avatar
+                                username={rating.username}
+                                name={rating.name}
+                                picture={rating.picture}
+                                size={26}
+                                linked
+                              />
+                              {rating.isViewer ? (
+                                <span>You</span>
+                              ) : (
+                                <MemberName username={rating.username} />
+                              )}
+                              <TheirScore
+                                username={rating.username}
+                                value={rating.value}
+                                mine={rating.isViewer}
+                              />
+                            </li>
+                          ))}
+                        </ul>
                       )}
-                      {club.isOwner && (
-                        <CurrentPickButton clubId={club.id} mediaId={null} title={current.title} />
-                      )}
+                      <div className="nowpick__acts">
+                        {current.discussion && (
+                          <Link
+                            className="btn btn--primary btn--sm"
+                            href={discussionPath(club.id, current.discussion.id)}
+                          >
+                            <Icon name="msg" size="sm" />
+                            Join discussion
+                          </Link>
+                        )}
+                        {club.isOwner && (
+                          <CurrentPickButton
+                            clubId={club.id}
+                            mediaId={null}
+                            title={current.title}
+                          />
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              </section>
-            )}
+                </section>
+              )}
 
-            <section className="section" aria-labelledby="discussions-h">
-              <SectionHead
-                title="Discussions"
-                id="discussions-h"
-                action={
-                  club.isMember ? (
-                    <StartDiscussionButton
-                      clubId={club.id}
-                      picks={picks.map(({ mediaId, title }) => ({ mediaId, title }))}
+              <section className="panel" aria-labelledby="discussions-h">
+                <SectionHead
+                  title="Channels & discussions"
+                  id="discussions-h"
+                  sub={pluralize(discussions.length, "thread")}
+                  action={
+                    club.isMember ? (
+                      <StartDiscussionButton
+                        clubId={club.id}
+                        picks={picks.map(({ mediaId, title }) => ({ mediaId, title }))}
+                      />
+                    ) : undefined
+                  }
+                />
+                {discussions.length === 0 ? (
+                  <div className="empty">
+                    <p>No discussions yet</p>
+                  </div>
+                ) : (
+                  <ul className="club-threads">
+                    {discussions.map((discussion) => (
+                      <DiscussionRow key={discussion.id} clubId={club.id} discussion={discussion} />
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              <section className="panel" aria-labelledby="picks-h">
+                <SectionHead
+                  title="Club picks"
+                  id="picks-h"
+                  sub={pluralize(picks.length, "pick")}
+                  action={
+                    club.isMember ? (
+                      <AddClubPick
+                        clubId={club.id}
+                        types={club.mediaTypes}
+                        added={picks.map(titleKey)}
+                      />
+                    ) : undefined
+                  }
+                />
+                {picks.length > 0 && club.mediaTypes.length > 1 && (
+                  <div className="toolbar toolbar--first">
+                    <LinkSegmented
+                      small
+                      label="Filter picks by medium"
+                      choices={[
+                        { href: picksOf(), label: "Everything", current: !only },
+                        ...club.mediaTypes.map((medium) => ({
+                          href: picksOf(medium),
+                          label: MEDIA[medium].label,
+                          current: medium === only,
+                          icon: MEDIA[medium].icon,
+                          iconClassName: `c-${medium}`,
+                        })),
+                      ]}
                     />
-                  ) : undefined
-                }
-              />
-              {discussions.length === 0 ? (
-                <div className="empty">
-                  <p>No discussions yet</p>
+                  </div>
+                )}
+                {picks.length === 0 ? (
+                  <div className="empty">
+                    <p>No picks yet</p>
+                  </div>
+                ) : shown.length === 0 ? (
+                  <div className="empty">
+                    <p>
+                      {only
+                        ? `No ${MEDIA[only].plural} picked yet`
+                        : "No picks match these filters"}
+                    </p>
+                    <Link className="btn btn--soft btn--sm" href={clubPath(club.id)}>
+                      Show every pick
+                    </Link>
+                  </div>
+                ) : (
+                  <Shelf>
+                    {shown.map((pick) => {
+                      const mine = marks.rating.get(pick.mediaId);
+                      return (
+                        <TitleCard
+                          key={pick.mediaId}
+                          title={pick}
+                          meta={
+                            <>
+                              {!only && club.mediaTypes.length > 1 && (
+                                <Medium type={pick.type} label={false} />
+                              )}
+                              <ClubRating rating={pick.clubRating} />
+                            </>
+                          }
+                          why={
+                            <>
+                              {mine !== undefined && `You ${formatRating(mine)} · `}
+                              picked by {pickedBy(pick)}
+                              {pick.isCurrent && " · pinned"}
+                              {club.isOwner && !pick.isCurrent && (
+                                <>
+                                  {" · "}
+                                  <CurrentPickButton
+                                    clubId={club.id}
+                                    mediaId={pick.mediaId}
+                                    title={pick.title}
+                                  />
+                                </>
+                              )}
+                              {pick.canRemove && (
+                                <>
+                                  {" · "}
+                                  <RemovePickButton
+                                    clubId={club.id}
+                                    mediaId={pick.mediaId}
+                                    title={pick.title}
+                                    mine={pick.addedBy === viewer?.username}
+                                  />
+                                </>
+                              )}
+                            </>
+                          }
+                        />
+                      );
+                    })}
+                  </Shelf>
+                )}
+              </section>
+            </div>
+
+            <aside className="club-rail" aria-label="Club members and info">
+              <section className="panel" aria-labelledby="members-h">
+                <div className="panel__head">
+                  <h2 className="panel__title" id="members-h">
+                    Members
+                  </h2>
+                  <span className="mono hint">{club.memberCount}</span>
                 </div>
-              ) : (
-                <ul>
-                  {discussions.map((discussion) => (
-                    <DiscussionRow key={discussion.id} clubId={club.id} discussion={discussion} />
+                <ul className="rows">
+                  {club.members.map((member) => (
+                    <PersonRow
+                      key={member.username}
+                      person={member}
+                      note={member.username === club.owner ? "Admin" : undefined}
+                    >
+                      {member.isViewer ? (
+                        <span className="chip">You</span>
+                      ) : (
+                        <FollowButton
+                          username={member.username}
+                          name={member.name}
+                          followsYou={member.followsYou}
+                          initiallyFollowing={member.isFollowing}
+                        />
+                      )}
+                    </PersonRow>
                   ))}
                 </ul>
-              )}
-            </section>
+              </section>
 
-            <section className="section" aria-labelledby="picks-h">
-              <SectionHead
-                title="Picks"
-                id="picks-h"
-                action={
-                  club.isMember ? (
-                    <AddClubPick
-                      clubId={club.id}
-                      types={club.mediaTypes}
-                      added={picks.map(titleKey)}
-                    />
-                  ) : undefined
-                }
-              />
-              {picks.length > 0 && club.mediaTypes.length > 1 && (
-                <div className="toolbar toolbar--first">
-                  <LinkSegmented
-                    small
-                    label="Filter picks by medium"
-                    choices={[
-                      { href: picksOf(), label: "Everything", current: !only },
-                      ...club.mediaTypes.map((medium) => ({
-                        href: picksOf(medium),
-                        label: MEDIA[medium].label,
-                        current: medium === only,
-                        icon: MEDIA[medium].icon,
-                        iconClassName: `c-${medium}`,
-                      })),
-                    ]}
-                  />
+              <section className="panel club-info" aria-label="Club summary">
+                <div className="club-info__row">
+                  <span className="hint">Picks</span>
+                  <b className="mono">{picks.length}</b>
                 </div>
-              )}
-              {picks.length === 0 ? (
-                <div className="empty">
-                  <p>No picks yet</p>
+                <div className="club-info__row">
+                  <span className="hint">Discussions</span>
+                  <b className="mono">{discussions.length}</b>
                 </div>
-              ) : shown.length === 0 ? (
-                <div className="empty">
-                  <p>
-                    {only ? `No ${MEDIA[only].plural} picked yet` : "No picks match these filters"}
-                  </p>
-                  <Link className="btn btn--soft btn--sm" href={clubPath(club.id)}>
-                    Show every pick
-                  </Link>
+                <div className="club-info__row">
+                  <span className="hint">Access</span>
+                  <AccessChip access={club.access} />
                 </div>
-              ) : (
-                <Shelf>
-                  {shown.map((pick) => {
-                    const mine = marks.rating.get(pick.mediaId);
-                    return (
-                      <TitleCard
-                        key={pick.mediaId}
-                        title={pick}
-                        meta={
-                          <>
-                            {!only && club.mediaTypes.length > 1 && (
-                              <Medium type={pick.type} label={false} />
-                            )}
-                            <ClubRating rating={pick.clubRating} />
-                          </>
-                        }
-                        why={
-                          <>
-                            {mine !== undefined && `You ${formatRating(mine)} · `}
-                            picked by {pickedBy(pick)}
-                            {pick.isCurrent && " · current pick"}
-                            {club.isOwner && !pick.isCurrent && (
-                              <>
-                                {" · "}
-                                <CurrentPickButton
-                                  clubId={club.id}
-                                  mediaId={pick.mediaId}
-                                  title={pick.title}
-                                />
-                              </>
-                            )}
-                            {pick.canRemove && (
-                              <>
-                                {" · "}
-                                <RemovePickButton
-                                  clubId={club.id}
-                                  mediaId={pick.mediaId}
-                                  title={pick.title}
-                                  mine={pick.addedBy === viewer?.username}
-                                />
-                              </>
-                            )}
-                          </>
-                        }
-                      />
-                    );
-                  })}
-                </Shelf>
-              )}
-            </section>
-
-            <section className="section" aria-labelledby="members-h">
-              <SectionHead
-                title="Members"
-                id="members-h"
-                sub={pluralize(club.memberCount, "member")}
-              />
-              <ul
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
-                  gap: "0 40px",
-                }}
-              >
-                {club.members.map((member) => (
-                  <PersonRow
-                    key={member.username}
-                    person={member}
-                    note={member.username === club.owner ? "Admin" : undefined}
-                  >
-                    {member.isViewer ? (
-                      <span className="chip">You</span>
-                    ) : (
-                      <FollowButton
-                        username={member.username}
-                        name={member.name}
-                        followsYou={member.followsYou}
-                        initiallyFollowing={member.isFollowing}
-                      />
-                    )}
-                  </PersonRow>
-                ))}
-              </ul>
-            </section>
-          </>
+              </section>
+            </aside>
+          </div>
         ) : (
           <div className="empty">
-            <p>
-              You have been invited to this club. Join it to see its picks, discussions, and
-              members.
-            </p>
+            <p>Join this club to see its picks, discussions, and members</p>
           </div>
         )}
       </div>

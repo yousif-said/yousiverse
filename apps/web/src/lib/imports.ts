@@ -11,36 +11,52 @@ type SourceInfo = {
 export const SOURCES: Record<ImportSource, SourceInfo> = {
   letterboxd: {
     name: "Letterboxd",
-    steps: ["Open Settings", "Select Data", "Select Export your data"],
+    steps: [
+      "Sign in on letterboxd.com and open Settings",
+      "Select Data, then Export Your Data",
+      "Upload the downloaded .zip (or ratings.csv / watched.csv / watchlist.csv inside)",
+    ],
   },
   imdb: {
     name: "IMDb",
     steps: [
-      "Open Your ratings or Your watchlist",
-      "Select Export",
-      "Download the file from your Exports page",
+      "Sign in on imdb.com and open Your Ratings or Your Watchlist",
+      "Select the Export button to generate a CSV",
+      "Open Your Exports and download the CSV file",
     ],
   },
   goodreads: {
     name: "Goodreads",
-    steps: ["Open My Books", "Select Import and export", "Select Export library"],
+    steps: [
+      "Sign in on goodreads.com and open My Books",
+      "Under Tools in the left sidebar, select Import and export",
+      "Select Export Library and download goodreads_library_export.csv",
+    ],
   },
   storygraph: {
     name: "StoryGraph",
     steps: [
-      "Open Manage account",
-      "Select Manage your data",
-      "Select Export StoryGraph library",
-      "Download the file from the link",
+      "Sign in on app.thestorygraph.com and open Manage Account",
+      "Select Manage Your Data",
+      "Select Export StoryGraph Library and generate your export",
+      "Download the CSV file once ready",
     ],
   },
   steam: {
     name: "Steam",
-    steps: ["Open Edit profile", "Select Privacy settings", "Set Game details to Public"],
+    steps: [
+      "Open Steam, then Edit Profile → Privacy Settings",
+      "Set Game details to Public",
+      "Paste your Steam profile URL or 17-digit SteamID64 below",
+    ],
   },
   trakt: {
     name: "Trakt",
-    steps: ["Open Settings", "Turn off Private"],
+    steps: [
+      "Open Trakt Settings",
+      "Make sure your profile is not set to Private",
+      "Enter your public Trakt username below",
+    ],
   },
 };
 

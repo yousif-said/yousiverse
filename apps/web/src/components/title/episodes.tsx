@@ -1,7 +1,7 @@
 import { imageAt } from "@yousiverse/integrations/images";
+import { cn } from "cn";
 import Link from "next/link";
 import { Average, Score } from "@/components/media/score";
-import { LinkSegmented } from "@/components/ui/link-tabs";
 import { SectionHead } from "@/components/ui/section-head";
 import { untilLabel, usToday } from "@/lib/days";
 import { formatDate, formatRuntime, pluralize } from "@/lib/format";
@@ -9,15 +9,12 @@ import { mediaPath } from "@/lib/media";
 import { getQueryClient, trpc } from "@/trpc/server";
 import { RatingInDialog } from "./episode-rating";
 import { hasAired, openingSeason, seasonsToShow } from "./episodes-season";
-import { Heatmap } from "./heatmap";
 
 type Props = {
   show: { mediaId: string; providerId: string; title: string };
   season?: number;
   linkTo?: "show" | "season";
 };
-
-const MOST_SEASONS_IN_HEATMAP = 12;
 
 const seasonLabel = (seasonNumber: number) =>
   seasonNumber === 0 ? "Specials" : `Season ${seasonNumber}`;
@@ -46,77 +43,98 @@ export async function Episodes({ show, season, linkTo = "show" }: Props) {
       ? `${showPath}?season=${seasonNumber}`
       : `${showPath}/seasons/${seasonNumber}`;
   const ratingOf = new Map(ratings.map((rating) => [rating.episodeId, rating]));
-  const charted = seasons.filter(({ episodes }) => episodes.length > 0);
-  const counted = charted.filter(({ seasonNumber }) => seasonNumber > 0);
+  const counted = seasons.filter(
+    ({ seasonNumber, episodes }) => seasonNumber > 0 && episodes.length > 0,
+  );
   const episodeCount = counted.reduce((count, { episodes }) => count + episodes.length, 0);
   const hasStills = selected.episodes.some((episode) => episode.stillUrl);
   const seasonOut = selected.episodes.some((episode) => hasAired(episode, today));
   const seasonName = seasonLabel(selected.seasonNumber);
-  const seasonRating = seasonOut
-    ? await queryClient.fetchQuery(
-        trpc.ratings.summary.queryOptions({ target: { seasonId: selected.id } }),
-      )
-    : null;
+  const seasonSummaries = await Promise.all(
+    seasons.map(async (each) => {
+      const out = each.episodes.some((ep) => hasAired(ep, today));
+      if (!out) return { id: each.id, summary: null };
+      const summary = await queryClient.fetchQuery(
+        trpc.ratings.summary.queryOptions({ target: { seasonId: each.id } }),
+      );
+      return { id: each.id, summary };
+    }),
+  );
+  const summaryById = new Map(seasonSummaries.map((item) => [item.id, item.summary]));
+  const seasonRating = seasonOut ? (summaryById.get(selected.id) ?? null) : null;
   const stayAt = linkTo === "show" ? seasonPath(selected.seasonNumber) : undefined;
 
   return (
     <section aria-labelledby="episodes-h">
       <SectionHead
-        title="Episodes"
+        title="Seasons & episodes"
         id="episodes-h"
-        sub={`${pluralize(counted.length, "season")}, ${pluralize(episodeCount, "episode")}`}
+        sub={`${pluralize(counted.length, "season")} · ${pluralize(episodeCount, "episode")}`}
       />
 
-      {charted.length > 0 && charted.length <= MOST_SEASONS_IN_HEATMAP && (
-        <Heatmap
-          showPath={showPath}
-          seasons={charted}
-          ratings={ratingOf}
-          today={today}
-          stayAt={stayAt}
-        />
-      )}
-
-      <div className="toolbar" style={{ margin: "28px 0 6px" }}>
-        <LinkSegmented
-          label="Season"
-          small
-          choices={seasons.map(({ seasonNumber }) => ({
-            href: seasonPath(seasonNumber),
-            label: seasonLabel(seasonNumber),
-            current: seasonNumber === selected.seasonNumber,
-          }))}
-        />
-        {seasonRating && (
-          <div className="season-rating">
-            {seasonRating.mine != null && <span className="hint">Your rating</span>}
-            <RatingInDialog
-              target={{ seasonId: selected.id }}
-              name={seasonName}
-              place={show.title}
-              stayAt={stayAt}
+      <nav className="season-cards" aria-label="Seasons">
+        {seasons.map(({ id, seasonNumber, episodes }) => {
+          const active = seasonNumber === selected.seasonNumber;
+          const summary = summaryById.get(id);
+          return (
+            <Link
+              key={seasonNumber}
+              href={seasonPath(seasonNumber)}
+              scroll={false}
+              aria-current={active ? "true" : undefined}
+              className={cn("season-card", active && "is-active")}
             >
-              {seasonRating.mine != null ? (
-                <button
-                  type="button"
-                  className="ep__rated"
-                  aria-label={`Change your rating of ${seasonName.toLowerCase()}`}
-                >
-                  <Score value={seasonRating.mine} large />
-                </button>
-              ) : (
-                <button type="button" className="btn btn--sm btn--soft">
-                  Rate {seasonName.toLowerCase()}
-                </button>
+              <div className="season-card__top">
+                <span className="season-card__name">{seasonLabel(seasonNumber)}</span>
+                {summary?.mine != null && <Score value={summary.mine} />}
+              </div>
+              <span className="season-card__meta">{pluralize(episodes.length, "ep")}</span>
+            </Link>
+          );
+        })}
+      </nav>
+
+      {seasonRating && (
+        <div className="season-head season-head--card">
+          <div>
+            <div className="season-head__name">{seasonName}</div>
+            <div className="ep__sub">
+              <span>{pluralize(selected.episodes.length, "episode")}</span>
+              {seasonRating.average !== null && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <Average value={seasonRating.average} of="Community average" />
+                </>
               )}
-            </RatingInDialog>
+            </div>
           </div>
-        )}
-      </div>
+          <RatingInDialog
+            target={{ seasonId: selected.id }}
+            name={seasonName}
+            place={show.title}
+            stayAt={stayAt}
+          >
+            {seasonRating.mine != null ? (
+              <button
+                type="button"
+                className="btn btn--soft btn--sm season-head__rated"
+                aria-label={`Change your rating of ${seasonName.toLowerCase()}`}
+              >
+                <span>Your rating</span>
+                <Score value={seasonRating.mine} />
+              </button>
+            ) : (
+              <button type="button" className="btn btn--soft btn--sm">
+                Rate {seasonName.toLowerCase()}
+              </button>
+            )}
+          </RatingInDialog>
+        </div>
+      )}
 
       {selected.episodes.length === 0 ? (
         <div className="empty">
-          <p>No episodes have been announced yet.</p>
+          <p>No episodes announced yet</p>
         </div>
       ) : (
         <ol className="eps">
@@ -125,14 +143,15 @@ export async function Episodes({ show, season, linkTo = "show" }: Props) {
             const href = `${showPath}/seasons/${selected.seasonNumber}/episodes/${episodeNumber}`;
             const rating = ratingOf.get(episode.id);
             const out = hasAired(episode, today);
+            const hasRuntime = episode.runtimeMinutes !== null && episode.runtimeMinutes > 0;
             return (
               <li
                 key={episode.id}
                 className="ep"
-                style={hasStills ? undefined : { gridTemplateColumns: "30px minmax(0,1fr) auto" }}
+                style={hasStills ? undefined : { gridTemplateColumns: "34px minmax(0,1fr) auto" }}
               >
-                <span className="ep__n" aria-hidden="true">
-                  {episodeNumber}
+                <span className="ep__n ep__n--pill" aria-hidden="true">
+                  E{episodeNumber}
                 </span>
                 {hasStills && (
                   <Link
@@ -143,7 +162,7 @@ export async function Episodes({ show, season, linkTo = "show" }: Props) {
                     prefetch={false}
                   >
                     {episode.stillUrl && (
-                      // biome-ignore lint/performance/noImgElement: the provider's CDN already serves sized images, so Next's optimizer would only add cost.
+                      // biome-ignore lint/performance/noImgElement: provider CDNs serve sized images.
                       <img src={imageAt(episode.stillUrl, "medium")} alt="" loading="lazy" />
                     )}
                   </Link>
@@ -155,16 +174,24 @@ export async function Episodes({ show, season, linkTo = "show" }: Props) {
                       {episode.name}
                     </Link>
                   </h3>
-                  <div className="ep__sub">
+                  <div className="ep__sub ep__sub--sep">
                     {episode.airDate ? (
                       <span className="mono">{formatDate(episode.airDate)}</span>
                     ) : (
-                      <span>Date to be announced</span>
+                      <span>Date TBA</span>
                     )}
-                    {episode.runtimeMinutes !== null && episode.runtimeMinutes > 0 && (
-                      <span className="mono">{formatRuntime(episode.runtimeMinutes)}</span>
+                    {hasRuntime && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="mono">{formatRuntime(episode.runtimeMinutes ?? 0)}</span>
+                      </>
                     )}
-                    {out && <Average value={rating?.average} />}
+                    {out && rating?.average != null && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <Average value={rating.average} />
+                      </>
+                    )}
                   </div>
                   {episode.overview && <p className="ep__text">{episode.overview}</p>}
                 </div>
@@ -180,20 +207,20 @@ export async function Episodes({ show, season, linkTo = "show" }: Props) {
                       {rating?.mine != null ? (
                         <button
                           type="button"
-                          className="ep__rated"
+                          className="btn btn--soft btn--sm ep__rated"
                           aria-label={`Change your rating of episode ${episodeNumber}`}
                         >
-                          <Score value={rating.mine} large />
+                          <Score value={rating.mine} />
                         </button>
                       ) : (
-                        <button type="button" className="btn btn--sm btn--ghost">
+                        <button type="button" className="btn btn--sm btn--soft">
                           Rate<span className="sr-only"> episode {episodeNumber}</span>
                         </button>
                       )}
                     </RatingInDialog>
                   ) : (
                     <span className="chip chip--line">
-                      {episode.airDate ? untilLabel(episode.airDate, today) : "To be announced"}
+                      {episode.airDate ? untilLabel(episode.airDate, today) : "TBA"}
                     </span>
                   )}
                 </div>

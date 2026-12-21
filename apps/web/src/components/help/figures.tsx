@@ -198,12 +198,12 @@ export function TogetherFigure() {
             8.5
           </span>
         </span>
-        <span className="fig__row">
+        <span className="fig__row" data-on>
           <span className="fig__mark">
             <Icon name="clubs" size="sm" />
           </span>
           <span>
-            Sunday Readers <small>· books only</small>
+            Sunday Readers <small>· pinned pick</small>
           </span>
           <small className="fig__end">12 members</small>
         </span>
@@ -273,6 +273,22 @@ export function RatingFigure() {
             {statusLabel("finished", "movie")}
           </span>
           <span className="btn btn--primary btn--sm">Save rating</span>
+        </div>
+        <div className="fig__rows mt-2">
+          <span className="fig__row">
+            <small>Community</small>
+            <span className="score score--all fig__end">
+              <Meter value={84} />
+              8.4
+            </span>
+          </span>
+          <span className="fig__row">
+            <small>Following</small>
+            <span className="score score--mine fig__end">
+              <Meter value={90} />
+              9.0
+            </span>
+          </span>
         </div>
       </div>
     </Figure>

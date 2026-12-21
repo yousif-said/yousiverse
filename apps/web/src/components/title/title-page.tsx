@@ -12,11 +12,12 @@ import { CastAndCrew } from "./cast-and-crew";
 import { CollectPanel } from "./collect-panel";
 import { Episodes } from "./episodes";
 import { type Fact, Facts } from "./facts";
-import { FriendsPanel } from "./friends-panel";
 import { Hero } from "./hero";
 import { MoreLikeThis } from "./more-like-this";
 import { RatingDial } from "./rating-dial";
 import { RatingDraft } from "./rating-draft";
+import { RatingsPanel } from "./ratings-panel";
+import { RecommendButton } from "./recommend-button";
 import { Reviews } from "./reviews";
 import { WhereToBuy } from "./where-to-buy";
 import { WhereToWatch } from "./where-to-watch";
@@ -85,17 +86,28 @@ export function TitlePage({ title, meta, by, tagline, facts, season }: Props) {
             />
           )}
           <UniverseStrip mediaId={mediaId} />
-          <section aria-labelledby="about-h">
-            <SectionHead title="About" id="about-h" />
-            <p className="prose whitespace-pre-line">{title.overview ?? "No description yet"}</p>
-          </section>
           {(type === "movie" || type === "tv") && <CastAndCrew mediaId={mediaId} />}
           <MoreLikeThis mediaId={mediaId} />
         </div>
         <aside className="taside" aria-label="More about this title">
-          <Facts type={type} facts={facts} />
-          <Friends mediaId={mediaId} />
+          <Facts
+            type={type}
+            facts={facts}
+            overview={title.overview}
+            title={title.title}
+            providerId={title.providerId}
+            releaseYear={title.releaseYear}
+          />
+          <Ratings mediaId={mediaId} />
           <CollectPanel title={title} />
+          <div className="panel recommend-card">
+            <RecommendButton
+              mediaId={mediaId}
+              title={title.title}
+              label="Recommend to a friend"
+              className="btn btn--soft w-full justify-center"
+            />
+          </div>
         </aside>
       </div>
     </>
@@ -109,9 +121,8 @@ async function TitleHero({ title, ...shown }: HeroProps) {
   const { mediaId } = title;
   const target = { mediaId };
   const queryClient = getQueryClient();
-  const [summary, followed, universe, entry] = await Promise.all([
+  const [summary, universe, entry] = await Promise.all([
     queryClient.fetchQuery(trpc.ratings.summary.queryOptions({ target })),
-    queryClient.fetchQuery(trpc.ratings.fromFollowing.queryOptions({ target })),
     getUniverseOf(mediaId),
     queryClient.fetchQuery(trpc.library.entry.queryOptions({ mediaId })),
   ]);
@@ -119,9 +130,6 @@ async function TitleHero({ title, ...shown }: HeroProps) {
     <Hero
       title={title}
       {...shown}
-      average={summary.average}
-      ratingCount={summary.count}
-      followed={followed}
       universe={universe}
       entry={entry}
       rated={summary.mine !== null}
@@ -129,9 +137,12 @@ async function TitleHero({ title, ...shown }: HeroProps) {
   );
 }
 
-async function Friends({ mediaId }: { mediaId: string }) {
-  const followed = await getQueryClient().fetchQuery(
-    trpc.ratings.fromFollowing.queryOptions({ target: { mediaId } }),
-  );
-  return <FriendsPanel ratings={followed} />;
+async function Ratings({ mediaId }: { mediaId: string }) {
+  const queryClient = getQueryClient();
+  const target = { mediaId };
+  const [summary, followed] = await Promise.all([
+    queryClient.fetchQuery(trpc.ratings.summary.queryOptions({ target })),
+    queryClient.fetchQuery(trpc.ratings.fromFollowing.queryOptions({ target })),
+  ]);
+  return <RatingsPanel average={summary.average} count={summary.count} followed={followed} />;
 }

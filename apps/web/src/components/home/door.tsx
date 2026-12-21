@@ -43,34 +43,60 @@ export function Door({ redirectTo }: { redirectTo: string }) {
           discover more titles with friends.
         </p>
         <SignInForm methods={signInMethods} redirectTo={redirectTo} />
-        <ul className="door__points">
-          <li>
-            <Icon name="orbit" />
-            <span>
-              <b>Youniverses.</b> Explore your favorite collections.
+        <div className="door__media">
+          <span className="med med--movie">
+            <Icon name="movie" size="sm" />
+            Movies
+          </span>
+          <span className="med med--tv">
+            <Icon name="tv" size="sm" />
+            TV
+          </span>
+          <span className="med med--game">
+            <Icon name="game" size="sm" />
+            Games
+          </span>
+          <span className="med med--book">
+            <Icon name="book" size="sm" />
+            Books
+          </span>
+        </div>
+        <div className="door__features">
+          <div className="door__feat">
+            <span className="door__feat-ic">
+              <Icon name="orbit" size="sm" />
             </span>
-          </li>
-          <li>
-            <Icon name="play" />
-            <span>
-              <b>Know where to watch.</b> Select your subscriptions, and get alerts when something
-              arrives or a price drops.
+            <b>Youniverses</b>
+            <span>Stories linked across media</span>
+          </div>
+          <div className="door__feat">
+            <span className="door__feat-ic">
+              <Icon name="bell" size="sm" />
             </span>
-          </li>
-          <li>
-            <Icon name="import" />
-            <span>
-              <b>Transfer your history.</b> Import from Letterboxd, IMDb, Goodreads, StoryGraph,
-              Steam, and Trakt.
+            <b>Alerts</b>
+            <span>Streaming &amp; price drops</span>
+          </div>
+          <div className="door__feat">
+            <span className="door__feat-ic">
+              <Icon name="clubs" size="sm" />
             </span>
-          </li>
-        </ul>
+            <b>Clubs</b>
+            <span>Pick and discuss together</span>
+          </div>
+          <div className="door__feat">
+            <span className="door__feat-ic">
+              <Icon name="import" size="sm" />
+            </span>
+            <b>Imports</b>
+            <span>Bring your full history</span>
+          </div>
+        </div>
         <p className="hint door__credits">
-          Artwork comes from <a href="https://www.themoviedb.org">TMDB</a>,{" "}
+          Artwork via <a href="https://www.themoviedb.org">TMDB</a>,{" "}
           <a href="https://www.igdb.com">IGDB</a>, and{" "}
-          <a href="https://openlibrary.org">Open Library</a>. This product uses the TMDB API but is
-          not endorsed or certified by TMDB. <Link href="/help">How it works</Link> ·{" "}
-          <Link href="/credits">Credits</Link> · <Link href="/privacy">Privacy</Link>
+          <a href="https://openlibrary.org">Open Library</a> ·{" "}
+          <Link href="/help">How it works</Link> · <Link href="/credits">Credits</Link> ·{" "}
+          <Link href="/privacy">Privacy</Link>
         </p>
       </div>
       <Wall />

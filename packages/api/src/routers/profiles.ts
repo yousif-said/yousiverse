@@ -18,7 +18,6 @@ import {
   seasons,
   sentEmails,
   users,
-  type Visibility,
   visibilities,
 } from "@yousiverse/db/schema";
 import {
@@ -146,7 +145,6 @@ export const profilesRouter = router({
         name: users.name,
         joinedAt: users.createdAt,
         picture: shownPicture,
-        keepsTo: sql<Visibility>`coalesce(${profiles.defaultVisibility}, 'public')`,
         posterType: media.type,
         posterProviderId: media.providerId,
         posterTitle: media.title,

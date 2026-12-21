@@ -1,7 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { del, put } from "@vercel/blob";
 import type { Database } from "@yousiverse/db";
-import { profiles } from "@yousiverse/db/schema";
+import { clubs, profiles } from "@yousiverse/db/schema";
 import { eq } from "drizzle-orm";
 import type { Drawing } from "./drawings";
 import { pictureStoreToken } from "./env";
@@ -91,6 +91,48 @@ export async function uploadPicture(db: Database, userId: string, bytes: Uint8Ar
   const url = await keepUpload(bytes, type);
   try {
     await setPicture(db, userId, { kind: "upload", url });
+  } catch (error) {
+    await forgetUpload(url);
+    throw error;
+  }
+}
+
+export type ClubPictureChoice =
+  | { kind: "none" }
+  | { kind: "drawn"; drawing: Drawing }
+  | { kind: "upload"; url: string };
+
+export async function setClubPicture(db: Database, clubId: string, choice: ClubPictureChoice) {
+  const columns = {
+    pictureKind: choice.kind === "none" ? null : choice.kind,
+    pictureDrawing: choice.kind === "drawn" ? choice.drawing : null,
+    pictureUrl: choice.kind === "upload" ? choice.url : null,
+  };
+  const replaced = await db.transaction(async (tx) => {
+    const [before] = await tx
+      .select({ url: clubs.pictureUrl })
+      .from(clubs)
+      .where(eq(clubs.id, clubId))
+      .for("update");
+    if (!before) return null;
+    await tx.update(clubs).set(columns).where(eq(clubs.id, clubId));
+    return before;
+  });
+  if (!replaced) throw new TRPCError({ code: "NOT_FOUND" });
+  if (replaced.url !== columns.pictureUrl) await forgetUpload(replaced.url);
+}
+
+export async function uploadClubPicture(db: Database, clubId: string, bytes: Uint8Array) {
+  const type = pictureTypeOf(bytes);
+  if (!type) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "Choose a JPEG, PNG, or WebP picture." });
+  }
+  if (bytes.byteLength > MAX_PICTURE_BYTES) {
+    throw new TRPCError({ code: "PAYLOAD_TOO_LARGE", message: "That picture is too large." });
+  }
+  const url = await keepUpload(bytes, type);
+  try {
+    await setClubPicture(db, clubId, { kind: "upload", url });
   } catch (error) {
     await forgetUpload(url);
     throw error;

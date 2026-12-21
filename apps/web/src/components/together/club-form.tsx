@@ -1,9 +1,11 @@
 "use client";
 
+import { DRAWINGS, type Drawing } from "@yousiverse/api/drawings";
 import { DialogClose, DialogFooter, DialogTitle } from "@yousiverse/ui/components/dialog";
 import { Input } from "@yousiverse/ui/components/input";
 import { Textarea } from "@yousiverse/ui/components/textarea";
 import { useId, useState } from "react";
+import { DrawnAvatar, drawingLabel } from "@/components/people/drawn-avatars";
 import { Segmented } from "@/components/ui/segmented";
 import { ACCESS, CLUB_ACCESS_LEVELS, type Club, type ClubAccess } from "@/lib/clubs";
 import type { MediaType } from "@/lib/media";
@@ -15,6 +17,7 @@ export type ClubDetails = {
   description: string;
   access: ClubAccess;
   mediaTypes: MediaType[];
+  pictureDrawing?: Drawing;
 };
 
 type Props = {
@@ -35,6 +38,7 @@ export function ClubForm({ heading, club, submitLabel, save, children }: Props) 
   const id = useId();
   const [mediaTypes, setMediaTypes] = useState<MediaType[]>(club?.mediaTypes ?? []);
   const [access, setAccess] = useState<ClubAccess | undefined>(club?.access);
+  const [pictureDrawing, setPictureDrawing] = useState<Drawing | undefined>();
   const [problem, setProblem] = useState<string>();
   const [isSaving, setIsSaving] = useState(false);
 
@@ -57,6 +61,7 @@ export function ClubForm({ heading, club, submitLabel, save, children }: Props) 
         description: String(form.get("description")),
         access,
         mediaTypes,
+        pictureDrawing: club ? undefined : pictureDrawing,
       });
     } catch (error) {
       setProblem(problemFrom(error, "The club could not be saved. Check the name and try again."));
@@ -103,6 +108,32 @@ export function ClubForm({ heading, club, submitLabel, save, children }: Props) 
           onChange={setAccess}
         />
       </div>
+      {!club && (
+        <div className="field">
+          <span>
+            Club picture <span className="hint">(optional)</span>
+          </span>
+          <fieldset className="club-picture-grid" aria-label="Preset club pictures">
+            {DRAWINGS.slice(0, 8).map((drawing) => (
+              <button
+                key={drawing}
+                type="button"
+                className={pictureDrawing === drawing ? "club-pic-opt is-active" : "club-pic-opt"}
+                title={drawingLabel(drawing)}
+                aria-label={drawingLabel(drawing)}
+                aria-pressed={pictureDrawing === drawing}
+                onClick={() =>
+                  setPictureDrawing((prev) => (prev === drawing ? undefined : drawing))
+                }
+              >
+                <span className="inline-block size-9.5 overflow-hidden rounded-full">
+                  <DrawnAvatar drawing={drawing} />
+                </span>
+              </button>
+            ))}
+          </fieldset>
+        </div>
+      )}
       {children}
       {problem && (
         <p className="error" role="alert">

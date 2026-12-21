@@ -18,7 +18,8 @@ test("rates a movie only when Save is pressed, which also marks it watched", asy
 
   await rate(page, 7);
   await expect(page.getByText("Marked as watched")).toBeVisible();
-  await expect(page.getByText(/Everyone [\d.]+ from \d+ ratings?/)).toBeVisible();
+  await expect(page.getByText("Community")).toBeVisible();
+  await expect(page.getByText(/\d+ ratings?/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Watched", exact: true })).toHaveAttribute(
     "aria-pressed",
     "true",
@@ -47,7 +48,7 @@ test("asks for a rating before marking a title watched, and saves nothing if it 
   await page.goto("/movies/603");
 
   await page.getByRole("button", { name: "Watched", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Rate it to mark it as watched" });
+  const dialog = page.getByRole("dialog", { name: "Rate to mark as watched" });
   await expect(dialog.getByRole("button", { name: "Save and mark as watched" })).toBeDisabled();
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await page.reload();
@@ -76,8 +77,8 @@ test("rates one episode in a dialog from its season, and clears it there", async
   await expect(dialog.getByText("Season 1, episode 2")).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Save rating" })).toBeDisabled();
   await rate(page, 2);
+  await expect(dialog.getByRole("status")).toHaveText("Saved");
   await expect(dialog).toBeHidden();
-  await expect(page.getByText("Rating saved")).toBeVisible();
 
   await expect(page).toHaveURL("/tv/95396/seasons/1");
   await expect(page.getByText("Your rating: 9.5")).toBeVisible();

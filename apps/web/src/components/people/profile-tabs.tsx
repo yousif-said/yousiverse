@@ -8,6 +8,7 @@ import { ClubTile } from "@/components/together/club-tile";
 import { ListTile } from "@/components/together/list-tile";
 import { LinkSegmented } from "@/components/ui/link-tabs";
 import { ShowMore } from "@/components/ui/show-more";
+import { SortMenu } from "@/components/ui/sort-menu";
 import { agoLabel, dayOf } from "@/lib/days";
 import { formatRating } from "@/lib/format";
 import { LIBRARY_STATUSES, type LibraryStatus, STATUS_LABELS, statusLabel } from "@/lib/library";
@@ -150,14 +151,13 @@ export async function ProfileLibrary({
             />
           </div>
           <div className="toolbar__group max-w-full min-w-0">
-            <span className="hint">Sort</span>
-            <LinkSegmented
-              small
+            <SortMenu
               label="Sort library"
+              chosen={sort}
               choices={PROFILE_SORTS.map((option) => ({
-                href: profilePath(username, type, status, undefined, asOthers, option),
+                value: option,
                 label: PROFILE_SORT_LABELS[option],
-                current: option === sort,
+                href: profilePath(username, type, status, undefined, asOthers, option),
               }))}
             />
           </div>

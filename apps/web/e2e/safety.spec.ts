@@ -87,7 +87,7 @@ test("downloads a person's own data, and only for them", async ({ page, browser 
 
   await page.goto("/settings/data");
   const download = page.waitForEvent("download");
-  await page.getByRole("link", { name: "Download your data" }).click();
+  await page.getByRole("link", { name: "Download JSON" }).click();
   expect((await download).suggestedFilename()).toMatch(/^yousiverse-\d{4}-\d\d-\d\d\.json$/);
 
   const exported = await (await page.request.get("/settings/export")).json();

@@ -74,3 +74,18 @@ export const hiddenSuggestions = pgTable(
   },
   (table) => [unique().on(table.userId, table.type, table.providerId)],
 );
+
+export const hiddenRecommendationSeeds = pgTable(
+  "hidden_recommendation_seeds",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    mediaId: uuid()
+      .notNull()
+      .references(() => media.id, { onDelete: "cascade" }),
+    hiddenAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [unique().on(table.userId, table.mediaId)],
+);

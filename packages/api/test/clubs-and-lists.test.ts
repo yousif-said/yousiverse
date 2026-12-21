@@ -69,6 +69,7 @@ describe("inviting friends to a club", () => {
         name: "Quiet Club",
         description: null,
         mediaTypes: ["book"],
+        picture: null,
         memberCount: 1,
         by: "ada",
         byName: "Ada",

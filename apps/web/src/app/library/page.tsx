@@ -1,15 +1,18 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { EmptyLibrary, NothingMatches } from "@/components/library/empty";
 import { PhoneFilters } from "@/components/library/phone-filters";
 import { LibraryShelves } from "@/components/library/shelves";
 import { LibrarySkeleton } from "@/components/states/page-skeletons";
 import { GenreFilter, genreNamed } from "@/components/ui/genre-filter";
+import { Icon } from "@/components/ui/icon";
 import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { ShowMore } from "@/components/ui/show-more";
+import { SortMenu } from "@/components/ui/sort-menu";
 import { usToday } from "@/lib/days";
-import { isLibraryStatus, LIBRARY_STATUSES, STATUS_LABELS } from "@/lib/library";
+import { isLibraryStatus, LIBRARY_STATUSES, STATUS_ICONS, STATUS_LABELS } from "@/lib/library";
 import {
   isLibrarySort,
   LIBRARY_SORTS,
@@ -67,6 +70,10 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
 
   const countOf = (ofType: (typeof MEDIA_TYPES)[number]) =>
     counts.filter((row) => row.type === ofType).reduce((sum, row) => sum + row.count, 0);
+  const statusCountOf = (ofStatus: (typeof LIBRARY_STATUSES)[number]) =>
+    counts
+      .filter((row) => row.status === ofStatus && (!type || row.type === type))
+      .reduce((sum, row) => sum + row.count, 0);
   const total = counts.reduce((sum, row) => sum + row.count, 0);
   const pathWith = (change: LibraryChoices) => libraryViewPath({ ...choices, genre, ...change });
 
@@ -82,6 +89,25 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
   return (
     <div className="page">
       <PageHeader title="Your library" />
+      <nav className="lib-stats" aria-label="Library summary">
+        {LIBRARY_STATUSES.map((option) => {
+          const active = status === option;
+          return (
+            <Link
+              key={option}
+              href={pathWith({ status: active ? undefined : option })}
+              scroll={false}
+              className={active ? "lib-stat is-active" : "lib-stat"}
+            >
+              <span className="lib-stat__num mono">{statusCountOf(option)}</span>
+              <span className="lib-stat__lbl">
+                <Icon name={STATUS_ICONS[option]} size="sm" />
+                {STATUS_LABELS[option]}
+              </span>
+            </Link>
+          );
+        })}
+      </nav>
       <LinkTabs
         label="Medium"
         choices={[
@@ -129,14 +155,12 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
             />
           </div>
           <div className="toolbar__group max-w-full min-w-0">
-            <span className="hint">Sort</span>
-            <LinkSegmented
-              small
-              label="Sort"
+            <SortMenu
+              chosen={sort}
               choices={LIBRARY_SORTS.map((option) => ({
-                href: pathWith({ sort: option }),
+                value: option,
                 label: SORT_LABELS[option],
-                current: option === sort,
+                href: pathWith({ sort: option }),
               }))}
             />
           </div>

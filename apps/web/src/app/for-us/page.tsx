@@ -6,6 +6,7 @@ import { Shelf, TitleCard, YearMeta } from "@/components/media/title-card";
 import { getViewer } from "@/components/shell/viewer";
 import { FriendPicker } from "@/components/suggest/friend-picker";
 import { HideSuggestion } from "@/components/suggest/hide-suggestion";
+import { FilterToggle } from "@/components/ui/filter-toggle";
 import { GenreFilter, genreNamed } from "@/components/ui/genre-filter";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
@@ -63,18 +64,21 @@ export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) 
           </Link>
         </div>
       ) : (
-        <FriendPicker
-          viewer={{
-            username: viewer?.username ?? "",
-            name: viewer?.name ?? null,
-            picture: viewer?.picture ?? null,
-          }}
-          friends={friends}
-          chosen={chosen}
-          withMe={withMe}
-          types={types}
-          filters={filters}
-        />
+        <div className="panel for-us-picker">
+          <span className="label block mb-3">Pick your group</span>
+          <FriendPicker
+            viewer={{
+              username: viewer?.username ?? "",
+              name: viewer?.name ?? null,
+              picture: viewer?.picture ?? null,
+            }}
+            friends={friends}
+            chosen={chosen}
+            withMe={withMe}
+            types={types}
+            filters={filters}
+          />
+        </div>
       )}
 
       {friends.length > 0 && chosen.length === 0 && (
@@ -91,15 +95,11 @@ export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) 
               hrefFor={(next) => withTypes(forUsPath(chosen, withMe, filters), next)}
               label="Only some kinds of title"
             />
-            <Link
-              className="choose__one choose__one--type"
+            <FilterToggle
               href={withTypes(forUsPath(chosen, withMe, { genre, seen: !seen }), types)}
-              aria-current={seen ? "true" : undefined}
-              scroll={false}
-            >
-              Include what we've seen
-              {seen && <Icon name="check" size="sm" />}
-            </Link>
+              active={seen}
+              label="Include what we've seen"
+            />
           </div>
           <Suspense
             key={`${chosen.join(",")}/${types.join(",")}/${withMe}/${genre}/${seen}`}
@@ -211,7 +211,7 @@ async function Together({
     <>
       {genreFilter}
       {suggested.length > 0 && (
-        <section className="section" aria-labelledby="suggested-h">
+        <section className="section fy-studio" aria-labelledby="suggested-h">
           <SectionHead title={words.might} id="suggested-h" />
           <Shelf>
             {suggested.map((title) => (
@@ -245,7 +245,7 @@ async function Together({
         </section>
       )}
       {wanted.length + behind.length > 0 && (
-        <section className="section" aria-labelledby="wanted-h">
+        <section className="section fy-cross" aria-labelledby="wanted-h">
           <SectionHead title={words.wantLists} id="wanted-h" />
           <Shelf>
             {wanted.map((title) => (

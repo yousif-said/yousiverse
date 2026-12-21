@@ -7,6 +7,7 @@ import {
   linkSuggestions,
   media,
   mediaLinks,
+  mediaTypes,
 } from "@yousiverse/db/schema";
 import { and, asc, count, desc, eq, isNotNull } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
@@ -80,6 +81,40 @@ export const linksRouter = router({
       const naming = { name: input.name, description: input.description || null };
       await nameUniverse(ctx.db, universe, naming, ctx.session.user.id);
       return { id: universe.id, ...naming };
+    }),
+
+  suggest: protectedProcedure
+    .input(
+      z.object({
+        fromType: z.enum(mediaTypes),
+        fromProviderId: z.string().min(1).max(40),
+        toType: z.enum(mediaTypes),
+        toProviderId: z.string().min(1).max(40),
+        toTitle: z.string().trim().min(1).max(200),
+        kind: z.enum(linkKinds),
+        franchise: z.string().trim().max(MAX_NAME_LENGTH).optional(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      if (input.fromType === input.toType && input.fromProviderId === input.toProviderId) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Pick two different titles." });
+      }
+      const fromMediaId = await ensureImported(ctx.db, {
+        type: input.fromType,
+        providerId: input.fromProviderId,
+      });
+      await ctx.db
+        .insert(linkSuggestions)
+        .values({
+          mediaId: fromMediaId,
+          targetType: input.toType,
+          targetProviderId: input.toProviderId,
+          targetTitle: input.toTitle,
+          kind: input.kind,
+          franchise: input.franchise || null,
+          state: "pending",
+        })
+        .onConflictDoNothing();
     }),
 
   canReview: protectedProcedure.query(({ ctx }) => canReview(ctx)),

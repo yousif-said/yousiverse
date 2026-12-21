@@ -1,9 +1,9 @@
 import { Medium } from "@/components/media/medium";
 import { Shelf, TitleCard } from "@/components/media/title-card";
 import { SectionHead } from "@/components/ui/section-head";
-import { type ComingUpEntry, dayAndCountdown, episodeLabel } from "@/lib/home";
+import { type ComingUpEntry, episodeLabel, weekdayDate } from "@/lib/home";
 
-function EntryCard({ entry, today }: { entry: ComingUpEntry; today: string }) {
+function EntryCard({ entry }: { entry: ComingUpEntry }) {
   const meta =
     entry.kind === "episode" ? (
       <span>{episodeLabel(entry.seasonNumber, entry.episodeNumber)}</span>
@@ -13,11 +13,11 @@ function EntryCard({ entry, today }: { entry: ComingUpEntry; today: string }) {
         <span>{entry.title.type === "movie" ? "In theaters" : "Release day"}</span>
       </>
     );
-  const when = <span className="mono">{dayAndCountdown(today, entry.date)}</span>;
+  const when = <span className="mono">{weekdayDate(entry.date)}</span>;
   return <TitleCard title={entry.title} meta={meta} why={when} />;
 }
 
-export function ComingUp({ entries, today }: { entries: ComingUpEntry[]; today: string }) {
+export function ComingUp({ entries }: { entries: ComingUpEntry[]; today: string }) {
   return (
     <section className="section" aria-labelledby="soon-h">
       <SectionHead
@@ -28,7 +28,7 @@ export function ComingUp({ entries, today }: { entries: ComingUpEntry[]; today: 
       />
       <Shelf>
         {entries.map((entry) => (
-          <EntryCard key={entry.title.mediaId} entry={entry} today={today} />
+          <EntryCard key={entry.title.mediaId} entry={entry} />
         ))}
       </Shelf>
     </section>

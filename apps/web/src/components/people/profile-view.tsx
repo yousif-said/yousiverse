@@ -1,7 +1,6 @@
 import { Medium } from "@/components/media/medium";
 import { Shelf, TitleCard } from "@/components/media/title-card";
 import { getViewer } from "@/components/shell/viewer";
-import { Icon } from "@/components/ui/icon";
 import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
 import { SectionHead } from "@/components/ui/section-head";
 import type { LibraryStatus } from "@/lib/library";
@@ -32,20 +31,6 @@ const TAB_LABELS: Record<ProfileTab, string> = {
   lists: "Lists",
   clubs: "Clubs",
 };
-
-const KEEPS_TO = {
-  public: null,
-  friends: {
-    icon: "clubs",
-    title: "Mostly for friends.",
-    what: "mostly shares with friends, so some items may be hidden",
-  },
-  private: {
-    icon: "lock",
-    title: "Private profile.",
-    what: "keeps most items private",
-  },
-} as const;
 
 export function getProfile(username: string, people?: ProfilePeopleSide) {
   return orNotFound(
@@ -96,7 +81,6 @@ export async function ProfileView({
     lists: stats.counts.lists,
     clubs: stats.counts.clubs,
   };
-  const keeps = KEEPS_TO[profile.keepsTo];
   const [firstName = profile.name] = profile.name.split(" ");
 
   return (
@@ -120,14 +104,6 @@ export async function ProfileView({
             {asOthers
               ? "How others see your profile"
               : "Includes your private and friends-only items"}
-          </span>
-        </div>
-      )}
-      {!isOwner && keeps && (
-        <div className="note mt-5">
-          <Icon name={keeps.icon} />
-          <span>
-            <b>{keeps.title}</b> {firstName} {keeps.what}
           </span>
         </div>
       )}

@@ -35,8 +35,15 @@ import { z } from "zod";
 import { ensureImported } from "../catalog/import";
 import { findCurrentPickNews } from "../club-news";
 import { containing } from "../containing";
+import { DRAWINGS, DRAWN_PREFIX } from "../drawings";
 import { genresOf } from "../genres";
 import { shownName, shownPicture } from "../people";
+import {
+  canUploadPictures,
+  MAX_PICTURE_BYTES,
+  setClubPicture,
+  uploadClubPicture,
+} from "../pictures";
 import { titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
 import { areFriends, isBlockedBetween, notBlocked, visibleToOthers } from "../visibility";
@@ -57,6 +64,11 @@ const details = {
     .min(1)
     .transform((chosen) => mediaTypes.filter((type) => chosen.includes(type))),
 };
+
+export const shownClubPicture = sql<string | null>`case ${clubs.pictureKind}
+  when 'drawn' then ${sql.raw(`'${DRAWN_PREFIX}'`)} || ${clubs.pictureDrawing}
+  when 'upload' then ${clubs.pictureUrl}
+end`;
 
 const newInviteCode = () => randomBytes(18).toString("base64url");
 
@@ -139,6 +151,7 @@ export const summaryFields = {
   description: clubs.description,
   access: clubs.access,
   mediaTypes: clubs.mediaTypes,
+  picture: shownClubPicture,
   memberCount,
   discussionCount,
   owner: profiles.username,
@@ -233,24 +246,29 @@ export async function withTileDetails<Summary extends { id: string }>(
 }
 
 export const clubsRouter = router({
-  create: protectedProcedure.input(z.object(details)).mutation(async ({ ctx, input }) => {
-    const ownerId = ctx.session.user.id;
-    await requireUsername(ctx.db, ownerId);
-    return ctx.db.transaction(async (tx) => {
-      const [club] = await tx
-        .insert(clubs)
-        .values({
-          ...input,
-          description: input.description || null,
-          ownerId,
-          inviteCode: newInviteCode(),
-        })
-        .returning({ id: clubs.id });
-      if (!club) throw new Error("Creating a club returned no row.");
-      await tx.insert(clubMembers).values({ clubId: club.id, userId: ownerId });
-      return club;
-    });
-  }),
+  create: protectedProcedure
+    .input(z.object({ ...details, pictureDrawing: z.enum(DRAWINGS).optional() }))
+    .mutation(async ({ ctx, input }) => {
+      const ownerId = ctx.session.user.id;
+      await requireUsername(ctx.db, ownerId);
+      const { pictureDrawing, ...rest } = input;
+      return ctx.db.transaction(async (tx) => {
+        const [club] = await tx
+          .insert(clubs)
+          .values({
+            ...rest,
+            description: rest.description || null,
+            pictureKind: pictureDrawing ? "drawn" : null,
+            pictureDrawing: pictureDrawing ?? null,
+            ownerId,
+            inviteCode: newInviteCode(),
+          })
+          .returning({ id: clubs.id });
+        if (!club) throw new Error("Creating a club returned no row.");
+        await tx.insert(clubMembers).values({ clubId: club.id, userId: ownerId });
+        return club;
+      });
+    }),
 
   mine: protectedProcedure.query(async ({ ctx }) =>
     withTileDetails(
@@ -358,6 +376,14 @@ export const clubsRouter = router({
         description: club.description,
         access: club.access,
         mediaTypes: club.mediaTypes,
+        picture:
+          club.pictureKind === "drawn" && club.pictureDrawing
+            ? `${DRAWN_PREFIX}${club.pictureDrawing}`
+            : club.pictureKind === "upload"
+              ? club.pictureUrl
+              : null,
+        pictureDrawing: club.pictureDrawing,
+        canUploadPictures,
         owner: owner?.username ?? null,
         invitation: invitation ?? null,
         memberCount: members?.count ?? 0,
@@ -460,6 +486,7 @@ export const clubsRouter = router({
         name: clubs.name,
         description: clubs.description,
         mediaTypes: clubs.mediaTypes,
+        picture: shownClubPicture,
         memberCount,
         by: profiles.username,
         byName: shownName,
@@ -503,6 +530,39 @@ export const clubsRouter = router({
         .update(clubs)
         .set({ ...changes, description: changes.description || null })
         .where(eq(clubs.id, id));
+    }),
+
+  setPicture: protectedProcedure
+    .input(
+      z.object({
+        id: clubId,
+        choice: z.discriminatedUnion("kind", [
+          z.object({ kind: z.literal("none") }),
+          z.object({ kind: z.literal("drawn"), drawing: z.enum(DRAWINGS) }),
+        ]),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      await requireOwnClub(ctx.db, input.id, ctx.session.user.id);
+      await setClubPicture(ctx.db, input.id, input.choice);
+    }),
+
+  uploadPicture: protectedProcedure
+    .input(
+      z.object({
+        id: clubId,
+        data: z.base64().max(Math.ceil(MAX_PICTURE_BYTES / 3) * 4),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      if (!canUploadPictures) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "Uploading a picture is not available here.",
+        });
+      }
+      await requireOwnClub(ctx.db, input.id, ctx.session.user.id);
+      await uploadClubPicture(ctx.db, input.id, Buffer.from(input.data, "base64"));
     }),
 
   resetInvite: protectedProcedure

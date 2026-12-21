@@ -151,7 +151,7 @@ async function Notifications({ tab }: { tab: Tab }) {
                   <p>No alerts yet</p>
                 </div>
               ) : (
-                <ul>
+                <ul className="alerts-grid">
                   {waiting.map((alert) => (
                     <WaitingRow key={alert.id} alert={alert} />
                   ))}
@@ -218,7 +218,7 @@ async function Notifications({ tab }: { tab: Tab }) {
                 {invitations.map((club) => (
                   <li key={club.id} className="invite">
                     <Link href={clubPath(club.id)} aria-hidden="true" tabIndex={-1}>
-                      <ClubBanner types={club.mediaTypes} />
+                      <ClubBanner types={club.mediaTypes} picture={club.picture} />
                     </Link>
                     <div className="min-w-0">
                       <Link className="row__title block" href={clubPath(club.id)}>
@@ -365,32 +365,90 @@ async function Notifications({ tab }: { tab: Tab }) {
               <p>No replies yet</p>
             </div>
           ) : (
-            <ul>
-              {replies.map((reply) => (
-                <li key={reply.id} className="invite">
-                  <Avatar
-                    username={reply.author}
-                    name={reply.authorName}
-                    picture={reply.authorPicture}
-                    size={40}
-                    linked
-                  />
-                  <div className="min-w-0">
-                    <div className="row__sub">
-                      <span>
-                        <MemberName username={reply.author} /> replied to your review of{" "}
-                        <Link href={mediaPath(reply.type, reply.providerId)}>
-                          <cite>{reply.title}</cite>
-                        </Link>
+            <div className="reply-groups">
+              {Object.values(
+                (() => {
+                  type Reply = (typeof replies)[number];
+                  type ReplyGroup = {
+                    mediaId: string;
+                    title: string;
+                    type: Reply["type"];
+                    providerId: string;
+                    releaseYear: number | null;
+                    posterUrl: string | null;
+                    backdropUrl: string | null;
+                    artHue: number | null;
+                    artSaturation: number | null;
+                    posterAspect: number | null;
+                    items: Reply[];
+                  };
+                  const groups: Record<string, ReplyGroup> = {};
+                  for (const reply of replies) {
+                    const current = groups[reply.mediaId] ?? {
+                      mediaId: reply.mediaId,
+                      title: reply.title,
+                      type: reply.type,
+                      providerId: reply.providerId,
+                      releaseYear: reply.releaseYear,
+                      posterUrl: reply.posterUrl,
+                      backdropUrl: reply.backdropUrl,
+                      artHue: reply.artHue,
+                      artSaturation: reply.artSaturation,
+                      posterAspect: reply.posterAspect,
+                      items: [],
+                    };
+                    current.items.push(reply);
+                    groups[reply.mediaId] = current;
+                  }
+                  return groups;
+                })(),
+              ).map((group) => (
+                <article key={group.mediaId} className="reply-group">
+                  <header className="reply-group__head">
+                    <Thumb title={group} decorative />
+                    <div className="min-w-0 flex-1">
+                      <Link
+                        className="row__title block truncate"
+                        href={mediaPath(group.type, group.providerId)}
+                      >
+                        {group.title}
+                      </Link>
+                      <span className="hint">
+                        {pluralize(group.items.length, "reply", "replies")}
                       </span>
-                      <span>{midSentence(agoLabel(dayOf(new Date(reply.createdAt))))}</span>
-                      {reply.isNew && <span className="chip">New</span>}
                     </div>
-                    <p className="act__quote">“{reply.body}”</p>
-                  </div>
-                </li>
+                  </header>
+                  <ul className="reply-group__list">
+                    {group.items.map((reply) => (
+                      <li key={reply.id} className="reply-group__item">
+                        <Avatar
+                          username={reply.author}
+                          name={reply.authorName}
+                          picture={reply.authorPicture}
+                          size={36}
+                          linked
+                        />
+                        <div className="min-w-0 flex-1">
+                          <div className="reply-group__meta">
+                            <b>
+                              <MemberName username={reply.author} />
+                            </b>
+                            <span className="hint" aria-hidden="true">
+                              ·
+                            </span>
+                            <span className="hint">
+                              {midSentence(agoLabel(dayOf(new Date(reply.createdAt))))}
+                            </span>
+                            {reply.isNew && <span className="chip">New</span>}
+                          </div>
+                          <p className="act__quote">“{reply.body}”</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                </article>
               ))}
-            </ul>
+            </div>
           )}
           {fresh.replies > 0 && <MarkSeen kind="replies" />}
         </section>

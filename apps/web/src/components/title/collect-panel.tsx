@@ -57,7 +57,7 @@ export async function CollectPanel({ title }: Props) {
         style={{ marginTop: on.length > 0 || pickedBy.length > 0 ? 8 : 0 }}
       >
         <AddToList mediaId={mediaId} title={title.title} type={title.type} lists={lists} />
-        <PickForClub mediaId={mediaId} type={title.type} clubs={clubs} />
+        <PickForClub mediaId={mediaId} title={title.title} type={title.type} clubs={clubs} />
       </div>
     </Panel>
   );

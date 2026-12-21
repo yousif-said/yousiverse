@@ -19,13 +19,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function PersonPage({ params, searchParams }: Props) {
-  const [person, { type, role, sort }] = await Promise.all([getPerson(params), searchParams]);
+  const [person, { type, role, sort, view }] = await Promise.all([getPerson(params), searchParams]);
   return (
     <CreatorPage
       creator={person}
       type={typeof type === "string" ? type : undefined}
       role={typeof role === "string" ? role : undefined}
       sort={typeof sort === "string" ? sort : undefined}
+      view={typeof view === "string" ? view : undefined}
     />
   );
 }

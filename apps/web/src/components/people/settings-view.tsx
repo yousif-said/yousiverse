@@ -91,15 +91,26 @@ async function Blocked() {
 
 function Data() {
   return (
-    <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
-      <a className="btn btn--soft" href="/settings/export" download>
-        <Icon name="upload" />
-        Download your data
-      </a>
-      <Link className="btn btn--soft" href="/import">
-        <Icon name="import" />
-        Import your history
-      </Link>
+    <div className="flex flex-col gap-4">
+      <p className="dim">Download a copy of your library, ratings, reviews, and lists</p>
+      <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+        <a className="btn btn--soft" href="/settings/export?format=json" download>
+          <Icon name="upload" />
+          Download JSON
+        </a>
+        <a className="btn btn--soft" href="/settings/export?format=csv" download>
+          <Icon name="upload" />
+          Download CSV
+        </a>
+        <a className="btn btn--soft" href="/settings/export?format=md" download>
+          <Icon name="upload" />
+          Download Markdown
+        </a>
+        <Link className="btn btn--soft" href="/import">
+          <Icon name="import" />
+          Import your history
+        </Link>
+      </div>
     </div>
   );
 }
