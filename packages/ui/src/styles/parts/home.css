@@ -253,7 +253,9 @@
     padding: 0;
     margin-left: auto;
     border-radius: var(--r-xs);
-    color: var(--fg-3);
+    color: var(--fg-2);
+    background: var(--surface-2);
+    border: 1px solid var(--line-strong);
     transition:
       background 0.15s,
       border-color 0.15s,
@@ -263,50 +265,10 @@
     margin-left: 0;
   }
   .card__menu:hover,
+  .card__menu:focus-visible,
   .card__menu[data-state="open"] {
     background: var(--surface-3);
     color: var(--fg);
-  }
-  .card__menu--add,
-  .card__menu--status,
-  .card__menu--hide {
-    width: 24px;
-    height: 22px;
-    padding: 0;
-    border-radius: var(--r-xs);
-    box-sizing: border-box;
-  }
-  .card__menu--add {
-    color: color-mix(in srgb, var(--good) 86%, var(--fg));
-    background: color-mix(in srgb, var(--good) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--good) 24%, transparent);
-  }
-  .card__menu--add:hover,
-  .card__menu--add:focus-visible {
-    background: color-mix(in srgb, var(--good) 22%, transparent);
-    color: var(--good);
-    border-color: color-mix(in srgb, var(--good) 40%, transparent);
-  }
-  .card__menu--status {
-    color: var(--fg-2);
-    background: var(--surface-2);
-    border: 1px solid var(--line-strong);
-  }
-  .card__menu--status:hover,
-  .card__menu--status:focus-visible,
-  .card__menu--status[data-state="open"] {
-    background: var(--surface-3);
-    color: var(--fg);
-  }
-  .card__menu--hide {
-    color: color-mix(in srgb, var(--warn) 86%, var(--fg));
-    background: color-mix(in srgb, var(--warn) 12%, transparent);
-    border: 1px solid color-mix(in srgb, var(--warn) 24%, transparent);
-  }
-  .card__menu--hide:hover,
-  .card__menu--hide:focus-visible {
-    background: color-mix(in srgb, var(--warn) 22%, transparent);
-    color: var(--warn);
-    border-color: color-mix(in srgb, var(--warn) 40%, transparent);
+    border-color: color-mix(in srgb, var(--fg) 22%, var(--line-strong));
   }
 }

@@ -165,7 +165,7 @@ export function StatusMenu({
           </DropdownMenuTrigger>
         ) : (
           <DropdownMenuTrigger
-            className={status ? "card__menu card__menu--status" : "card__menu card__menu--add"}
+            className="card__menu"
             disabled={busy}
             title={status ? `${statusLabel(status, type)} · Change status` : "Add to library"}
             aria-label={
