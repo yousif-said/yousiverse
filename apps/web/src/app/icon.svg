@@ -1,80 +1,92 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
   <title>Yousiverse</title>
   <defs>
-    <radialGradient id="yg-flare" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#fff8d6" stop-opacity="0.94" />
-      <stop offset="36%" stop-color="#fde68a" stop-opacity="0.46" />
-      <stop offset="68%" stop-color="#fb923c" stop-opacity="0.14" />
-      <stop offset="100%" stop-color="#fb923c" stop-opacity="0" />
+    <radialGradient id="yg-glass" cx="46%" cy="46%" r="54%">
+      <stop offset="0%" stop-color="#0b0c12" stop-opacity="0.26" />
+      <stop offset="68%" stop-color="#141724" stop-opacity="0.36" />
+      <stop offset="100%" stop-color="#272c40" stop-opacity="0.44" />
     </radialGradient>
-    <linearGradient id="yg-h-q1" gradientUnits="userSpaceOnUse" x1="3.5" y1="50" x2="50" y2="24">
-      <stop offset="0%" stop-color="#ff5e5b" />
-      <stop offset="100%" stop-color="#e1308a" />
+    <radialGradient id="yg-flare" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fffbe8" stop-opacity="0.94" />
+      <stop offset="36%" stop-color="#fde6a0" stop-opacity="0.46" />
+      <stop offset="68%" stop-color="#f6a256" stop-opacity="0.14" />
+      <stop offset="100%" stop-color="#f6a256" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="yg-h-q1" gradientUnits="userSpaceOnUse" x1="3.5" y1="50" x2="50" y2="24.5">
+      <stop offset="0%" stop-color="#f44b4b" />
+      <stop offset="100%" stop-color="#9d2767" />
     </linearGradient>
-    <linearGradient id="yg-h-q2" gradientUnits="userSpaceOnUse" x1="50" y1="24" x2="96.5" y2="50">
-      <stop offset="0%" stop-color="#e1308a" />
-      <stop offset="48%" stop-color="#6366f1" />
+    <linearGradient id="yg-h-q2" gradientUnits="userSpaceOnUse" x1="50" y1="24.5" x2="96.5" y2="50">
+      <stop offset="0%" stop-color="#7c3aed" />
+      <stop offset="50%" stop-color="#5b7cfa" />
       <stop offset="100%" stop-color="#38bdf8" />
     </linearGradient>
-    <linearGradient id="yg-h-q3" gradientUnits="userSpaceOnUse" x1="96.5" y1="50" x2="50" y2="76">
+    <linearGradient id="yg-h-q3" gradientUnits="userSpaceOnUse" x1="96.5" y1="50" x2="50" y2="75.5">
       <stop offset="0%" stop-color="#38bdf8" />
-      <stop offset="52%" stop-color="#2dd4bf" />
-      <stop offset="100%" stop-color="#eab308" />
+      <stop offset="54%" stop-color="#7ef3e0" />
+      <stop offset="100%" stop-color="#fff5d1" />
     </linearGradient>
-    <linearGradient id="yg-h-q4" gradientUnits="userSpaceOnUse" x1="50" y1="76" x2="3.5" y2="50">
-      <stop offset="0%" stop-color="#eab308" />
-      <stop offset="35%" stop-color="#fde68a" />
-      <stop offset="72%" stop-color="#fb923c" />
-      <stop offset="100%" stop-color="#ff5e5b" />
+    <linearGradient id="yg-h-q4" gradientUnits="userSpaceOnUse" x1="50" y1="75.5" x2="3.5" y2="50">
+      <stop offset="0%" stop-color="#fff8dc" />
+      <stop offset="32%" stop-color="#f6b662" />
+      <stop offset="70%" stop-color="#f26b4e" />
+      <stop offset="100%" stop-color="#f44b4b" />
     </linearGradient>
-    <linearGradient id="yg-v-q1" gradientUnits="userSpaceOnUse" x1="24" y1="50" x2="50" y2="3.5">
-      <stop offset="0%" stop-color="#ff5e5b" />
-      <stop offset="100%" stop-color="#e1308a" />
+    <linearGradient id="yg-v-q1" gradientUnits="userSpaceOnUse" x1="24.5" y1="50" x2="50" y2="3.5">
+      <stop offset="0%" stop-color="#f44b52" />
+      <stop offset="100%" stop-color="#e04090" />
     </linearGradient>
-    <linearGradient id="yg-v-q2" gradientUnits="userSpaceOnUse" x1="50" y1="3.5" x2="76" y2="50">
-      <stop offset="0%" stop-color="#e1308a" />
-      <stop offset="48%" stop-color="#6366f1" />
-      <stop offset="100%" stop-color="#38bdf8" />
+    <linearGradient id="yg-v-q2" gradientUnits="userSpaceOnUse" x1="50" y1="3.5" x2="75.5" y2="50">
+      <stop offset="0%" stop-color="#e04090" />
+      <stop offset="48%" stop-color="#7c3aed" />
+      <stop offset="100%" stop-color="#3b5998" />
     </linearGradient>
-    <linearGradient id="yg-v-q3" gradientUnits="userSpaceOnUse" x1="76" y1="50" x2="50" y2="96.5">
-      <stop offset="0%" stop-color="#38bdf8" />
-      <stop offset="52%" stop-color="#2dd4bf" />
-      <stop offset="100%" stop-color="#eab308" />
+    <linearGradient id="yg-v-q3" gradientUnits="userSpaceOnUse" x1="75.5" y1="50" x2="50" y2="96.5">
+      <stop offset="0%" stop-color="#3b6978" />
+      <stop offset="48%" stop-color="#6e9887" />
+      <stop offset="100%" stop-color="#f0c44d" />
     </linearGradient>
-    <linearGradient id="yg-v-q4" gradientUnits="userSpaceOnUse" x1="50" y1="96.5" x2="24" y2="50">
-      <stop offset="0%" stop-color="#eab308" />
-      <stop offset="35%" stop-color="#fde68a" />
-      <stop offset="72%" stop-color="#fb923c" />
-      <stop offset="100%" stop-color="#ff5e5b" />
+    <linearGradient id="yg-v-q4" gradientUnits="userSpaceOnUse" x1="50" y1="96.5" x2="24.5" y2="50">
+      <stop offset="0%" stop-color="#f0c44d" />
+      <stop offset="42%" stop-color="#fff8dc" />
+      <stop offset="72%" stop-color="#f6a256" />
+      <stop offset="100%" stop-color="#f44b52" />
     </linearGradient>
   </defs>
-  <g fill="none" stroke-width="13" stroke-linecap="round" opacity="0.22">
-    <path d="M50 3.5 A26 46.5 0 0 1 76 50" stroke="url(#yg-v-q2)" />
-    <path d="M76 50 A26 46.5 0 0 1 50 96.5" stroke="url(#yg-v-q3)" />
+  <ellipse cx="50" cy="50" rx="25.5" ry="46.5" fill="url(#yg-glass)" />
+  <ellipse cx="50" cy="50" rx="46.5" ry="25.5" fill="url(#yg-glass)" />
+  <g fill="none" stroke-width="11" stroke-linecap="round" opacity="0.2">
+    <path d="M50 3.5 A25.5 46.5 0 0 1 75.5 50" stroke="url(#yg-v-q2)" />
+    <path d="M75.5 50 A25.5 46.5 0 0 1 50 96.5" stroke="url(#yg-v-q3)" />
   </g>
-  <g fill="none" stroke-width="6.5" stroke-linecap="round" opacity="0.82">
-    <path d="M50 3.5 A26 46.5 0 0 1 76 50" stroke="url(#yg-v-q2)" />
-    <path d="M76 50 A26 46.5 0 0 1 50 96.5" stroke="url(#yg-v-q3)" />
+  <g fill="none" stroke-width="5.2" stroke-linecap="round" opacity="0.72">
+    <path d="M50 3.5 A25.5 46.5 0 0 1 75.5 50" stroke="url(#yg-v-q2)" />
+    <path d="M75.5 50 A25.5 46.5 0 0 1 50 96.5" stroke="url(#yg-v-q3)" />
   </g>
-  <g fill="none" stroke-width="13" stroke-linecap="round" opacity="0.26">
-    <path d="M3.5 50 A46.5 26 0 0 1 50 24" stroke="url(#yg-h-q1)" />
-    <path d="M50 24 A46.5 26 0 0 1 96.5 50" stroke="url(#yg-h-q2)" />
-    <path d="M96.5 50 A46.5 26 0 0 1 50 76" stroke="url(#yg-h-q3)" />
-    <path d="M50 76 A46.5 26 0 0 1 3.5 50" stroke="url(#yg-h-q4)" />
+  <g fill="none" stroke-width="11" stroke-linecap="round" opacity="0.2">
+    <path d="M3.5 50 A46.5 25.5 0 0 1 50 24.5" stroke="url(#yg-h-q1)" />
+    <path d="M50 24.5 A46.5 25.5 0 0 1 96.5 50" stroke="url(#yg-h-q2)" />
   </g>
-  <g fill="none" stroke-width="6.5" stroke-linecap="round">
-    <path d="M3.5 50 A46.5 26 0 0 1 50 24" stroke="url(#yg-h-q1)" />
-    <path d="M50 24 A46.5 26 0 0 1 96.5 50" stroke="url(#yg-h-q2)" />
-    <path d="M96.5 50 A46.5 26 0 0 1 50 76" stroke="url(#yg-h-q3)" />
-    <path d="M50 76 A46.5 26 0 0 1 3.5 50" stroke="url(#yg-h-q4)" />
+  <g fill="none" stroke-width="5.2" stroke-linecap="round" opacity="0.78">
+    <path d="M3.5 50 A46.5 25.5 0 0 1 50 24.5" stroke="url(#yg-h-q1)" />
+    <path d="M50 24.5 A46.5 25.5 0 0 1 96.5 50" stroke="url(#yg-h-q2)" />
   </g>
-  <g fill="none" stroke-width="13" stroke-linecap="round" opacity="0.26">
-    <path d="M24 50 A26 46.5 0 0 1 50 3.5" stroke="url(#yg-v-q1)" />
-    <path d="M50 96.5 A26 46.5 0 0 1 24 50" stroke="url(#yg-v-q4)" />
+  <g fill="none" stroke-width="11" stroke-linecap="round" opacity="0.26">
+    <path d="M96.5 50 A46.5 25.5 0 0 1 50 75.5" stroke="url(#yg-h-q3)" />
+    <path d="M50 75.5 A46.5 25.5 0 0 1 3.5 50" stroke="url(#yg-h-q4)" />
   </g>
-  <g fill="none" stroke-width="6.5" stroke-linecap="round">
-    <path d="M24 50 A26 46.5 0 0 1 50 3.5" stroke="url(#yg-v-q1)" />
-    <path d="M50 96.5 A26 46.5 0 0 1 24 50" stroke="url(#yg-v-q4)" />
+  <g fill="none" stroke-width="5.2" stroke-linecap="round">
+    <path d="M96.5 50 A46.5 25.5 0 0 1 50 75.5" stroke="url(#yg-h-q3)" />
+    <path d="M50 75.5 A46.5 25.5 0 0 1 3.5 50" stroke="url(#yg-h-q4)" />
   </g>
-  <circle cx="27.31" cy="72.69" r="11.5" fill="url(#yg-flare)" />
+  <g fill="none" stroke-width="11" stroke-linecap="round" opacity="0.26">
+    <path d="M24.5 50 A25.5 46.5 0 0 1 50 3.5" stroke="url(#yg-v-q1)" />
+    <path d="M50 96.5 A25.5 46.5 0 0 1 24.5 50" stroke="url(#yg-v-q4)" />
+  </g>
+  <g fill="none" stroke-width="5.2" stroke-linecap="round">
+    <path d="M24.5 50 A25.5 46.5 0 0 1 50 3.5" stroke="url(#yg-v-q1)" />
+    <path d="M50 96.5 A25.5 46.5 0 0 1 24.5 50" stroke="url(#yg-v-q4)" />
+  </g>
+  <circle cx="27.63" cy="72.37" r="12" fill="url(#yg-flare)" />
+  <path d="M29.13 73.77 Q30.83 70.87 26.03 63.17 Q25.03 70.57 36.83 74.57 Z" fill="#fffbe8" opacity="0.92" />
 </svg>

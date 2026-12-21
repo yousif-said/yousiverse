@@ -215,65 +215,71 @@
   }
 
   .logo {
+    position: relative;
     display: block;
     flex: none;
+    perspective: 360px;
+  }
+  .logo__stage {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+  }
+  .logo__disc {
+    position: absolute;
+    inset: 0;
+    display: block;
+    backface-visibility: visible;
+    will-change: transform;
+  }
+  .logo__disc svg {
+    display: block;
+    width: 100%;
+    height: 100%;
     overflow: visible;
   }
-  .logo__spin-h {
-    transform-box: view-box;
-    transform-origin: 0 0;
-    animation: logo-spin-h 16s linear infinite;
+  .logo__disc--h {
+    transform: rotateX(57deg);
+    animation: logo-spin-x 14s linear infinite;
   }
-  .logo__spin-v {
-    transform-box: view-box;
-    transform-origin: 0 0;
-    animation: logo-spin-v 20s linear infinite;
+  .logo__disc--v {
+    transform: rotateY(57deg);
+    animation: logo-spin-y 18s linear infinite;
   }
-  .logo__flare {
-    animation: logo-breathe 6s ease-in-out infinite;
-  }
-  @keyframes logo-spin-h {
+  @keyframes logo-spin-x {
     from {
-      transform: rotate(0deg);
+      transform: rotateX(57deg);
     }
     to {
-      transform: rotate(360deg);
+      transform: rotateX(417deg);
     }
   }
-  @keyframes logo-spin-v {
+  @keyframes logo-spin-y {
     from {
-      transform: rotate(0deg);
+      transform: rotateY(57deg);
     }
     to {
-      transform: rotate(-360deg);
-    }
-  }
-  @keyframes logo-breathe {
-    0%,
-    100% {
-      opacity: 0.72;
-    }
-    50% {
-      opacity: 1;
+      transform: rotateY(417deg);
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .logo__spin-h,
-    .logo__spin-v,
-    .logo__flare {
+    .logo__disc--h,
+    .logo__disc--v {
       animation: none;
     }
   }
   .brand .logo {
-    width: 38px;
-    height: 38px;
+    width: 42px;
+    height: 42px;
   }
   .brand .logo--large {
-    width: 96px;
-    height: 96px;
+    width: 104px;
+    height: 104px;
   }
-  html:not(.dark) .logo {
-    filter: saturate(1.18) contrast(1.08);
+  html:not(.dark) .logo__disc svg {
+    filter: saturate(1.16) contrast(1.06);
   }
   .side__search {
     display: flex;
@@ -4185,8 +4191,8 @@
       font-size: 20px;
     }
     .topbar .brand .logo {
-      width: 32px;
-      height: 32px;
+      width: 34px;
+      height: 34px;
     }
     .scrim {
       display: block;
