@@ -108,36 +108,43 @@
     background: var(--surface);
     padding: 18px 20px;
   }
-  .banner--picture,
-  .banner--avatar {
-    display: grid;
-    place-items: center;
-    background: var(--surface-2);
-    overflow: hidden;
-  }
-  .banner--avatar {
-    background:
-      radial-gradient(60% 90% at 50% 45%, hsl(var(--av-hue, 220) 58% 45% / 0.36), transparent 75%),
-      var(--surface-2);
-    border-radius: var(--r-lg);
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
-  .banner--scene {
+  .banner.banner--picture,
+  .banner.banner--avatar,
+  .banner.banner--scene {
     position: relative;
     overflow: hidden;
     border-radius: var(--r-lg);
+    border: 1px solid var(--line);
     -webkit-mask-image: none;
     mask-image: none;
   }
-  .banner.clubsky.banner--scene {
-    margin: 0 0 12px;
-    border-radius: var(--r-lg);
+  .banner.banner--picture,
+  .banner.banner--avatar {
+    display: grid;
+    place-items: center;
+    background: var(--surface-2);
   }
-  .banner.tile__banner.banner--scene {
-    height: 84px;
-    margin: -20px -20px 2px;
-    border-radius: var(--r-lg) var(--r-lg) 0 0;
+  .banner.banner--avatar {
+    background:
+      radial-gradient(60% 90% at 50% 45%, hsl(var(--av-hue, 220) 58% 45% / 0.36), transparent 75%),
+      var(--surface-2);
+  }
+  .banner.clubsky:is(.banner--scene, .banner--picture, .banner--avatar) {
+    margin: 0 0 12px;
+  }
+  .banner.tile__banner:is(.banner--scene, .banner--picture, .banner--avatar) {
+    height: auto;
+    aspect-ratio: 3 / 1;
+    min-height: 104px;
+    max-height: 132px;
+    margin: 0;
+  }
+  .invite .banner:is(.banner--scene, .banner--picture, .banner--avatar) {
+    border-radius: var(--r);
+  }
+  .invite .banner--avatar > span {
+    width: 38px;
+    height: 38px;
   }
   .club-scene-svg {
     display: block;
