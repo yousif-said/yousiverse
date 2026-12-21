@@ -203,13 +203,16 @@ test("finds a director by name and opens what they made", async ({ page }) => {
     .getByRole("link", { name: "Directing" })
     .click();
   await expect(page).toHaveURL("/creators/person/9340?role=directing");
+  await page.getByRole("navigation", { name: "View" }).getByRole("link", { name: "List" }).click();
+  await expect(page).toHaveURL("/creators/person/9340?role=directing&view=list");
   const matrix = page
     .getByRole("listitem")
     .filter({ has: page.getByRole("link", { name: "The Matrix", exact: true }) });
   await expect(matrix).toContainText("Director");
 
-  await matrix.getByRole("button", { name: "Want to watch: The Matrix" }).click();
-  await expect(matrix.getByText("Want to watch", { exact: true })).toBeVisible();
+  await matrix.getByRole("button", { name: "Add The Matrix to library" }).click();
+  await page.getByRole("menuitemradio", { name: "Want to watch" }).click();
+  await expect(matrix.getByRole("button", { name: /Want to watch.*The Matrix/ })).toBeVisible();
 
   await matrix.getByRole("link", { name: "The Matrix", exact: true }).click();
   await expect(page).toHaveURL("/movies/603");

@@ -87,25 +87,26 @@ test("recommends a title to a friend, who adds it to their want list", async ({
   await twoFriends(page, other, Date.now().toString(36));
 
   await page.goto("/games/113112");
-  await page.getByRole("button", { name: "Recommend", exact: true }).click();
+  await page.getByRole("button", { name: "Recommend to a friend", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Recommend to a friend" });
   await dialog.getByRole("checkbox", { name: /Second Friend/ }).click();
   await dialog.getByLabel("Note (optional)").fill("You will love this.");
   await andStore(page, /recommend\.send/, dialog.getByRole("button", { name: "Send" }).click());
   await expect(dialog).toBeHidden();
-  await page.getByRole("button", { name: "Recommend", exact: true }).click();
+  await page.getByRole("button", { name: "Recommend to a friend", exact: true }).click();
   await expect(dialog.getByText("Already recommended")).toBeVisible();
 
   await other.goto("/notifications?show=recommended");
   const recommended = other.getByRole("region", { name: "Recommended by friends" });
   await expect(recommended.getByRole("link", { name: "Hades", exact: true })).toBeVisible();
   await expect(recommended.getByText("“You will love this.”")).toBeVisible();
+  await recommended.getByRole("button", { name: "Add Hades to library" }).click();
   await andStore(
     other,
     /library\.save/,
-    recommended.getByRole("button", { name: "Want to play: Hades" }).click(),
+    other.getByRole("menuitemradio", { name: "Want to play" }).click(),
   );
-  await expect(recommended.getByText("Want to play", { exact: true })).toBeVisible();
+  await expect(recommended.getByRole("button", { name: /Want to play.*Hades/ })).toBeVisible();
   await andStore(
     other,
     /recommend\.dismiss/,
@@ -136,13 +137,13 @@ test("a club's admin sets its current pick, which leads the club's page", async 
   await andStore(page, /clubs\.addPick/, picking.getByRole("button", { name: "Save" }).click());
 
   await page.goto(clubUrl);
-  await expect(page.getByRole("region", { name: "Current pick" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Pinned pick" })).toHaveCount(0);
   await andStore(
     page,
     /clubs\.setCurrentPick/,
     page.getByRole("button", { name: "Make The Matrix the current pick" }).click(),
   );
-  const current = page.getByRole("region", { name: "Current pick" });
+  const current = page.getByRole("region", { name: "Pinned pick" });
   await expect(current.getByRole("link", { name: "The Matrix", exact: true })).toBeVisible();
   await expect(current.getByRole("list", { name: "Members' ratings" })).toContainText("You");
 

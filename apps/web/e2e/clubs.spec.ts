@@ -34,7 +34,7 @@ test("starts an invite-only club that only people with its link can see and join
   await expect(page).toHaveURL(/\/clubs\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1, name: clubName })).toBeVisible();
   const head = page.getByRole("main");
-  await expect(head.getByText("Invite only", { exact: true })).toBeVisible();
+  await expect(head.getByText("Invite only", { exact: true }).first()).toBeVisible();
   await expect(head.getByText("Movies", { exact: true })).toBeVisible();
   await expect(head.getByText("TV", { exact: true })).toBeVisible();
   await expect(head.getByText("1 member · Admin: you")).toBeVisible();
@@ -52,7 +52,9 @@ test("starts an invite-only club that only people with its link can see and join
 
   await guest.goto(inviteLink);
   await expect(guest.getByRole("heading", { level: 1, name: clubName })).toBeVisible();
-  await expect(guest.getByText("You have been invited to this club.")).toBeVisible();
+  await expect(
+    guest.getByText("Join this club to see its picks, discussions, and members"),
+  ).toBeVisible();
   await expect(guest.getByRole("heading", { name: "Members" })).toHaveCount(0);
   const joined = guest.waitForResponse(/clubs\.join/);
   await guest.getByRole("button", { name: "Join club" }).click();
@@ -101,7 +103,7 @@ test("lists a public club for everyone with an account, who can join it", async 
   await form.getByRole("button", { name: "Start club" }).click();
   await expect(owner.getByRole("heading", { level: 1, name: clubName })).toBeVisible();
   const head = owner.getByRole("main");
-  await expect(head.getByText("Public", { exact: true })).toBeVisible();
+  await expect(head.getByText("Public", { exact: true }).first()).toBeVisible();
   await expect(head.getByText("Books", { exact: true })).toBeVisible();
   await expect(head.getByText("1 member · Admin: you")).toBeVisible();
   await owner.close();
@@ -303,7 +305,7 @@ test("a member invites a friend, who accepts from their alerts", async ({ page, 
   await expect(invitations).toContainText(clubName);
   await expect(invitations).toContainText(`Invited by ${host}`);
   await other.goto(clubUrl);
-  await expect(other.getByText(`${host} invited you to this club.`)).toBeVisible();
+  await expect(other.getByText(`${host} invited you to this club`)).toBeVisible();
   await expect(other.getByRole("region", { name: "Members" })).toHaveCount(0);
 
   await other.goto("/notifications?show=clubs");

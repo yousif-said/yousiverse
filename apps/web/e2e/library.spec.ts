@@ -109,18 +109,18 @@ test("moves a title to another status, and removes it, from its menu on the shel
       .filter({ hasText: "The Matrix" });
   await expect(matrixIn("Want")).toHaveCount(1);
 
-  await page.getByRole("button", { name: "Move The Matrix" }).click();
+  await page.getByRole("button", { name: /Change status for The Matrix/ }).click();
   await andSave(page, page.getByRole("menuitemradio", { name: "Watching" }).click());
   await expect(matrixIn("In progress")).toHaveCount(1);
   await expect(matrixIn("Want")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Move The Matrix" }).click();
+  await page.getByRole("button", { name: /Change status for The Matrix/ }).click();
   await page.getByRole("menuitemradio", { name: "Watched" }).click();
   await expect(page.getByRole("dialog")).toContainText("The Matrix");
   await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
   await expect(matrixIn("In progress")).toHaveCount(1);
 
-  await page.getByRole("button", { name: "Move The Matrix" }).click();
+  await page.getByRole("button", { name: /Change status for The Matrix/ }).click();
   await andSave(page, page.getByRole("menuitem", { name: "Remove from library" }).click());
   await expect(page.getByRole("heading", { name: "Your library is empty" })).toBeVisible();
 });

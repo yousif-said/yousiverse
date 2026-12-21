@@ -78,6 +78,11 @@ export function FinishDialog({ title, onClose }: Props) {
         <form onSubmit={submit} className="contents">
           <div>
             <DialogTitle>Rate to mark as {done}</DialogTitle>
+            {title && (
+              <p className="hint mt-1">
+                <cite>{title.title}</cite>
+              </p>
+            )}
           </div>
           <div className="finish">
             <div className={cn("dial__num", rating === null && "is-empty")}>
