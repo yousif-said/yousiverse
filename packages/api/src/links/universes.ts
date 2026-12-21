@@ -32,10 +32,7 @@ export type Universe = {
 };
 
 async function titlesOf(db: Database, mediaIds: string[]) {
-  const titles = await db
-    .select({ ...titleSummary, releaseDate: media.releaseDate })
-    .from(media)
-    .where(inArray(media.id, mediaIds));
+  const titles = await db.select(titleSummary).from(media).where(inArray(media.id, mediaIds));
   return withPages(titles);
 }
 

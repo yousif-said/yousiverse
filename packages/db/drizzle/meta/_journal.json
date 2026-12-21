@@ -344,6 +344,13 @@
       "when": 1797887969843,
       "tag": "0048_pale_vision",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797891648723,
+      "tag": "0049_mature_bastion",
+      "breakpoints": true
     }
   ]
 }

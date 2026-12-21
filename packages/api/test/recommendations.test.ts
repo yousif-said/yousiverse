@@ -81,6 +81,7 @@ describe("recommendations.forYou", () => {
       type: "movie",
       providerId: "603",
       title: "The Matrix",
+      releaseDate: null,
       releaseYear: null,
       posterUrl: null,
       backdropUrl: null,
@@ -95,6 +96,7 @@ describe("recommendations.forYou", () => {
       type: "movie",
       providerId: "604",
       title: "The Matrix Reloaded",
+      releaseDate: "2003-05-15",
       releaseYear: 2003,
       posterUrl: expect.stringContaining("https://"),
       backdropUrl: expect.stringContaining("/w1280/"),
@@ -355,7 +357,7 @@ describe("narrowing, hiding, and linking suggestions", () => {
     await rate(grace.caller, matrix, 9);
     const [first] = suggestions(await ada.caller.recommendations.forYou());
     if (!first) throw new Error("Nothing was suggested.");
-    const { average: _average, ...shown } = first;
+    const { average: _average, releaseDate: _releaseDate, ...shown } = first;
 
     await ada.caller.recommendations.hide(shown);
     await ada.caller.recommendations.hide(shown);
@@ -491,6 +493,7 @@ describe("recommendations.like", () => {
       type: "movie",
       providerId: "604",
       title: "The Matrix Reloaded",
+      releaseDate: "2003-05-15",
       releaseYear: 2003,
       posterUrl: expect.stringContaining("https://"),
       backdropUrl: expect.stringContaining("https://"),
@@ -602,6 +605,7 @@ describe("cross-media picks from Discover", () => {
       title,
       position: 0,
       providerId: `${shelf}-${title}`,
+      releaseDate: "2099-01-01",
       genres: ["Science fiction", "Thriller"],
     });
     await db
@@ -620,6 +624,7 @@ describe("cross-media picks from Discover", () => {
       expect.arrayContaining(["Praised Book", "A Trending Show", "Praised Game"]),
     );
     expect(titles).not.toContain("Only New");
+    expect(cross.every((pick) => pick.releaseDate === "2099-01-01")).toBe(true);
     const books = cross.filter((pick) => pick.type === "book").map((pick) => pick.title);
     expect(books[0]).toBe("Praised Book");
     await db.delete(discoverTitles);

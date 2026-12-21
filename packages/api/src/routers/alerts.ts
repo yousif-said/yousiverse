@@ -169,7 +169,7 @@ export const alertsRouter = router({
       ctx.db
         .select({
           ...alertFields,
-          title: { ...titleSummary, releaseDate: media.releaseDate },
+          title: titleSummary,
           checkedAt: availabilityChecks.checkedAt,
           nowCents: cheapest.nowCents,
           regularCents: cheapest.regularCents,

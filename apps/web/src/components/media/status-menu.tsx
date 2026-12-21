@@ -17,6 +17,7 @@ import { FinishDialog } from "@/components/title/finish-dialog";
 import { beforeFirstSave } from "@/components/ui/first-save";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
+import { isUnreleased } from "@/lib/days";
 import {
   isLibraryStatus,
   type LibraryStatus,
@@ -35,7 +36,7 @@ type Props = {
   title: string;
   status?: LibraryStatus | null;
   rating?: number | null;
-  unreleased?: boolean;
+  releaseDate: string | null;
   variant?: "card" | "button";
 };
 
@@ -46,7 +47,7 @@ export function StatusMenu({
   title,
   status: initial = null,
   rating,
-  unreleased = false,
+  releaseDate,
   variant = "card",
 }: Props) {
   const trpc = useTRPC();
@@ -187,7 +188,7 @@ export function StatusMenu({
               if (isLibraryStatus(value)) void choose(value);
             }}
           >
-            {statusesFor(unreleased, status).map((option) => (
+            {statusesFor(isUnreleased(releaseDate), status).map((option) => (
               <DropdownMenuRadioItem key={option} value={option}>
                 <Icon name={STATUS_ICONS[option]} />
                 {statusLabel(option, type)}

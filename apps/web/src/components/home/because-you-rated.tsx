@@ -31,6 +31,7 @@ export async function BecauseYouRated() {
                       type={title.type}
                       providerId={title.providerId}
                       title={title.title}
+                      releaseDate={title.releaseDate}
                     />
                     <HideSuggestion title={title} />
                   </span>
@@ -70,7 +71,12 @@ export async function BecauseYouRated() {
               <>
                 <YearMeta title={title} />
                 <span className="card__acts">
-                  <StatusMenu type={title.type} providerId={title.providerId} title={title.title} />
+                  <StatusMenu
+                    type={title.type}
+                    providerId={title.providerId}
+                    title={title.title}
+                    releaseDate={title.releaseDate}
+                  />
                   <HideSuggestion title={title} />
                 </span>
               </>

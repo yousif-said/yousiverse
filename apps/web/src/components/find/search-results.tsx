@@ -96,6 +96,7 @@ export async function TopMatch({ query }: { query: string }) {
             type={best.type}
             providerId={best.providerId}
             title={best.title}
+            releaseDate={best.releaseDate}
             status={best.status}
             variant="button"
           />
@@ -179,6 +180,7 @@ export async function TitleResults({
                       type={result.type}
                       providerId={result.providerId}
                       title={result.title}
+                      releaseDate={result.releaseDate}
                       status={result.status}
                     />
                   </span>
@@ -273,6 +275,7 @@ export async function TitleResults({
                       type={result.type}
                       providerId={result.providerId}
                       title={result.title}
+                      releaseDate={result.releaseDate}
                       status={result.status}
                     />
                   </span>
@@ -304,6 +307,7 @@ export async function TitleResults({
                     type={result.type}
                     providerId={result.providerId}
                     title={result.title}
+                    releaseDate={result.releaseDate}
                     status={result.status}
                     variant="button"
                   />

@@ -1,10 +1,4 @@
-import {
-  type LibraryStatus,
-  libraryEntries,
-  type MediaType,
-  media,
-  mediaTypes,
-} from "@yousiverse/db/schema";
+import { libraryEntries, type MediaType, media, mediaTypes } from "@yousiverse/db/schema";
 import type { CatalogPerson, CatalogSearchResult } from "@yousiverse/integrations/catalog";
 import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { z } from "zod";
@@ -23,37 +17,42 @@ const MAX_PEOPLE = 4;
 
 type SignedIn = Context & { session: NonNullable<Context["session"]> };
 
-export async function withStatus<Title extends { type: MediaType; providerId: string }>(
-  ctx: SignedIn,
-  found: Title[],
-) {
-  const inLibrary =
+export async function withStatus<
+  Title extends { type: MediaType; providerId: string; releaseDate: string | null },
+>(ctx: SignedIn, found: Title[]) {
+  const stored =
     found.length > 0
       ? await ctx.db
           .select({
             type: media.type,
             providerId: media.providerId,
+            releaseDate: media.releaseDate,
             status: libraryEntries.status,
           })
-          .from(libraryEntries)
-          .innerJoin(media, eq(media.id, libraryEntries.mediaId))
-          .where(
+          .from(media)
+          .leftJoin(
+            libraryEntries,
             and(
+              eq(libraryEntries.mediaId, media.id),
               eq(libraryEntries.userId, ctx.session.user.id),
-              inArray(
-                media.providerId,
-                found.map((title) => title.providerId),
-              ),
+            ),
+          )
+          .where(
+            inArray(
+              media.providerId,
+              found.map((title) => title.providerId),
             ),
           )
       : [];
-  const statusOf = new Map<string, LibraryStatus>(
-    inLibrary.map((entry) => [`${entry.type}:${entry.providerId}`, entry.status]),
-  );
-  return found.map((title) => ({
-    ...title,
-    status: statusOf.get(`${title.type}:${title.providerId}`) ?? null,
-  }));
+  const storedAs = new Map(stored.map((title) => [`${title.type}:${title.providerId}`, title]));
+  return found.map((title) => {
+    const known = storedAs.get(`${title.type}:${title.providerId}`);
+    return {
+      ...title,
+      releaseDate: known?.releaseDate ?? title.releaseDate,
+      status: known?.status ?? null,
+    };
+  });
 }
 
 export const catalogRouter = router({

@@ -11,6 +11,7 @@ const title = (
   type,
   providerId: name,
   title: name,
+  releaseDate: null,
   releaseYear: null,
   posterUrl: null,
   backdropUrl: null,

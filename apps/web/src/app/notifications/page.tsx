@@ -343,6 +343,7 @@ async function Notifications({ tab }: { tab: Tab }) {
                       mediaId={each.mediaId}
                       type={each.type}
                       title={each.title}
+                      releaseDate={each.releaseDate}
                       status={each.status}
                       variant="button"
                     />

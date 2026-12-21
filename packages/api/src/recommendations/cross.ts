@@ -31,6 +31,7 @@ export type CrossPick = {
   type: MediaType;
   providerId: string;
   title: string;
+  releaseDate: string | null;
   releaseYear: number | null;
   posterUrl: string | null;
   backdropUrl: string | null;
@@ -141,6 +142,7 @@ export async function findCrossPicks(
         type: discoverTitles.type,
         providerId: discoverTitles.providerId,
         title: discoverTitles.title,
+        releaseDate: discoverTitles.releaseDate,
         releaseYear: discoverTitles.releaseYear,
         posterUrl: discoverTitles.posterUrl,
         backdropUrl: discoverTitles.backdropUrl,
@@ -156,6 +158,7 @@ export async function findCrossPicks(
             type: media.type,
             providerId: media.providerId,
             title: media.title,
+            releaseDate: media.releaseDate,
             releaseYear: media.releaseYear,
             posterUrl: media.posterUrl,
             backdropUrl: media.backdropUrl,
@@ -195,6 +198,7 @@ export async function findCrossPicks(
             type: title.type,
             providerId: title.providerId,
             title: title.title,
+            releaseDate: title.releaseDate,
             releaseYear: title.releaseYear,
             posterUrl: title.posterUrl,
             backdropUrl: title.backdropUrl,
@@ -254,6 +258,7 @@ export async function findCrossPicks(
           type: work.type,
           providerId: work.providerId,
           title: work.title,
+          releaseDate: work.releaseDate,
           releaseYear: work.releaseYear,
           posterUrl: work.posterUrl,
           backdropUrl: work.backdropUrl,
@@ -278,6 +283,7 @@ export async function findCrossPicks(
       type: MediaType;
       providerId: string;
       title: string;
+      releaseDate: string | null;
       releaseYear: number | null;
       posterUrl: string | null;
       backdropUrl: string | null;
@@ -293,6 +299,7 @@ export async function findCrossPicks(
       type: row.type,
       providerId: row.providerId,
       title: row.title,
+      releaseDate: row.releaseDate,
       releaseYear: row.releaseYear,
       posterUrl: row.posterUrl,
       backdropUrl: row.backdropUrl,
@@ -316,6 +323,7 @@ export async function findCrossPicks(
         type: row.type,
         providerId: row.providerId,
         title: row.title,
+        releaseDate: row.releaseDate,
         releaseYear: row.releaseYear,
         posterUrl: row.posterUrl,
         backdropUrl: row.backdropUrl,
@@ -355,6 +363,7 @@ export async function findCrossPicks(
         type: candidate.type,
         providerId: candidate.providerId,
         title: candidate.title,
+        releaseDate: candidate.releaseDate,
         releaseYear: candidate.releaseYear,
         posterUrl: candidate.posterUrl,
         backdropUrl: candidate.backdropUrl,

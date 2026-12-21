@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { byWeek, type CalendarEntry, calendarPath, entryDetail, monthGrids } from "./calendar";
 
-const summary = { releaseYear: null, posterUrl: null, backdropUrl: null } as const;
+const summary = {
+  releaseDate: null,
+  releaseYear: null,
+  posterUrl: null,
+  backdropUrl: null,
+} as const;
 const noColor = { artHue: null, artSaturation: null, posterAspect: null } as const;
 
 const release = (

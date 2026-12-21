@@ -11,6 +11,7 @@ import { StatusMenu } from "./status-menu";
 import { YearMeta } from "./title-card";
 
 export type CrossPickData = TitleArt & {
+  releaseDate: string | null;
   releaseYear: number | null;
   backdropUrl: string | null;
   because: string;
@@ -78,6 +79,7 @@ export function CrossCard({
               type={pick.type}
               providerId={pick.providerId}
               title={pick.title}
+              releaseDate={pick.releaseDate}
               status={status}
             />
             {hide && <HideSuggestion title={pick} />}
@@ -137,6 +139,7 @@ export function CrossPickTile({
               type={pick.type}
               providerId={pick.providerId}
               title={pick.title}
+              releaseDate={pick.releaseDate}
               status={pick.status}
             />
           </span>

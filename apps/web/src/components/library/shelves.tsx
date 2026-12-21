@@ -32,6 +32,7 @@ function EntryMeta({ entry, today }: { entry: LibraryListEntry; today: string })
           mediaId={entry.mediaId}
           type={entry.type}
           title={entry.title}
+          releaseDate={entry.releaseDate}
           status={entry.status}
           rating={entry.rating}
         />

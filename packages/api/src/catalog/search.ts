@@ -236,6 +236,7 @@ export async function storedTitlesLike(
         type: media.type,
         providerId: media.providerId,
         title: media.title,
+        releaseDate: media.releaseDate,
         releaseYear: media.releaseYear,
         posterUrl: media.posterUrl,
         backdropUrl: media.backdropUrl,

@@ -1,0 +1,2 @@
+ALTER TABLE "similar_titles" ADD COLUMN "release_date" date;--> statement-breakpoint
+UPDATE "similar_checks" SET "checked_at" = 'epoch' WHERE "media_id" IN (SELECT "media_id" FROM "similar_titles" WHERE "type" <> 'book' AND "release_year" >= 2026);

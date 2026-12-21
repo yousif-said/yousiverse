@@ -13,7 +13,7 @@ import { Icon } from "@/components/ui/icon";
 import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionHead } from "@/components/ui/section-head";
-import { isUnreleased, shortDate } from "@/lib/days";
+import { shortDate } from "@/lib/days";
 import { isMediaType, MEDIA, MEDIA_TYPES, type MediaType, mediaPath } from "@/lib/media";
 import { requireSession } from "@/lib/session";
 import { getQueryClient, trpc } from "@/trpc/server";
@@ -83,8 +83,8 @@ async function Spotlight({ type, genre, unseen }: SpotlightProps) {
               type={candidate.type}
               providerId={candidate.providerId}
               title={candidate.title}
+              releaseDate={candidate.releaseDate}
               status={candidate.status}
-              unreleased={isUnreleased(candidate.releaseDate)}
               variant="button"
             />
           </div>
@@ -163,8 +163,8 @@ async function DiscoverShelf({ kind, title, type, genre, unseen, expanded }: She
                     type={found.type}
                     providerId={found.providerId}
                     title={found.title}
+                    releaseDate={found.releaseDate}
                     status={found.status}
-                    unreleased={kind === "soon" || isUnreleased(found.releaseDate)}
                   />
                 </span>
               </>

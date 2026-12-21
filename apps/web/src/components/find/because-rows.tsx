@@ -14,12 +14,17 @@ import { MEDIA, type MediaType } from "@/lib/media";
 import { getQueryClient, trpc } from "@/trpc/server";
 import { BecauseRow } from "./because-row";
 
-type Suggestion = Suggested & { average: number | null };
+type Suggestion = Suggested & { releaseDate: string | null; average: number | null };
 
-function SuggestionActions({ title }: { title: Suggested }) {
+function SuggestionActions({ title }: { title: Suggestion }) {
   return (
     <span className="card__acts">
-      <StatusMenu type={title.type} providerId={title.providerId} title={title.title} />
+      <StatusMenu
+        type={title.type}
+        providerId={title.providerId}
+        title={title.title}
+        releaseDate={title.releaseDate}
+      />
       <HideSuggestion title={title} />
     </span>
   );

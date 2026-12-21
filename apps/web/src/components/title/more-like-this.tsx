@@ -42,6 +42,7 @@ export function MoreLikeThis({ mediaId }: { mediaId: string }) {
                           type={title.type}
                           providerId={title.providerId}
                           title={title.title}
+                          releaseDate={title.releaseDate}
                           status={title.status}
                         />
                       </span>

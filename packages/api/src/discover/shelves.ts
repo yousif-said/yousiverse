@@ -54,7 +54,7 @@ export async function refreshShelf(db: Database, shelf: Shelf, today: string): P
     providerId: title.providerId,
     title: title.title,
     releaseYear: title.releaseYear,
-    releaseDate: title.releaseDate ?? null,
+    releaseDate: title.releaseDate,
     posterUrl: title.posterUrl,
     backdropUrl: title.backdropUrl,
     genres: title.genres ?? [],

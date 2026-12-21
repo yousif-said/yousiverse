@@ -24,7 +24,7 @@ export async function Dashboard({ name }: { name: string }) {
       <div className="page">
         <Hello name={name} today={today} />
         <Resume inProgress={inProgress} today={today} />
-        {comingUp.length > 0 && <ComingUp entries={comingUp} today={today} />}
+        {comingUp.length > 0 && <ComingUp entries={comingUp} />}
         {ready.length > 0 && <Ready titles={ready} />}
         <Together summary={summary} />
         <Suspense fallback={<BecauseRowsPlaceholder />}>

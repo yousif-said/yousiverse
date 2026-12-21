@@ -140,6 +140,7 @@ export async function ProfileView({
                           mediaId={title.mediaId}
                           type={title.type}
                           title={title.title}
+                          releaseDate={title.releaseDate}
                           status={viewerMarks.status.get(title.mediaId)}
                           rating={viewerMarks.rating.get(title.mediaId) ?? null}
                         />

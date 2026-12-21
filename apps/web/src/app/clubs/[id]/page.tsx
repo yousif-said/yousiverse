@@ -415,6 +415,7 @@ export default async function ClubPage(props: Props) {
                                     mediaId={pick.mediaId}
                                     type={pick.type}
                                     title={pick.title}
+                                    releaseDate={pick.releaseDate}
                                     status={marks.status.get(pick.mediaId)}
                                     rating={marks.rating.get(pick.mediaId) ?? null}
                                   />

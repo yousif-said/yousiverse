@@ -9,6 +9,7 @@ describe("igdb.search", () => {
       type: "game",
       providerId: "113112",
       title: "Hades",
+      releaseDate: "2020-09-17",
       releaseYear: 2020,
       posterUrl: expect.stringMatching(/^https:\/\/images\.igdb\.com\/.+\/t_cover_big\/.+\.jpg$/),
       backdropUrl: null,

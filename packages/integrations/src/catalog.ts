@@ -4,12 +4,12 @@ export type CatalogSearchResult = {
   type: "movie" | "tv" | "game" | "book";
   providerId: string;
   title: string;
+  releaseDate: string | null;
   releaseYear: number | null;
   posterUrl: string | null;
   backdropUrl: string | null;
   otherNames?: string[];
   genres?: string[];
-  releaseDate?: string | null;
   authors?: string[];
   authorKeys?: string[];
   popularity?: number;

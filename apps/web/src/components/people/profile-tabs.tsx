@@ -210,6 +210,7 @@ export async function ProfileLibrary({
                         mediaId={entry.mediaId}
                         type={entry.type}
                         title={entry.title}
+                        releaseDate={entry.releaseDate}
                         status={isOwner ? entry.status : viewerMarks?.status.get(entry.mediaId)}
                         rating={
                           isOwner ? entry.rating : (viewerMarks?.rating.get(entry.mediaId) ?? null)

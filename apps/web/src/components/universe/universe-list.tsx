@@ -5,7 +5,6 @@ import { Medium } from "@/components/media/medium";
 import { Average, Score } from "@/components/media/score";
 import { StatusMenu } from "@/components/media/status-menu";
 import { Icon } from "@/components/ui/icon";
-import { isUnreleased } from "@/lib/days";
 import type { Universe, UniverseTitle } from "@/lib/links";
 import { mediaPath } from "@/lib/media";
 import { basedOn, placeLine, placesOf, type Statuses, wayIn } from "@/lib/universe-layout";
@@ -92,9 +91,9 @@ export function UniverseList({ universe, shown, status, rating, average }: Props
                           mediaId={title.mediaId}
                           type={title.type}
                           title={title.title}
+                          releaseDate={title.releaseDate}
                           status={mark}
                           rating={rating[title.mediaId] ?? null}
-                          unreleased={isUnreleased(title.releaseDate)}
                           variant="button"
                         />
                       </div>

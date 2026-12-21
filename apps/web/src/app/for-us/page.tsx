@@ -229,6 +229,7 @@ async function Together({
                         type={title.type}
                         providerId={title.providerId}
                         title={title.title}
+                        releaseDate={title.releaseDate}
                       />
                       <HideSuggestion title={title} />
                     </span>
@@ -271,6 +272,7 @@ async function Together({
                         mediaId={title.mediaId}
                         type={title.type}
                         title={title.title}
+                        releaseDate={title.releaseDate}
                         status={marks.status.get(title.mediaId)}
                         rating={marks.rating.get(title.mediaId) ?? null}
                       />
@@ -298,6 +300,7 @@ async function Together({
                         mediaId={title.mediaId}
                         type={title.type}
                         title={title.title}
+                        releaseDate={title.releaseDate}
                         status={marks.status.get(title.mediaId)}
                         rating={marks.rating.get(title.mediaId) ?? null}
                       />

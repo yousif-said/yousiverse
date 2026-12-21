@@ -1,7 +1,6 @@
 import { StatusMenu } from "@/components/media/status-menu";
 import { TitleCard, YearMeta } from "@/components/media/title-card";
 import { SectionHead } from "@/components/ui/section-head";
-import { isUnreleased } from "@/lib/days";
 import { pluralize } from "@/lib/format";
 import { relationTo, universePath, universeProgress, universeTitle } from "@/lib/links";
 import { getMarks } from "@/lib/marks";
@@ -50,9 +49,9 @@ export async function UniverseStrip({ mediaId }: { mediaId: string }) {
                         mediaId={title.mediaId}
                         type={title.type}
                         title={title.title}
+                        releaseDate={title.releaseDate}
                         status={status.get(title.mediaId)}
                         rating={rating.get(title.mediaId) ?? null}
-                        unreleased={isUnreleased(title.releaseDate)}
                       />
                     </span>
                   </>

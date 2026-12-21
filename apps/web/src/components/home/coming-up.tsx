@@ -2,19 +2,16 @@ import { Medium } from "@/components/media/medium";
 import { StatusMenu } from "@/components/media/status-menu";
 import { Shelf, TitleCard } from "@/components/media/title-card";
 import { SectionHead } from "@/components/ui/section-head";
-import { isUnreleased } from "@/lib/days";
 import { type ComingUpEntry, episodeLabel, weekdayDate } from "@/lib/home";
 import type { LibraryStatus } from "@/lib/library";
 import { getMarks } from "@/lib/marks";
 
 function EntryCard({
   entry,
-  today,
   status,
   rating,
 }: {
   entry: ComingUpEntry;
-  today: string;
   status?: LibraryStatus;
   rating: number | null;
 }) {
@@ -33,9 +30,9 @@ function EntryCard({
           mediaId={entry.title.mediaId}
           type={entry.title.type}
           title={entry.title.title}
+          releaseDate={entry.title.releaseDate}
           status={status}
           rating={rating}
-          unreleased={entry.kind !== "episode" && isUnreleased(entry.date, today)}
         />
       </span>
     </>
@@ -44,7 +41,7 @@ function EntryCard({
   return <TitleCard title={entry.title} meta={meta} why={when} />;
 }
 
-export async function ComingUp({ entries, today }: { entries: ComingUpEntry[]; today: string }) {
+export async function ComingUp({ entries }: { entries: ComingUpEntry[] }) {
   const marks = await getMarks(entries.map((entry) => entry.title.mediaId));
   return (
     <section className="section" aria-labelledby="soon-h">
@@ -59,7 +56,6 @@ export async function ComingUp({ entries, today }: { entries: ComingUpEntry[]; t
           <EntryCard
             key={entry.title.mediaId}
             entry={entry}
-            today={today}
             status={marks.status.get(entry.title.mediaId)}
             rating={marks.rating.get(entry.title.mediaId) ?? null}
           />

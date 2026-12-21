@@ -96,7 +96,7 @@ async function refresh(db: Database, provider: Provider, providerId: string): Pr
           providerId: credit.providerId,
           title: credit.title,
           releaseYear: credit.releaseYear,
-          releaseDate: credit.releaseDate ?? null,
+          releaseDate: credit.releaseDate,
           posterUrl: credit.posterUrl,
           backdropUrl: credit.backdropUrl,
           roles: credit.roles,

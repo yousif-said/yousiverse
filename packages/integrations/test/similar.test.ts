@@ -49,6 +49,7 @@ describe("igdb.getSimilar", () => {
       type: "game",
       providerId: "228525",
       title: "Hades II",
+      releaseDate: "2025-09-25",
       releaseYear: 2025,
       posterUrl: expect.stringMatching(/t_cover_big\/.+\.jpg$/),
       backdropUrl: null,

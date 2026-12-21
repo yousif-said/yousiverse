@@ -252,6 +252,7 @@ export default async function ListPage({ params, searchParams }: Props) {
                       mediaId={item.mediaId}
                       type={item.type}
                       title={item.title}
+                      releaseDate={item.releaseDate}
                       status={status}
                       rating={marks.rating.get(item.mediaId) ?? null}
                       variant="button"

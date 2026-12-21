@@ -124,6 +124,7 @@ function Where({ entry, today }: { entry: Entry; today: string }) {
           mediaId={entry.mediaId}
           type={entry.type}
           title={entry.title}
+          releaseDate={entry.releaseDate}
           status="in_progress"
         />
       </span>

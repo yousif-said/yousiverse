@@ -40,9 +40,15 @@ const movie = (
     ...extra,
   });
 
-const summary = (fields: { type: string; title: string; providerId?: string }) => ({
+const summary = (fields: {
+  type: string;
+  title: string;
+  providerId?: string;
+  releaseDate?: string;
+}) => ({
   mediaId: expect.any(String),
   providerId: expect.any(String),
+  releaseDate: null,
   releaseYear: null,
   posterUrl: null,
   backdropUrl: null,
@@ -107,7 +113,12 @@ describe("calendar.upcoming", () => {
     expect(entries[2]).toEqual({
       kind: "release",
       date: inDays(10),
-      title: summary({ type: "game", providerId: "77", title: "A Game" }),
+      title: summary({
+        type: "game",
+        providerId: "77",
+        title: "A Game",
+        releaseDate: inDays(10),
+      }),
       platforms: [],
     });
   });
@@ -139,6 +150,7 @@ describe("calendar.upcoming", () => {
           type: "game",
           providerId: "77",
           title: "A Game",
+          releaseDate: inDays(10),
           releaseYear: 2027,
           posterUrl: "https://images.example/cover.jpg",
           backdropUrl: "https://images.example/wide.jpg",

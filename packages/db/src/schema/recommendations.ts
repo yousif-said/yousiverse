@@ -13,6 +13,7 @@ export const similarTitles = pgTable(
     type: mediaType().notNull(),
     providerId: text().notNull(),
     title: text().notNull(),
+    releaseDate: date(),
     releaseYear: integer(),
     posterUrl: text(),
     backdropUrl: text(),

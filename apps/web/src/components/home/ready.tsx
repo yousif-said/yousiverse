@@ -29,6 +29,7 @@ export function Ready({ titles }: { titles: HomeSummary["ready"] }) {
                     mediaId={title.mediaId}
                     type={title.type}
                     title={title.title}
+                    releaseDate={title.releaseDate}
                     status="want"
                   />
                 </span>

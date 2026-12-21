@@ -42,11 +42,31 @@ describe("catalog.search", () => {
       type: "tv",
       providerId: SEVERANCE,
       title: "Severance",
+      releaseDate: "2022-02-17",
       releaseYear: 2022,
       posterUrl: expect.stringContaining("/w342/"),
       backdropUrl: expect.stringContaining("/w1280/"),
       popularity: expect.any(Number),
       score: expect.any(Number),
+      status: null,
+    });
+  });
+
+  it("says when every movie, show, and game comes out, by the stored US date where there is one", async () => {
+    const { caller: ada } = await signedInAs("Ada");
+    const before = await ada.catalog.search({ query: "hades", types: ["game"] });
+    expect(before.results.find((game) => game.providerId === HADES)?.releaseDate).toMatch(/^2020-/);
+
+    await db.insert(media).values({
+      type: "game",
+      title: "Hades",
+      provider: "igdb",
+      providerId: HADES,
+      releaseDate: "2099-01-01",
+    });
+    const after = await ada.catalog.search({ query: "hades", types: ["game"] });
+    expect(after.results.find((game) => game.providerId === HADES)).toMatchObject({
+      releaseDate: "2099-01-01",
       status: null,
     });
   });
