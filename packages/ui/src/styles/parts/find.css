@@ -23,6 +23,9 @@
     box-shadow: 0 0 0 1px var(--fg);
     background: var(--surface-2);
   }
+  .searchbar input::-webkit-search-cancel-button {
+    display: none;
+  }
   .searchbar input {
     font-size: 19px;
   }
