@@ -16,7 +16,11 @@ export function TitleRow({ title, sub, end, className, ...props }: Props) {
     <div className={cn("row", className)} {...props}>
       <Thumb title={title} decorative />
       <div className="min-w-0">
-        <Link className="row__title block" href={mediaPath(title.type, title.providerId)}>
+        <Link
+          className="row__title block"
+          href={mediaPath(title.type, title.providerId)}
+          prefetch={false}
+        >
           {title.title}
         </Link>
         {sub && <div className="row__sub">{sub}</div>}

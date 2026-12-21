@@ -31,7 +31,11 @@ export function TitleCard({ title, meta, why, status }: Props) {
       </div>
       <div className="card__body">
         {!isShow && (
-          <Link className="card__title" href={mediaPath(title.type, title.providerId)}>
+          <Link
+            className="card__title"
+            href={mediaPath(title.type, title.providerId)}
+            prefetch={false}
+          >
             {title.title}
           </Link>
         )}

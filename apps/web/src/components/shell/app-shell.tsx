@@ -6,6 +6,7 @@ import { FirstSave } from "@/components/ui/first-save";
 import { Toaster } from "@/components/ui/toast";
 import { getSession } from "@/lib/session";
 import { CommandPalette } from "./command-palette";
+import { HoverPreload } from "./hover-preload";
 import { PhoneBar } from "./phone-bar";
 import { Sidebar } from "./sidebar";
 import { SiteFooter } from "./site-footer";
@@ -51,6 +52,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       <Confirmer />
       {session && <Tour userId={session.user.id} />}
       <ArtColors />
+      <HoverPreload />
       <Toaster />
     </FirstSave>
   );

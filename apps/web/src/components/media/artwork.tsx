@@ -78,12 +78,19 @@ export function Artwork({
       </ViewTransition>
     );
   }
+  const heroSource = title.backdropUrl ?? title.posterUrl;
+  const posterLarge =
+    title.type !== "tv" && title.posterUrl && title.posterUrl !== heroSource
+      ? imageAt(title.posterUrl, "large")
+      : undefined;
   return (
     <ArtLink
       href={mediaPath(title.type, title.providerId)}
       morph={morphName(title)}
       className={classes}
       style={styles}
+      data-preload-img={heroSource ? imageAt(heroSource, "large") : undefined}
+      data-preload-poster={posterLarge}
       {...measuring}
       {...(decorative ? { "aria-hidden": true, tabIndex: -1 } : { "aria-label": title.title })}
     >

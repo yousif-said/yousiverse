@@ -11,7 +11,7 @@ function opensHere(event: MouseEvent): boolean {
   return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
 }
 
-export function ArtLink({ morph, ...props }: Props) {
+export function ArtLink({ morph, prefetch = false, ...props }: Props) {
   const link = useRef<HTMLAnchorElement>(null);
   const [leaving, setLeaving] = useState(false);
 
@@ -28,7 +28,7 @@ export function ArtLink({ morph, ...props }: Props) {
 
   return (
     <ViewTransition name={leaving ? morph : undefined} share="morph" default="none">
-      <Link ref={link} {...props} />
+      <Link ref={link} prefetch={prefetch} {...props} />
     </ViewTransition>
   );
 }
