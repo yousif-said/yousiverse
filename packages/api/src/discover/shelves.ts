@@ -70,7 +70,8 @@ export async function refreshShelf(db: Database, shelf: Shelf, today: string): P
   }));
   await db.transaction(async (tx) => {
     await tx.delete(discoverTitles).where(eq(discoverTitles.shelf, key));
-    if (rows.length > 0) await tx.insert(discoverTitles).values(rows);
+    // Two requests can refresh one shelf at once; the second finds the first's rows and keeps them.
+    if (rows.length > 0) await tx.insert(discoverTitles).values(rows).onConflictDoNothing();
     const checkedAt = new Date();
     await tx
       .insert(discoverChecks)

@@ -70,7 +70,8 @@ async function Spotlight({ type, genre, unseen, era }: SpotlightProps) {
   const shelves = await Promise.all(
     kinds.map(async (kind) => {
       const { titles } = await queryClient.fetchQuery(
-        trpc.discover.shelf.queryOptions({ kind, type, genre }),
+        // The same request the shelf below makes, so one answer serves both.
+        trpc.discover.shelf.queryOptions({ kind, type, genre, page: 1 }),
       );
       return titles.filter((found) => !(unseen && found.status) && inEra(found.releaseYear, era));
     }),

@@ -99,6 +99,18 @@ describe("discover.shelf", () => {
     await expect(anonymous.discover.genres({})).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 
+  it("stores a shelf once when two requests ask for it at the same moment", async () => {
+    const { caller } = await signedInAs("Ada");
+
+    const [one, other] = await Promise.all([
+      caller.discover.shelf({ kind: "trending" }),
+      caller.discover.shelf({ kind: "trending" }),
+    ]);
+
+    expect(one.titles).toHaveLength(20);
+    expect(other.titles).toHaveLength(20);
+  });
+
   it("goes on to further pages: first what is held, then the provider's next page", async () => {
     const { caller } = await signedInAs("Ada");
     const getShelf = vi.spyOn(tmdb, "getShelf");
