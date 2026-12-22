@@ -24,7 +24,7 @@ function Tile({ offer }: { offer: Offer }) {
   return (
     <a className="svc" href={offer.url} {...OUTBOUND}>
       <ServiceMark name={offer.service} logoUrl={offer.logoUrl} />
-      {offer.service}
+      <span className="svc__name">{offer.service}</span>
       {offer.priceCents !== null && <span className="mono">{formatPrice(offer.priceCents)}</span>}
       <NewTab />
     </a>
@@ -109,7 +109,7 @@ async function Offers({ title }: Props) {
           <span className="label">Included with your subscriptions</span>
           <div className="offers__watch">
             {mine.map((offer) => (
-              <a key={offer.id} className="btn btn--tone btn--lg" href={offer.url} {...OUTBOUND}>
+              <a key={offer.id} className="btn btn--primary btn--lg" href={offer.url} {...OUTBOUND}>
                 <ServiceMark name={offer.service} logoUrl={offer.logoUrl} />
                 Watch on {offer.service}
                 <NewTab />

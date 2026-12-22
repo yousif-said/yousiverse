@@ -44,6 +44,7 @@ describe("imageAt", () => {
     const cover = "https://covers.openlibrary.org/b/id/9255566-L.jpg";
 
     expect(imageAt(cover, "small")).toBe("https://covers.openlibrary.org/b/id/9255566-M.jpg");
+    expect(imageAt(cover, "medium")).toBe("https://covers.openlibrary.org/b/id/9255566-M.jpg");
     expect(imageAt(cover, "large")).toBe(cover);
   });
 

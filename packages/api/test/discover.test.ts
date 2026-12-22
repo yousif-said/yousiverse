@@ -99,6 +99,33 @@ describe("discover.shelf", () => {
     await expect(anonymous.discover.genres({})).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 
+  it("goes on to further pages: first what is held, then the provider's next page", async () => {
+    const { caller } = await signedInAs("Ada");
+    const getShelf = vi.spyOn(tmdb, "getShelf");
+    const key = (title: { type: string; providerId: string }) =>
+      `${title.type}:${title.providerId}`;
+
+    const first = await caller.discover.shelf({ kind: "trending" });
+    const second = await caller.discover.shelf({ kind: "trending", page: 2 });
+    expect(first.more).toBe(true);
+    expect(second.titles).toHaveLength(20);
+    expect(second.titles.map(key).filter((id) => first.titles.map(key).includes(id))).toEqual([]);
+    expect(getShelf.mock.calls.every(([, , asked]) => (asked.page ?? 1) === 1)).toBe(true);
+
+    const movies = await caller.discover.shelf({ kind: "trending", type: "movie" });
+    const more = await caller.discover.shelf({ kind: "trending", type: "movie", page: 2 });
+    expect(getShelf).toHaveBeenCalledWith(
+      "movie",
+      "trending",
+      expect.objectContaining({ page: 2 }),
+    );
+    expect(more.titles.length).toBeGreaterThan(10);
+    expect(more.titles.map(key).filter((id) => movies.titles.map(key).includes(id))).toEqual([]);
+    await expect(caller.discover.shelf({ kind: "trending", page: 6 })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+  });
+
   it("mixes every medium on a shelf of all of them, and marks what is in the viewer's library", async () => {
     const { caller } = await signedInAs("Ada");
 
@@ -145,7 +172,7 @@ describe("discover.shelf", () => {
 
     expect(
       await caller.discover.shelf({ kind: "trending", type: "movie", genre: "shooter" }),
-    ).toEqual({ titles: [], incomplete: false });
+    ).toEqual({ titles: [], incomplete: false, more: false });
     await expect(
       caller.discover.shelf({ kind: "trending", genre: "no-such" }),
     ).rejects.toMatchObject({ code: "BAD_REQUEST" });

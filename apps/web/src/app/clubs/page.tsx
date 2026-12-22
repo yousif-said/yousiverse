@@ -38,8 +38,7 @@ async function Clubs() {
 
   return (
     <>
-      <section aria-labelledby="your-clubs-h">
-        <SectionHead title="Your clubs" id="your-clubs-h" />
+      <section aria-label="Your clubs">
         {mine.length === 0 ? (
           <div className="empty">
             <p>No clubs yet</p>

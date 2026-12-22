@@ -13,10 +13,15 @@ import type { StepRunner } from "../step-runner";
 
 export const SHELF_KINDS = ["trending", "new", "soon", "acclaimed"] as const satisfies ShelfKind[];
 
-export type Shelf = { kind: ShelfKind; type: MediaType; genre?: Genre };
+/** `page` is the provider's page: the daily job keeps the first, a later one is fetched when asked for. */
+export type Shelf = { kind: ShelfKind; type: MediaType; genre?: Genre; page?: number };
 
-export const shelfKey = ({ kind, type, genre }: Shelf) =>
-  genre ? `${kind}:${type}:${genreSlug(genre)}` : `${kind}:${type}`;
+const POSITIONS_PER_PAGE = 1000;
+
+export const shelfKey = ({ kind, type, genre, page = 1 }: Shelf) =>
+  [kind, type, ...(genre ? [genreSlug(genre)] : []), ...(page > 1 ? [`p${page}`] : [])].join(":");
+
+export const pageOfShelf = (key: string) => Number(/:p(\d+)$/.exec(key)?.[1] ?? 1);
 
 export function shelvesOf(kind: ShelfKind, types: readonly MediaType[], genre?: Genre): Shelf[] {
   return types
@@ -27,18 +32,21 @@ export function shelvesOf(kind: ShelfKind, types: readonly MediaType[], genre?: 
 
 export const DAILY_SHELVES: Shelf[] = SHELF_KINDS.flatMap((kind) => shelvesOf(kind, mediaTypes));
 
-function fetchShelf({ kind, type, genre }: Shelf, today: string): Promise<CatalogSearchResult[]> {
+function fetchShelf(
+  { kind, type, genre, page }: Shelf,
+  today: string,
+): Promise<CatalogSearchResult[]> {
   const word = genre && providerWord(genre, type);
   switch (type) {
     case "movie":
     case "tv":
-      return tmdb.getShelf(type, kind, { today, genre: word });
+      return tmdb.getShelf(type, kind, { today, genre: word, page });
     case "game":
-      return igdb.getShelf(kind, { now: new Date(`${today}T12:00:00Z`), genre: word });
+      return igdb.getShelf(kind, { now: new Date(`${today}T12:00:00Z`), genre: word, page });
     case "book":
       return kind === "soon"
         ? Promise.resolve([])
-        : openLibrary.getShelf(kind, { today, subject: word });
+        : openLibrary.getShelf(kind, { today, subject: word, page });
   }
 }
 
@@ -47,9 +55,10 @@ export async function refreshShelf(db: Database, shelf: Shelf, today: string): P
   const unique = new Map(
     (await fetchShelf(shelf, today)).map((title) => [`${title.type}:${title.providerId}`, title]),
   );
+  const first = ((shelf.page ?? 1) - 1) * POSITIONS_PER_PAGE;
   const rows = [...unique.values()].map((title, position) => ({
     shelf: key,
-    position,
+    position: first + position,
     type: title.type,
     providerId: title.providerId,
     title: title.title,
@@ -128,7 +137,7 @@ export function readShelves(db: Database, shelves: Shelf[]) {
     })
     .from(discoverTitles)
     .where(inArray(discoverTitles.shelf, shelves.map(shelfKey)))
-    .orderBy(asc(discoverTitles.position));
+    .orderBy(asc(discoverTitles.position), asc(discoverTitles.shelf));
 }
 
 export async function runDiscoverRefresh(

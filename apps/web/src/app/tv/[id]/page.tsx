@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: PageProps<"/tv/[id]">): Promi
 }
 
 export default async function TvShowPage({ params, searchParams }: PageProps<"/tv/[id]">) {
-  const [{ id }, { season }] = await Promise.all([params, searchParams]);
+  const [{ id }, { season, tab }] = await Promise.all([params, searchParams]);
   const show = await getTvShow(id);
   const seasonCount = show.seasons.filter((each) => each.seasonNumber > 0).length;
   const running =
@@ -46,6 +46,7 @@ export default async function TvShowPage({ params, searchParams }: PageProps<"/t
         { label: "Seasons", value: seasonCount },
         { label: "Genres", value: show.genres.join(", ") },
       ]}
+      tab={tab}
       season={typeof season === "string" && /^\d{1,4}$/.test(season) ? Number(season) : undefined}
     />
   );

@@ -8,13 +8,13 @@ import { getSession } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Privacy", description: "Privacy information" };
 
-const UPDATED = "December 21, 2026";
+const UPDATED = "December 22, 2026";
 
 const KEPT = [
   "Email address, first name, last name (optional), and username",
   "From Google sign-in: your name and email address only",
   "Your picture: initials, one of the app’s drawings, a poster from your library, or an upload. An upload is shrunk on your device and stored under a random name",
-  "Your library, ratings, reviews and replies, lists, clubs and posts, alerts, subscriptions, follows, blocks, reports, connections you suggested between titles, titles you recommended to friends, and titles you chose not to be suggested",
+  "Your library, ratings, reviews and replies, likes and dislikes, lists, clubs and posts, alerts, subscriptions, follows, blocks, reports, connections you suggested between titles, titles you recommended to friends, and titles you chose not to be suggested",
   "Titles matched from an import",
   "For each sign-in: the internet address and browser",
   "If you enable notifications in the iPhone app: your device push token",
@@ -26,6 +26,7 @@ const SEEN = [
   "A poster used as your picture names its title, even when your library is private",
   "Each library entry, review, and list: everyone, friends only, or only you, as you choose",
   "A reply under a review: everyone who can read that review",
+  "A like or dislike: only how many there are, never who gave them",
   "A title you recommend, and your note: the friend you sent it to",
   "Your rating of a club’s current pick: the club’s members who can see that title in your library",
   "Someone you block: none of it",

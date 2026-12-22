@@ -7,6 +7,7 @@ import { MemberName } from "@/components/member-name";
 import { ReportDialog } from "@/components/safety/report-dialog";
 import { Avatar } from "@/components/ui/avatar";
 import { confirmAction } from "@/components/ui/confirm";
+import { Reactions } from "@/components/ui/reactions";
 import { toast } from "@/components/ui/toast";
 import { agoLabel, dayOf } from "@/lib/days";
 import { pluralize } from "@/lib/format";
@@ -119,6 +120,14 @@ export function ReviewReplies({ reviewId, count, author }: Props) {
                 </div>
                 <p className="reply__body">{each.body}</p>
                 <div className="reply__acts">
+                  <Reactions
+                    kind="reply"
+                    id={each.id}
+                    likes={each.likes}
+                    dislikes={each.dislikes}
+                    liked={each.liked}
+                    mine={each.mine}
+                  />
                   {each.canDelete && (
                     <button
                       type="button"

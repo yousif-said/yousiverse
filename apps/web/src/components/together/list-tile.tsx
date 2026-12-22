@@ -21,7 +21,7 @@ export function ListTile({ list, lead = false }: Props) {
   const first = list.artwork[0];
   return (
     <Link
-      className={cn("tile toned", lead && "tile--lead")}
+      className={cn("tile tile--list toned", lead && "tile--lead")}
       href={`/lists/${list.id}`}
       style={first?.artHue == null ? PLAIN : toneStyle(first)}
     >

@@ -90,7 +90,7 @@ const LAST_YEAR_STILL_NEW_UNTIL_MONTH = 3;
 
 export async function getShelf(
   kind: Exclude<ShelfKind, "soon">,
-  { today, subject }: { today: string; subject?: string },
+  { today, subject, page = 1 }: { today: string; subject?: string; page?: number },
 ): Promise<CatalogSearchResult[]> {
   const ofSubject = subject === undefined ? "" : ` subject:"${subject.replaceAll('"', "")}"`;
   const searched = async (q: string, sort: string) => {
@@ -99,6 +99,7 @@ export async function getShelf(
       sort,
       fields: FOUND_FIELDS,
       limit: SHELF_SIZE,
+      ...(page > 1 ? { offset: String((page - 1) * Number(SHELF_SIZE)) } : {}),
       ...ENGLISH,
     });
     return docs;
@@ -108,7 +109,12 @@ export async function getShelf(
   const asked = {
     trending: async () =>
       subject === undefined
-        ? (await request("/trending/weekly.json", trendingResponse, { limit: SHELF_SIZE })).works
+        ? (
+            await request("/trending/weekly.json", trendingResponse, {
+              limit: SHELF_SIZE,
+              ...(page > 1 ? { page: String(page) } : {}),
+            })
+          ).works
         : searched("", "trending"),
     new: () => searched(`first_publish_year:[${since} TO ${year}] language:eng`, "readinglog"),
     acclaimed: () =>

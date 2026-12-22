@@ -108,7 +108,8 @@ export function PriceAlert({ mediaId, alert, suggestedCents }: PriceProps) {
   const alerts = useAlerts();
   const fieldId = useId();
   const [choosing, setChoosing] = useState(false);
-  const fieldOpen = choosing || (!alert && suggestedCents === null);
+  // One way in: the field, already holding a price worth waiting for. Nothing is set until "Set alert".
+  const fieldOpen = choosing || !alert;
   const field = useRef<HTMLInputElement>(null);
   const chooser = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(fieldOpen);
@@ -140,7 +141,7 @@ export function PriceAlert({ mediaId, alert, suggestedCents }: PriceProps) {
     <>
       {fieldOpen ? (
         <form className="offers__price" onSubmit={setChosen}>
-          <label htmlFor={fieldId}>Alert me at or below</label>
+          <label htmlFor={fieldId}>Alert me when the price is at or below</label>
           <Input
             ref={field}
             id={fieldId}
@@ -148,6 +149,9 @@ export function PriceAlert({ mediaId, alert, suggestedCents }: PriceProps) {
             inputMode="decimal"
             autoComplete="off"
             placeholder="9.99"
+            defaultValue={
+              alert || suggestedCents === null ? undefined : (suggestedCents / 100).toFixed(2)
+            }
             required
           />
           <button
@@ -165,7 +169,7 @@ export function PriceAlert({ mediaId, alert, suggestedCents }: PriceProps) {
         </form>
       ) : (
         <div className="offers__price">
-          {alert ? (
+          {alert && (
             <button
               type="button"
               className="btn btn--sm btn--primary"
@@ -176,19 +180,6 @@ export function PriceAlert({ mediaId, alert, suggestedCents }: PriceProps) {
               <Icon name="check" size="sm" />
               Alert on at {formatPrice(alert.targetCents)}
             </button>
-          ) : (
-            suggestedCents !== null && (
-              <button
-                type="button"
-                className="btn btn--sm btn--soft"
-                aria-pressed="false"
-                aria-disabled={alerts.busy || undefined}
-                onClick={() => setAt(suggestedCents)}
-              >
-                <Icon name="bell" size="sm" />
-                Tell me at {formatPrice(suggestedCents)}
-              </button>
-            )
           )}
           <button
             ref={chooser}
@@ -196,7 +187,7 @@ export function PriceAlert({ mediaId, alert, suggestedCents }: PriceProps) {
             className="btn btn--sm btn--ghost"
             onClick={() => setChoosing(true)}
           >
-            {alert ? "Change price" : "Other price"}
+            Change price
           </button>
         </div>
       )}

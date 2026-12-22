@@ -1,3 +1,4 @@
+import type { Era } from "@yousiverse/api/words";
 import Link from "next/link";
 import { CrossCard } from "@/components/media/cross-card";
 import { Average } from "@/components/media/score";
@@ -6,10 +7,12 @@ import { Shelf, TitleCard, YearMeta } from "@/components/media/title-card";
 import { TitleNames } from "@/components/media/title-names";
 import { HeadBones, ShelfBones } from "@/components/states/skeleton";
 import { HideSuggestion, type Suggested } from "@/components/suggest/hide-suggestion";
+import { EraFilter } from "@/components/ui/era-filter";
 import { GenreFilter, genreNamed } from "@/components/ui/genre-filter";
 import { Icon } from "@/components/ui/icon";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { SectionHead } from "@/components/ui/section-head";
+import { eraHrefs } from "@/lib/eras";
 import { MEDIA, type MediaType } from "@/lib/media";
 import { getQueryClient, trpc } from "@/trpc/server";
 import { BecauseRow } from "./because-row";
@@ -40,19 +43,21 @@ function SuggestionMeta({ title }: { title: Suggestion }) {
   );
 }
 
-export function forYouPath(type?: MediaType, genre?: string): string {
+export function forYouPath(type?: MediaType, genre?: string, era?: Era): string {
   const params = new URLSearchParams();
   if (type) params.set("type", type);
   if (genre) params.set("genre", genre);
+  if (era) params.set("era", era);
   return params.size > 0 ? `/recommendations?${params}` : "/recommendations";
 }
 
 type Props = {
   type?: MediaType;
   genre?: string;
+  era?: Era;
 };
 
-export async function BecauseRows({ type, genre: genreAsked }: Props) {
+export async function BecauseRows({ type, genre: genreAsked, era }: Props) {
   const queryClient = getQueryClient();
   const genre = genreAsked
     ? genreNamed(
@@ -64,10 +69,10 @@ export async function BecauseRows({ type, genre: genreAsked }: Props) {
     : undefined;
   const { picks, rows, linked, genres, types, hasLikedTitles, incomplete } =
     await queryClient.fetchQuery(
-      trpc.recommendations.forYou.queryOptions({ types: type ? [type] : [], genre }),
+      trpc.recommendations.forYou.queryOptions({ types: type ? [type] : [], genre, era }),
     );
   const nothing = rows.length === 0 && picks.length === 0 && linked.length === 0;
-  const filtered = Boolean(type || genre);
+  const filtered = Boolean(type || genre || era);
 
   return (
     <>
@@ -75,9 +80,9 @@ export async function BecauseRows({ type, genre: genreAsked }: Props) {
         <LinkTabs
           label="Medium"
           choices={[
-            { href: forYouPath(undefined, genre), label: "Everything", current: !type },
+            { href: forYouPath(undefined, genre, era), label: "Everything", current: !type },
             ...types.map((medium) => ({
-              href: forYouPath(medium, genre),
+              href: forYouPath(medium, genre, era),
               label: MEDIA[medium].label,
               current: medium === type,
               icon: MEDIA[medium].icon,
@@ -87,7 +92,12 @@ export async function BecauseRows({ type, genre: genreAsked }: Props) {
         />
       )}
       <div className="toolbar toolbar--first mt-4">
-        <GenreFilter genres={genres} chosen={genre} hrefFor={(to) => forYouPath(type, to)} />
+        <div className="toolbar__group">
+          <GenreFilter genres={genres} chosen={genre} hrefFor={(to) => forYouPath(type, to, era)} />
+          {hasLikedTitles && (
+            <EraFilter chosen={era} hrefs={eraHrefs((to) => forYouPath(type, genre, to))} />
+          )}
+        </div>
       </div>
 
       {incomplete && (

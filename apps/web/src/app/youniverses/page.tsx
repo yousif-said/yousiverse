@@ -36,7 +36,7 @@ export default async function YouniversesPage({ searchParams }: PageProps<"/youn
       <PageHeader
         title="Youniverses"
         lede="Explore how movies, shows, games, and books connect across franchises and creators"
-        actions={<SuggestUniverseDialog />}
+        actions={ofCreators ? undefined : <SuggestUniverseDialog />}
       />
       <LinkTabs
         label="Kind of Youniverse"

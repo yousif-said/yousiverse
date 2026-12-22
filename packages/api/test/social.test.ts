@@ -326,7 +326,10 @@ describe("a club's current pick", () => {
     });
     expect((await grace.caller.clubs.picks({ id: clubId }))[0]).toMatchObject({ isCurrent: true });
     const [tile] = await grace.caller.clubs.mine();
-    expect(tile).toMatchObject({ currentPick: "The Matrix" });
+    expect(tile).toMatchObject({
+      currentPick: "The Matrix",
+      currentPickTitle: { title: "The Matrix", type: "movie" },
+    });
 
     await ada.caller.clubs.setCurrentPick({ id: clubId, mediaId: null });
     expect(await grace.caller.clubs.currentPick({ id: clubId })).toBeNull();

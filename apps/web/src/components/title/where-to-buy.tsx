@@ -78,7 +78,7 @@ async function Prices({ title }: Props) {
             {prices.deals.map((deal) => (
               <a key={deal.id} className="svc" href={deal.url} {...OUTBOUND}>
                 <ServiceMark name={deal.shop} />
-                {deal.shop}
+                <span className="svc__name">{deal.shop}</span>
                 {deal.priceCents < deal.regularPriceCents && (
                   <s className="mono">
                     <span className="sr-only">Usually </span>

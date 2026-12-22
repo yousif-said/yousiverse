@@ -5,9 +5,7 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogFooter,
-  DialogTitle,
   DialogTrigger,
 } from "@yousiverse/ui/components/dialog";
 import Link from "next/link";
@@ -18,6 +16,7 @@ import { toast } from "@/components/ui/toast";
 import { pluralize } from "@/lib/format";
 import { MEDIA, type MediaType } from "@/lib/media";
 import { useTRPC } from "@/trpc/client";
+import { AboutHead } from "./about-head";
 import { CheckRow } from "./check-row";
 import { useTicks } from "./use-ticks";
 
@@ -34,6 +33,7 @@ type Props = {
   title: string;
   type: MediaType;
   clubs: OwnClub[];
+  art?: React.ReactNode;
 };
 
 function saved(added: OwnClub[], removed: OwnClub[]): string {
@@ -42,7 +42,7 @@ function saved(added: OwnClub[], removed: OwnClub[]): string {
   return added.length > 0 ? `Picked for ${only.name}` : `Removed from the picks of ${only.name}`;
 }
 
-export function PickForClub({ mediaId, title, type, clubs }: Props) {
+export function PickForClub({ mediaId, title, type, clubs, art }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -96,10 +96,7 @@ export function PickForClub({ mediaId, title, type, clubs }: Props) {
       <DialogContent>
         {clubs.length === 0 ? (
           <>
-            <div>
-              <DialogTitle>Pick for a club</DialogTitle>
-              <DialogDescription>{title}</DialogDescription>
-            </div>
+            <AboutHead heading="Pick for a club" title={title} art={art} />
             <p className="dim">
               You're not in any clubs yet.{" "}
               <Link className="link" href="/clubs">
@@ -117,11 +114,8 @@ export function PickForClub({ mediaId, title, type, clubs }: Props) {
           </>
         ) : (
           <>
-            <div>
-              <DialogTitle>Pick for a club</DialogTitle>
-              <DialogDescription>{title}</DialogDescription>
-            </div>
-            <ul className="rows">
+            <AboutHead heading="Pick for a club" title={title} art={art} />
+            <ul className="rows rows--boxed">
               {clubs.map((club) => (
                 <CheckRow
                   key={club.id}

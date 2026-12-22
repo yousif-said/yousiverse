@@ -7,9 +7,8 @@ test("sets a price alert on a game, sees it on the alerts page, and removes it",
   await signIn(page);
   await page.goto("/games/113112");
   const prices = page.getByRole("region", { name: "Where to buy" });
-  const price = prices.getByLabel("Alert me at or below");
+  const price = prices.getByLabel("Alert me when the price is at or below");
 
-  await prices.getByRole("button", { name: "Other price" }).click();
   await price.fill("cheap");
   await prices.getByRole("button", { name: "Set alert" }).click();
   await expect(prices.getByRole("alert")).toHaveText("Enter a price in dollars, like 9.99");

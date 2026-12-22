@@ -1,3 +1,4 @@
+import { isEra } from "@yousiverse/api/words";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -7,12 +8,14 @@ import { Shelf, TitleCard, YearMeta } from "@/components/media/title-card";
 import { getViewer } from "@/components/shell/viewer";
 import { FriendPicker } from "@/components/suggest/friend-picker";
 import { HideSuggestion } from "@/components/suggest/hide-suggestion";
+import { EraFilter } from "@/components/ui/era-filter";
 import { FilterToggle } from "@/components/ui/filter-toggle";
 import { GenreFilter, genreNamed } from "@/components/ui/genre-filter";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionHead } from "@/components/ui/section-head";
 import { TypeFilter } from "@/components/ui/type-filter";
+import { eraHrefs } from "@/lib/eras";
 import {
   alreadyLabel,
   chosenFrom,
@@ -42,7 +45,10 @@ export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) 
   const withMe = withMeFrom(params.me);
   const seen = seenFrom(params.seen);
   const genreAsked = typeof params.genre === "string" ? params.genre : undefined;
-  await requireSession(withTypes(forUsPath(asked, withMe, { genre: genreAsked, seen }), types));
+  const era = isEra(params.era) ? params.era : undefined;
+  await requireSession(
+    withTypes(forUsPath(asked, withMe, { genre: genreAsked, seen, era }), types),
+  );
   const queryClient = getQueryClient();
   const [friends, viewer, known] = await Promise.all([
     queryClient.fetchQuery(trpc.recommendations.friends.queryOptions()),
@@ -51,7 +57,7 @@ export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) 
   ]);
   const chosen = asked.filter((name) => friends.some((friend) => friend.username === name));
   const genre = genreNamed([...known], genreAsked) ? genreAsked : undefined;
-  const filters: ForUsFilters = { genre, seen };
+  const filters: ForUsFilters = { genre, seen, era };
 
   return (
     <div className="page">
@@ -98,13 +104,13 @@ export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) 
               label="Only some kinds of title"
             />
             <FilterToggle
-              href={withTypes(forUsPath(chosen, withMe, { genre, seen: !seen }), types)}
+              href={withTypes(forUsPath(chosen, withMe, { ...filters, seen: !seen }), types)}
               active={seen}
               label="Include what we've seen"
             />
           </div>
           <Suspense
-            key={`${chosen.join(",")}/${types.join(",")}/${withMe}/${genre}/${seen}`}
+            key={`${chosen.join(",")}/${types.join(",")}/${withMe}/${genre}/${seen}/${era}`}
             fallback={<BecauseRowsPlaceholder />}
           >
             <Together chosen={chosen} types={types} withMe={withMe} filters={filters} />
@@ -159,13 +165,23 @@ async function Together({
       getViewer(),
     ]);
   const marks = await getMarks([...wanted, ...behind].map((title) => title.mediaId));
-  const genreFilter = genres.length > 0 && (
+  const genreFilter = (
     <div className="toolbar toolbar--first mt-4">
-      <GenreFilter
-        genres={genres}
-        chosen={filters.genre}
-        hrefFor={(genre) => withTypes(forUsPath(chosen, withMe, { ...filters, genre }), types)}
-      />
+      <div className="toolbar__group">
+        {genres.length > 0 && (
+          <GenreFilter
+            genres={genres}
+            chosen={filters.genre}
+            hrefFor={(genre) => withTypes(forUsPath(chosen, withMe, { ...filters, genre }), types)}
+          />
+        )}
+        <EraFilter
+          chosen={filters.era}
+          hrefs={eraHrefs((to) =>
+            withTypes(forUsPath(chosen, withMe, { ...filters, era: to }), types),
+          )}
+        />
+      </div>
     </div>
   );
   const seenBy = (finishedBy: string[]) =>
@@ -201,9 +217,11 @@ async function Together({
           <p>
             {incomplete
               ? "Suggestions couldn't load. Try again."
-              : filters.genre
-                ? "Nothing in this genre"
-                : `Nothing yet for ${namesOf(group.map((username) => whose(username, me)))}`}
+              : filters.era
+                ? "Nothing matches these filters"
+                : filters.genre
+                  ? "Nothing in this genre"
+                  : `Nothing yet for ${namesOf(group.map((username) => whose(username, me)))}`}
           </p>
         </div>
       </>

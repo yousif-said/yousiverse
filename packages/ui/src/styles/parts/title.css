@@ -31,6 +31,21 @@
   .hero__actions > :is(.hint, .error) {
     flex-basis: 100%;
   }
+  .tmain > .tabs {
+    margin-bottom: -22px;
+  }
+  .hero__more {
+    flex-basis: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .hero__vis {
+    margin-left: 6px;
+    padding-inline: 10px;
+    color: var(--fg-2);
+  }
 
   .hero__progress {
     display: flex;
@@ -140,10 +155,6 @@
     margin: 12px -8px -4px;
     padding-top: 10px;
     border-top: 1px solid var(--line);
-  }
-
-  .recommend-card {
-    padding: 14px;
   }
 
   .facts__about {
@@ -389,9 +400,21 @@
     font-size: 14px;
   }
 
-  .rows--scroll {
-    max-height: 260px;
+  .rows--boxed {
+    max-height: 268px;
     overflow-y: auto;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+  }
+  .about-head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .about-head .thumb {
+    --art-h: 68px;
+    flex: none;
   }
 
   .makers {

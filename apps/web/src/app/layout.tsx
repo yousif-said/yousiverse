@@ -43,6 +43,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       className={`${displayFont.variable} ${bodyFont.variable} ${monoFont.variable}`}
       suppressHydrationWarning
     >
+      <head>
+        <link rel="preconnect" href="https://covers.openlibrary.org" />
+      </head>
       <body>
         <Providers>
           <a href="#main" className="skip">

@@ -25,6 +25,10 @@ describe("forUsPath and withToggled", () => {
     expect(withToggled(["ada"], "ada")).toBe("/for-us");
   });
 
+  it("keeps the chosen release years in the address", () => {
+    expect(forUsPath(["ada"], true, { era: "1990s" })).toBe("/for-us?with=ada&era=1990s");
+  });
+
   it("says so in the address when the person leaves themselves out", () => {
     expect(forUsPath(["ada"], false)).toBe("/for-us?with=ada&me=0");
     expect(forUsPath([], false)).toBe("/for-us?me=0");

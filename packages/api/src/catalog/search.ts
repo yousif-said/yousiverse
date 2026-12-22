@@ -185,7 +185,13 @@ export function folded(results: CatalogSearchResult[]): CatalogSearchResult[] {
     const better = result.type === "book" && (result.popularity ?? 0) > (before?.popularity ?? 0);
     if (!before || better) kept.set(key, result);
   }
-  return [...kept.values()];
+  // A stored copy of a book may name no author, so it is not folded above: one of each provider id.
+  const once = new Map<string, CatalogSearchResult>();
+  for (const result of kept.values()) {
+    const key = `${result.type}:${result.providerId}`;
+    if (!once.has(key)) once.set(key, result);
+  }
+  return [...once.values()];
 }
 
 const SHORTEST_GUESSED = 4;

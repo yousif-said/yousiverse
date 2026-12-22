@@ -1,3 +1,5 @@
+import type { Era } from "@yousiverse/api/words";
+
 export const MAX_FRIENDS = 5;
 
 export function chosenFrom(value: string | string[] | undefined): string[] {
@@ -10,20 +12,21 @@ export function chosenFrom(value: string | string[] | undefined): string[] {
 
 export const withMeFrom = (value: string | string[] | undefined) => value !== "0";
 
-export type ForUsFilters = { genre?: string; seen?: boolean };
+export type ForUsFilters = { genre?: string; seen?: boolean; era?: Era };
 
 export const seenFrom = (value: string | string[] | undefined) => value === "1";
 
 export function forUsPath(
   usernames: string[],
   withMe = true,
-  { genre, seen }: ForUsFilters = {},
+  { genre, seen, era }: ForUsFilters = {},
 ): string {
   const parts = [
     ...(usernames.length > 0 ? [`with=${usernames.join(",")}`] : []),
     ...(withMe ? [] : ["me=0"]),
     ...(genre ? [`genre=${genre}`] : []),
     ...(seen ? ["seen=1"] : []),
+    ...(era ? [`era=${era}`] : []),
   ];
   return parts.length > 0 ? `/for-us?${parts.join("&")}` : "/for-us";
 }

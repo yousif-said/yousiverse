@@ -21,8 +21,8 @@ export async function generateMetadata({ params }: PageProps<"/movies/[id]">): P
   };
 }
 
-export default async function MoviePage({ params }: PageProps<"/movies/[id]">) {
-  const { id } = await params;
+export default async function MoviePage({ params, searchParams }: PageProps<"/movies/[id]">) {
+  const [{ id }, { tab }] = await Promise.all([params, searchParams]);
   const movie = await getMovie(id);
   const runtime = movie.runtimeMinutes ? formatRuntime(movie.runtimeMinutes) : null;
 
@@ -31,6 +31,7 @@ export default async function MoviePage({ params }: PageProps<"/movies/[id]">) {
       title={{ ...movie, mediaId: movie.id, type: "movie", providerId: id }}
       meta={[movie.releaseYear ?? NO_DATE, runtime, movie.genres.slice(0, 2).join(", ")]}
       tagline={movie.tagline}
+      tab={tab}
       facts={[
         { label: "Released", value: movie.releaseDate && formatDate(movie.releaseDate) },
         { label: "Runtime", value: runtime },

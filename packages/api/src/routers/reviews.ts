@@ -15,6 +15,7 @@ import { and, asc, desc, eq, gte, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { shownName, shownPicture } from "../people";
 import { queuePush } from "../push";
+import { reactionsTo } from "../reactions";
 import { finish, MAX_REVIEW_LENGTH, ratingValue, saveRating, usualVisibility } from "../saving";
 import { spoilerKeptFrom } from "../spoilers";
 import { resolveTarget, type Target, target } from "../targets";
@@ -31,7 +32,7 @@ const MAX_REPLY_NEWS = 30;
 const replyCountFor = (viewerId: string) =>
   sql<number>`(select count(*)::int from ${reviewReplies} where ${reviewReplies.reviewId} = ${reviews.id} and ${notBlocked(viewerId, reviewReplies.userId)})`;
 
-async function requireReadableReview(db: Database, viewerId: string, reviewId: string) {
+export async function requireReadableReview(db: Database, viewerId: string, reviewId: string) {
   const [review] = await db
     .select({ id: reviews.id, userId: reviews.userId })
     .from(reviews)
@@ -169,6 +170,7 @@ export const reviewsRouter = router({
               body: reviews.body,
               spoiler: reviews.spoiler,
               replies: replyCountFor(viewerId),
+              ...reactionsTo("reviewId", reviews.id, viewerId),
               visibility: reviews.visibility,
               rating: ratings.value,
               createdAt: reviews.createdAt,
@@ -187,6 +189,7 @@ export const reviewsRouter = router({
           spoiler: reviews.spoiler,
           kept: spoilerKeptFrom(viewerId),
           replies: replyCountFor(viewerId),
+          ...reactionsTo("reviewId", reviews.id, viewerId),
           rating: ratings.value,
           createdAt: reviews.createdAt,
           following: followed ?? sql<boolean>`false`,
@@ -227,6 +230,7 @@ export const reviewsRouter = router({
           authorPicture: shownPicture,
           body: reviewReplies.body,
           createdAt: reviewReplies.createdAt,
+          ...reactionsTo("reviewReplyId", reviewReplies.id, viewerId),
         })
         .from(reviewReplies)
         .leftJoin(profiles, eq(profiles.userId, reviewReplies.userId))

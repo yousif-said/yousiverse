@@ -222,7 +222,7 @@ export async function withTileDetails<Summary extends { id: string }>(
       .where(inArray(clubThreads.clubId, ids))
       .orderBy(clubThreads.clubId, desc(clubThreads.activeAt), desc(clubThreads.id)),
     db
-      .select({ clubId: clubs.id, title: media.title })
+      .select({ clubId: clubs.id, ...titleSummary })
       .from(clubs)
       .innerJoin(clubPicks, eq(clubPicks.id, clubs.currentPickId))
       .innerJoin(media, eq(media.id, clubPicks.mediaId))
@@ -234,6 +234,9 @@ export async function withTileDetails<Summary extends { id: string }>(
       .filter((pick) => pick.clubId === club.id)
       .map(({ clubId: _clubId, position: _position, ...title }) => title);
     const latest = discussions.find((discussion) => discussion.clubId === club.id);
+    const [current] = withPages(currentPicks.filter((pick) => pick.clubId === club.id)).map(
+      ({ clubId: _clubId, ...title }) => title,
+    );
     return {
       ...club,
       hue: newestPicks[0]?.artHue ?? null,
@@ -242,7 +245,8 @@ export async function withTileDetails<Summary extends { id: string }>(
         .filter((member) => member.clubId === club.id)
         .map(({ username, name, picture }) => ({ username, name, picture })),
       latestDiscussion: latest ? { id: latest.id, title: latest.title } : null,
-      currentPick: currentPicks.find((pick) => pick.clubId === club.id)?.title ?? null,
+      currentPick: current?.title ?? null,
+      currentPickTitle: current ?? null,
     };
   });
 }

@@ -29,8 +29,8 @@ export async function generateMetadata({ params }: PageProps<"/books/[id]">): Pr
   };
 }
 
-export default async function BookPage({ params }: PageProps<"/books/[id]">) {
-  const { id } = await params;
+export default async function BookPage({ params, searchParams }: PageProps<"/books/[id]">) {
+  const [{ id }, { tab }] = await Promise.all([params, searchParams]);
   const book = await getBook(id);
   const length = book.pageCount ? pluralize(book.pageCount, "page") : null;
   const authors = await getQueryClient().fetchQuery(
@@ -51,6 +51,7 @@ export default async function BookPage({ params }: PageProps<"/books/[id]">) {
               </Fragment>
             ))
       }
+      tab={tab}
       facts={[
         { label: "Author", value: book.authors.join(", ") },
         { label: "First published", value: book.releaseYear },

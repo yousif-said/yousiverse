@@ -215,7 +215,7 @@ export async function TitleResults({
           <FilterToggle
             href={searchViewPath(query, type, { sort, view, unseen: !unseen })}
             active={unseen}
-            label="New to me"
+            label="Not in my library"
           />
         </div>
         <div className="toolbar__group">
@@ -437,7 +437,7 @@ export async function CreatorResults({ query }: { query: string }) {
                 size={48}
               />
               <span className="min-w-0">
-                <span className="row__title">{person.name}</span>
+                <span className="row__title block">{person.name}</span>
                 <span className="row__sub block">{creatorLine(person)}</span>
               </span>
               <Icon name="arrow-r" size="sm" className="search-creator__go" />
@@ -449,7 +449,7 @@ export async function CreatorResults({ query }: { query: string }) {
             <Link className="row" href={authorPath(author.key ?? author.name)}>
               <Avatar username={author.name} name={author.name} title={author.name} size={48} />
               <span className="min-w-0">
-                <span className="row__title">{author.name}</span>
+                <span className="row__title block">{author.name}</span>
                 <span className="row__sub block">Author</span>
               </span>
               <Icon name="arrow-r" size="sm" className="search-creator__go" />

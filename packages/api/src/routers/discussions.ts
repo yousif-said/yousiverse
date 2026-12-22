@@ -5,6 +5,7 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { findClubNews, markClubNewsSeen } from "../club-news";
 import { shownName, shownPicture } from "../people";
+import { reactionsTo } from "../reactions";
 import { titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
 import { replyCount, requireMembership, requireVisibleClub } from "./clubs";
@@ -63,7 +64,7 @@ export const discussionsRouter = router({
       member && viewerId !== undefined && (viewerId === authorId || viewerId === club.ownerId);
     const mayEdit = (authorId: string | null) => member && viewerId === authorId;
 
-    const [[author], about, replies] = await Promise.all([
+    const [[author], about, [given], replies] = await Promise.all([
       ctx.db
         .select({ username: profiles.username, name: shownName, picture: shownPicture })
         .from(profiles)
@@ -71,6 +72,10 @@ export const discussionsRouter = router({
       thread.mediaId
         ? ctx.db.select(titleSummary).from(media).where(eq(media.id, thread.mediaId))
         : [],
+      ctx.db
+        .select(reactionsTo("clubThreadId", clubThreads.id, viewerId))
+        .from(clubThreads)
+        .where(eq(clubThreads.id, thread.id)),
       ctx.db
         .select({
           id: clubReplies.id,
@@ -81,6 +86,7 @@ export const discussionsRouter = router({
           authorPicture: shownPicture,
           createdAt: clubReplies.createdAt,
           editedAt: clubReplies.editedAt,
+          ...reactionsTo("clubReplyId", clubReplies.id, viewerId),
         })
         .from(clubReplies)
         .leftJoin(profiles, eq(profiles.userId, clubReplies.authorId))
@@ -99,11 +105,16 @@ export const discussionsRouter = router({
       authorPicture: author?.picture ?? null,
       createdAt: thread.createdAt,
       editedAt: thread.editedAt,
+      likes: given?.likes ?? 0,
+      dislikes: given?.dislikes ?? 0,
+      liked: given?.liked ?? null,
+      mine: thread.authorId === viewerId,
       canEdit: mayEdit(thread.authorId),
       canRemove: mayRemove(thread.authorId),
       isMember: member,
       replies: replies.map(({ authorId, ...reply }) => ({
         ...reply,
+        mine: authorId === viewerId,
         canEdit: mayEdit(authorId),
         canRemove: mayRemove(authorId),
       })),

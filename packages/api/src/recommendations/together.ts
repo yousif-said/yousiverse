@@ -15,6 +15,7 @@ import { type Genre, genresAmong, genresOf } from "../genres";
 import { shownName, shownPicture } from "../people";
 import { titleSummary, withPages } from "../titles";
 import { notBlocked, visibleToOthers } from "../visibility";
+import { type Era, inEra } from "../words";
 import {
   DISLIKED_BELOW,
   dealByMedium,
@@ -62,7 +63,8 @@ export async function titlesForUs(
     withMe = true,
     genre,
     seen = false,
-  }: { types?: MediaType[]; withMe?: boolean; genre?: Genre; seen?: boolean } = {},
+    era,
+  }: { types?: MediaType[]; withMe?: boolean; genre?: Genre; seen?: boolean; era?: Era } = {},
 ) {
   const group = withMe ? [viewerId, ...otherIds] : otherIds;
   const mayRead = or(
@@ -85,6 +87,7 @@ export async function titlesForUs(
         providerId: media.providerId,
         title: media.title,
         genres: media.genres,
+        releaseYear: media.releaseYear,
       })
       .from(libraryEntries)
       .innerJoin(media, eq(media.id, libraryEntries.mediaId))
@@ -131,8 +134,9 @@ export async function titlesForUs(
   });
   const leaningsFor = (type: MediaType) => leaningsOf.map((leaning) => leaning(type));
   const wantedType = (type: MediaType) => types.length === 0 || types.includes(type);
-  const ofGenre = (title: { genres: string[] }) =>
-    genre === undefined || genresOf(title.genres).includes(genre);
+  const ofGenre = (title: { genres: string[]; releaseYear: number | null }) =>
+    (genre === undefined || genresOf(title.genres).includes(genre)) &&
+    inEra(title.releaseYear, era);
 
   const standings = new Map<
     string,
@@ -143,9 +147,19 @@ export async function titlesForUs(
       keen: number;
       name: string;
       genres: string[];
+      releaseYear: number | null;
     }
   >();
-  for (const { mediaId, providerId, type, title, status, username, genres } of entries) {
+  for (const {
+    mediaId,
+    providerId,
+    type,
+    title,
+    status,
+    username,
+    genres,
+    releaseYear,
+  } of entries) {
     if (!providerId || !wantedType(type)) continue;
     const standing = standings.get(mediaId) ?? {
       wantedBy: [],
@@ -154,6 +168,7 @@ export async function titlesForUs(
       keen: Math.min(...leaningsFor(type)),
       name: title,
       genres,
+      releaseYear,
     };
     if (status === "want") standing.wantedBy.push(username);
     if (status === "finished") standing.finishedBy.push(username);

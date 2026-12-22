@@ -1,3 +1,4 @@
+import { isEra } from "@yousiverse/api/words";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -12,7 +13,8 @@ export default async function RecommendationsPage({ searchParams }: PageProps<"/
   const params = await searchParams;
   const type = isMediaType(params.type) ? params.type : undefined;
   const genre = typeof params.genre === "string" ? params.genre : undefined;
-  await requireSession(forYouPath(type, genre));
+  const era = isEra(params.era) ? params.era : undefined;
+  await requireSession(forYouPath(type, genre, era));
 
   return (
     <div className="page">
@@ -25,8 +27,8 @@ export default async function RecommendationsPage({ searchParams }: PageProps<"/
           </Link>
         }
       />
-      <Suspense key={`${type}-${genre}`} fallback={<BecauseRowsPlaceholder />}>
-        <BecauseRows type={type} genre={genre} />
+      <Suspense key={`${type}-${genre}-${era}`} fallback={<BecauseRowsPlaceholder />}>
+        <BecauseRows type={type} genre={genre} era={era} />
       </Suspense>
     </div>
   );

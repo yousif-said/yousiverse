@@ -5,9 +5,7 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogFooter,
-  DialogTitle,
   DialogTrigger,
 } from "@yousiverse/ui/components/dialog";
 import { Textarea } from "@yousiverse/ui/components/textarea";
@@ -17,19 +15,27 @@ import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
+import { AboutHead } from "./about-head";
 import { CheckRow } from "./check-row";
 
 const MAX_NOTE_LENGTH = 280;
 const MAX_FRIENDS_AT_ONCE = 10;
 const SEARCH_FROM = 8;
 
-type Props = { mediaId: string; title: string; className?: string; label?: string };
+type Props = {
+  mediaId: string;
+  title: string;
+  className?: string;
+  label?: string;
+  art?: React.ReactNode;
+};
 
 export function RecommendButton({
   mediaId,
   title,
   className = "btn btn--sm btn--soft",
   label = "Recommend",
+  art,
 }: Props) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
@@ -90,7 +96,7 @@ export function RecommendButton({
       </DialogTrigger>
       <DialogContent>
         <form onSubmit={submit} className="contents">
-          <DialogTitle>Recommend to a friend</DialogTitle>
+          <AboutHead heading="Recommend to a friend" title={title} art={art} />
           {friends.isError || sent.isError ? (
             <p role="alert" className="error">
               Couldn't load friends. Try again.
@@ -107,7 +113,7 @@ export function RecommendButton({
             </p>
           ) : (
             <>
-              <DialogDescription>Shows up in their notifications</DialogDescription>
+              <p className="hint">Shows up in their notifications</p>
               {everyone.length > SEARCH_FROM && (
                 <div className="field">
                   <label className="sr-only" htmlFor={searchId}>
@@ -124,7 +130,7 @@ export function RecommendButton({
                   />
                 </div>
               )}
-              <ul className="rows rows--scroll">
+              <ul className="rows rows--boxed">
                 {shown.map(({ username, name, picture }) => {
                   const already = sent.data.includes(username);
                   const ticked = chosen.includes(username);
@@ -152,7 +158,13 @@ export function RecommendButton({
                 <label htmlFor={noteId}>
                   Note <span className="hint">(optional)</span>
                 </label>
-                <Textarea id={noteId} name="note" maxLength={MAX_NOTE_LENGTH} rows={2} />
+                <Textarea
+                  id={noteId}
+                  name="note"
+                  maxLength={MAX_NOTE_LENGTH}
+                  rows={2}
+                  style={{ minHeight: 68 }}
+                />
               </div>
             </>
           )}

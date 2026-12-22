@@ -151,14 +151,17 @@ export async function getSimilar(providerId: string): Promise<CatalogSearchResul
 
 export async function getShelf(
   kind: ShelfKind,
-  { now, genre }: { now: Date; genre?: string },
+  { now, genre, page = 1 }: { now: Date; genre?: string; page?: number },
 ): Promise<CatalogSearchResult[]> {
   const games =
     kind !== "trending"
-      ? await queryGames(shelfQuery(kind, Math.floor(now.getTime() / 1000), genre), shelfResponse)
+      ? await queryGames(
+          shelfQuery(kind, Math.floor(now.getTime() / 1000), genre, page),
+          shelfResponse,
+        )
       : genre !== undefined
-        ? await queryGames(mostRatedQuery(genre), shelfResponse)
-        : await mostVisited();
+        ? await queryGames(mostRatedQuery(genre, page), shelfResponse)
+        : await mostVisited(page);
 
   return games.map((game) => {
     const releaseDate = isoDate(game.first_release_date);
@@ -176,8 +179,8 @@ export async function getShelf(
   });
 }
 
-async function mostVisited() {
-  const ranking = await queryGames(mostVisitedQuery(), mostVisitedResponse, POPULARITY_URL);
+async function mostVisited(page: number) {
+  const ranking = await queryGames(mostVisitedQuery(page), mostVisitedResponse, POPULARITY_URL);
   if (ranking.length === 0) return [];
   const ids = ranking.map((entry) => entry.game_id);
   const games = await queryGames(shelfGamesQuery(ids), shelfResponse);

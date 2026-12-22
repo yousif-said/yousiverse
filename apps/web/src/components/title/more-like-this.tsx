@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { CrossPickTile } from "@/components/media/cross-card";
 import { StatusMenu } from "@/components/media/status-menu";
 import { Shelf, TitleCard, YearMeta } from "@/components/media/title-card";
+import { HeadBones, ShelfBones } from "@/components/states/skeleton";
 import { Icon } from "@/components/ui/icon";
 import { SectionHead } from "@/components/ui/section-head";
 import { useTRPC } from "@/trpc/client";
@@ -15,7 +16,21 @@ export function MoreLikeThis({ mediaId }: { mediaId: string }) {
   const cross = alike.data?.cross ?? [];
   const failed =
     alike.isError || (alike.data?.incomplete && titles.length === 0 && cross.length === 0);
-  if (titles.length === 0 && cross.length === 0 && !failed) return null;
+  if (alike.isPending) {
+    return (
+      <section role="status" aria-label="Finding similar titles">
+        <HeadBones />
+        <ShelfBones count={6} />
+      </section>
+    );
+  }
+  if (titles.length === 0 && cross.length === 0 && !failed) {
+    return (
+      <div className="empty">
+        <p>No similar titles yet</p>
+      </div>
+    );
+  }
 
   return (
     <section aria-labelledby="alike-h">

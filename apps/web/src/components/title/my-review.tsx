@@ -7,6 +7,7 @@ import { MemberName } from "@/components/member-name";
 import { Avatar } from "@/components/ui/avatar";
 import { confirmAction } from "@/components/ui/confirm";
 import { Icon } from "@/components/ui/icon";
+import { Reactions } from "@/components/ui/reactions";
 import { toast } from "@/components/ui/toast";
 import { formatRating } from "@/lib/format";
 import type { Target } from "@/lib/targets";
@@ -27,6 +28,8 @@ type Props = {
     spoiler: boolean;
     rating: number | null;
     replies: number;
+    likes: number;
+    dislikes: number;
   };
   when: string;
   placeholder: string;
@@ -138,7 +141,15 @@ export function MyReview({ target, username, name, picture, review, when, placeh
           Couldn't delete your review. Try again.
         </p>
       )}
-      <div className="review__body">
+      <div className="review__body review__foot">
+        <Reactions
+          kind="review"
+          id={review.id}
+          likes={review.likes}
+          dislikes={review.dislikes}
+          liked={null}
+          mine
+        />
         <ReviewReplies reviewId={review.id} count={review.replies} author={null} />
       </div>
     </article>
