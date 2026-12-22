@@ -60,6 +60,10 @@ test("starts an invite-only club that only people with its link can see and join
   await guest.getByRole("button", { name: "Join club" }).click();
   await joined;
   await expect(guest).toHaveURL(clubUrl);
+  await guest
+    .getByRole("navigation", { name: "Parts of this club" })
+    .getByRole("link", { name: /^Members/ })
+    .click();
   const members = guest.getByRole("region", { name: "Members" });
   await expect(members.getByRole("link")).toHaveCount(2);
   await expect(members.getByRole("link", { name: /Club Host/ })).toBeVisible();
@@ -116,6 +120,10 @@ test("lists a public club for everyone with an account, who can join it", async 
     .click();
   await expect(page.getByRole("heading", { level: 1, name: clubName })).toBeVisible();
   await expect(page.getByRole("button", { name: "Join club" })).toBeVisible();
+  await page
+    .getByRole("navigation", { name: "Parts of this club" })
+    .getByRole("link", { name: /^Members/ })
+    .click();
   await expect(
     page.getByRole("region", { name: "Members" }).getByRole("link", { name: /Slow Reader/ }),
   ).toBeVisible();
@@ -132,7 +140,8 @@ test("picks titles for a club from their pages, limited to what the club covers"
   const form = await startClub(page, clubName, ["Movies"]);
   await form.getByRole("button", { name: "Start club" }).click();
   await expect(page.getByRole("heading", { level: 1, name: clubName })).toBeVisible();
-  const clubUrl = page.url();
+  const clubUrl = `${page.url()}?tab=picks`;
+  await page.goto(clubUrl);
   await expect(page.getByText("No picks yet")).toBeVisible();
 
   await page.goto("/games/113112");
@@ -188,6 +197,10 @@ test("members discuss in a club: start a discussion, reply, and delete", async (
   await expect(page.getByRole("heading", { level: 1, name: clubName })).toBeVisible();
   const clubUrl = page.url();
 
+  await page
+    .getByRole("navigation", { name: "Parts of this club" })
+    .getByRole("link", { name: /^Picks/ })
+    .click();
   await page.getByRole("button", { name: "Add a pick" }).click();
   const search = page.getByRole("dialog", { name: "Add a pick" });
   await search.getByLabel("Search for a title").fill("piranesi");
@@ -199,6 +212,10 @@ test("members discuss in a club: start a discussion, reply, and delete", async (
     "Piranesi",
   );
 
+  await page
+    .getByRole("navigation", { name: "Parts of this club" })
+    .getByRole("link", { name: /^Discussions/ })
+    .click();
   const discussions = page.getByRole("region", { name: "Discussions" });
   await expect(discussions.getByText("No discussions yet")).toBeVisible();
   await discussions.getByRole("button", { name: "Start a discussion" }).click();

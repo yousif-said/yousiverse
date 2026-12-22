@@ -45,12 +45,13 @@ test("a reviewer links two titles, which then point at each other, and removes t
   await form.getByRole("button", { name: "Link titles" }).click();
   await expect(form.getByRole("alert")).toHaveText("These titles are already linked");
 
-  await page.goto("/movies/603");
+  await page.goto("/movies/603?tab=related");
   const universe = page.getByRole("region", { name: "The Matrix Youniverse" });
   const sequel = universe.getByRole("listitem").filter({ hasText: "After this" });
   await expect(sequel).toContainText("The Matrix Reloaded");
   await sequel.getByRole("link", { name: /The Matrix Reloaded/ }).click();
   await expect(page).toHaveURL("/movies/604");
+  await page.getByRole("link", { name: "Related", exact: true }).click();
   const predecessor = page
     .getByRole("region", { name: /Youniverse$/ })
     .getByRole("listitem")
@@ -64,7 +65,7 @@ test("a reviewer links two titles, which then point at each other, and removes t
   await verified.getByRole("button", { name: `Remove link: ${LINK}` }).click();
   await confirm(page, "Remove");
   await expect(verified.getByText(LINK)).toHaveCount(0);
-  await page.goto("/movies/603");
+  await page.goto("/movies/603?tab=related");
   await expect(page.getByRole("heading", { level: 1, name: "The Matrix" })).toBeVisible();
   await expect(page.getByRole("region", { name: /Youniverse$/ })).toHaveCount(0);
 });

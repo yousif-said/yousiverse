@@ -27,6 +27,7 @@ import { friendsOf, MAX_GROUP, titlesForUs } from "../recommendations/together";
 import { titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
 import { notBlocked } from "../visibility";
+import { ERA_SLUGS, inEra } from "../words";
 import { withStatus } from "./catalog";
 
 const MAX_LIKED_TITLES = 12;
@@ -57,6 +58,7 @@ export const recommendationsRouter = router({
         .object({
           types: z.array(z.enum(mediaTypes)).max(mediaTypes.length).default([]),
           genre: genreInput,
+          era: z.enum(ERA_SLUGS).optional(),
         })
         .default({ types: [] }),
     )
@@ -155,7 +157,7 @@ export const recommendationsRouter = router({
       const scored = scoreSimilar(
         [...onePerAuthor(liked, authorOf), ...disliked],
         open
-          .filter(asked)
+          .filter((title) => asked(title) && inEra(title.releaseYear, input.era))
           .map(({ seedId, position, genres: _genres, ...title }) => ({ seedId, position, title })),
         (seed) => seed.rating,
         keyOf,
@@ -216,7 +218,7 @@ export const recommendationsRouter = router({
       const linked = await findCrossPicks(ctx.db, [...loved.values()], {
         limit: MAX_LINKED,
         excludeKeys: taken,
-        filter: asked,
+        filter: (title) => asked(title) && inEra(title.releaseYear, input.era),
         tasteSeeds: liked,
         hiddenSeedIds,
         minTasteWeight: 4,
@@ -351,6 +353,7 @@ export const recommendationsRouter = router({
         withMe: z.boolean().default(true),
         genre: genreInput,
         seen: z.boolean().default(false),
+        era: z.enum(ERA_SLUGS).optional(),
       }),
     )
     .query(async ({ ctx, input }) => {
@@ -381,6 +384,7 @@ export const recommendationsRouter = router({
         withMe: input.withMe,
         genre: genreOfSlug(input.genre),
         seen: input.seen,
+        era: input.era,
       });
     }),
 });

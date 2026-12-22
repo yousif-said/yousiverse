@@ -378,11 +378,20 @@ async function recordShelves() {
   const today = SHELVES_RECORDED_ON;
   const now = new Date(`${today}T12:00:00Z`);
   const kinds = ["trending", "new", "soon", "acclaimed"] as const;
+  const file = new URL("../src/fixtures/shelves.json", import.meta.url);
+  const before: Record<string, { status: number; body: unknown }> = onlyMissing
+    ? JSON.parse(await readFile(file, "utf8"))
+    : {};
   const fixtures: Record<string, { status: number; body: unknown }> = {};
   const real = globalThis.fetch;
   globalThis.fetch = async (input, init) => {
-    const response = await real(input, init);
     const url = new URL(input instanceof Request ? input.url : input);
+    const held = url.host === "id.twitch.tv" ? undefined : before[fixtureKey(url, init)];
+    if (held) {
+      fixtures[fixtureKey(url, init)] = held;
+      return Response.json(held.body, { status: held.status });
+    }
+    const response = await real(input, init);
     if (url.host !== "id.twitch.tv") {
       const key = fixtureKey(url, init);
       console.info(response.status, key);
@@ -403,10 +412,10 @@ async function recordShelves() {
     await igdbClient.getShelf("trending", { now, genre: "Shooter" });
     await igdbClient.getShelf("acclaimed", { now, genre: "Shooter" });
     await openLibraryClient.getShelf("trending", { today, subject: "science fiction" });
+    await tmdbClient.getShelf("movie", "trending", { today, page: 2 });
   } finally {
     globalThis.fetch = real;
   }
-  const file = new URL("../src/fixtures/shelves.json", import.meta.url);
   await writeFile(file, `${JSON.stringify(fixtures, forFixture, 2)}\n`);
 }
 

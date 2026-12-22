@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Icon } from "@/components/ui/icon";
 import { type SearchView, searchPath } from "@/lib/media";
+import { typing } from "./typing";
 
 const DEBOUNCE_MS = 300;
 
@@ -28,6 +29,11 @@ export function SearchField({ initialQuery, type, people = false }: Props) {
   }, [initialQuery]);
 
   useEffect(() => () => clearTimeout(timer.current), []);
+
+  useEffect(() => {
+    typing.set({ value, cancel: () => clearTimeout(timer.current) });
+    return () => typing.set(undefined);
+  }, [value]);
 
   function search(query: string, delay: number) {
     clearTimeout(timer.current);

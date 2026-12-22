@@ -77,9 +77,11 @@ test("adds titles to the library, filters it, changes a status, and removes a ti
   await finish(page, "Finished");
   const visibility = page.getByRole("button", { name: /^Who can see this in your library: / });
   await expect(visibility).toHaveAccessibleName("Who can see this in your library: Everyone");
-  await andSave(page, visibility.click());
+  await visibility.click();
+  await andSave(page, page.getByRole("menuitemradio", { name: "Friends" }).click());
   await expect(visibility).toHaveAccessibleName("Who can see this in your library: Friends");
-  await andSave(page, visibility.click());
+  await visibility.click();
+  await andSave(page, page.getByRole("menuitemradio", { name: "Only you" }).click());
   await expect(visibility).toHaveAccessibleName("Who can see this in your library: Only you");
   await page.goto("/library?status=finished");
   await expect(titles).toHaveCount(1);
@@ -87,7 +89,13 @@ test("adds titles to the library, filters it, changes a status, and removes a ti
   await expect(titles).toContainText("Only you");
 
   await page.goto("/movies/603");
-  await andSave(page, page.getByRole("button", { name: "Remove from library" }).click());
+  await andSave(
+    page,
+    page
+      .getByRole("group", { name: "In your library" })
+      .getByRole("button", { pressed: true })
+      .click(),
+  );
   await expect(page.getByRole("group", { name: "Add to your library" })).toBeVisible();
   await page.goto("/library");
   await expect(titles).toHaveCount(1);

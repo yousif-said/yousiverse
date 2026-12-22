@@ -8,7 +8,6 @@ import { LibrarySkeleton } from "@/components/states/page-skeletons";
 import { GenreFilter, genreNamed } from "@/components/ui/genre-filter";
 import { Icon } from "@/components/ui/icon";
 import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
-import { PageHeader } from "@/components/ui/page-header";
 import { ShowMore } from "@/components/ui/show-more";
 import { SortMenu } from "@/components/ui/sort-menu";
 import { usToday } from "@/lib/days";
@@ -80,7 +79,7 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
   if (total === 0 && !genre) {
     return (
       <div className="page">
-        <PageHeader title="Your library" />
+        <h1 className="sr-only">Your library</h1>
         <EmptyLibrary />
       </div>
     );
@@ -88,7 +87,7 @@ async function Library({ choices, show }: { choices: Choices; show: number | und
 
   return (
     <div className="page">
-      <PageHeader title="Your library" />
+      <h1 className="sr-only">Your library</h1>
       <nav className="lib-stats" aria-label="Library summary">
         {LIBRARY_STATUSES.map((option) => {
           const active = status === option;

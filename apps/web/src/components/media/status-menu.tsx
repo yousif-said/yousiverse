@@ -155,6 +155,7 @@ export function StatusMenu({
         {variant === "button" ? (
           <DropdownMenuTrigger
             className="btn btn--sm btn--soft"
+            data-held={status ? "" : undefined}
             disabled={busy}
             aria-label={
               status
@@ -168,7 +169,8 @@ export function StatusMenu({
           </DropdownMenuTrigger>
         ) : (
           <DropdownMenuTrigger
-            className="card__menu"
+            className="card__menu card__menu--status"
+            data-held={status ? "" : undefined}
             disabled={busy}
             title={status ? `${statusLabel(status, type)} · Change status` : "Add to library"}
             aria-label={

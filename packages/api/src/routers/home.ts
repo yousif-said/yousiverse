@@ -122,25 +122,41 @@ async function findInProgress(db: Database, userId: string, today: string) {
   const lead = entries.find(hasEpisodeOut) ?? entries[0];
   if (!lead) return { total, lead: null, others: [] };
 
-  const next = nextEpisodeOf(lead);
-  const [nextEpisode] = next
-    ? await db
-        .select({ id: episodes.id, runtimeMinutes: episodes.runtimeMinutes })
-        .from(episodes)
-        .innerJoin(seasons, eq(seasons.id, episodes.seasonId))
-        .where(
-          and(
-            eq(seasons.mediaId, lead.mediaId),
-            eq(seasons.seasonNumber, next.seasonNumber),
-            eq(episodes.episodeNumber, next.episodeNumber),
-          ),
-        )
-    : [];
-  return {
-    total,
-    lead: { ...lead, nextEpisode: nextEpisode ?? null },
-    others: entries.filter((entry) => entry !== lead).slice(0, UNDER_THE_LEAD),
-  };
+  const shown = [lead, ...entries.filter((entry) => entry !== lead).slice(0, UNDER_THE_LEAD)];
+  const places = shown.flatMap((entry) => {
+    const next = nextEpisodeOf(entry);
+    return next ? { mediaId: entry.mediaId, ...next } : [];
+  });
+  const found =
+    places.length === 0
+      ? []
+      : await db
+          .select({
+            mediaId: seasons.mediaId,
+            id: episodes.id,
+            runtimeMinutes: episodes.runtimeMinutes,
+          })
+          .from(episodes)
+          .innerJoin(seasons, eq(seasons.id, episodes.seasonId))
+          .where(
+            or(
+              ...places.map((place) =>
+                and(
+                  eq(seasons.mediaId, place.mediaId),
+                  eq(seasons.seasonNumber, place.seasonNumber),
+                  eq(episodes.episodeNumber, place.episodeNumber),
+                ),
+              ),
+            ),
+          );
+  const [first, ...others] = shown.map((entry) => {
+    const episode = found.find((each) => each.mediaId === entry.mediaId);
+    return {
+      ...entry,
+      nextEpisode: episode ? { id: episode.id, runtimeMinutes: episode.runtimeMinutes } : null,
+    };
+  });
+  return { total, lead: first ?? null, others };
 }
 
 async function findComingUp(db: Database, userId: string, today: string) {

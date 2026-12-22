@@ -1,10 +1,10 @@
+import { imageAt } from "@yousiverse/integrations/images";
 import Link from "next/link";
 import { type CSSProperties, useId } from "react";
-import { Thumb } from "@/components/media/artwork";
 import { Medium } from "@/components/media/medium";
 import { Meter } from "@/components/media/score";
 import { pluralize } from "@/lib/format";
-import { tileLead, type UniverseSummary, universePath } from "@/lib/links";
+import { pageLead, tileLead, type UniverseSummary, universePath } from "@/lib/links";
 import { toneStyle } from "@/lib/titles";
 
 type Props = {
@@ -19,20 +19,23 @@ export function UniverseTile({ universe, finished, heading: Heading = "h3" }: Pr
   const headingId = useId();
   const { titles } = universe;
   const lead = tileLead(titles);
+  const wide = pageLead(titles);
+  const picture = wide?.backdropUrl ?? wide?.posterUrl;
   const mediums = [...new Set(titles.map((title) => title.type))];
 
   return (
     <Link
-      className="tile toned"
+      className="tile tile--universe toned"
       href={universePath(universe.id)}
       style={lead?.artHue == null ? PLAIN : toneStyle(lead)}
       aria-labelledby={headingId}
     >
       <div className="tile__body">
-        <div className="tile__art">
-          {titles.slice(0, 4).map((title) => (
-            <Thumb key={title.mediaId} title={title} link={false} />
-          ))}
+        <div className="tile__picture">
+          {picture && (
+            // biome-ignore lint/performance/noImgElement: provider CDNs already serve sized images, so Next's optimizer would only add cost.
+            <img src={imageAt(picture, "medium")} alt="" loading="lazy" />
+          )}
         </div>
         <div>
           <Heading className="d3" id={headingId}>

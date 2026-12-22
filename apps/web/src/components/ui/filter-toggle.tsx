@@ -13,12 +13,12 @@ export function FilterToggle({ href, active, label, className }: Props) {
   return (
     <Link
       href={href}
-      className={cn("choose__one choose__one--type", active && "choose__one--on", className)}
+      className={cn("checkopt", className)}
       aria-current={active ? "true" : undefined}
       aria-pressed={active}
       scroll={false}
     >
-      {active && <Icon name="check" size="sm" />}
+      <span className="checkopt__box">{active && <Icon name="check" size="sm" />}</span>
       {label}
     </Link>
   );

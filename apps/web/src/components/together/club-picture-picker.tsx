@@ -1,10 +1,9 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { CLUB_SCENES, type ClubDrawing, DRAWINGS, DRAWN_PREFIX } from "@yousiverse/api/drawings";
+import { CLUB_SCENES, type ClubScene, DRAWN_PREFIX } from "@yousiverse/api/drawings";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { DrawnAvatar, drawingLabel } from "@/components/people/drawn-avatars";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
@@ -60,7 +59,7 @@ export function ClubPicturePicker({ clubId, currentPicture, canUpload }: Props) 
   const uploadPicture = useMutation(trpc.clubs.uploadPicture.mutationOptions());
   const busy = setPicture.isPending || uploadPicture.isPending;
 
-  async function chooseDrawing(drawing: ClubDrawing) {
+  async function chooseDrawing(drawing: ClubScene) {
     setProblem(undefined);
     try {
       await setPicture.mutateAsync({ id: clubId, choice: { kind: "drawn", drawing } });
@@ -114,7 +113,6 @@ export function ClubPicturePicker({ clubId, currentPicture, canUpload }: Props) 
         )}
       </div>
 
-      <span className="hint">Scenes</span>
       <fieldset className="club-scene-grid" aria-label="Club banner scenes">
         {CLUB_SCENES.map((scene) => {
           const active = selected === `${DRAWN_PREFIX}${scene}`;
@@ -131,29 +129,6 @@ export function ClubPicturePicker({ clubId, currentPicture, canUpload }: Props) 
             >
               <ClubSceneArt scene={scene} />
               <span className="club-scene-opt__label">{CLUB_SCENE_LABELS[scene]}</span>
-            </button>
-          );
-        })}
-      </fieldset>
-
-      <span className="hint mt-1">Characters</span>
-      <fieldset className="club-picture-grid" aria-label="Character club pictures">
-        {DRAWINGS.slice(0, 12).map((drawing) => {
-          const active = selected === `${DRAWN_PREFIX}${drawing}`;
-          return (
-            <button
-              key={drawing}
-              type="button"
-              className={active ? "club-pic-opt is-active" : "club-pic-opt"}
-              title={drawingLabel(drawing)}
-              aria-label={drawingLabel(drawing)}
-              aria-pressed={active}
-              disabled={busy}
-              onClick={() => chooseDrawing(drawing)}
-            >
-              <span className="inline-block size-10.5 overflow-hidden rounded-full">
-                <DrawnAvatar drawing={drawing} />
-              </span>
             </button>
           );
         })}

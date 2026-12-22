@@ -5,6 +5,7 @@ import { Artwork } from "@/components/media/artwork";
 import { Medium } from "@/components/media/medium";
 import { StatusMenu } from "@/components/media/status-menu";
 import { Shelf, TitleCard } from "@/components/media/title-card";
+import { Deck } from "@/components/ui/deck";
 import { SectionHead } from "@/components/ui/section-head";
 import { formatRuntime } from "@/lib/format";
 import { episodeLabel, type HomeSummary } from "@/lib/home";
@@ -18,7 +19,7 @@ type InProgress = HomeSummary["inProgress"];
 type Lead = NonNullable<InProgress["lead"]>;
 type Entry = InProgress["others"][number];
 
-function LeadTitle({ lead, today }: { lead: Lead; today: string }) {
+function LeadTitle({ lead, today, first }: { lead: Lead; today: string; first: boolean }) {
   const titleHref = mediaPath(lead.type, lead.providerId);
   const wide = lead.backdropUrl ?? null;
   const cover = wide ? null : lead.posterUrl;
@@ -40,11 +41,21 @@ function LeadTitle({ lead, today }: { lead: Lead; today: string }) {
     >
       {wide && (
         // biome-ignore lint/performance/noImgElement: provider CDNs already serve sized images, so Next's optimizer would only add cost.
-        <img src={imageAt(wide, "large")} alt="" fetchPriority="high" />
+        <img
+          src={imageAt(wide, "large")}
+          alt=""
+          fetchPriority={first ? "high" : undefined}
+          loading={first ? undefined : "lazy"}
+        />
       )}
       {cover && (
         // biome-ignore lint/performance/noImgElement: as above.
-        <img className="resume__blur" src={imageAt(cover, "small")} alt="" />
+        <img
+          className="resume__blur"
+          src={imageAt(cover, "small")}
+          alt=""
+          loading={first ? undefined : "lazy"}
+        />
       )}
       <div className="resume__body">
         <span className="label">Pick up where you left off</span>
@@ -73,7 +84,13 @@ function LeadTitle({ lead, today }: { lead: Lead; today: string }) {
         )}
       </div>
       {cover && (
-        <Artwork title={lead} link={false} size="large" priority className="resume__cover" />
+        <Artwork
+          title={lead}
+          link={false}
+          size="large"
+          priority={first}
+          className="resume__cover"
+        />
       )}
     </div>
   );
@@ -85,9 +102,11 @@ export function Resume({ inProgress, today }: { inProgress: InProgress; today: s
 
   return (
     <>
-      <section className="resume" aria-label="Pick up where you left off">
-        <LeadTitle lead={lead} today={today} />
-      </section>
+      <Deck className="resume" label="Pick up where you left off">
+        {[lead, ...others].map((entry, index) => (
+          <LeadTitle key={entry.mediaId} lead={entry} today={today} first={index === 0} />
+        ))}
+      </Deck>
       {others.length > 0 && (
         <section className="section" aria-labelledby="under-way-h">
           <SectionHead

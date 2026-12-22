@@ -8,6 +8,7 @@ import { Spoiler } from "@/components/title/spoiler";
 import { ClubTile } from "@/components/together/club-tile";
 import { ListTile } from "@/components/together/list-tile";
 import { LinkSegmented } from "@/components/ui/link-tabs";
+import { Reactions } from "@/components/ui/reactions";
 import { ShowMore } from "@/components/ui/show-more";
 import { SortMenu } from "@/components/ui/sort-menu";
 import { agoLabel, dayOf } from "@/lib/days";
@@ -288,6 +289,16 @@ export async function ProfileReviews({
               <p className="review__body">
                 <Spoiler kept={review.kept}>{review.body}</Spoiler>
               </p>
+              <div className="review__body review__foot">
+                <Reactions
+                  kind="review"
+                  id={review.id}
+                  likes={review.likes}
+                  dislikes={review.dislikes}
+                  liked={review.liked}
+                  mine={review.mine}
+                />
+              </div>
             </li>
           );
         })}

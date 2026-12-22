@@ -349,6 +349,27 @@ describe("narrowing, hiding, and linking suggestions", () => {
     });
   });
 
+  it("keeps to the release years asked for", async () => {
+    const { caller } = await signedInAs("Ada");
+    await rate(caller, await addTitle(MATRIX), 9);
+    await rate(caller, await addTitle(HADES), 9);
+
+    const everything = suggestions(await caller.recommendations.forYou());
+    const years = everything.flatMap((title) => title.releaseYear ?? []);
+    const era = years.some((year) => year >= 2010 && year <= 2019) ? "2010s" : "2020s";
+    const [from, to] = era === "2010s" ? [2010, 2019] : [2020, 2029];
+
+    const inEra = suggestions(await caller.recommendations.forYou({ era }));
+    expect(inEra.length).toBeGreaterThan(0);
+    expect(
+      inEra.every((title) => (title.releaseYear ?? 0) >= from && (title.releaseYear ?? 0) <= to),
+    ).toBe(true);
+
+    await expect(caller.recommendations.forYou({ era: "1890s" as never })).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+    });
+  });
+
   it("never suggests a hidden title again, to that person, until it is restored", async () => {
     const ada = await signedInAs("Ada");
     const grace = await signedInAs("Grace");

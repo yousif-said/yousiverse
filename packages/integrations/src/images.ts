@@ -17,7 +17,8 @@ const IGDB_WIDE: Record<ImageSize, string> = {
   medium: "720p",
   large: "1080p",
 };
-const OPEN_LIBRARY_SIZE: Record<ImageSize, string> = { small: "M", medium: "L", large: "L" };
+// Open Library is slow to send its large covers, and "M" (180px wide) is as wide as a card draws.
+const OPEN_LIBRARY_SIZE: Record<ImageSize, string> = { small: "M", medium: "M", large: "L" };
 
 export function imageAt(url: string, size: ImageSize, shape?: "wide"): string {
   const tmdb = TMDB.exec(url);

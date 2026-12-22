@@ -43,8 +43,7 @@ async function Lists() {
 
   return (
     <>
-      <section aria-labelledby="your-lists-h">
-        <SectionHead title="Your lists" id="your-lists-h" />
+      <section aria-label="Your lists">
         {mine.length === 0 ? (
           <div className="empty">
             <p>No lists yet</p>

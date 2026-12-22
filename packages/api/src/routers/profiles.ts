@@ -49,6 +49,7 @@ import {
   setPicture,
   uploadPicture,
 } from "../pictures";
+import { reactionsTo } from "../reactions";
 import { spoilerKeptFrom } from "../spoilers";
 import { hasPage, titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
@@ -414,6 +415,7 @@ export const profilesRouter = router({
           body: reviews.body,
           spoiler: reviews.spoiler,
           kept: spoilerKeptFrom(ctx.session.user.id),
+          ...reactionsTo("reviewId", reviews.id, ctx.session.user.id),
           createdAt: reviews.createdAt,
           rating: ratings.value,
           episodeName: episodes.name,
@@ -442,7 +444,7 @@ export const profilesRouter = router({
             episodeName !== null && episodeNumber !== null && seasonNumber !== null
               ? { name: episodeName, episodeNumber, seasonNumber }
               : null;
-          return { ...review, providerId, episode };
+          return { ...review, providerId, episode, mine: userId === ctx.session.user.id };
         },
       );
     }),

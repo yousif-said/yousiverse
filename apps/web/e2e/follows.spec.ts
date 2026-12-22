@@ -91,8 +91,9 @@ test("shows friends-only library entries to friends and to no one else", async (
 
   await page.goto("/movies/603");
   await finish(page, "Watched");
-  const stored = page.waitForResponse(/library\.save/);
   await page.getByRole("button", { name: "Who can see this in your library: Everyone" }).click();
+  const stored = page.waitForResponse(/library\.save/);
+  await page.getByRole("menuitemradio", { name: "Friends" }).click();
   await stored;
   await expect(
     page.getByRole("button", { name: "Who can see this in your library: Friends" }),

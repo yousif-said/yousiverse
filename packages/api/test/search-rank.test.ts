@@ -176,6 +176,13 @@ describe("folded", () => {
 
     expect(folded([fromProvider, namesake, stored])).toEqual([fromProvider, namesake]);
   });
+
+  it("keeps one of a book whose stored copy names no author", () => {
+    const fromProvider = book("OL1W", "Lord of the Flies", "William Golding", 900);
+    const stored = { ...title("Lord of the Flies", 0, undefined, "book"), providerId: "OL1W" };
+
+    expect(folded([fromProvider, stored])).toEqual([fromProvider]);
+  });
 });
 
 describe("authorsNamed", () => {

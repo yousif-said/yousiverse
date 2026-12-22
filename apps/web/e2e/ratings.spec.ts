@@ -104,7 +104,7 @@ test("rates a season, stays on the season it was opened on, and steps across sea
   page,
 }) => {
   await signIn(page);
-  await page.goto("/tv/95396");
+  await page.goto("/tv/95396?tab=episodes");
 
   await page.getByRole("button", { name: "Rate season 2" }).click();
   const dialog = page.getByRole("dialog");

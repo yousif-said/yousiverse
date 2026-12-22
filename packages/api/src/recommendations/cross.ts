@@ -89,7 +89,11 @@ const pickSeed = (seed: CrossSeed): CrossSeed => ({
 type FindCrossOptions = {
   limit: number;
   excludeKeys: Set<string>;
-  filter?: (candidate: { type: MediaType; genres: string[] }) => boolean;
+  filter?: (candidate: {
+    type: MediaType;
+    genres: string[];
+    releaseYear: number | null;
+  }) => boolean;
   minTasteWeight?: number;
   tasteSeeds?: CrossSeed[];
   hiddenSeedIds?: Set<string>;
@@ -193,7 +197,7 @@ export async function findCrossPicks(
     .flatMap(({ genres, ...title }) => {
       const seed = reasonOf.get(title.mediaId);
       const wanted = seed && seed.type !== title.type && !excludeKeys.has(keyOf(title));
-      return wanted && filter({ type: title.type, genres })
+      return wanted && filter({ type: title.type, genres, releaseYear: title.releaseYear })
         ? {
             type: title.type,
             providerId: title.providerId,
@@ -252,7 +256,8 @@ export async function findCrossPicks(
         const { seed, creatorName } = match;
         const key = keyOf(work);
         if (seed.type === work.type || excludeKeys.has(key) || usedKeys.has(key)) continue;
-        if (!filter({ type: work.type, genres: work.genres })) continue;
+        if (!filter({ type: work.type, genres: work.genres, releaseYear: work.releaseYear }))
+          continue;
         usedKeys.add(key);
         creatorLinked.push({
           type: work.type,
@@ -341,7 +346,7 @@ export async function findCrossPicks(
   for (const candidate of poolByKey.values()) {
     const key = keyOf(candidate);
     if (excludeKeys.has(key) || usedKeys.has(key)) continue;
-    if (!filter({ type: candidate.type, genres: candidate.genres })) continue;
+    if (!filter(candidate)) continue;
     const candGenres = new Set(genresOf(candidate.genres));
     if (candGenres.size === 0) continue;
     let bestSeed: CrossSeed | null = null;

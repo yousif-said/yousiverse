@@ -44,6 +44,8 @@ export function gamesBySlugQuery(slugs: string[]): string {
 
 const SHELF_FIELDS = "name,first_release_date,cover.image_id,total_rating_count,genres.name";
 const SHELF_SIZE = 20;
+const further = (page: number, size = SHELF_SIZE) =>
+  page > 1 ? ` offset ${(page - 1) * size};` : "";
 const DAY_SECONDS = 24 * 60 * 60;
 const NEW_WITHIN_DAYS = 90;
 const SOON_WITHIN_DAYS = 180;
@@ -54,28 +56,29 @@ export function shelfQuery(
   kind: "new" | "soon" | "acclaimed",
   now: number,
   genre?: string,
+  page = 1,
 ): string {
   const ofGenre = genre === undefined ? "" : ` & genres.name = ${quoted(genre)}`;
   const where = `where game_type = ${SEARCHABLE_GAME_TYPES}${ofGenre}`;
   const fields = `fields ${SHELF_FIELDS}`;
   switch (kind) {
     case "new":
-      return `${fields}; ${where} & first_release_date > ${now - NEW_WITHIN_DAYS * DAY_SECONDS} & first_release_date <= ${now} & total_rating_count > 0; sort total_rating_count desc; limit ${SHELF_SIZE};`;
+      return `${fields}; ${where} & first_release_date > ${now - NEW_WITHIN_DAYS * DAY_SECONDS} & first_release_date <= ${now} & total_rating_count > 0; sort total_rating_count desc; limit ${SHELF_SIZE};${further(page)}`;
     case "soon":
-      return `${fields}; ${where} & first_release_date > ${now} & first_release_date < ${now + SOON_WITHIN_DAYS * DAY_SECONDS} & hypes > 0; sort hypes desc; limit ${SHELF_SIZE};`;
+      return `${fields}; ${where} & first_release_date > ${now} & first_release_date < ${now + SOON_WITHIN_DAYS * DAY_SECONDS} & hypes > 0; sort hypes desc; limit ${SHELF_SIZE};${further(page)}`;
     case "acclaimed":
-      return `${fields}; ${where} & total_rating_count > ${genre === undefined ? ACCLAIMED_RATINGS : ACCLAIMED_RATINGS_IN_GENRE}; sort total_rating desc; limit ${SHELF_SIZE};`;
+      return `${fields}; ${where} & total_rating_count > ${genre === undefined ? ACCLAIMED_RATINGS : ACCLAIMED_RATINGS_IN_GENRE}; sort total_rating desc; limit ${SHELF_SIZE};${further(page)}`;
   }
 }
 
-export function mostVisitedQuery(): string {
-  return `fields game_id,value; where popularity_type = 1; sort value desc; limit ${SHELF_SIZE * 2};`;
+export function mostVisitedQuery(page = 1): string {
+  return `fields game_id,value; where popularity_type = 1; sort value desc; limit ${SHELF_SIZE * 2};${further(page, SHELF_SIZE * 2)}`;
 }
 
 export function shelfGamesQuery(ids: number[]): string {
   return `fields ${SHELF_FIELDS}; where id = (${ids.join(",")}) & game_type = ${SEARCHABLE_GAME_TYPES}; limit ${ids.length};`;
 }
 
-export function mostRatedQuery(genre: string): string {
-  return `fields ${SHELF_FIELDS}; where game_type = ${SEARCHABLE_GAME_TYPES} & genres.name = ${quoted(genre)} & total_rating_count > 0; sort total_rating_count desc; limit ${SHELF_SIZE};`;
+export function mostRatedQuery(genre: string, page = 1): string {
+  return `fields ${SHELF_FIELDS}; where game_type = ${SEARCHABLE_GAME_TYPES} & genres.name = ${quoted(genre)} & total_rating_count > 0; sort total_rating_count desc; limit ${SHELF_SIZE};${further(page)}`;
 }

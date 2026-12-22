@@ -11,6 +11,7 @@ import type { LibraryEntry } from "@/lib/library";
 import type { MediaType } from "@/lib/media";
 import { type TitleArt, tonedClass, toneStyle } from "@/lib/titles";
 import { universePath } from "@/lib/universes";
+import { CollectActions } from "./collect-panel";
 import { StatusControl } from "./status-control";
 
 const RELEASE_LABELS: Record<MediaType, string> = {
@@ -78,7 +79,9 @@ export function Hero({ title, meta, by, tagline, comingOn, universe, entry, rate
               entry={entry && { status: entry.status, visibility: entry.visibility }}
               rated={rated}
               unreleased={comingOn !== null}
-            />
+            >
+              <CollectActions title={title} />
+            </StatusControl>
           </div>
           <Stats type={title.type} comingOn={comingOn} universe={universe} />
         </div>

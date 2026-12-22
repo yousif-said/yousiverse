@@ -5,7 +5,6 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogTitle,
   DialogTrigger,
@@ -21,6 +20,7 @@ import { pluralize } from "@/lib/format";
 import { MEDIA, type MediaType } from "@/lib/media";
 import { VISIBILITY, VISIBILITY_CHOICES, type Visibility } from "@/lib/visibility";
 import { useTRPC } from "@/trpc/client";
+import { AboutHead } from "./about-head";
 import { CheckRow } from "./check-row";
 import { useTicks } from "./use-ticks";
 
@@ -38,6 +38,7 @@ type Props = {
   title: string;
   type: MediaType;
   lists: OwnList[];
+  art?: React.ReactNode;
 };
 
 function saved(added: OwnList[], removed: OwnList[]): string {
@@ -46,7 +47,7 @@ function saved(added: OwnList[], removed: OwnList[]): string {
   return added.length > 0 ? `Added to ${only.name}` : `Removed from ${only.name}`;
 }
 
-export function AddToList({ mediaId, title, type, lists: stored }: Props) {
+export function AddToList({ mediaId, title, type, lists: stored, art }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -112,14 +113,11 @@ export function AddToList({ mediaId, title, type, lists: stored }: Props) {
           <NewList onCreated={created} onCancel={() => setCreating(false)} />
         ) : (
           <>
-            <div>
-              <DialogTitle>Add to a list</DialogTitle>
-              <DialogDescription>{title}</DialogDescription>
-            </div>
+            <AboutHead heading="Add to a list" title={title} art={art} />
             {lists.length === 0 ? (
               <p className="dim">You have no lists yet</p>
             ) : (
-              <ul className="rows">
+              <ul className="rows rows--boxed">
                 {lists.map((list) => {
                   const takesIt =
                     list.contains || list.mediaTypes.length === 0 || list.mediaTypes.includes(type);

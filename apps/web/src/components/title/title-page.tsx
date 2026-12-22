@@ -1,10 +1,12 @@
 import { cn } from "cn";
 import type { ComponentProps } from "react";
 import { Ambient } from "@/components/ui/ambient";
+import { LinkTabs } from "@/components/ui/link-tabs";
 import { SectionHead } from "@/components/ui/section-head";
 import { UniverseStrip } from "@/components/universe/universe-strip";
 import { usToday } from "@/lib/days";
 import { statusLabel } from "@/lib/library";
+import { mediaPath } from "@/lib/media";
 import { ambientOf, type TitleArt, tonedClass, toneStyle } from "@/lib/titles";
 import { getUniverseOf } from "@/lib/universes";
 import { getQueryClient, trpc } from "@/trpc/server";
@@ -17,12 +19,18 @@ import { MoreLikeThis } from "./more-like-this";
 import { RatingDial } from "./rating-dial";
 import { RatingDraft } from "./rating-draft";
 import { RatingsPanel } from "./ratings-panel";
-import { RecommendButton } from "./recommend-button";
 import { Reviews } from "./reviews";
 import { WhereToBuy } from "./where-to-buy";
 import { WhereToWatch } from "./where-to-watch";
 
 export const NO_DATE = "TBA";
+
+const TABS = [
+  { tab: "overview", label: "Overview" },
+  { tab: "episodes", label: "Episodes" },
+  { tab: "related", label: "Related" },
+] as const;
+type Tab = (typeof TABS)[number]["tab"];
 
 type Props = {
   title: TitleArt & {
@@ -34,12 +42,17 @@ type Props = {
   by?: React.ReactNode;
   tagline?: string | null;
   facts: Fact[];
+  tab?: string | string[];
   season?: number;
 };
 
-export function TitlePage({ title, meta, by, tagline, facts, season }: Props) {
+export function TitlePage({ title, meta, by, tagline, facts, tab, season }: Props) {
   const { mediaId, type } = title;
   const target = { mediaId };
+  const tabs = TABS.filter((each) => each.tab !== "episodes" || type === "tv");
+  const asked = season === undefined ? tab : "episodes";
+  const shown: Tab = tabs.find((each) => each.tab === asked)?.tab ?? "overview";
+  const path = mediaPath(type, title.providerId);
   const comingOn = title.releaseDate && title.releaseDate > usToday() ? title.releaseDate : null;
 
   return (
@@ -54,40 +67,58 @@ export function TitlePage({ title, meta, by, tagline, facts, season }: Props) {
       />
       <div className={cn("tgrid", tonedClass(title))} style={toneStyle(title)}>
         <div className="tmain">
-          {!comingOn && (
-            <RatingDraft>
-              <div className="verdict">
-                <RatingDial
-                  target={target}
-                  alsoDone={`Marked as ${statusLabel("finished", type).toLowerCase()}`}
-                />
-                <Reviews target={target} />
-              </div>
-            </RatingDraft>
+          <LinkTabs
+            label="Parts of this page"
+            choices={tabs.map(({ tab: each, label }) => ({
+              href: each === "overview" ? path : `${path}?tab=${each}`,
+              label,
+              current: each === shown,
+            }))}
+          />
+          {shown === "overview" && (
+            <>
+              {!comingOn && (
+                <RatingDraft>
+                  <div className="verdict">
+                    <RatingDial
+                      target={target}
+                      alsoDone={`Marked as ${statusLabel("finished", type).toLowerCase()}`}
+                    />
+                    <Reviews target={target} />
+                  </div>
+                </RatingDraft>
+              )}
+              {(type === "movie" || type === "tv") && (
+                <section aria-labelledby="watch-h">
+                  <SectionHead title="Where to watch" id="watch-h" />
+                  <WhereToWatch
+                    title={{ mediaId, type, title: title.title, releaseDate: title.releaseDate }}
+                  />
+                </section>
+              )}
+              {type === "game" && (
+                <section aria-labelledby="buy-h">
+                  <SectionHead title="Where to buy" id="buy-h" />
+                  <WhereToBuy
+                    title={{ mediaId, title: title.title, releaseDate: title.releaseDate }}
+                  />
+                </section>
+              )}
+              {(type === "movie" || type === "tv") && <CastAndCrew mediaId={mediaId} />}
+            </>
           )}
-          {(type === "movie" || type === "tv") && (
-            <section aria-labelledby="watch-h">
-              <SectionHead title="Where to watch" id="watch-h" />
-              <WhereToWatch
-                title={{ mediaId, type, title: title.title, releaseDate: title.releaseDate }}
-              />
-            </section>
-          )}
-          {type === "game" && (
-            <section aria-labelledby="buy-h">
-              <SectionHead title="Where to buy" id="buy-h" />
-              <WhereToBuy title={{ mediaId, title: title.title, releaseDate: title.releaseDate }} />
-            </section>
-          )}
-          {type === "tv" && (
+          {shown === "episodes" && (
             <Episodes
               show={{ mediaId, providerId: title.providerId, title: title.title }}
               season={season}
             />
           )}
-          <UniverseStrip mediaId={mediaId} />
-          {(type === "movie" || type === "tv") && <CastAndCrew mediaId={mediaId} />}
-          <MoreLikeThis mediaId={mediaId} />
+          {shown === "related" && (
+            <>
+              <UniverseStrip mediaId={mediaId} />
+              <MoreLikeThis mediaId={mediaId} />
+            </>
+          )}
         </div>
         <aside className="taside" aria-label="More about this title">
           <Facts
@@ -100,14 +131,6 @@ export function TitlePage({ title, meta, by, tagline, facts, season }: Props) {
           />
           <Ratings mediaId={mediaId} />
           <CollectPanel title={title} />
-          <div className="panel recommend-card">
-            <RecommendButton
-              mediaId={mediaId}
-              title={title.title}
-              label="Recommend to a friend"
-              className="btn btn--soft w-full justify-center"
-            />
-          </div>
         </aside>
       </div>
     </>

@@ -2,6 +2,14 @@
 
 import { useMutation } from "@tanstack/react-query";
 import type { RouterOutputs } from "@yousiverse/api";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@yousiverse/ui/components/dropdown-menu";
 import { useRouter } from "next/navigation";
 import { startTransition, useOptimistic, useRef, useState } from "react";
 import { beforeFirstSave, useUsualVisibility } from "@/components/ui/first-save";
@@ -16,7 +24,7 @@ import {
 } from "@/lib/library";
 import type { MediaType } from "@/lib/media";
 import { removing } from "@/lib/removing";
-import { VISIBILITIES, VISIBILITY } from "@/lib/visibility";
+import { isVisibility, VISIBILITIES, VISIBILITY } from "@/lib/visibility";
 import { useTRPC } from "@/trpc/client";
 import { FinishDialog } from "./finish-dialog";
 
@@ -30,9 +38,10 @@ type Props = {
   entry: Entry | null;
   rated: boolean;
   unreleased: boolean;
+  children?: React.ReactNode;
 };
 
-export function StatusControl({ mediaId, type, title, entry, rated, unreleased }: Props) {
+export function StatusControl({ mediaId, type, title, entry, rated, unreleased, children }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const [shown, setShown] = useOptimistic(entry);
@@ -116,12 +125,11 @@ export function StatusControl({ mediaId, type, title, entry, rated, unreleased }
     );
   }
 
-  function showToNext(current: Entry) {
-    const next = VISIBILITIES[(VISIBILITIES.indexOf(current.visibility) + 1) % VISIBILITIES.length];
-    if (!next) return;
+  function showTo(current: Entry, visibility: Entry["visibility"]) {
+    if (visibility === current.visibility) return;
     void change(
-      { ...current, visibility: next },
-      `Visible to: ${VISIBILITY[next].label.toLowerCase()}`,
+      { ...current, visibility },
+      `Visible to: ${VISIBILITY[visibility].label.toLowerCase()}`,
     );
   }
 
@@ -149,24 +157,38 @@ export function StatusControl({ mediaId, type, title, entry, rated, unreleased }
           </button>
         ))}
       </div>
-      {shown && (
-        <>
-          <button
-            type="button"
-            className="btn btn--ghost btn--sm"
-            title="Who can see this in your library"
-            aria-label={`Who can see this in your library: ${VISIBILITY[shown.visibility].label}`}
-            onClick={() => showToNext(shown)}
-          >
-            <Icon name={VISIBILITY[shown.visibility].icon} size="sm" />
-            {VISIBILITY[shown.visibility].label}
-          </button>
-          <button type="button" className="btn btn--ghost btn--sm" onClick={takeOut}>
-            <Icon name="x" size="sm" />
-            Remove from library
-          </button>
-        </>
-      )}
+      <div className="hero__more">
+        {children}
+        {shown && (
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              className="btn btn--ghost btn--sm hero__vis"
+              aria-label={`Who can see this in your library: ${VISIBILITY[shown.visibility].label}`}
+            >
+              <Icon name={VISIBILITY[shown.visibility].icon} size="sm" />
+              {VISIBILITY[shown.visibility].label}
+              <Icon name="chev-d" size="sm" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuLabel>Who can see this in your library</DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                value={shown.visibility}
+                onValueChange={(value) => {
+                  if (isVisibility(value)) showTo(shown, value);
+                }}
+              >
+                {VISIBILITIES.map((option) => (
+                  <DropdownMenuRadioItem key={option} value={option}>
+                    <Icon name={VISIBILITY[option].icon} />
+                    {VISIBILITY[option].label}
+                    {option === shown.visibility && <Icon name="check" />}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </div>
       {failed && (
         <p role="alert" className="error">
           Couldn't update your library. Try again.

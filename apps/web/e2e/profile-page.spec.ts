@@ -28,8 +28,12 @@ test("a public profile shows what its owner made public and nothing private", as
   await page.goto("/games/113112");
   await andStore(page, /library\.save/, page.getByRole("button", { name: "Playing" }).click());
   const visibility = page.getByRole("button", { name: /^Who can see this in your library: / });
-  await andStore(page, /library\.save/, visibility.click());
-  await andStore(page, /library\.save/, visibility.click());
+  await visibility.click();
+  await andStore(
+    page,
+    /library\.save/,
+    page.getByRole("menuitemradio", { name: "Only you" }).click(),
+  );
   await expect(visibility).toHaveAccessibleName("Who can see this in your library: Only you");
 
   await page.goto("/lists");

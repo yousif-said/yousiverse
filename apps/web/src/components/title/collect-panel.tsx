@@ -1,19 +1,20 @@
 import Link from "next/link";
+import { Thumb } from "@/components/media/artwork";
 import { Average } from "@/components/media/score";
 import { Icon } from "@/components/ui/icon";
-import type { MediaType } from "@/lib/media";
+import type { TitleArt } from "@/lib/titles";
 import { getQueryClient, trpc } from "@/trpc/server";
 import { AddToList } from "./add-to-list";
 import { PickForClub } from "./pick-for-club";
+import { RecommendButton } from "./recommend-button";
 
 const ROW = { padding: "7px 8px", margin: "0 -8px" };
 
 type Props = {
-  title: { mediaId: string; type: MediaType; title: string };
+  title: TitleArt & { mediaId: string };
 };
 
-export async function CollectPanel({ title }: Props) {
-  const { mediaId } = title;
+export async function getCollecting(mediaId: string) {
   const queryClient = getQueryClient();
   const [holding, ownLists, clubs] = await Promise.all([
     queryClient.fetchQuery(trpc.lists.forTitle.queryOptions({ mediaId })),
@@ -24,8 +25,33 @@ export async function CollectPanel({ title }: Props) {
     const list = ownLists.find((own) => own.id === held.id);
     return list ? { ...held, visibility: list.visibility, itemCount: list.itemCount } : [];
   });
+  return { lists, clubs };
+}
+
+export async function CollectActions({ title }: Props) {
+  const { mediaId } = title;
+  const { lists, clubs } = await getCollecting(mediaId);
+  const art = <Thumb title={title} link={false} />;
+  return (
+    <>
+      <AddToList mediaId={mediaId} title={title.title} type={title.type} lists={lists} art={art} />
+      <PickForClub
+        mediaId={mediaId}
+        title={title.title}
+        type={title.type}
+        clubs={clubs}
+        art={art}
+      />
+      <RecommendButton mediaId={mediaId} title={title.title} art={art} />
+    </>
+  );
+}
+
+export async function CollectPanel({ title }: Props) {
+  const { lists, clubs } = await getCollecting(title.mediaId);
   const on = lists.filter((list) => list.contains);
   const pickedBy = clubs.filter((club) => club.picked);
+  if (on.length + pickedBy.length === 0) return null;
 
   return (
     <Panel>
@@ -52,13 +78,6 @@ export async function CollectPanel({ title }: Props) {
           <Average value={club.average} />
         </Link>
       ))}
-      <div
-        className="flex flex-wrap gap-2"
-        style={{ marginTop: on.length > 0 || pickedBy.length > 0 ? 8 : 0 }}
-      >
-        <AddToList mediaId={mediaId} title={title.title} type={title.type} lists={lists} />
-        <PickForClub mediaId={mediaId} title={title.title} type={title.type} clubs={clubs} />
-      </div>
     </Panel>
   );
 }

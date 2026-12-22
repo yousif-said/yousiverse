@@ -21,7 +21,7 @@ export async function Dashboard({ name }: { name: string }) {
   return (
     <>
       <Ambient src={inProgress.lead && ambientOf(inProgress.lead)} />
-      <div className="page">
+      <div className="page home">
         <Hello name={name} today={today} />
         <Resume inProgress={inProgress} today={today} />
         {comingUp.length > 0 && <ComingUp entries={comingUp} />}

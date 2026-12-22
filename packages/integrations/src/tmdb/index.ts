@@ -332,12 +332,14 @@ function daysFrom(day: string, days: number): string {
 export async function getShelf(
   type: "movie" | "tv",
   kind: ShelfKind,
-  { today, genre }: { today: string; genre?: string },
+  { today, genre, page = 1 }: { today: string; genre?: string; page?: number },
 ): Promise<CatalogSearchResult[]> {
   const genreNumber = genre === undefined ? undefined : genreId(type, genre);
   if (genre !== undefined && genreNumber === undefined) return [];
-  const ofGenre: Record<string, string> =
-    genreNumber === undefined ? {} : { with_genres: String(genreNumber) };
+  const ofGenre: Record<string, string> = {
+    ...(genreNumber === undefined ? {} : { with_genres: String(genreNumber) }),
+    ...(page > 1 ? { page: String(page) } : {}),
+  };
   const date = type === "movie" ? "primary_release_date" : "first_air_date";
   const inUs: Record<string, string> =
     type === "movie" ? { region: "US", with_release_type: "2|3" } : {};
@@ -346,7 +348,7 @@ export async function getShelf(
   const asked: Record<ShelfKind, () => Promise<Rated[]>> = {
     trending: () =>
       genreNumber === undefined
-        ? listOf(type, `/trending/${type}/week`)
+        ? listOf(type, `/trending/${type}/week`, ofGenre)
         : listOf(type, `/discover/${type}`, { sort_by: "popularity.desc", ...ofGenre }),
     new: () =>
       listOf(type, `/discover/${type}`, {

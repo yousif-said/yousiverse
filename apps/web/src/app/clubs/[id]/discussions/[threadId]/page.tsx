@@ -11,6 +11,7 @@ import { ReplyComposer } from "@/components/together/reply-composer";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { Crumb, PageHeader } from "@/components/ui/page-header";
+import { Reactions } from "@/components/ui/reactions";
 import { clubPath } from "@/lib/clubs";
 import { agoLabel, dayOf, midSentence } from "@/lib/days";
 import { pluralize } from "@/lib/format";
@@ -41,6 +42,7 @@ type MessageProps = {
   edited: boolean;
   body: string;
   first?: boolean;
+  reactions?: React.ReactNode;
   children?: React.ReactNode;
 };
 
@@ -52,6 +54,7 @@ function Message({
   edited,
   body,
   first,
+  reactions,
   children,
 }: MessageProps) {
   return (
@@ -71,6 +74,7 @@ function Message({
           <span className="ml-auto flex gap-2">{children}</span>
         </div>
         <p className="msg__body">{body}</p>
+        {reactions && <div className="msg__foot">{reactions}</div>}
       </div>
     </li>
   );
@@ -104,6 +108,18 @@ export default async function DiscussionPage({ params }: Props) {
           edited={thread.editedAt !== null}
           body={thread.body}
           first
+          reactions={
+            thread.isMember && (
+              <Reactions
+                kind="discussion"
+                id={thread.id}
+                likes={thread.likes}
+                dislikes={thread.dislikes}
+                liked={thread.liked}
+                mine={thread.mine}
+              />
+            )
+          }
         >
           {thread.canEdit && (
             <EditPostButton
@@ -126,6 +142,18 @@ export default async function DiscussionPage({ params }: Props) {
             at={reply.createdAt}
             edited={reply.editedAt !== null}
             body={reply.body}
+            reactions={
+              thread.isMember && (
+                <Reactions
+                  kind="post"
+                  id={reply.id}
+                  likes={reply.likes}
+                  dislikes={reply.dislikes}
+                  liked={reply.liked}
+                  mine={reply.mine}
+                />
+              )
+            }
           >
             {reply.canEdit && <EditPostButton kind="reply" id={reply.id} body={reply.body} />}
             {reply.canRemove && (

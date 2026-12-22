@@ -21,8 +21,8 @@ export async function generateMetadata({ params }: PageProps<"/games/[id]">): Pr
   };
 }
 
-export default async function GamePage({ params }: PageProps<"/games/[id]">) {
-  const { id } = await params;
+export default async function GamePage({ params, searchParams }: PageProps<"/games/[id]">) {
+  const [{ id }, { tab }] = await Promise.all([params, searchParams]);
   const game = await getGame(id);
 
   return (
@@ -34,6 +34,7 @@ export default async function GamePage({ params }: PageProps<"/games/[id]">) {
         game.genres.slice(0, 2).join(", "),
       ]}
       by={game.developers.join(" and ")}
+      tab={tab}
       facts={[
         { label: "Released", value: game.releaseDate && formatDate(game.releaseDate) },
         { label: "Developer", value: game.developers.join(", ") },

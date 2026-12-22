@@ -7,6 +7,13 @@
     margin-bottom: 10px;
   }
 
+  /* The faint line Library draws between its shelves, between Home's sections too. */
+  .home > .section ~ .section {
+    margin-top: 30px;
+    padding-top: 30px;
+    border-top: 1px solid var(--line);
+  }
+
   .duo--balanced {
     align-items: start;
     gap: 24px;
@@ -270,6 +277,55 @@
     background: var(--surface-3);
     color: var(--fg);
     border-color: color-mix(in srgb, var(--fg) 22%, var(--line-strong));
+  }
+  .card__menu[data-held],
+  .card__menu[data-held]:hover {
+    background: var(--fg);
+    border-color: var(--fg);
+    color: var(--on-fg);
+  }
+  /* On a card the menu sits on the artwork's corner, in place of the status mark it repeats. */
+  .card {
+    position: relative;
+  }
+  .card .card__menu--status {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 5;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border-color: color-mix(in srgb, var(--ink-light) 22%, transparent);
+    background: color-mix(in srgb, var(--ink-dark) 68%, transparent);
+    color: var(--ink-light);
+    /* A dark ring and a soft shadow, so the circle keeps its edge over a white picture. */
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--ink-dark) 55%, transparent),
+      0 2px 6px color-mix(in srgb, var(--ink-dark) 35%, transparent);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    transition:
+      background 0.15s,
+      transform 0.25s;
+  }
+  .card .card__menu--status:is(:hover, :focus-visible, [data-state="open"]) {
+    background: var(--ink-dark);
+    color: var(--ink-light);
+  }
+  .card .card__menu--status[data-held] {
+    border-color: var(--ink-light);
+    background: var(--ink-light);
+    color: var(--ink-dark);
+  }
+  .card:has(.card__art:hover, .card__menu--status:hover) .card__menu--status {
+    transform: translateY(-3px);
+  }
+  .card:has(.card__menu--status:hover) .art {
+    transform: translateY(-3px);
+  }
+  .card:has(.card__menu--status) .art__check {
+    display: none;
   }
   @media (max-width: 640px) {
     .home-panel {

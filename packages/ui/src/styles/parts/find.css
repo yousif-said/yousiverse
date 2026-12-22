@@ -178,16 +178,6 @@
     min-height: 36px;
     padding: 5px 14px;
   }
-  .choose__one--on {
-    background: var(--fg);
-    border-color: var(--fg);
-    color: var(--on-fg);
-  }
-  .choose__one--on:hover {
-    background: var(--fg);
-    color: var(--on-fg);
-    opacity: 0.9;
-  }
 
   .creators {
     display: grid;
@@ -208,6 +198,44 @@
     border-color: var(--line-strong);
     background: var(--surface-2);
   }
+  .creators--pictured {
+    grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+    gap: 18px;
+  }
+  .creator-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    height: 100%;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-xl);
+    background: var(--surface);
+    transition: border-color 0.2s;
+  }
+  .creator-card:hover {
+    border-color: var(--line-strong);
+  }
+  .creator-card__who {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 16px;
+  }
+  .creator-card__art {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    /* Wrapping inside one row's height: a picture that does not fit whole is left out, never cut. */
+    flex-wrap: wrap;
+    gap: 8px;
+    height: 72px;
+    overflow: hidden;
+  }
+  .creator-card__art .thumb {
+    --art-h: 72px;
+    flex: none;
+  }
   .search-creator__go {
     color: var(--fg-3);
     transition:
@@ -219,8 +247,22 @@
     transform: translateX(2px);
   }
 
+  /* A long genre is cut short before it runs under the status button. */
+  .works .row__sub .chip {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 24px;
+  }
   .works .row__title {
     white-space: normal;
+  }
+  .creator-card .row__title {
+    font-size: 17px;
+  }
+  .creator-card:hover .row__title {
+    color: var(--fg-2);
   }
 
   .lib-stats {
@@ -270,36 +312,56 @@
     }
   }
 
+  .pager {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 28px;
+    color: var(--fg-2);
+    font-size: 13px;
+  }
+  .disc-deck {
+    margin: 18px 0 8px;
+  }
   .disc-spot {
     position: relative;
     overflow: hidden;
     border-radius: var(--r-xl);
     border: 1px solid var(--line);
-    margin: 18px 0 8px;
     background: var(--bg-raised);
     color: var(--fg);
   }
   .disc-spot__bg {
     position: absolute;
-    inset: 0;
-    width: 100%;
+    inset: 0 0 0 auto;
     height: 100%;
+    aspect-ratio: 16 / 9;
     object-fit: cover;
-    filter: blur(2px);
-    transform: scale(1.04);
-    opacity: 0.45;
+    opacity: 0.85;
+    mask-image: linear-gradient(90deg, transparent, #000 55%);
   }
   .disc-spot__scrim {
     position: absolute;
     inset: 0;
-    background: linear-gradient(90deg, rgba(11, 11, 13, 0.92) 0%, rgba(11, 11, 13, 0.55) 100%);
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--ink-dark) 70%, transparent) 0%,
+      transparent 70%
+    );
+  }
+  .disc-spot__flag {
+    position: absolute;
+    top: 22px;
+    left: 32px;
+    z-index: 1;
   }
   .disc-spot__in {
     position: relative;
     display: flex;
     align-items: center;
     gap: 24px;
-    padding: 28px 32px;
+    padding: 66px 32px 28px;
   }
   .disc-spot__art {
     width: 136px;
@@ -337,8 +399,18 @@
     .disc-spot__in {
       flex-direction: column;
       align-items: flex-start;
-      padding: 20px;
+      padding: 62px 20px 20px;
       gap: 16px;
+    }
+    .disc-spot__flag {
+      left: 20px;
+    }
+    .disc-spot__bg {
+      inset: 0 0 auto;
+      width: 100%;
+      height: auto;
+      opacity: 0.6;
+      mask-image: linear-gradient(#000 40%, transparent);
     }
     .disc-spot__art {
       width: 96px;

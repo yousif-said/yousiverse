@@ -4,6 +4,7 @@ import { MemberName } from "@/components/member-name";
 import { ReportReview } from "@/components/safety/report-review";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
+import { Reactions } from "@/components/ui/reactions";
 import { agoLabel, dayOf } from "@/lib/days";
 import { formatRating, pluralize } from "@/lib/format";
 import type { Target } from "@/lib/targets";
@@ -121,6 +122,13 @@ function ReviewItem({ review }: { review: Review }) {
         <Spoiler kept={review.kept}>{review.body}</Spoiler>
       </p>
       <div className="review__body review__foot">
+        <Reactions
+          kind="review"
+          id={review.id}
+          likes={review.likes}
+          dislikes={review.dislikes}
+          liked={review.liked}
+        />
         <ReviewReplies
           reviewId={review.id}
           count={review.replies}

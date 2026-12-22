@@ -8,8 +8,9 @@ import {
   ratings,
 } from "@yousiverse/db/schema";
 import * as openLibrary from "@yousiverse/integrations/open-library";
-import { and, asc, countDistinct, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, countDistinct, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
+import { usToday } from "../calendar/dates";
 import { CREATOR_KINDS, ensureCreator, kindOf } from "../creators/store";
 import { remembered } from "../shared-cache";
 import { adminProcedure, protectedProcedure, router } from "../trpc";
@@ -23,6 +24,8 @@ const creatorInput = z.discriminatedUnion("kind", [
 
 const whenOut = (credit: { releaseDate: string | null; releaseYear: number | null }) =>
   credit.releaseDate ?? (credit.releaseYear ? `${credit.releaseYear}-01-01` : "9999");
+
+const FEATURED_ARTWORK = 4;
 
 export const creatorsRouter = router({
   get: protectedProcedure.input(creatorInput).query(async ({ ctx, input }) => {
@@ -83,6 +86,7 @@ export const creatorsRouter = router({
   featured: protectedProcedure.query(async ({ ctx }) => {
     const listed = await ctx.db
       .select({
+        rowId: creators.id,
         provider: creators.provider,
         id: creators.providerId,
         name: creators.name,
@@ -108,7 +112,42 @@ export const creatorsRouter = router({
       .where(isNotNull(creators.featuredAt))
       .groupBy(creators.id)
       .orderBy(asc(creators.name));
-    return listed.map(({ provider, ...creator }) => ({ ...creator, kind: kindOf(provider) }));
+    const pictured =
+      listed.length === 0
+        ? []
+        : await ctx.db
+            .select({
+              creatorId: creatorCredits.creatorId,
+              type: creatorCredits.type,
+              providerId: creatorCredits.providerId,
+              title: creatorCredits.title,
+              posterUrl: creatorCredits.posterUrl,
+              backdropUrl: creatorCredits.backdropUrl,
+              releaseYear: creatorCredits.releaseYear,
+              releaseDate: creatorCredits.releaseDate,
+            })
+            .from(creatorCredits)
+            .where(
+              and(
+                inArray(
+                  creatorCredits.creatorId,
+                  listed.map((creator) => creator.rowId),
+                ),
+                isNotNull(creatorCredits.posterUrl),
+              ),
+            );
+    const today = usToday();
+    const newestFirst = pictured
+      .filter((credit) => whenOut(credit) <= today)
+      .sort((a, b) => whenOut(b).localeCompare(whenOut(a)) || a.title.localeCompare(b.title));
+    return listed.map(({ provider, rowId, ...creator }) => ({
+      ...creator,
+      kind: kindOf(provider),
+      artwork: newestFirst
+        .filter((credit) => credit.creatorId === rowId)
+        .slice(0, FEATURED_ARTWORK)
+        .map(({ creatorId: _creator, releaseDate: _date, ...credit }) => credit),
+    }));
   }),
 
   feature: adminProcedure.input(creatorInput).mutation(async ({ ctx, input }) => {

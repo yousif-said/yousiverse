@@ -28,6 +28,8 @@ test("finds a show by searching, then opens it and one of its seasons", async ({
   await expect(page.getByText("First aired")).toBeVisible();
   await expect(page.getByText("February 17, 2022")).toBeVisible();
 
+  await page.getByRole("link", { name: "Episodes", exact: true }).click();
+  await expect(page).toHaveURL("/tv/95396?tab=episodes");
   await page
     .getByRole("navigation", { name: "Season" })
     .getByRole("link", { name: "Season 1" })

@@ -20,6 +20,8 @@ const PLAIN = { "--tone-s": 0 } as CSSProperties;
 export function ClubTile({ club, joined }: Props) {
   const lead = club.picks[0];
   const latest = club.latestDiscussion;
+  // A club that is on one title now shows that title alone; otherwise its latest picks.
+  const shown = club.currentPickTitle ? [club.currentPickTitle] : club.picks.slice(0, 4);
   return (
     <Link
       className="tile tile--club toned"
@@ -37,7 +39,7 @@ export function ClubTile({ club, joined }: Props) {
         </div>
         {club.picks.length > 0 && (
           <div className="club-tile__picks">
-            {club.picks.slice(0, 4).map((pick) => (
+            {shown.map((pick) => (
               <Thumb key={pick.mediaId} title={pick} link={false} />
             ))}
           </div>

@@ -212,6 +212,9 @@ describe("creators.featured", () => {
     const lana = forAda.find((creator) => creator.id === LANA);
     expect(lana).toMatchObject({ kind: "person", finished: 1 });
     expect(lana?.titles).toBeGreaterThan(3);
+    expect(lana?.artwork.length).toBeGreaterThan(0);
+    expect(lana?.artwork.length).toBeLessThanOrEqual(4);
+    expect(lana?.artwork.every((title) => title.posterUrl !== null)).toBe(true);
 
     const forGrace = await grace.caller.creators.featured();
     expect(forGrace.map((creator) => creator.id)).toEqual([LANA, CLARKE]);

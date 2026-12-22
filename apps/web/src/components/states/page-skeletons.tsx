@@ -64,22 +64,17 @@ export function CalendarSkeleton() {
 
 export function PeopleBones() {
   return (
-    <div className="feed section--tight" role="status" aria-label="Loading">
-      <div>
-        <Bone as="text" width={72} />
-        {times(4).map((post) => (
-          <div key={post} className="post">
-            <Bone as="round" width={44} height={44} />
-            <div>
-              <Bone as="text" width="64%" />
-              <Bone as="panel" height={96} className="mt-3.5" />
-            </div>
+    <div className="people-activity section--tight" role="status" aria-label="Loading">
+      <Bone as="text" width={72} />
+      {times(4).map((post) => (
+        <div key={post} className="post">
+          <Bone as="round" width={44} height={44} />
+          <div>
+            <Bone as="text" width="64%" />
+            <Bone as="panel" height={96} className="mt-3.5" />
           </div>
-        ))}
-      </div>
-      <aside>
-        <PanelBones height={300} />
-      </aside>
+        </div>
+      ))}
     </div>
   );
 }

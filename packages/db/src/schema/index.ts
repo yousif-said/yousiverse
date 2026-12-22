@@ -13,6 +13,7 @@ export * from "./media";
 export * from "./profiles";
 export * from "./push";
 export * from "./ratings";
+export * from "./reactions";
 export * from "./recommendations";
 export * from "./reviews";
 export * from "./safety";

@@ -11,6 +11,7 @@ import {
   media,
   profiles,
   ratings,
+  reactions,
   reviewReplies,
   reviews,
   seasonRatings,
@@ -18,7 +19,7 @@ import {
   titleRecommendations,
   users,
 } from "@yousiverse/db/schema";
-import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { shownPicture } from "./people";
 
 const titleFields = {
@@ -49,6 +50,7 @@ export async function exportOf(db: Database, userId: string) {
     replies,
     recommendedByMe,
     recommendedToMe,
+    reacted,
   ] = await Promise.all([
     db
       .select({
@@ -201,6 +203,19 @@ export async function exportOf(db: Database, userId: string) {
       .innerJoin(profiles, eq(profiles.userId, titleRecommendations.fromId))
       .where(eq(titleRecommendations.toId, userId))
       .orderBy(asc(titleRecommendations.createdAt)),
+    db
+      .select({
+        on: sql<"review" | "reply" | "discussion" | "post">`case
+          when ${reactions.reviewId} is not null then 'review'
+          when ${reactions.reviewReplyId} is not null then 'reply'
+          when ${reactions.clubThreadId} is not null then 'discussion'
+          else 'post' end`,
+        liked: reactions.liked,
+        at: reactions.createdAt,
+      })
+      .from(reactions)
+      .where(eq(reactions.userId, userId))
+      .orderBy(asc(reactions.createdAt)),
   ]);
 
   const listsById = new Map<
@@ -242,5 +257,6 @@ export async function exportOf(db: Database, userId: string) {
     replies,
     recommendedToFriends: recommendedByMe,
     recommendedByFriends: recommendedToMe,
+    likesAndDislikes: reacted,
   };
 }
