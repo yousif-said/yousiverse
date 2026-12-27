@@ -247,7 +247,9 @@ describe("calendar.upcoming", () => {
     const graces = await movie("Grace's", inDays(9));
     await movie("Nobody's", inDays(10));
     await ada.caller.library.save({ mediaId: wanted, status: "want" });
-    await ada.caller.library.save({ mediaId: dropped, status: "dropped" });
+    await db
+      .insert(libraryEntries)
+      .values({ userId: ada.user.id, mediaId: dropped, status: "dropped" });
     await ada.caller.library.save({
       mediaId: following,
       status: "finished",

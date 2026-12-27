@@ -3,7 +3,7 @@ import type { Database } from "@yousiverse/db";
 import { libraryEntries, media, profiles, titleRecommendations } from "@yousiverse/db/schema";
 import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
-import { shownName, shownPicture } from "../people";
+import { senderName, shownName, shownPicture } from "../people";
 import { queuePush } from "../push";
 import { friendsOf } from "../recommendations/together";
 import { hasPage, titleSummary, withPages } from "../titles";
@@ -87,7 +87,7 @@ export const recommendRouter = router({
         .onConflictDoNothing()
         .returning({ id: titleRecommendations.id, toId: titleRecommendations.toId });
       if (sent.length > 0) {
-        const sender = ctx.session.user.name || "A friend";
+        const sender = await senderName(ctx.db, fromId);
         queuePush(
           ctx.later,
           ctx.db,

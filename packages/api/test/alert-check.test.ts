@@ -1,5 +1,13 @@
 import { db } from "@yousiverse/db";
-import { alerts, media, sentEmails, streamingServices, users } from "@yousiverse/db/schema";
+import {
+  alerts,
+  media,
+  profiles,
+  sentEmails,
+  streamingServices,
+  users,
+} from "@yousiverse/db/schema";
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { runAlertCheck } from "../src/alerts/check";
 import type { StepRunner } from "../src/step-runner";
@@ -82,6 +90,27 @@ describe("runAlertCheck", () => {
     expect(await db.select().from(sentEmails)).toHaveLength(1);
   });
 
+  it("keeps a suspended person's alerts until the suspension is lifted", async () => {
+    const ada = await signedInAs("Ada");
+    const [film] = await addMovies(1, 930_000);
+    await db.insert(alerts).values({
+      userId: ada.user.id,
+      mediaId: film?.id ?? "",
+      kind: "streamable",
+      triggeredAt: new Date(),
+      outcome: "now on Tubi",
+    });
+    const suspend = (suspendedAt: Date | null) =>
+      db.update(profiles).set({ suspendedAt }).where(eq(profiles.userId, ada.user.id));
+
+    await suspend(new Date());
+    expect(await runAlertCheck(db, recordingRunner().runStep)).toMatchObject({ emailed: 0 });
+    expect(await db.select().from(sentEmails)).toHaveLength(0);
+
+    await suspend(null);
+    expect(await runAlertCheck(db, recordingRunner().runStep)).toMatchObject({ emailed: 1 });
+  });
+
   it("splits the work into steps with names that never repeat within a run", async () => {
     const people = await Promise.all(
       Array.from({ length: 12 }, (_, index) => signedInAs(`Person${index}`)),
@@ -93,7 +122,7 @@ describe("runAlertCheck", () => {
         mediaId: id,
         kind: "streamable" as const,
         triggeredAt: new Date(),
-        outcome: "now streaming on Tubi",
+        outcome: "now on Tubi",
       })),
     );
     const waiting = await addMovies(12, 920_000);

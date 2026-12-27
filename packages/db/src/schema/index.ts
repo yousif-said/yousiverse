@@ -11,6 +11,7 @@ export * from "./links";
 export * from "./lists";
 export * from "./media";
 export * from "./profiles";
+export * from "./provider-answers";
 export * from "./push";
 export * from "./ratings";
 export * from "./reactions";

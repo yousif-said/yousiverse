@@ -1,5 +1,6 @@
 import { media } from "@yousiverse/db/schema";
-import { isNotNull } from "drizzle-orm";
+import { between, isNotNull, type SQL } from "drizzle-orm";
+import { ERAS, type Era } from "./words";
 
 export const titleSummary = {
   mediaId: media.id,
@@ -14,6 +15,11 @@ export const titleSummary = {
   artSaturation: media.artSaturation,
   posterAspect: media.posterAspect,
 };
+
+export function releasedIn(slug: Era | undefined): SQL | undefined {
+  const era = ERAS.find((each) => each.slug === slug);
+  return era && between(media.releaseYear, era.from, era.to);
+}
 
 export const hasPage = isNotNull(media.providerId);
 

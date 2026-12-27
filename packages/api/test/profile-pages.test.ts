@@ -1,5 +1,6 @@
 import { db } from "@yousiverse/db";
-import { episodes, media, seasons, users } from "@yousiverse/db/schema";
+import { episodes, media, profiles, seasons, users } from "@yousiverse/db/schema";
+import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { signedIn, signedInAs } from "./helpers";
 
@@ -143,7 +144,7 @@ describe("public profiles", () => {
     await ada.caller.library.save({ mediaId: ids.show, status: "in_progress" });
     await grace.caller.ratings.save({ target: { mediaId: ids.show }, value: 40 });
 
-    expect(await signedIn.profiles.library({ username: "ada" })).toEqual([
+    expect(await signedIn.profiles.library({ username: "ada", sort: "rating" })).toEqual([
       {
         mediaId: ids.matrix,
         type: "movie",
@@ -169,9 +170,52 @@ describe("public profiles", () => {
     await finishAndRate(ada, ids.hades, 28);
     await finishAndRate(ada, ids.matrix, 38);
 
-    const library = await signedIn.profiles.library({ username: "ada" });
+    const sorted = async (sort: "rating" | "lowest") =>
+      (await signedIn.profiles.library({ username: "ada", sort })).map((entry) => entry.title);
 
-    expect(library.map((entry) => entry.title)).toEqual(["The Matrix", "Hades", "Severance"]);
+    expect(await sorted("rating")).toEqual(["The Matrix", "Hades", "Severance"]);
+    expect(await sorted("lowest")).toEqual(["Hades", "The Matrix", "Severance"]);
+  });
+
+  it("filters a library by genre and by when a title came out, offering only genres it may show", async () => {
+    const ada = await signedInAs("Ada");
+    await db
+      .update(media)
+      .set({ genres: ["Science Fiction"], releaseYear: 1999 })
+      .where(eq(media.id, ids.matrix));
+    await db
+      .update(media)
+      .set({ genres: ["Crime"], releaseYear: 2020 })
+      .where(eq(media.id, ids.hades));
+    await finishAndRate(ada, ids.matrix, 38);
+    await finishAndRate(ada, ids.hades, 28, "private");
+
+    expect(await signedIn.profiles.genres({ username: "ada" })).toEqual(["Science fiction"]);
+    expect(await ada.caller.profiles.genres({ username: "ada" })).toEqual([
+      "Crime",
+      "Science fiction",
+    ]);
+    expect(await ada.caller.profiles.genres({ username: "ada", type: "game" })).toEqual(["Crime"]);
+    expect(await ada.caller.profiles.library({ username: "ada", era: "1990s" })).toMatchObject([
+      { title: "The Matrix" },
+    ]);
+    expect(await ada.caller.library.list({ era: "2020s" })).toMatchObject({
+      entries: [{ title: "Hades" }],
+      counts: [{ type: "game", count: 1 }],
+    });
+  });
+
+  it("lists a person by the name on their profile, not the one their account came with", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    await db.update(users).set({ name: "ada from google" }).where(eq(users.id, ada.user.id));
+    await db.update(profiles).set({ firstName: "" }).where(eq(profiles.userId, grace.user.id));
+    await ada.caller.follows.follow({ username: "grace" });
+
+    expect(await signedIn.profiles.get({ username: "ada" })).toMatchObject({ name: "Ada" });
+    expect(await signedIn.profiles.search({ query: "google" })).toEqual([]);
+    expect(await grace.caller.follows.news()).toMatchObject([{ username: "ada", name: "Ada" }]);
+    expect(await ada.caller.follows.mine()).toMatchObject([{ username: "grace", name: "grace" }]);
   });
 
   it("lists public lists with their sizes and first titles, and leaves private ones out", async () => {

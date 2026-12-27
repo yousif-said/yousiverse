@@ -173,7 +173,7 @@ describe("alerts", () => {
 
       await expect(caller.alerts.set({ mediaId, kind: "streamable" })).rejects.toMatchObject({
         code: "CONFLICT",
-        message: "No alert needed: it is now streaming on Pluto TV and YouTube TV.",
+        message: "No alert needed: it is now on Pluto TV and YouTube TV.",
       });
       expect(await db.select().from(alerts)).toHaveLength(0);
     });
@@ -399,6 +399,36 @@ describe("alerts", () => {
     });
   });
 
+  describe("putting back a removed alert", () => {
+    it("restores one that came through as it was, already seen", async () => {
+      const ada = await signedInAs("Ada");
+      const hades = await addHades();
+      const triggeredAt = new Date("2026-12-01T12:00:00Z");
+      const [fired] = await db
+        .insert(alerts)
+        .values({
+          userId: ada.user.id,
+          mediaId: hades,
+          kind: "price_at_most",
+          targetCents: 1500,
+          triggeredAt,
+          outcome: "now $12.49 at Steam",
+        })
+        .returning({ id: alerts.id });
+
+      const removed = await ada.caller.alerts.remove({ id: fired?.id ?? "" });
+      expect((await ada.caller.alerts.mine()).alerts).toEqual([]);
+      await ada.caller.alerts.restore(removed);
+
+      expect((await ada.caller.alerts.mine()).alerts).toMatchObject([
+        { kind: "price_at_most", targetCents: 1500, triggeredAt, isNew: false },
+      ]);
+      await expect(
+        ada.caller.alerts.restore({ ...removed, targetCents: null }),
+      ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    });
+  });
+
   describe("the daily check", () => {
     it("refreshes only titles someone is still waiting on, the longest unchecked first", async () => {
       const ada = await signedInAs("Ada");
@@ -428,8 +458,8 @@ describe("alerts", () => {
       ]);
 
       expect(await findTitlesToRefresh(db)).toEqual([
-        { id: never, type: "movie", providerId: "900001" },
-        { id: old, type: "movie", providerId: "900002" },
+        { id: never, type: "movie", providerId: "900001", watchmodeId: null },
+        { id: old, type: "movie", providerId: "900002", watchmodeId: null },
         { id: gameId, type: "game", steamAppId: "1145360" },
       ]);
     });
@@ -490,7 +520,7 @@ describe("alerts", () => {
       expect(await triggerMetAlerts(db)).toBe(1);
       expect(await db.select().from(alerts)).toMatchObject([
         {
-          outcome: "now streaming on Netflix and Tubi",
+          outcome: "now on Netflix and Tubi",
           triggeredAt: expect.any(Date),
           notifiedAt: null,
         },
@@ -510,7 +540,7 @@ describe("alerts", () => {
       expect(await triggerMetAlerts(db)).toBe(1);
 
       expect((await ada.caller.alerts.mine()).alerts).toMatchObject([
-        { outcome: "now on Netflix, which you subscribe to" },
+        { outcome: "now on Netflix" },
       ]);
       expect((await grace.caller.alerts.mine()).alerts).toMatchObject([{ triggeredAt: null }]);
     });
@@ -555,7 +585,7 @@ describe("alerts", () => {
       const [came, waits] = (await ada.caller.alerts.mine()).alerts;
       expect(came).toMatchObject({
         title: { title: "The Matrix" },
-        outcome: "now streaming on Pluto TV and YouTube TV",
+        outcome: "now on Pluto TV and YouTube TV",
       });
       expect(waits).toMatchObject({ title: { title: "Obscure" }, triggeredAt: null });
       expect(await notifyNextPeople(db)).toMatchObject({ emailed: 0, muted: 0, finished: true });
@@ -579,8 +609,8 @@ describe("alerts", () => {
 
     it("sends one email covering all of a person's alerts, with a way to stop them", async () => {
       const ada = await signedInAs("Ada");
-      await triggered(ada, MATRIX, "now streaming on Pluto TV");
-      await triggered(ada, OBSCURE, "now streaming on Tubi");
+      await triggered(ada, MATRIX, "now on Pluto TV");
+      await triggered(ada, OBSCURE, "now on Tubi");
       const sent: Record<string, string>[] = [];
       vi.stubEnv("PROVIDER_FIXTURES", "false");
       vi.stubGlobal(
@@ -599,8 +629,8 @@ describe("alerts", () => {
         to: "ada@example.com",
         subject: "2 of your Yousiverse alerts came through",
       });
-      expect(sent[0]?.text).toContain("- Obscure is now streaming on Tubi:");
-      expect(sent[0]?.text).toContain("- The Matrix is now streaming on Pluto TV:");
+      expect(sent[0]?.text).toContain("- Obscure is now on Tubi:");
+      expect(sent[0]?.text).toContain("- The Matrix is now on Pluto TV:");
       expect(sent[0]?.text).toContain(`/alerts/unsubscribe?token=${preferences?.unsubscribeToken}`);
       expect((await db.select().from(alerts)).every((alert) => alert.notifiedAt)).toBe(true);
       expect(pushedTo()).toEqual([ada.user.id]);
@@ -609,7 +639,7 @@ describe("alerts", () => {
     it("emails nobody who turned alert emails off, and still settles their alerts", async () => {
       const ada = await signedInAs("Ada");
       await ada.caller.alerts.setEmails({ enabled: false });
-      await triggered(ada, MATRIX, "now streaming on Pluto TV");
+      await triggered(ada, MATRIX, "now on Pluto TV");
 
       expect(await notifyNextPeople(db)).toMatchObject({ emailed: 0, muted: 1, finished: true });
 
@@ -617,7 +647,7 @@ describe("alerts", () => {
       expect(pushedTo()).toEqual([ada.user.id]);
       expect(await db.select().from(alerts)).toMatchObject([{ notifiedAt: expect.any(Date) }]);
       expect((await ada.caller.alerts.mine()).alerts).toMatchObject([
-        { outcome: "now streaming on Pluto TV" },
+        { outcome: "now on Pluto TV" },
       ]);
     });
 
@@ -625,8 +655,8 @@ describe("alerts", () => {
       const ada = await signedInAs("Ada");
       const grace = await signedInAs("Grace");
       await grace.caller.alerts.setEmails({ enabled: false });
-      await triggered(ada, MATRIX, "now streaming on Pluto TV");
-      await triggered(grace, OBSCURE, "now streaming on Tubi");
+      await triggered(ada, MATRIX, "now on Pluto TV");
+      await triggered(grace, OBSCURE, "now on Tubi");
       await db.insert(sentEmails).values(
         Array.from({ length: ALERTS_DAILY_LIMIT }, (_, index) => ({
           recipient: `person${index}@example.com`,
@@ -646,8 +676,8 @@ describe("alerts", () => {
     it("carries on to the next person when one email fails, leaving that person's alerts waiting", async () => {
       const ada = await signedInAs("Ada");
       const grace = await signedInAs("Grace");
-      await triggered(ada, MATRIX, "now streaming on Pluto TV");
-      await triggered(grace, OBSCURE, "now streaming on Tubi");
+      await triggered(ada, MATRIX, "now on Pluto TV");
+      await triggered(grace, OBSCURE, "now on Tubi");
       vi.stubEnv("PROVIDER_FIXTURES", "false");
       vi.stubGlobal(
         "fetch",
@@ -680,7 +710,7 @@ describe("alerts", () => {
 
     it("sends the same alerts with the same key, so a retried step emails nobody twice", async () => {
       const ada = await signedInAs("Ada");
-      await triggered(ada, MATRIX, "now streaming on Pluto TV");
+      await triggered(ada, MATRIX, "now on Pluto TV");
       const keys: string[] = [];
       vi.stubEnv("PROVIDER_FIXTURES", "false");
       vi.stubGlobal(
@@ -708,13 +738,13 @@ describe("alertsEmail", () => {
     title: "The Matrix",
     type: "movie",
     providerId: "603",
-    outcome: "now on Netflix, which you subscribe to",
+    outcome: "now on Netflix",
   } as const;
 
   it("puts a single alert in the subject and links to the title and the alerts page", () => {
     const { subject, html, text } = alertsEmail([matrix], links);
 
-    expect(subject).toBe("The Matrix is now on Netflix, which you subscribe to");
+    expect(subject).toBe("The Matrix is now on Netflix");
     expect(html).toContain('href="https://yousiverse.com/movies/603"');
     expect(text).toContain("See your alerts: https://yousiverse.com/alerts");
     expect(text).toContain("https://yousiverse.com/alerts/unsubscribe?token=tok%20en");

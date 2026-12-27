@@ -59,6 +59,9 @@ export async function findTitlesToRefresh(db: Database): Promise<CatalogRef[]> {
     .where(and(inALibrary, stale, unsettled, isNotNull(media.providerId)))
     .orderBy(sql`${media.syncedAt} asc nulls first`, asc(media.id))
     .limit(TITLES_PER_RUN);
+  if (titles.length === TITLES_PER_RUN) {
+    console.warn(`Today's calendar refresh stops at ${titles.length} titles. The rest wait.`);
+  }
   return titles.flatMap((title) =>
     title.providerId ? { type: title.type, providerId: title.providerId } : [],
   );
@@ -72,7 +75,7 @@ export async function refreshTitles(db: Database, titles: CatalogRef[]) {
       result.refreshed += 1;
     } catch (error) {
       if (!(error instanceof ProviderError)) throw error;
-      console.warn(`Could not refresh ${title.type} ${title.providerId} for the calendar.`, error);
+      console.warn(`Could not refresh ${title.type} ${title.providerId}.`, error);
       result.failed += 1;
       if (error.kind === "not_found") {
         await db

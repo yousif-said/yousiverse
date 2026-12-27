@@ -11,6 +11,7 @@ const imagePath = z.string().nullish();
 const genres = z.array(z.object({ name: z.string() })).default([]);
 
 export const searchResponse = z.object({
+  total_pages: z.number().default(1),
   results: z.array(
     z.object({
       id: z.number(),

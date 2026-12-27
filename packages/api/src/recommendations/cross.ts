@@ -1,33 +1,23 @@
 import type { Database } from "@yousiverse/db";
 import {
+  type CreditJob,
+  creatorCredits,
   creators,
   discoverTitles,
   type MediaType,
   media,
   mediaCredits,
   mediaLinks,
-  mediaTypes,
+  ratings,
 } from "@yousiverse/db/schema";
-import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm";
-import { shelfKey, shelvesOf } from "../discover/shelves";
-import { genresOf } from "../genres";
+import { and, desc, eq, inArray, isNull, like, or, sql } from "drizzle-orm";
+import { isUnreleased } from "../calendar/dates";
+import { type Genre, genresOf } from "../genres";
 import { hasPage, titleSummary, withPages } from "../titles";
+import { countsInAverage } from "../visibility";
+import type { CrossReason } from "../words";
 
-export type CrossSeed = {
-  mediaId: string;
-  type: MediaType;
-  providerId: string;
-  title: string;
-  releaseYear: number | null;
-  posterUrl: string | null;
-  backdropUrl: string | null;
-  artHue: number | null;
-  artSaturation: number | null;
-  posterAspect: number | null;
-  rating?: number;
-};
-
-export type CrossPick = {
+type Pictured = {
   type: MediaType;
   providerId: string;
   title: string;
@@ -38,111 +28,317 @@ export type CrossPick = {
   artHue: number | null;
   artSaturation: number | null;
   posterAspect: number | null;
-  because: string;
-  becauseType: MediaType;
-  source: CrossSeed;
-  creatorName: string | null;
-  matchKind: "universe" | "creator" | "taste";
-  sharedGenres: string[];
 };
 
-const POOL_SHELVES = (["acclaimed", "trending"] as const).flatMap((kind) =>
-  shelvesOf(kind, mediaTypes).map(shelfKey),
-);
-const isAcclaimed = (shelf: string) => shelf.startsWith("acclaimed:");
+export type CrossSeed = Pictured & { mediaId: string; rating?: number };
+
+/** A title of another medium, the title it comes from (`source`), and why the two belong together. */
+export type CrossPick = Pictured & CrossReason & { source: CrossSeed };
+
+type Candidate = CrossPick & { score: number; group: string };
+
+const NO_ART = { artHue: null, artSaturation: null, posterAspect: null };
 
 const keyOf = (title: { type: string; providerId: string | null }) =>
   `${title.type}:${title.providerId}`;
 
-const GENERIC_GENRES = new Set(["Drama", "Action", "Adventure", "Comedy"]);
-const DISTINCTIVE_GENRES = new Set([
-  "Science fiction",
-  "Fantasy",
-  "Horror",
-  "Mystery",
-  "Thriller",
-  "Crime",
-  "Animation",
-  "History",
-  "War",
-  "Documentary",
-  "Romance",
-  "Western",
-]);
-const genreWeight = (genre: string) =>
-  DISTINCTIVE_GENRES.has(genre) ? 3 : GENERIC_GENRES.has(genre) ? 1 : 2;
+const pictureOf = (title: Pictured): Pictured => ({
+  type: title.type,
+  providerId: title.providerId,
+  title: title.title,
+  releaseDate: title.releaseDate,
+  releaseYear: title.releaseYear,
+  posterUrl: title.posterUrl,
+  backdropUrl: title.backdropUrl,
+  artHue: title.artHue,
+  artSaturation: title.artSaturation,
+  posterAspect: title.posterAspect,
+});
 
-const pickSeed = (seed: CrossSeed): CrossSeed => ({
+const seedOf = (seed: CrossSeed): CrossSeed => ({
+  ...pictureOf(seed),
   mediaId: seed.mediaId,
-  type: seed.type,
-  providerId: seed.providerId,
-  title: seed.title,
-  releaseYear: seed.releaseYear,
-  posterUrl: seed.posterUrl,
-  backdropUrl: seed.backdropUrl,
-  artHue: seed.artHue,
-  artSaturation: seed.artSaturation,
-  posterAspect: seed.posterAspect,
   ...(seed.rating !== undefined ? { rating: seed.rating } : {}),
 });
 
-type FindCrossOptions = {
-  limit: number;
-  excludeKeys: Set<string>;
-  filter?: (candidate: {
-    type: MediaType;
-    genres: string[];
-    releaseYear: number | null;
-  }) => boolean;
-  minTasteWeight?: number;
-  tasteSeeds?: CrossSeed[];
-  hiddenSeedIds?: Set<string>;
-  includeCatalogPool?: boolean;
-};
+const GOOD_RATING = 32;
+const liking = (seed: CrossSeed) => (seed.rating ?? GOOD_RATING) / 40;
 
-export async function findCrossPicks(
-  db: Database,
-  seeds: CrossSeed[],
-  opts: FindCrossOptions,
-): Promise<CrossPick[]> {
-  if (seeds.length === 0 || opts.limit <= 0) return [];
-  const {
-    limit,
-    excludeKeys,
-    filter = () => true,
-    minTasteWeight = 4,
-    tasteSeeds = seeds,
-    hiddenSeedIds = new Set<string>(),
-    includeCatalogPool = false,
-  } = opts;
+const UNIVERSE_SCORE = 100;
+const CREATOR_SCORE = 60;
+const TASTE_SCORE = 50;
 
-  const seedById = new Map(seeds.map((seed) => [seed.mediaId, pickSeed(seed)]));
-  const seedIds = [...seedById.keys()];
-  const tasteSeedList = tasteSeeds.map(pickSeed).filter((seed) => !hiddenSeedIds.has(seed.mediaId));
-  const tasteSeedIds = tasteSeedList.map((seed) => seed.mediaId);
+const MAX_LINK_STEPS = 3;
 
-  const [links, creatorRows, seedGenreRows, discoverPool, catalogPool] = await Promise.all([
-    db
+/** Titles of another medium reached from a seed through verified links, a few steps at most. */
+async function inTheSameUniverse(db: Database, seeds: CrossSeed[]): Promise<Candidate[]> {
+  const neighbors = new Map<string, Set<string>>();
+  const asked = new Set<string>();
+  let frontier = seeds.map((seed) => seed.mediaId);
+  for (let step = 0; step < MAX_LINK_STEPS && frontier.length > 0; step++) {
+    const links = await db
       .select({ from: mediaLinks.fromMediaId, to: mediaLinks.toMediaId })
       .from(mediaLinks)
-      .where(or(inArray(mediaLinks.fromMediaId, seedIds), inArray(mediaLinks.toMediaId, seedIds))),
+      .where(
+        or(inArray(mediaLinks.fromMediaId, frontier), inArray(mediaLinks.toMediaId, frontier)),
+      );
+    for (const id of frontier) asked.add(id);
+    for (const { from, to } of links) {
+      neighbors.set(from, (neighbors.get(from) ?? new Set()).add(to));
+      neighbors.set(to, (neighbors.get(to) ?? new Set()).add(from));
+    }
+    frontier = [...neighbors.keys()].filter((id) => !asked.has(id));
+  }
+  if (neighbors.size === 0) return [];
+
+  const reached = withPages(
+    await db
+      .select(titleSummary)
+      .from(media)
+      .where(and(inArray(media.id, [...neighbors.keys()]), hasPage)),
+  );
+  const titleOf = new Map(reached.map((title) => [title.mediaId, title]));
+  const best = new Map<string, Candidate>();
+  for (const seed of seeds) {
+    const seen = new Set([seed.mediaId]);
+    let edge = [seed.mediaId];
+    for (let step = 1; step <= MAX_LINK_STEPS; step++) {
+      edge = edge.flatMap((id) => [...(neighbors.get(id) ?? [])]).filter((id) => !seen.has(id));
+      for (const id of edge) seen.add(id);
+      for (const id of edge) {
+        const title = titleOf.get(id);
+        if (!title || title.type === seed.type) continue;
+        const score = UNIVERSE_SCORE - 10 * (step - 1) + 5 * liking(seed);
+        if (score <= (best.get(id)?.score ?? 0)) continue;
+        best.set(id, {
+          ...pictureOf(title),
+          source: seed,
+          matchKind: "universe",
+          creatorName: null,
+          sharedGenres: [],
+          score,
+          group: "",
+        });
+      }
+    }
+  }
+  // One group per Youniverse, so a long series is not the only thing suggested.
+  const groupOf = new Map<string, string>();
+  for (const start of neighbors.keys()) {
+    if (groupOf.has(start)) continue;
+    const members = [start];
+    groupOf.set(start, start);
+    for (const id of members) {
+      for (const next of neighbors.get(id) ?? []) {
+        if (groupOf.has(next)) continue;
+        groupOf.set(next, start);
+        members.push(next);
+      }
+    }
+  }
+  return [...best].map(([id, pick]) => ({ ...pick, group: `universe:${groupOf.get(id)}` }));
+}
+
+const LEADING_JOBS: CreditJob[] = ["director", "writer", "creator", "author"];
+/** A show is its creator's: a director or writer of one is often there for an episode. */
+const SHOW_ROLES = ["Creator"];
+const LEADING_ROLES = ["Director", "Writer", "Screenplay", "Creator", "Author", "Story", "Novel"];
+const MAX_WORKS = 400;
+
+/**
+ * What the seeds' own makers made in another medium. An author is the same person as the
+ * screenwriter of the same full name: the two providers keep them apart, and names are all they share.
+ */
+async function fromTheSameCreator(
+  db: Database,
+  seeds: CrossSeed[],
+  pool: Pooled[],
+): Promise<Candidate[]> {
+  const makers = await db
+    .select({ seedId: mediaCredits.mediaId, name: creators.name })
+    .from(mediaCredits)
+    .innerJoin(creators, eq(creators.id, mediaCredits.creatorId))
+    .where(
+      and(
+        inArray(
+          mediaCredits.mediaId,
+          seeds.map((seed) => seed.mediaId),
+        ),
+        inArray(mediaCredits.job, LEADING_JOBS),
+      ),
+    );
+  const seedById = new Map(seeds.map((seed) => [seed.mediaId, seed]));
+  const seedsBy = new Map<string, CrossSeed[]>();
+  for (const { seedId, name } of makers) {
+    const seed = seedById.get(seedId);
+    if (seed) seedsBy.set(name, [...(seedsBy.get(name) ?? []), seed]);
+  }
+  if (seedsBy.size === 0) return [];
+
+  const people = await db
+    .select({ id: creators.id, name: creators.name })
+    .from(creators)
+    .where(inArray(creators.name, [...seedsBy.keys()]));
+  const nameOf = new Map(people.map((person) => [person.id, person.name]));
+  const ids = [...nameOf.keys()];
+  const [stored, listed] = await Promise.all([
+    db
+      .select({ creatorId: mediaCredits.creatorId, ...titleSummary })
+      .from(mediaCredits)
+      .innerJoin(media, eq(media.id, mediaCredits.mediaId))
+      .where(
+        and(inArray(mediaCredits.creatorId, ids), inArray(mediaCredits.job, LEADING_JOBS), hasPage),
+      )
+      .orderBy(desc(media.releaseYear))
+      .limit(MAX_WORKS),
     db
       .select({
-        seedMediaId: mediaCredits.mediaId,
-        creatorId: mediaCredits.creatorId,
-        creatorName: creators.name,
+        creatorId: creatorCredits.creatorId,
+        type: creatorCredits.type,
+        providerId: creatorCredits.providerId,
+        title: creatorCredits.title,
+        releaseDate: creatorCredits.releaseDate,
+        releaseYear: creatorCredits.releaseYear,
+        posterUrl: creatorCredits.posterUrl,
+        backdropUrl: creatorCredits.backdropUrl,
       })
-      .from(mediaCredits)
-      .innerJoin(creators, eq(creators.id, mediaCredits.creatorId))
-      .where(inArray(mediaCredits.mediaId, seedIds)),
-    tasteSeedIds.length === 0
-      ? []
-      : db
-          .select({ id: media.id, genres: media.genres })
-          .from(media)
-          .where(inArray(media.id, tasteSeedIds)),
+      .from(creatorCredits)
+      .where(
+        and(
+          inArray(creatorCredits.creatorId, ids),
+          sql`${creatorCredits.roles} && case when ${creatorCredits.type} = 'tv'
+            then ${sql.param(SHOW_ROLES)}::text[] else ${sql.param(LEADING_ROLES)}::text[] end`,
+        ),
+      )
+      .orderBy(desc(creatorCredits.releaseYear))
+      .limit(MAX_WORKS),
+  ]);
+
+  const renownOf = new Map(pool.map((title) => [keyOf(title), title.renown]));
+  const works = [...withPages(stored), ...listed.map((work) => ({ ...work, ...NO_ART }))];
+  return works.flatMap((work) => {
+    const name = nameOf.get(work.creatorId);
+    const source = (name ? (seedsBy.get(name) ?? []) : [])
+      .filter((seed) => seed.type !== work.type)
+      .sort((a, b) => liking(b) - liking(a))[0];
+    if (!name || !source) return [];
+    return {
+      ...pictureOf(work),
+      source,
+      matchKind: "creator" as const,
+      creatorName: name,
+      sharedGenres: [],
+      score: CREATOR_SCORE * (0.7 + 0.1 * liking(source) + 0.2 * (renownOf.get(keyOf(work)) ?? 0)),
+      group: `creator:${name}`,
+    };
+  });
+}
+
+/** Genres nearly everything has: they never make a match, only tip one that is already there. */
+const BROAD: ReadonlySet<Genre> = new Set(["Action", "Adventure", "Comedy", "Drama", "Indie"]);
+/** Genres that say how a title is made or for whom, not what it is about: two of them make a match. */
+const LOOSE: ReadonlySet<Genre> = new Set([
+  "Animation",
+  "Family",
+  "Puzzle",
+  "Role-playing",
+  "Shooter",
+  "Simulation",
+  "Strategy",
+  "Thriller",
+  "Young adult",
+]);
+/** Genres that set a title's whole tone: one of the pair having it and the other not counts against. */
+const TONES: Genre[] = ["Animation", "Comedy", "Documentary", "Family", "Horror"];
+
+/** What a game's description says its story is: IGDB's genres are about how it plays. */
+const STORIES: [Genre, RegExp][] = [
+  ["Crime", /\b(crime|criminal|detective|gangster|heist|mafia)s?\b/i],
+  [
+    "Fantasy",
+    /\b(fantasy|magic|magical|dragons?|wizards?|sorcer(y|ers?)|elves|myth(ical|ology)?)\b/i,
+  ],
+  ["History", /\b(historical|medieval|feudal|ancient (greece|egypt|rome))\b/i],
+  ["Horror", /\b(horror|terrifying|zombies?|haunted|undead)\b/i],
+  ["Mystery", /\b(mystery|mysteries|investigat(e|ion|ing)|detective)\b/i],
+  [
+    "Science fiction",
+    /\b(sci-?fi|science fiction|cyberpunk|galaxy|spaceships?|aliens?|dystopian|post-?apocalyptic|androids?)\b/i,
+  ],
+  ["War", /\b(world war|wwii|soldiers?|battlefields?)\b/i],
+  ["Western", /\b(outlaws?|wild west|cowboys?|gunslingers?)\b/i],
+];
+
+/** One genre at a provider that puts two together: "Sci-Fi & Fantasy" says it is one of them. */
+const PAIRED = [
+  { word: "Sci-Fi & Fantasy", genres: ["Science fiction", "Fantasy"] },
+  { word: "War & Politics", genres: ["War"] },
+] satisfies { word: string; genres: Genre[] }[];
+
+export type Taste = { sure: Genre[]; likely: Genre[] };
+
+/** What a title is about, as far as its provider says: the genres that are certain, and the likely ones. */
+export function tasteOf(title: {
+  type: MediaType;
+  genres: string[];
+  overview?: string | null;
+}): Taste {
+  const all = genresOf(title.genres);
+  const paired = PAIRED.filter(({ word }) => title.genres.includes(word)).flatMap(
+    ({ genres }): Genre[] => genres,
+  );
+  const told =
+    title.type === "game"
+      ? STORIES.filter(([, words]) => words.test(title.overview ?? "")).map(([genre]) => genre)
+      : [];
+  const likely = [...paired, ...told.filter((genre) => !all.includes(genre))];
+  return { sure: all.filter((genre) => !likely.includes(genre)), likely };
+}
+
+const LIKELY_WEIGHT = 3;
+const ENOUGH_SHARED = 4;
+const CLOSE_ENOUGH = 0.6;
+const OFF_TONE = 0.75;
+
+/** How alike two titles are by genre, 0 to 1, and the genres that say so; null where they are not. */
+export function genreMatch(
+  liked: Taste,
+  other: Taste,
+): { closeness: number; shared: Genre[] } | null {
+  const everyOne = ({ sure, likely }: Taste) => [...sure, ...likely];
+  const weightOf = (genre: Genre) => {
+    if (BROAD.has(genre)) return 1;
+    if (LOOSE.has(genre)) return 2;
+    return liked.likely.includes(genre) || other.likely.includes(genre) ? LIKELY_WEIGHT : 4;
+  };
+  const weigh = (genres: Genre[]) => genres.reduce((sum, genre) => sum + weightOf(genre), 0);
+  const shared = everyOne(liked)
+    .filter((genre) => everyOne(other).includes(genre))
+    .sort((a, b) => weightOf(b) - weightOf(a) || a.localeCompare(b));
+  const telling = shared.filter((genre) => !BROAD.has(genre));
+  const about = telling.filter((genre) => !LOOSE.has(genre));
+  if (weigh(shared) < ENOUGH_SHARED || (about.length === 0 && telling.length < 2)) return null;
+  const offTone = TONES.filter(
+    (tone) => everyOne(liked).includes(tone) !== everyOne(other).includes(tone),
+  ).length;
+  const closeness =
+    (weigh(shared) / Math.sqrt(weigh(everyOne(liked)) * weigh(everyOne(other)))) *
+    OFF_TONE ** offTone;
+  return closeness < CLOSE_ENOUGH ? null : { closeness, shared: telling };
+}
+
+type Pooled = Pictured & { genres: string[]; overview: string | null; renown: number };
+
+const POSITIONS_PER_PAGE = 1000;
+const LIKED_BY_MOST = 28;
+const DISLIKED_BY_MOST = 24;
+const MAX_CATALOG_POOL = 600;
+
+/** Well-known titles already stored, each with how well thought of it is, 0 to 1. */
+async function wellKnownTitles(db: Database): Promise<Pooled[]> {
+  const [shelved, stored] = await Promise.all([
     db
-      .selectDistinctOn([discoverTitles.type, discoverTitles.providerId], {
+      .select({
         type: discoverTitles.type,
         providerId: discoverTitles.providerId,
         title: discoverTitles.title,
@@ -152,263 +348,207 @@ export async function findCrossPicks(
         backdropUrl: discoverTitles.backdropUrl,
         genres: discoverTitles.genres,
         shelf: discoverTitles.shelf,
+        position: discoverTitles.position,
       })
       .from(discoverTitles)
-      .where(inArray(discoverTitles.shelf, POOL_SHELVES))
-      .orderBy(discoverTitles.type, discoverTitles.providerId, asc(discoverTitles.shelf)),
-    includeCatalogPool
-      ? db
-          .select({
-            type: media.type,
-            providerId: media.providerId,
-            title: media.title,
-            releaseDate: media.releaseDate,
-            releaseYear: media.releaseYear,
-            posterUrl: media.posterUrl,
-            backdropUrl: media.backdropUrl,
-            artHue: media.artHue,
-            artSaturation: media.artSaturation,
-            posterAspect: media.posterAspect,
-            genres: media.genres,
-          })
-          .from(media)
-          .where(and(hasPage, sql`array_length(${media.genres}, 1) > 0`))
-          .orderBy(desc(media.createdAt), asc(media.title))
-          .limit(200)
-      : Promise.resolve([]),
+      .where(
+        or(like(discoverTitles.shelf, "acclaimed:%"), like(discoverTitles.shelf, "trending:%")),
+      ),
+    db
+      .select({
+        ...titleSummary,
+        genres: media.genres,
+        overview: media.overview,
+        sequel: sql<boolean>`exists (select 1 from ${mediaLinks}
+          where ${mediaLinks.fromMediaId} = ${media.id} and ${mediaLinks.kind} = 'sequel_of')`,
+        average: sql<
+          number | null
+        >`avg(${ratings.value}) filter (where ${countsInAverage(ratings)})::float`,
+      })
+      .from(media)
+      .leftJoin(ratings, and(eq(ratings.mediaId, media.id), isNull(ratings.episodeId)))
+      .where(and(hasPage, sql`cardinality(${media.genres}) > 0`))
+      .groupBy(media.id)
+      .orderBy(
+        sql`count(${ratings.id}) filter (where ${countsInAverage(ratings)}) desc`,
+        desc(media.createdAt),
+      )
+      .limit(MAX_CATALOG_POOL),
   ]);
 
-  const reasonOf = new Map<string, CrossSeed>();
-  for (const { from, to } of links) {
-    const [seed, other] = seedById.has(from) ? [seedById.get(from), to] : [seedById.get(to), from];
-    if (seed && !seedById.has(other) && !reasonOf.has(other)) reasonOf.set(other, seed);
+  const pool = new Map<string, Pooled>();
+  for (const { shelf, position, ...title } of shelved) {
+    const acclaimed = shelf.startsWith("acclaimed:");
+    const place = 1 - Math.min(1, (position % POSITIONS_PER_PAGE) / 40);
+    const renown = acclaimed ? 0.8 + place / 5 : isUnreleased(title) ? 0.1 : 0.3 + place / 5;
+    const known = pool.get(keyOf(title));
+    if (!known || renown > known.renown)
+      pool.set(keyOf(title), { ...title, ...NO_ART, overview: null, renown });
   }
-  const across =
-    reasonOf.size === 0
-      ? []
-      : withPages(
-          await db
-            .select({ ...titleSummary, genres: media.genres })
-            .from(media)
-            .where(and(inArray(media.id, [...reasonOf.keys()]), hasPage))
-            .orderBy(asc(media.title)),
-        );
-  const universeLinked: CrossPick[] = across
-    .flatMap(({ genres, ...title }) => {
-      const seed = reasonOf.get(title.mediaId);
-      const wanted = seed && seed.type !== title.type && !excludeKeys.has(keyOf(title));
-      return wanted && filter({ type: title.type, genres, releaseYear: title.releaseYear })
-        ? {
-            type: title.type,
-            providerId: title.providerId,
-            title: title.title,
-            releaseDate: title.releaseDate,
-            releaseYear: title.releaseYear,
-            posterUrl: title.posterUrl,
-            backdropUrl: title.backdropUrl,
-            artHue: title.artHue,
-            artSaturation: title.artSaturation,
-            posterAspect: title.posterAspect,
-            because: seed.title,
-            becauseType: seed.type,
-            source: seed,
-            creatorName: null,
-            matchKind: "universe" as const,
-            sharedGenres: [],
-            seedRating: seed.rating ?? 0,
-          }
-        : [];
-    })
-    .sort((a, b) => b.seedRating - a.seedRating || a.title.localeCompare(b.title))
-    .slice(0, limit)
-    .map(({ seedRating: _rating, ...item }) => item);
-
-  const usedKeys = new Set(universeLinked.map(keyOf));
-  const creatorLinked: CrossPick[] = [];
-  if (creatorRows.length > 0 && universeLinked.length < limit) {
-    const seedByCreator = new Map<string, { seed: CrossSeed; creatorName: string }>();
-    for (const row of creatorRows) {
-      const seed = seedById.get(row.seedMediaId);
-      if (!seed || hiddenSeedIds.has(seed.mediaId)) continue;
-      const prev = seedByCreator.get(row.creatorId);
-      if (!prev || (seed.rating ?? 0) > (prev.seed.rating ?? 0)) {
-        seedByCreator.set(row.creatorId, { seed, creatorName: row.creatorName });
-      }
+  for (const { average, genres, overview, sequel, ...title } of withPages(stored)) {
+    const known = pool.get(keyOf(title));
+    // Nobody starts a story at its second part.
+    if (sequel || (average !== null && average < DISLIKED_BY_MOST)) {
+      pool.delete(keyOf(title));
+      continue;
     }
-    const creatorIds = [...seedByCreator.keys()];
-    if (creatorIds.length > 0) {
-      const otherWorks = withPages(
-        await db
-          .select({
-            creatorId: mediaCredits.creatorId,
-            ...titleSummary,
-            genres: media.genres,
-          })
-          .from(mediaCredits)
-          .innerJoin(media, eq(media.id, mediaCredits.mediaId))
-          .where(and(inArray(mediaCredits.creatorId, creatorIds), hasPage))
-          .orderBy(desc(media.releaseYear), asc(media.title))
-          .limit(60),
-      );
-      for (const work of otherWorks) {
-        const match = seedByCreator.get(work.creatorId);
-        if (!match) continue;
-        const { seed, creatorName } = match;
-        const key = keyOf(work);
-        if (seed.type === work.type || excludeKeys.has(key) || usedKeys.has(key)) continue;
-        if (!filter({ type: work.type, genres: work.genres, releaseYear: work.releaseYear }))
-          continue;
-        usedKeys.add(key);
-        creatorLinked.push({
-          type: work.type,
-          providerId: work.providerId,
-          title: work.title,
-          releaseDate: work.releaseDate,
-          releaseYear: work.releaseYear,
-          posterUrl: work.posterUrl,
-          backdropUrl: work.backdropUrl,
-          artHue: work.artHue,
-          artSaturation: work.artSaturation,
-          posterAspect: work.posterAspect,
-          because: seed.title,
-          becauseType: seed.type,
-          source: seed,
-          creatorName,
-          matchKind: "creator",
-          sharedGenres: [],
-        });
-        if (universeLinked.length + creatorLinked.length >= limit) break;
-      }
-    }
-  }
-
-  const poolByKey = new Map<
-    string,
-    {
-      type: MediaType;
-      providerId: string;
-      title: string;
-      releaseDate: string | null;
-      releaseYear: number | null;
-      posterUrl: string | null;
-      backdropUrl: string | null;
-      artHue: number | null;
-      artSaturation: number | null;
-      posterAspect: number | null;
-      genres: string[];
-      acclaimed: boolean;
-    }
-  >();
-  for (const row of discoverPool) {
-    poolByKey.set(keyOf(row), {
-      type: row.type,
-      providerId: row.providerId,
-      title: row.title,
-      releaseDate: row.releaseDate,
-      releaseYear: row.releaseYear,
-      posterUrl: row.posterUrl,
-      backdropUrl: row.backdropUrl,
-      artHue: null,
-      artSaturation: null,
-      posterAspect: null,
-      genres: row.genres,
-      acclaimed: isAcclaimed(row.shelf),
+    const renown = average !== null && average >= LIKED_BY_MOST ? 0.8 : 0.35;
+    pool.set(keyOf(title), {
+      ...pictureOf(title),
+      genres,
+      overview,
+      renown: Math.max(renown, known?.renown ?? 0),
     });
   }
-  for (const row of withPages(catalogPool)) {
-    const key = keyOf(row);
-    const existing = poolByKey.get(key);
-    if (existing) {
-      existing.artHue = row.artHue;
-      existing.artSaturation = row.artSaturation;
-      existing.posterAspect = row.posterAspect;
-      if (existing.genres.length === 0) existing.genres = row.genres;
-    } else {
-      poolByKey.set(key, {
-        type: row.type,
-        providerId: row.providerId,
-        title: row.title,
-        releaseDate: row.releaseDate,
-        releaseYear: row.releaseYear,
-        posterUrl: row.posterUrl,
-        backdropUrl: row.backdropUrl,
-        artHue: row.artHue,
-        artSaturation: row.artSaturation,
-        posterAspect: row.posterAspect,
-        genres: row.genres,
-        acclaimed: false,
-      });
-    }
-  }
+  return [...pool.values()];
+}
 
-  const genresBySeed = new Map(seedGenreRows.map((row) => [row.id, genresOf(row.genres)]));
-  const tasteCandidates: (CrossPick & { score: number })[] = [];
-  for (const candidate of poolByKey.values()) {
-    const key = keyOf(candidate);
-    if (excludeKeys.has(key) || usedKeys.has(key)) continue;
-    if (!filter(candidate)) continue;
-    const candGenres = new Set(genresOf(candidate.genres));
-    if (candGenres.size === 0) continue;
-    let bestSeed: CrossSeed | null = null;
-    let bestShared: string[] = [];
-    let bestWeight = 0;
-    for (const seed of tasteSeedList) {
-      if (seed.type === candidate.type) continue;
-      const sg = genresBySeed.get(seed.mediaId) ?? [];
-      const shared = sg.filter((g) => candGenres.has(g));
-      const weight = shared.reduce((sum, g) => sum + genreWeight(g), 0);
-      if (weight > bestWeight || (weight === bestWeight && shared.length > bestShared.length)) {
-        bestWeight = weight;
-        bestShared = shared.sort((a, b) => genreWeight(b) - genreWeight(a));
-        bestSeed = seed;
-      }
-    }
-    if (bestSeed && bestWeight >= minTasteWeight) {
-      tasteCandidates.push({
-        type: candidate.type,
-        providerId: candidate.providerId,
-        title: candidate.title,
-        releaseDate: candidate.releaseDate,
-        releaseYear: candidate.releaseYear,
-        posterUrl: candidate.posterUrl,
-        backdropUrl: candidate.backdropUrl,
-        artHue: candidate.artHue,
-        artSaturation: candidate.artSaturation,
-        posterAspect: candidate.posterAspect,
-        because: bestSeed.title,
-        becauseType: bestSeed.type,
-        source: bestSeed,
-        creatorName: null,
+async function ofTheSameTaste(
+  db: Database,
+  seeds: CrossSeed[],
+  pool: Pooled[],
+): Promise<Candidate[]> {
+  if (seeds.length === 0) return [];
+  const rows = await db
+    .select({ id: media.id, type: media.type, genres: media.genres, overview: media.overview })
+    .from(media)
+    .where(
+      inArray(
+        media.id,
+        seeds.map((seed) => seed.mediaId),
+      ),
+    );
+  const tastes = new Map(rows.map((row) => [row.id, tasteOf(row)]));
+  return pool.flatMap((title) => {
+    const taste = tasteOf(title);
+    let best: Candidate | undefined;
+    for (const seed of seeds) {
+      const liked = tastes.get(seed.mediaId);
+      if (!liked || seed.type === title.type) continue;
+      const match = genreMatch(liked, taste);
+      if (!match) continue;
+      const score =
+        TASTE_SCORE * match.closeness * (0.2 + 0.8 * title.renown) * (0.7 + 0.3 * liking(seed));
+      if (score <= (best?.score ?? 0)) continue;
+      best = {
+        ...pictureOf(title),
+        source: seed,
         matchKind: "taste",
-        sharedGenres: bestShared.slice(0, 2),
-        score: bestWeight * 10 + (bestSeed.rating ?? 8) + (candidate.acclaimed ? 5 : 0),
-      });
+        creatorName: null,
+        sharedGenres: match.shared.slice(0, 2),
+        score,
+        group: `taste:${match.shared.slice(0, 2).join("+")}`,
+      };
     }
-  }
+    return best ?? [];
+  });
+}
 
-  tasteCandidates.sort((a, b) => b.score - a.score || a.title.localeCompare(b.title));
-  const byTargetType = new Map<string, typeof tasteCandidates>();
-  for (const item of tasteCandidates) {
-    const bucket = byTargetType.get(item.type) ?? [];
-    bucket.push(item);
-    byTargetType.set(item.type, bucket);
-  }
-  const tasteLinked: CrossPick[] = [];
-  const need = Math.max(0, limit - universeLinked.length - creatorLinked.length);
-  let round = 0;
-  while (tasteLinked.length < need) {
-    let added = false;
-    for (const medium of mediaTypes) {
-      const item = byTargetType.get(medium)?.[round];
-      if (!item) continue;
-      const { score: _score, ...clean } = item;
-      tasteLinked.push(clean);
-      added = true;
-      if (tasteLinked.length >= need) break;
+const MOST_FOR_ONE_REASON = 6;
+const REPEATS = { source: 0.6, group: 0.65, type: 0.85 };
+
+/** The best first, each choice making the same reason, source, and medium count for less in the next. */
+function varied(candidates: Candidate[], limit: number): Candidate[] {
+  const left = [...candidates].sort(
+    (a, b) =>
+      b.score - a.score || a.title.localeCompare(b.title) || keyOf(a).localeCompare(keyOf(b)),
+  );
+  const used = { source: new Map<string, number>(), group: new Map(), type: new Map() };
+  const worth = (pick: Candidate) =>
+    pick.score *
+    REPEATS.source ** (used.source.get(pick.source.mediaId) ?? 0) *
+    REPEATS.group ** (used.group.get(pick.group) ?? 0) *
+    REPEATS.type ** (used.type.get(pick.type) ?? 0);
+  const count = (of: Map<string, number>, key: string) => of.set(key, (of.get(key) ?? 0) + 1);
+  const reasons = new Map<string, number>();
+  const chosen: Candidate[] = [];
+  while (chosen.length < limit && left.length > 0) {
+    let best = 0;
+    let most = -1;
+    left.forEach((pick, index) => {
+      const value = worth(pick);
+      if (value > most) [best, most] = [index, value];
+    });
+    const [pick] = left.splice(best, 1);
+    if (!pick) break;
+    const reason = `${pick.source.mediaId} ${pick.group}`;
+    // A Youniverse is worth showing whole; the sixth title alike in one way is where that stops helping.
+    if (pick.matchKind !== "universe" && (reasons.get(reason) ?? 0) >= MOST_FOR_ONE_REASON) {
+      continue;
     }
-    if (!added) break;
-    round++;
+    chosen.push(pick);
+    count(reasons, reason);
+    count(used.source, pick.source.mediaId);
+    count(used.group, pick.group);
+    count(used.type, pick.type);
   }
+  return chosen;
+}
 
-  return [...universeLinked, ...creatorLinked, ...tasteLinked];
+type Options = {
+  limit: number;
+  /** Titles never to suggest, by `type:providerId`. */
+  exclude: Set<string>;
+  /** More titles to leave out of the matches by genre only. */
+  excludeAlike?: Set<string>;
+  types?: MediaType[];
+  /** Whether a title fits the filters chosen, asked once its genres are known. */
+  fits?: (title: { genres: string[]; releaseYear: number | null }) => boolean;
+  /** The seeds whose genres count; every seed when left out. */
+  tasteSeeds?: CrossSeed[];
+};
+
+/**
+ * Titles of another medium than the seeds, best first: linked by a verified link, then by someone
+ * who made both, then by genre. Everything is read from what is stored, so asking costs no provider
+ * anything, and a longer list always starts with the shorter one.
+ */
+export async function findCrossPicks(
+  db: Database,
+  seeds: CrossSeed[],
+  { limit, exclude, excludeAlike, types = [], fits, tasteSeeds = seeds }: Options,
+): Promise<CrossPick[]> {
+  if (seeds.length === 0 || limit <= 0) return [];
+  const known = seeds.map(seedOf);
+  const pool = await wellKnownTitles(db);
+  const [linked, made, alike] = await Promise.all([
+    inTheSameUniverse(db, known),
+    fromTheSameCreator(db, known, pool),
+    ofTheSameTaste(db, tasteSeeds.map(seedOf), pool),
+  ]);
+
+  const best = new Map<string, Candidate>();
+  for (const pick of [...linked, ...made, ...alike]) {
+    const key = keyOf(pick);
+    if (pick.matchKind === "taste" && excludeAlike?.has(key)) continue;
+    if (exclude.has(key) || (types.length > 0 && !types.includes(pick.type))) continue;
+    if (pick.score > (best.get(key)?.score ?? 0)) best.set(key, pick);
+  }
+  const wanted = fits ? await fitting(db, [...best.values()], pool, fits) : [...best.values()];
+  return varied(wanted, limit).map(({ score: _score, group: _group, ...pick }) => pick);
+}
+
+async function fitting(
+  db: Database,
+  picks: Candidate[],
+  pool: Pooled[],
+  fits: NonNullable<Options["fits"]>,
+): Promise<Candidate[]> {
+  const genresByKey = new Map(pool.map((title) => [keyOf(title), title.genres]));
+  const unknown = picks.filter((pick) => !genresByKey.has(keyOf(pick)));
+  if (unknown.length > 0) {
+    const stored = await db
+      .select({ type: media.type, providerId: media.providerId, genres: media.genres })
+      .from(media)
+      .where(
+        inArray(
+          media.providerId,
+          unknown.map((pick) => pick.providerId),
+        ),
+      );
+    for (const title of stored) genresByKey.set(keyOf(title), title.genres);
+  }
+  return picks.filter((pick) =>
+    fits({ genres: genresByKey.get(keyOf(pick)) ?? [], releaseYear: pick.releaseYear }),
+  );
 }

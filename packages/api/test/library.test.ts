@@ -139,7 +139,7 @@ describe("library", () => {
     expect((await caller.reviews.list({ target })).mine).toMatchObject({ body: "Whoa." });
     expect(await caller.library.entry({ mediaId })).toMatchObject({ status: "finished" });
 
-    const removed = await caller.library.remove({ mediaId, deleteReview: true });
+    const removed = await caller.library.remove({ mediaId, deleteVerdict: true });
     expect((await caller.reviews.list({ target })).mine).toBeNull();
     if (!removed) throw new Error("Nothing was removed.");
     await caller.library.restore({ mediaId, ...removed });

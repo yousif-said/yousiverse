@@ -13,10 +13,17 @@ import {
 } from "@yousiverse/db/schema";
 import { and, asc, desc, eq, gte, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { shownName, shownPicture } from "../people";
+import { senderName, shownName, shownPicture } from "../people";
 import { queuePush } from "../push";
 import { reactionsTo } from "../reactions";
-import { finish, MAX_REVIEW_LENGTH, ratingValue, saveRating, usualVisibility } from "../saving";
+import {
+  finish,
+  MAX_REVIEW_LENGTH,
+  ratingValue,
+  requireReleased,
+  saveRating,
+  usualVisibility,
+} from "../saving";
 import { spoilerKeptFrom } from "../spoilers";
 import { resolveTarget, type Target, target } from "../targets";
 import { titleSummary, withPages } from "../titles";
@@ -65,6 +72,7 @@ export async function findReplyNews(db: Database, userId: string) {
   const found = await db
     .select({
       id: reviewReplies.id,
+      reviewId: reviewReplies.reviewId,
       body: reviewReplies.body,
       createdAt: reviewReplies.createdAt,
       isNew: sql<boolean>`${reviewReplies.seenAt} is null`,
@@ -110,6 +118,7 @@ export const reviewsRouter = router({
     )
     .mutation(async ({ ctx, input }) => {
       const ids = await resolveTarget(ctx.db, input.target);
+      if (!ids.episodeId) await requireReleased(ctx.db, ids.mediaId);
       const userId = ctx.session.user.id;
       const changes = { body: input.body, visibility: input.visibility, spoiler: input.spoiler };
       return ctx.db.transaction(async (tx) => {
@@ -258,7 +267,7 @@ export const reviewsRouter = router({
         seenAt: review.userId === userId ? new Date() : null,
       });
       if (review.userId !== userId) {
-        const sender = ctx.session.user.name || "Someone";
+        const sender = await senderName(ctx.db, userId);
         queuePush(ctx.later, ctx.db, [review.userId], {
           title: "New reply",
           body: `${sender} replied to your review`,

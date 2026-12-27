@@ -26,6 +26,7 @@ export const reviews = pgTable(
   (table) => [
     unique().on(table.userId, table.mediaId, table.episodeId).nullsNotDistinct(),
     index().on(table.mediaId, table.episodeId),
+    index().on(table.episodeId),
     index().on(table.userId, table.createdAt),
   ],
 );

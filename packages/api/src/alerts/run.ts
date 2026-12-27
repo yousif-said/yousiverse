@@ -15,17 +15,19 @@ import { and, asc, eq, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-o
 import { ensureGamePrices } from "../availability/game-prices";
 import { ensureStreamingOffers } from "../availability/streaming";
 import { sendPushToUsers } from "../push";
+import { notSuspended } from "../visibility";
 import { findMetAlerts } from "./conditions";
 import { alertsEmail } from "./email";
 
 const HOUR_MS = 60 * 60 * 1000;
 const REFRESH_OLDER_THAN_MS = 20 * HOUR_MS;
-export const STREAMING_REFRESHES_PER_RUN = 60;
+// One Watchmode credit each once a title has its Watchmode number: about 1,400 a month of the 2,400 in budget.ts. The rest is for people opening titles.
+export const STREAMING_REFRESHES_PER_RUN = 45;
 export const GAME_REFRESHES_PER_RUN = 100;
 export const PEOPLE_PER_BATCH = 10;
 
 export type TitleToRefresh =
-  | { id: string; type: "movie" | "tv"; providerId: string }
+  | { id: string; type: "movie" | "tv"; providerId: string; watchmodeId: number | null }
   | { id: string; type: "game"; steamAppId: string | null };
 
 export async function findTitlesToRefresh(db: Database): Promise<TitleToRefresh[]> {
@@ -41,7 +43,12 @@ export async function findTitlesToRefresh(db: Database): Promise<TitleToRefresh[
 
   const [streaming, priced] = await Promise.all([
     db
-      .select({ id: media.id, type: media.type, providerId: media.providerId })
+      .select({
+        id: media.id,
+        type: media.type,
+        providerId: media.providerId,
+        watchmodeId: media.watchmodeId,
+      })
       .from(media)
       .leftJoin(availabilityChecks, eq(availabilityChecks.mediaId, media.id))
       .where(
@@ -65,10 +72,19 @@ export async function findTitlesToRefresh(db: Database): Promise<TitleToRefresh[
       .limit(GAME_REFRESHES_PER_RUN),
   ]);
 
+  if (streaming.length === STREAMING_REFRESHES_PER_RUN) {
+    console.warn(
+      `Today's alert check stops at ${streaming.length} movies and shows. The rest wait.`,
+    );
+  }
+  if (priced.length === GAME_REFRESHES_PER_RUN) {
+    console.warn(`Today's alert check stops at ${priced.length} games. The rest wait.`);
+  }
+
   return [
     ...streaming.flatMap((title) =>
       (title.type === "movie" || title.type === "tv") && title.providerId
-        ? { id: title.id, type: title.type, providerId: title.providerId }
+        ? { ...title, type: title.type, providerId: title.providerId }
         : [],
     ),
     ...priced.map((game) => ({ ...game, type: "game" as const })),
@@ -81,7 +97,7 @@ export async function refreshTitles(db: Database, titles: TitleToRefresh[]) {
     const check =
       title.type === "game"
         ? await ensureGamePrices(db, title, REFRESH_OLDER_THAN_MS)
-        : await ensureStreamingOffers(db, title, REFRESH_OLDER_THAN_MS);
+        : await ensureStreamingOffers(db, title, { maxAgeMs: REFRESH_OLDER_THAN_MS });
     if (check && !check.outOfDate) result.refreshed += 1;
     else result.failed += 1;
   }
@@ -208,6 +224,7 @@ export async function notifyNextPeople(db: Database, skip = 0) {
           isNotNull(alerts.triggeredAt),
           isNull(alerts.notifiedAt),
           eq(emailPreferences.alertEmails, false),
+          notSuspended(alerts.userId),
         ),
       )
       .limit(PEOPLE_PER_BATCH);
@@ -218,7 +235,9 @@ export async function notifyNextPeople(db: Database, skip = 0) {
   const people = await db
     .selectDistinct({ userId: alerts.userId })
     .from(alerts)
-    .where(and(isNotNull(alerts.triggeredAt), isNull(alerts.notifiedAt)))
+    .where(
+      and(isNotNull(alerts.triggeredAt), isNull(alerts.notifiedAt), notSuspended(alerts.userId)),
+    )
     .orderBy(asc(alerts.userId))
     .limit(PEOPLE_PER_BATCH)
     .offset(skip);

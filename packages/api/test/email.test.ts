@@ -1,8 +1,14 @@
-import { sendSignInEmail, signInEmail } from "@yousiverse/auth/sign-in-email";
+import {
+  sendEmailChangedNotice,
+  sendNewEmailEmail,
+  sendSignInEmail,
+  signInEmail,
+} from "@yousiverse/auth/sign-in-email";
 import { db } from "@yousiverse/db";
-import { sentEmails } from "@yousiverse/db/schema";
+import { type EmailKind, sentEmails } from "@yousiverse/db/schema";
 import {
   ALERTS_DAILY_LIMIT,
+  CHANGE_EMAIL_LIMIT,
   DAILY_LIMIT,
   EmailLimitError,
   remainingToday,
@@ -13,10 +19,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const content = renderEmail({ subject: "Hi", heading: "Hi", paragraphs: ["Hello."] });
 const MINUTE_MS = 60 * 1000;
+const newCode = async () => "482913";
 
 async function alreadySent(
   howMany: number,
-  kind: "sign_in" | "alerts",
+  kind: EmailKind,
   minutesAgo: number,
   recipient?: string,
 ) {
@@ -176,7 +183,7 @@ describe("sign-in email", () => {
   });
 
   it("sends the link and records it", async () => {
-    await sendSignInEmail("ada@example.com", "https://yousiverse.com/api/auth/x", "482913");
+    await sendSignInEmail("ada@example.com", "https://yousiverse.com/api/auth/x", newCode);
 
     expect(await db.select().from(sentEmails)).toMatchObject([
       { recipient: "ada@example.com", kind: "sign_in" },
@@ -187,7 +194,7 @@ describe("sign-in email", () => {
     await alreadySent(3, "sign_in", 1, "ada@example.com");
 
     await expect(
-      sendSignInEmail("ada@example.com", "https://yousiverse.com/api/auth/x", "482913"),
+      sendSignInEmail("ada@example.com", "https://yousiverse.com/api/auth/x", newCode),
     ).rejects.toMatchObject({
       status: "TOO_MANY_REQUESTS",
       body: { message: expect.stringContaining("wait 15 minutes") },
@@ -203,11 +210,64 @@ describe("sign-in email", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
 
     await expect(
-      sendSignInEmail("ada@example.com", "https://yousiverse.com/api/auth/x", "482913"),
+      sendSignInEmail("ada@example.com", "https://yousiverse.com/api/auth/x", newCode),
     ).rejects.toMatchObject({
       status: "SERVICE_UNAVAILABLE",
       body: { message: "The sign-in email could not be sent. Try again in a little while." },
     });
+    vi.restoreAllMocks();
+  });
+
+  it("makes no new code when the limit refuses the email, so the last code still works", async () => {
+    await alreadySent(3, "sign_in", 1, "ada@example.com");
+    const makeCode = vi.fn(newCode);
+
+    await expect(
+      sendSignInEmail("ada@example.com", "https://yousiverse.com/api/auth/x", makeCode),
+    ).rejects.toMatchObject({ status: "TOO_MANY_REQUESTS" });
+
+    expect(makeCode).not.toHaveBeenCalled();
+  });
+});
+
+describe("changing an email", () => {
+  const change = (address: string) =>
+    sendNewEmailEmail("user-ada", address, "https://yousiverse.com/api/auth/x");
+
+  beforeEach(async () => {
+    await db.delete(sentEmails);
+  });
+
+  it("stops at three a day for one account, whatever address each goes to", async () => {
+    for (let sent = 0; sent < CHANGE_EMAIL_LIMIT; sent += 1) await change(`ada${sent}@example.com`);
+
+    await expect(change("another@example.com")).rejects.toMatchObject({
+      status: "TOO_MANY_REQUESTS",
+      body: { message: expect.stringContaining("try again tomorrow") },
+    });
+    await sendNewEmailEmail("user-grace", "grace@example.com", "https://yousiverse.com/x");
+    await sendSignInEmail("ada0@example.com", "https://yousiverse.com/x", newCode);
+  });
+
+  it("always leaves room for sign-in links, however many other emails went out", async () => {
+    for (const kind of ["alerts", "change_email", "notice"] as const) {
+      await alreadySent(await remainingToday(db, kind), kind, 60);
+      expect(await remainingToday(db, kind)).toBe(0);
+    }
+
+    expect(await remainingToday(db, "sign_in")).toBe(15);
+  });
+
+  it("tells the old address, and lets the change stand when that fails", async () => {
+    await sendEmailChangedNotice("old@example.com", "new@example.com", "https://yousiverse.com/p");
+    expect(await db.select().from(sentEmails)).toMatchObject([
+      { recipient: "old@example.com", kind: "notice" },
+    ]);
+
+    await alreadySent(DAILY_LIMIT, "sign_in", 60);
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    await sendEmailChangedNotice("old@example.com", "new@example.com", "https://yousiverse.com/p");
+    expect(logged).toHaveBeenCalledOnce();
     vi.restoreAllMocks();
   });
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ProviderError } from "../src/errors";
-import { getStreamingOffers, getStreamingServices } from "../src/watchmode";
+import { findTitleIds, getStreamingOffers, getStreamingServices } from "../src/watchmode";
 
 describe("watchmode.getStreamingOffers", () => {
   it("lists each service once per kind, at its lowest price", async () => {
@@ -20,6 +20,12 @@ describe("watchmode.getStreamingOffers", () => {
     );
   });
 
+  it("asks by Watchmode's own number when it is known", async () => {
+    expect(await getStreamingOffers("movie", "603", 1406847)).toEqual(
+      await getStreamingOffers("movie", "603"),
+    );
+  });
+
   it("finds a TV show by its TMDB id", async () => {
     expect(await getStreamingOffers("tv", "95396")).toContainEqual(
       expect.objectContaining({ serviceName: "AppleTV+", kind: "subscription", priceCents: null }),
@@ -31,6 +37,20 @@ describe("watchmode.getStreamingOffers", () => {
 
     expect(error).toBeInstanceOf(ProviderError);
     expect(error).toMatchObject({ provider: "watchmode", kind: "not_found" });
+  });
+});
+
+describe("watchmode.findTitleIds", () => {
+  it("tells a movie from a show with the same TMDB number, and leaves out what is not listed", async () => {
+    const found = await findTitleIds([
+      { type: "movie", tmdbId: "603" },
+      { type: "tv", tmdbId: "1396" },
+      { type: "movie", tmdbId: "999999999" },
+    ]);
+    expect([...found]).toEqual([
+      ["movie:603", 1406847],
+      ["tv:1396", 3173903],
+    ]);
   });
 });
 

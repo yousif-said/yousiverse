@@ -7,7 +7,7 @@ const testRouter = router({
 });
 
 const session = {
-  user: { email: "reader@example.com" },
+  user: { id: "user-reader", email: "reader@example.com" },
 } as NonNullable<Context["session"]>;
 
 describe("protectedProcedure", () => {

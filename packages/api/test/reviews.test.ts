@@ -58,7 +58,7 @@ describe("reviews", () => {
     expect(done).toEqual({ finished: true, watched: false });
     expect(await caller.library.entry(movie)).toMatchObject({ status: "finished" });
     await caller.reviews.save({ target: movie, body: "Whoa, again." });
-    await caller.library.save({ mediaId: movie.mediaId, status: "in_progress" });
+    await caller.library.save({ mediaId: movie.mediaId, status: "dropped" });
     await expect(caller.ratings.remove({ target: movie })).rejects.toMatchObject({
       code: "PRECONDITION_FAILED",
     });

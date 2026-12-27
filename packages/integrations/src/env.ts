@@ -13,5 +13,6 @@ export const env = z
     EMAIL_FROM: z.string().regex(/^[^<>]*<[^<>\s@]+@[^<>\s@]+>$|^[^<>\s@]+@[^<>\s@]+$/, {
       message: "EMAIL_FROM must be an address, or a name followed by an address in <>.",
     }),
+    CONTACT_EMAIL: z.email().optional(),
   })
   .parse(process.env);

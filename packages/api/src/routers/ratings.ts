@@ -16,10 +16,10 @@ import { and, asc, count, desc, eq, inArray, isNull, lte, notInArray, sql } from
 import { z } from "zod";
 import { usToday } from "../calendar/dates";
 import { shownName, shownPicture } from "../people";
-import { finish, ratingValue, saveRating, startShow } from "../saving";
+import { finish, ratingValue, requireReleased, saveRating, startShow } from "../saving";
 import { resolveTarget, type Target, target } from "../targets";
 import { protectedProcedure, router } from "../trpc";
-import { visibleToOthers } from "../visibility";
+import { countsInAverage, visibleToOthers } from "../visibility";
 
 const MAX_TITLES_ASKED = 300;
 const HALF_POINTS = MAX_RATING / 2 + 1;
@@ -41,9 +41,10 @@ function ratingsFor(target: Rated) {
 }
 
 function summaryFields(userId: string, table: typeof ratings | typeof seasonRatings = ratings) {
+  const counted = countsInAverage(table);
   return {
-    average: sql<number | null>`avg(${table.value})::float`,
-    count: count(table.id),
+    average: sql<number | null>`avg(${table.value}) filter (where ${counted})::float`,
+    count: sql<number>`(count(*) filter (where ${counted}))::int`,
     mine: sql<number | null>`max(${table.value}) filter (where ${table.userId} = ${userId})`,
   };
 }
@@ -113,6 +114,7 @@ export const ratingsRouter = router({
         return rateSeason(ctx.db, userId, input.target.seasonId, input.value);
       }
       const ids = await resolveTarget(ctx.db, input.target);
+      if (!ids.episodeId) await requireReleased(ctx.db, ids.mediaId);
       return ctx.db.transaction(async (tx) => {
         await saveRating(tx, userId, ids, input.value);
         return finish(tx, userId, ids);
@@ -183,7 +185,7 @@ export const ratingsRouter = router({
       const rows = await ctx.db
         .select({ halfPoint, count: count() })
         .from(table)
-        .where(where)
+        .where(and(where, countsInAverage(table)))
         .groupBy(halfPoint);
       const bars = new Array<number>(HALF_POINTS).fill(0);
       for (const row of rows) bars[row.halfPoint] = row.count;
@@ -247,7 +249,13 @@ export const ratingsRouter = router({
           count: count(),
         })
         .from(ratings)
-        .where(and(inArray(ratings.mediaId, input.mediaIds), isNull(ratings.episodeId)))
+        .where(
+          and(
+            inArray(ratings.mediaId, input.mediaIds),
+            isNull(ratings.episodeId),
+            countsInAverage(ratings),
+          ),
+        )
         .groupBy(ratings.mediaId);
     }),
 

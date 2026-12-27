@@ -10,14 +10,14 @@ import {
 } from "../discover/shelves";
 import { GENRES, genreInput, genreOfSlug, mediaWith } from "../genres";
 import { dealByMedium } from "../recommendations/score";
-import { protectedProcedure, router } from "../trpc";
+import { askingProcedure, protectedProcedure, router } from "../trpc";
 import { withStatus } from "./catalog";
 
 const SHELF_SHOWN = 20;
 export const MAX_SHELF_PAGES = 5;
 
 export const discoverRouter = router({
-  shelf: protectedProcedure
+  shelf: askingProcedure
     .input(
       z.object({
         kind: z.enum(SHELF_KINDS),

@@ -1,22 +1,34 @@
 import type { Database } from "@yousiverse/db";
 import {
   alerts,
+  blocks,
+  clubMembers,
+  clubPicks,
+  clubReplies,
+  clubs,
+  clubThreads,
   episodes,
   episodeWatches,
   follows,
   hiddenSuggestions,
+  importItems,
+  imports,
   libraryEntries,
+  linkSuggestions,
   listItems,
   lists,
   media,
   profiles,
   ratings,
   reactions,
+  reports,
   reviewReplies,
   reviews,
   seasonRatings,
   seasons,
+  streamingServices,
   titleRecommendations,
+  userSubscriptions,
   users,
 } from "@yousiverse/db/schema";
 import { and, asc, eq, isNotNull, isNull, sql } from "drizzle-orm";
@@ -32,10 +44,123 @@ const titleFields = {
 
 const episodeFields = { season: seasons.seasonNumber, episode: episodes.episodeNumber };
 
-export async function exportOf(db: Database, userId: string) {
-  const outOfTen = (quarterPoints: number | null) =>
-    quarterPoints === null ? null : quarterPoints / 4;
+const outOfTen = (quarterPoints: number | null) =>
+  quarterPoints === null ? null : quarterPoints / 4;
 
+function exportClubs(db: Database, userId: string) {
+  return Promise.all([
+    db
+      .select({
+        name: clubs.name,
+        access: clubs.access,
+        role: sql<
+          "admin" | "member"
+        >`case when ${clubs.ownerId} = ${userId} then 'admin' else 'member' end`,
+        joinedAt: clubMembers.createdAt,
+      })
+      .from(clubMembers)
+      .innerJoin(clubs, eq(clubs.id, clubMembers.clubId))
+      .where(eq(clubMembers.userId, userId))
+      .orderBy(asc(clubMembers.createdAt)),
+    db
+      .select({ club: clubs.name, ...titleFields, pickedAt: clubPicks.createdAt })
+      .from(clubPicks)
+      .innerJoin(clubs, eq(clubs.id, clubPicks.clubId))
+      .innerJoin(media, eq(media.id, clubPicks.mediaId))
+      .where(eq(clubPicks.addedBy, userId))
+      .orderBy(asc(clubPicks.createdAt)),
+    db
+      .select({
+        club: clubs.name,
+        title: clubThreads.title,
+        body: clubThreads.body,
+        startedAt: clubThreads.createdAt,
+      })
+      .from(clubThreads)
+      .innerJoin(clubs, eq(clubs.id, clubThreads.clubId))
+      .where(eq(clubThreads.authorId, userId))
+      .orderBy(asc(clubThreads.createdAt)),
+    db
+      .select({
+        club: clubs.name,
+        discussion: clubThreads.title,
+        body: clubReplies.body,
+        writtenAt: clubReplies.createdAt,
+      })
+      .from(clubReplies)
+      .innerJoin(clubThreads, eq(clubThreads.id, clubReplies.threadId))
+      .innerJoin(clubs, eq(clubs.id, clubThreads.clubId))
+      .where(eq(clubReplies.authorId, userId))
+      .orderBy(asc(clubReplies.createdAt)),
+  ]);
+}
+
+async function exportImports(db: Database, userId: string) {
+  const [made, items] = await Promise.all([
+    db.select().from(imports).where(eq(imports.userId, userId)).orderBy(asc(imports.createdAt)),
+    db
+      .select({ item: importItems })
+      .from(importItems)
+      .innerJoin(imports, eq(imports.id, importItems.importId))
+      .where(eq(imports.userId, userId))
+      .orderBy(asc(importItems.position)),
+  ]);
+  return made.map(({ id, source, visibility, createdAt }) => ({
+    source,
+    visibility,
+    importedAt: createdAt,
+    titles: items
+      .filter(({ item }) => item.importId === id)
+      .map(({ item }) => ({
+        type: item.type,
+        title: item.title,
+        year: item.year,
+        creator: item.creator,
+        status: item.status,
+        rating: outOfTen(item.rating),
+        review: item.review,
+        finishedOn: item.finishedOn,
+        result: item.state,
+      })),
+  }));
+}
+
+function exportChoices(db: Database, userId: string) {
+  return Promise.all([
+    db
+      .select({ service: streamingServices.name })
+      .from(userSubscriptions)
+      .innerJoin(streamingServices, eq(streamingServices.id, userSubscriptions.serviceId))
+      .where(eq(userSubscriptions.userId, userId))
+      .orderBy(asc(streamingServices.name)),
+    db
+      .select({ username: profiles.username })
+      .from(blocks)
+      .innerJoin(profiles, eq(profiles.userId, blocks.blockedId))
+      .where(eq(blocks.blockerId, userId))
+      .orderBy(asc(profiles.username)),
+    db
+      .select({ about: reports.subject, reason: reports.reason, reportedAt: reports.createdAt })
+      .from(reports)
+      .where(eq(reports.reporterId, userId))
+      .orderBy(asc(reports.createdAt)),
+    db
+      .select({
+        ...titleFields,
+        linkedTo: linkSuggestions.targetTitle,
+        linkedToType: linkSuggestions.targetType,
+        connection: linkSuggestions.kind,
+        state: linkSuggestions.state,
+        suggestedAt: linkSuggestions.createdAt,
+      })
+      .from(linkSuggestions)
+      .innerJoin(media, eq(media.id, linkSuggestions.mediaId))
+      .where(eq(linkSuggestions.suggestedBy, userId))
+      .orderBy(asc(linkSuggestions.createdAt)),
+  ]);
+}
+
+export async function exportOf(db: Database, userId: string) {
   const [
     [profile],
     library,
@@ -241,6 +366,16 @@ export async function exportOf(db: Database, userId: string) {
     .where(eq(seasonRatings.userId, userId))
     .orderBy(asc(media.title), asc(seasons.seasonNumber));
 
+  const [
+    [clubsJoined, picked, discussions, posts],
+    imported,
+    [subscriptions, blocked, reported, suggestedLinks],
+  ] = await Promise.all([
+    exportClubs(db, userId),
+    exportImports(db, userId),
+    exportChoices(db, userId),
+  ]);
+
   return {
     exportedAt: new Date(),
     profile: profile ?? null,
@@ -258,5 +393,14 @@ export async function exportOf(db: Database, userId: string) {
     recommendedToFriends: recommendedByMe,
     recommendedByFriends: recommendedToMe,
     likesAndDislikes: reacted,
+    clubs: clubsJoined,
+    clubPicks: picked,
+    discussions,
+    discussionPosts: posts,
+    imports: imported,
+    subscriptions: subscriptions.map(({ service }) => service),
+    blocked: blocked.map(({ username }) => username),
+    reports: reported,
+    suggestedLinks,
   };
 }

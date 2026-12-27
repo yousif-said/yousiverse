@@ -28,8 +28,8 @@ import {
 import { ensureSimilarAll, readSimilar } from "./similar";
 
 export const MAX_GROUP = 6;
-const MAX_WANTED = 12;
-const MAX_SUGGESTED = 12;
+const SHOWN_AT_FIRST = 12;
+const PAGE_SIZE = 24;
 const MAX_SEEDS = 16;
 const MIN_SEEDS_EACH = 2;
 const DISLIKED_EACH = 2;
@@ -64,8 +64,24 @@ export async function titlesForUs(
     genre,
     seen = false,
     era,
-  }: { types?: MediaType[]; withMe?: boolean; genre?: Genre; seen?: boolean; era?: Era } = {},
+    all,
+    page = 1,
+  }: {
+    types?: MediaType[];
+    withMe?: boolean;
+    genre?: Genre;
+    seen?: boolean;
+    era?: Era;
+    all?: "suggested" | "wanted";
+    page?: number;
+  } = {},
 ) {
+  // One of the two parts in full, a page at a time, or the start of both.
+  const partOf = <Item>(part: "suggested" | "wanted", items: Item[]) => {
+    if (all && all !== part) return { shown: [], more: false };
+    const [from, to] = all ? [(page - 1) * PAGE_SIZE, page * PAGE_SIZE] : [0, SHOWN_AT_FIRST];
+    return { shown: items.slice(from, to), more: items.length > to };
+  };
   const group = withMe ? [viewerId, ...otherIds] : otherIds;
   const mayRead = or(
     eq(libraryEntries.userId, viewerId),
@@ -184,10 +200,12 @@ export async function titlesForUs(
     );
   const isOver = ([, { finishedBy, droppedBy }]: (typeof mostWanted)[number]) =>
     (seen ? 0 : finishedBy.length) + droppedBy.length > 0;
-  const open = mostWanted.filter((entry) => !isOver(entry)).slice(0, MAX_WANTED);
-  const past = mostWanted
-    .filter((entry) => isOver(entry) && entry[1].wantedBy.length > 1)
-    .slice(0, MAX_WANTED);
+  const wantedPart = partOf("wanted", [
+    ...mostWanted.filter((entry) => !isOver(entry)),
+    ...mostWanted.filter((entry) => isOver(entry) && entry[1].wantedBy.length > 1),
+  ]);
+  const open = wantedPart.shown.filter((entry) => !isOver(entry));
+  const past = wantedPart.shown.filter(isOver);
   const shown = [...open, ...past].map(([mediaId]) => mediaId);
   const found = new Map(
     shown.length === 0
@@ -277,7 +295,7 @@ export async function titlesForUs(
   );
 
   const keys = new Set(scoredFor.flatMap((scored) => [...scored.keys()]));
-  const suggested = [...keys]
+  const ranked = [...keys]
     .map((key) => {
       const each = scoredFor.map((scored) => scored.get(key));
       const title = each.find(Boolean)?.title;
@@ -303,18 +321,22 @@ export async function titlesForUs(
       return score > 0 ? { title, because, score } : null;
     })
     .filter((entry) => entry !== null)
-    .sort((a, b) => b.score - a.score || keyOf(a.title).localeCompare(keyOf(b.title)))
-    .slice(0, MAX_SUGGESTED)
-    .map(({ title: { genres: _genres, ...title }, because }) => ({
+    .sort((a, b) => b.score - a.score || keyOf(a.title).localeCompare(keyOf(b.title)));
+  const suggestedPart = partOf("suggested", ranked);
+  const suggested = suggestedPart.shown.map(
+    ({ title: { genres: _genres, ...title }, because }) => ({
       ...title,
       because,
       finishedBy: (finishedBy.get(keyOf(title)) ?? []).sort(),
-    }));
+    }),
+  );
 
   return {
     wanted,
     behind,
+    moreWanted: wantedPart.more,
     suggested,
+    moreSuggested: suggestedPart.more,
     genres: genresAmong([...allWanted.map(([, standing]) => standing), ...unseen]),
     withoutFavourites,
     incomplete: !complete,

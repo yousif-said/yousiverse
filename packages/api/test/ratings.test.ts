@@ -256,7 +256,7 @@ describe("ratings", () => {
       await db.insert(ratings).values({ userId: linus.user.id, mediaId: ids.movie, value: 38 });
 
       expect(await fromFollowing(ada.caller)).toEqual([]);
-      expect((await ada.caller.ratings.summary({ target: { mediaId: ids.movie } })).count).toBe(2);
+      expect((await ada.caller.ratings.summary({ target: { mediaId: ids.movie } })).count).toBe(1);
     });
 
     it("credits an episode's rating by the show's library entry", async () => {

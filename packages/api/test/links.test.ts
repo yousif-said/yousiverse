@@ -593,7 +593,7 @@ describe("universes", () => {
 
       const universe = await signedIn.links.universe({ id: dune.novel });
 
-      expect(universe).toMatchObject({ id: older, name: "Dune World" });
+      expect(universe).toMatchObject({ id: older, name: "Dune" });
       expect(universe.titles).toHaveLength(5);
     });
 
@@ -769,6 +769,36 @@ describe("universes", () => {
   });
 
   describe("names", () => {
+    it("goes by the franchise its approved links name, then by what its titles share", async () => {
+      const thrones = await addPair("A Clash of Kings", "House of the Dragon");
+      expect(await signedIn.links.universe({ id: thrones.later })).toMatchObject({
+        name: "A Clash of Kings",
+        named: false,
+      });
+
+      const suggested = {
+        mediaId: thrones.later,
+        targetType: "book",
+        targetTitle: "Fire & Blood",
+        kind: "same_franchise",
+      } as const;
+      await db.insert(linkSuggestions).values([
+        { ...suggested, targetProviderId: "a", franchise: "Not reviewed", state: "pending" },
+        { ...suggested, targetProviderId: "b", franchise: "A Song of Ice and Fire series" },
+      ]);
+      await db
+        .update(linkSuggestions)
+        .set({ state: "approved" })
+        .where(eq(linkSuggestions.targetProviderId, "b"));
+
+      const named = { name: "A Song of Ice and Fire", named: false };
+      expect(await signedIn.links.universe({ id: thrones.earlier })).toMatchObject(named);
+      expect(await signedIn.links.universes()).toMatchObject([{ name: named.name }]);
+      expect(await signedIn.links.universeOf({ mediaId: thrones.later })).toMatchObject({
+        name: named.name,
+      });
+    });
+
     const NAMING = { name: "Dune", description: "Frank Herbert's desert planet." };
 
     it("lets a reviewer name a universe from any of its titles", async () => {

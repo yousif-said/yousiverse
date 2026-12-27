@@ -14,6 +14,7 @@
     "db:generate": "bun --env-file=../../.env run drizzle-kit generate",
     "db:migrate": "bun --env-file=../../.env run drizzle-kit migrate",
     "db:studio": "bun --env-file=../../.env run drizzle-kit studio",
+    "db:e2e": "bun --env-file=../../.env run src/recreate.ts && bun run db:seed",
     "db:seed": "bun --env-file=../../.env run src/seed.ts",
     "db:seed:demo": "bun --env-file=../../.env run src/seed-demo.ts"
   },

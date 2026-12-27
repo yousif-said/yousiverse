@@ -110,6 +110,14 @@ function watchmode(path: string, params: Record<string, string> = {}): Recording
   return { url: url.href };
 }
 
+const WATCHMODE_TITLE_IDS = "https://api.watchmode.com/datasets/title_id_map.csv";
+const LISTED_TMDB_IDS = new Set(["TMDB ID", "603", "604", "1396", "95396"]);
+const listedRows = (csv: string) =>
+  csv
+    .split("\n")
+    .filter((row) => LISTED_TMDB_IDS.has(row.split(",")[2]?.replaceAll('"', "") ?? ""))
+    .join("\n");
+
 const itadKey = process.env.ITAD_API_KEY ?? "";
 
 function itadLookup(steamAppId: string): Recording {
@@ -334,11 +342,13 @@ const recordings: Record<string, Recording[]> = {
   ],
   watchmode: [
     watchmode("/title/movie-603/sources/", { regions: "US" }),
+    watchmode("/title/1406847/sources/", { regions: "US" }),
     watchmode("/title/tv-95396/sources/", { regions: "US" }),
     watchmode("/title/tv-1396/sources/", { regions: "US" }),
     watchmode("/title/movie-999999999/sources/", { regions: "US" }),
     watchmode("/title/movie-604/sources/", { regions: "US" }),
     watchmode("/sources/", { regions: "US" }),
+    { url: WATCHMODE_TITLE_IDS },
   ],
 };
 
@@ -444,7 +454,9 @@ for (const [provider, requests] of Object.entries(recordings)) {
     const response = await fetch(url, { ...init, headers: { ...init?.headers, ...headers } });
     console.info(response.status, key);
     if (response.status >= 500) continue;
-    fixtures[key] = { status: response.status, body: await response.json() };
+    const body =
+      url === WATCHMODE_TITLE_IDS ? listedRows(await response.text()) : await response.json();
+    fixtures[key] = { status: response.status, body };
   }
   await writeFile(file, `${JSON.stringify(fixtures, forFixture, 2)}\n`);
 }

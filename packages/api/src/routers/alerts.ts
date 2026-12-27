@@ -92,7 +92,7 @@ export const alertsRouter = router({
         if (subscriptions === 0) {
           throw new TRPCError({
             code: "PRECONDITION_FAILED",
-            message: "Select your streaming services in Settings first",
+            message: "Select your subscriptions in Settings first",
           });
         }
       }
@@ -109,7 +109,7 @@ export const alertsRouter = router({
         if (game) await ensureGamePrices(ctx.db, game);
       } else {
         const streamable = await findStreamableTitle(ctx.db, input.mediaId);
-        if (streamable) await ensureStreamingOffers(ctx.db, streamable);
+        if (streamable) await ensureStreamingOffers(ctx.db, streamable, { askedBy: userId });
       }
 
       const fresh = {
@@ -140,12 +140,50 @@ export const alertsRouter = router({
     }),
 
   remove: protectedProcedure.input(z.object({ id: z.uuid() })).mutation(async ({ ctx, input }) => {
-    const removed = await ctx.db
+    const [removed] = await ctx.db
       .delete(alerts)
       .where(and(eq(alerts.id, input.id), eq(alerts.userId, ctx.session.user.id)))
-      .returning({ id: alerts.id });
-    if (removed.length === 0) throw new TRPCError({ code: "NOT_FOUND" });
+      .returning({
+        mediaId: alerts.mediaId,
+        kind: alerts.kind,
+        targetCents: alerts.targetCents,
+        triggeredAt: alerts.triggeredAt,
+        outcome: alerts.outcome,
+      });
+    if (!removed) throw new TRPCError({ code: "NOT_FOUND" });
+    return removed;
   }),
+
+  /** Puts back what `remove` took away, as it was, without asking a provider again. */
+  restore: protectedProcedure
+    .input(
+      z.object({
+        mediaId: z.uuid(),
+        kind: z.enum(alertKinds),
+        targetCents: z.number().int().min(1).max(MAX_TARGET_CENTS).nullable(),
+        triggeredAt: z.coerce.date().nullable(),
+        outcome: z.string().max(200).nullable(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const userId = ctx.session.user.id;
+      const [title] = await ctx.db
+        .select({ type: media.type })
+        .from(media)
+        .where(eq(media.id, input.mediaId));
+      if (!title) throw new TRPCError({ code: "NOT_FOUND" });
+      const isPrice = input.kind === "price_at_most";
+      if (!KINDS_FOR[title.type].includes(input.kind) || isPrice !== (input.targetCents !== null)) {
+        throw new TRPCError({ code: "BAD_REQUEST" });
+      }
+      if ((await ctx.db.$count(alerts, eq(alerts.userId, userId))) >= MAX_ALERTS_PER_PERSON) {
+        throw new TRPCError({ code: "PRECONDITION_FAILED" });
+      }
+      await ctx.db
+        .insert(alerts)
+        .values({ ...input, userId, notifiedAt: input.triggeredAt, seenAt: input.triggeredAt })
+        .onConflictDoNothing({ target: [alerts.userId, alerts.mediaId, alerts.kind] });
+    }),
 
   mine: protectedProcedure.query(async ({ ctx }) => {
     const userId = ctx.session.user.id;

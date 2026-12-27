@@ -27,5 +27,8 @@ export const profiles = pgTable("profiles", {
   pictureUrl: text(),
   pictureMediaId: uuid().references(() => media.id, { onDelete: "set null" }),
   clubPostsSeenAt: timestamp({ withTimezone: true }),
+  // Sections this person folded away, by name, so they stay folded wherever they sign in.
+  collapsed: text().array().notNull().default([]),
+  suspendedAt: timestamp({ withTimezone: true }),
   createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
 });

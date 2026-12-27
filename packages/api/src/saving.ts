@@ -1,14 +1,18 @@
+import { TRPCError } from "@trpc/server";
 import type { Database } from "@yousiverse/db";
 import {
   episodeWatches,
   libraryEntries,
   MAX_RATING,
+  media,
   profiles,
   ratings,
+  reviews,
   type Visibility,
 } from "@yousiverse/db/schema";
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import { z } from "zod";
+import { isUnreleased } from "./calendar/dates";
 
 export type Writer = Pick<Database, "select" | "insert" | "update" | "delete">;
 
@@ -104,4 +108,34 @@ export async function saveRating(tx: Writer, userId: string, rated: Rated, value
       target: [ratings.userId, ratings.mediaId, ratings.episodeId],
       set: { value, updatedAt: new Date() },
     });
+}
+
+export const titleRatingOf = (userId: string, mediaId: string) =>
+  and(eq(ratings.userId, userId), eq(ratings.mediaId, mediaId), isNull(ratings.episodeId));
+
+export const titleReviewOf = (userId: string, mediaId: string) =>
+  and(eq(reviews.userId, userId), eq(reviews.mediaId, mediaId), isNull(reviews.episodeId));
+
+/** Deletes what a person made of a title, and returns it so it can be put back. */
+export async function deleteVerdict(tx: Writer, userId: string, mediaId: string) {
+  const [review] = await tx
+    .delete(reviews)
+    .where(titleReviewOf(userId, mediaId))
+    .returning({ body: reviews.body, visibility: reviews.visibility, spoiler: reviews.spoiler });
+  const [rated] = await tx
+    .delete(ratings)
+    .where(titleRatingOf(userId, mediaId))
+    .returning({ value: ratings.value });
+  return { rating: rated?.value ?? null, review: review ?? null };
+}
+
+export const notOutYet = () =>
+  new TRPCError({ code: "BAD_REQUEST", message: "This isn't out yet, so you can only want it" });
+
+export async function requireReleased(db: Writer, mediaId: string) {
+  const [title] = await db
+    .select({ releaseDate: media.releaseDate, releaseYear: media.releaseYear })
+    .from(media)
+    .where(eq(media.id, mediaId));
+  if (title && isUnreleased(title)) throw notOutYet();
 }

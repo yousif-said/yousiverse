@@ -3,6 +3,7 @@ import { env } from "../env";
 import { ProviderError } from "../errors";
 import { requestJson } from "../http";
 import {
+  FOUND_AT_ONCE,
   gameQuery,
   gamesBySlugQuery,
   mostRatedQuery,
@@ -33,6 +34,9 @@ const GAMES_URL = "https://api.igdb.com/v4/games";
 const EXTERNAL_GAMES_URL = "https://api.igdb.com/v4/external_games";
 const POPULARITY_URL = "https://api.igdb.com/v4/popularity_primitives";
 const MAIN_GAME = 0;
+
+export { FOUND_AT_ONCE };
+
 const IMAGE_URL = "https://images.igdb.com/igdb/image/upload";
 const TOKEN_EXPIRY_MARGIN_MS = 60_000;
 const STEAM_SOURCE = 1;
@@ -97,8 +101,8 @@ async function found(query: string): Promise<CatalogSearchResult[]> {
   }));
 }
 
-export async function search(query: string): Promise<CatalogSearchResult[]> {
-  return found(searchQuery(query));
+export async function search(query: string, page = 1): Promise<CatalogSearchResult[]> {
+  return found(searchQuery(query, page));
 }
 
 export async function searchNames(text: string): Promise<CatalogSearchResult[]> {

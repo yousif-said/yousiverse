@@ -43,5 +43,8 @@ export const fixtureFetch: typeof fetch = async (input, init) => {
   if (!fixture) {
     throw new Error(`No recorded response for "${key}". Add it to scripts/record.ts.`);
   }
-  return Response.json(fixture.body, { status: fixture.status });
+  const isFile = key.endsWith(".csv");
+  return isFile
+    ? new Response(String(fixture.body), { status: fixture.status })
+    : Response.json(fixture.body, { status: fixture.status });
 };

@@ -204,13 +204,13 @@ describe("reporting a picture", () => {
     await expect(
       grace.caller.safety.resolve({
         id: "00000000-0000-4000-8000-000000000000",
-        removePicture: true,
+        outcome: "removed",
       }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
 
-    const [first] = await asOwner.safety.reports();
-    expect(first).toMatchObject({ subject: "picture", about: "ada", pictureStillShown: true });
-    await asOwner.safety.resolve({ id: first?.id ?? "", removePicture: true });
+    const [first] = await asOwner.safety.reports({ view: "open" });
+    expect(first).toMatchObject({ subject: "picture", about: { username: "ada" }, gone: false });
+    await asOwner.safety.resolve({ id: first?.id ?? "", outcome: "removed" });
 
     expect(await pictureOf("ada")).toBeNull();
     expect(stored.size).toBe(0);
@@ -224,9 +224,9 @@ describe("reporting a picture", () => {
     await grace.caller.safety.report({ subject: "picture", username: "ada", reason: "Rude" });
     await ada.caller.profiles.setPicture({ kind: "drawn", drawing: "knight" });
 
-    const [report] = await asOwner.safety.reports();
-    expect(report?.pictureStillShown).toBe(false);
-    await asOwner.safety.resolve({ id: report?.id ?? "", removePicture: true });
+    const [report] = await asOwner.safety.reports({ view: "open" });
+    expect(report?.gone).toBe(true);
+    await asOwner.safety.resolve({ id: report?.id ?? "", outcome: "removed" });
     expect(await pictureOf("ada")).toBe("drawn:knight");
     const [profile] = await db
       .select({ kind: profiles.pictureKind })
@@ -280,14 +280,15 @@ describe("a club's uploaded banner", () => {
     await grace.caller.safety.report(about);
     await reviewer.safety.report(about);
 
-    const [report] = await reviewer.safety.reports();
+    const [report] = await reviewer.safety.reports({ view: "open" });
     expect(report).toMatchObject({
       subject: "club_picture",
-      about: "ada",
-      clubName: "Film night",
-      pictureStillShown: true,
+      about: { username: "ada" },
+      where: { club: { name: "Film night" } },
+      gone: false,
+      reports: [{ by: "reviewer" }, { by: "grace" }],
     });
-    await reviewer.safety.resolve({ id: report?.id ?? "", removePicture: true });
+    await reviewer.safety.resolve({ id: report?.id ?? "", outcome: "removed" });
 
     expect(await bannerOf(id)).toBeNull();
     expect(stored.size).toBe(0);
@@ -312,9 +313,9 @@ describe("a club's uploaded banner", () => {
     await grace.caller.safety.report({ subject: "club_picture", clubId: id, reason: "Rude" });
     await ada.caller.clubs.uploadPicture({ id, data: base64(PNG) });
 
-    const [report] = await reviewer.safety.reports();
-    expect(report?.pictureStillShown).toBe(false);
-    await reviewer.safety.resolve({ id: report?.id ?? "", removePicture: true });
+    const [report] = await reviewer.safety.reports({ view: "open" });
+    expect(report?.gone).toBe(true);
+    await reviewer.safety.resolve({ id: report?.id ?? "", outcome: "removed" });
     expect(await bannerOf(id)).toContain("https://");
   });
 });

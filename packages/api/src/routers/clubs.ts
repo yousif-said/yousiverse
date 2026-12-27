@@ -6,6 +6,7 @@ import {
   clubInvites,
   clubMembers,
   clubPicks,
+  clubReplies,
   clubs,
   clubThreads,
   follows,
@@ -14,30 +15,15 @@ import {
   mediaTypes,
   profiles,
   ratings,
-  users,
 } from "@yousiverse/db/schema";
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  ilike,
-  inArray,
-  isNotNull,
-  isNull,
-  lte,
-  or,
-  sql,
-} from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { ensureImported } from "../catalog/import";
 import { findCurrentPickNews } from "../club-news";
-import { containing } from "../containing";
 import { CLUB_DRAWINGS, DRAWN_PREFIX } from "../drawings";
 import { genresOf } from "../genres";
-import { shownName, shownPicture } from "../people";
+import { listedName, shownClubPicture, shownName, shownPicture } from "../people";
 import {
   canUploadPictures,
   forgetUpload,
@@ -48,10 +34,16 @@ import {
 import { queuePush } from "../push";
 import { titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
-import { areFriends, isBlockedBetween, notBlocked, visibleToOthers } from "../visibility";
+import {
+  areFriends,
+  countsInAverage,
+  isBlockedBetween,
+  notBlocked,
+  notSuspended,
+  visibleToOthers,
+} from "../visibility";
 
 const MAX_CLUBS_LISTED = 50;
-const MAX_CLUBS_FOUND = 8;
 const TILE_PICKS = 4;
 const TILE_MEMBERS = 4;
 
@@ -66,11 +58,6 @@ const details = {
     .min(1)
     .transform((chosen) => mediaTypes.filter((type) => chosen.includes(type))),
 };
-
-export const shownClubPicture = sql<string | null>`case ${clubs.pictureKind}
-  when 'drawn' then ${sql.raw(`'${DRAWN_PREFIX}'`)} || ${clubs.pictureDrawing}
-  when 'upload' then ${clubs.pictureUrl}
-end`;
 
 const newInviteCode = () => randomBytes(18).toString("base64url");
 
@@ -141,9 +128,9 @@ async function requireUsername(db: Database, userId: string) {
   }
 }
 
-const memberCount = sql<number>`(select count(*)::int from "club_members" where "club_members"."club_id" = "clubs"."id")`;
+const memberCount = sql<number>`(select count(*)::int from "club_members" where "club_members"."club_id" = "clubs"."id" and ${notSuspended(clubMembers.userId)})`;
 
-export const replyCount = sql<number>`(select count(*)::int from "club_replies" where "club_replies"."thread_id" = "club_threads"."id")`;
+export const replyCount = sql<number>`(select count(*)::int from "club_replies" where "club_replies"."thread_id" = "club_threads"."id" and ${notSuspended(clubReplies.authorId)})`;
 
 const discussionCount = sql<number>`(select count(*)::int from "club_threads" where "club_threads"."club_id" = "clubs"."id")`;
 
@@ -198,7 +185,7 @@ export async function withTileDetails<Summary extends { id: string }>(
     })
     .from(clubMembers)
     .innerJoin(profiles, eq(profiles.userId, clubMembers.userId))
-    .where(inArray(clubMembers.clubId, ids))
+    .where(and(inArray(clubMembers.clubId, ids), notSuspended(clubMembers.userId)))
     .as("first_members");
 
   const [picks, members, discussions, currentPicks] = await Promise.all([
@@ -219,7 +206,7 @@ export async function withTileDetails<Summary extends { id: string }>(
         title: clubThreads.title,
       })
       .from(clubThreads)
-      .where(inArray(clubThreads.clubId, ids))
+      .where(and(inArray(clubThreads.clubId, ids), notSuspended(clubThreads.authorId)))
       .orderBy(clubThreads.clubId, desc(clubThreads.activeAt), desc(clubThreads.id)),
     db
       .select({ clubId: clubs.id, ...titleSummary })
@@ -302,20 +289,6 @@ export const clubsRouter = router({
     ),
   ),
 
-  search: protectedProcedure
-    .input(z.object({ query: z.string().trim().min(1).max(100) }))
-    .query(({ ctx, input }) => {
-      const isMember = sql`exists (select 1 from "club_members" where "club_members"."club_id" = "clubs"."id" and "club_members"."user_id" = ${ctx.session.user.id})`;
-      return ctx.db
-        .select({ id: clubs.id, name: clubs.name, memberCount })
-        .from(clubs)
-        .where(
-          and(ilike(clubs.name, containing(input.query)), or(eq(clubs.access, "public"), isMember)),
-        )
-        .orderBy(desc(memberCount), asc(clubs.name))
-        .limit(MAX_CLUBS_FOUND);
-    }),
-
   get: protectedProcedure
     .input(z.object({ id: clubId, invite: z.string().max(100).optional() }))
     .query(async ({ ctx, input }) => {
@@ -343,19 +316,21 @@ export const clubsRouter = router({
           .select({ username: profiles.username, name: shownName, picture: shownPicture })
           .from(profiles)
           .where(eq(profiles.userId, club.ownerId)),
-        ctx.db.select({ count: count() }).from(clubMembers).where(eq(clubMembers.clubId, club.id)),
+        ctx.db
+          .select({ count: count() })
+          .from(clubMembers)
+          .where(and(eq(clubMembers.clubId, club.id), notSuspended(clubMembers.userId))),
         inside
           ? ctx.db
               .select({
                 userId: clubMembers.userId,
                 username: profiles.username,
-                name: users.name,
+                name: listedName,
                 picture: shownPicture,
                 isFollowing: sql<boolean>`${follows.id} is not null`,
                 followsYou: sql<boolean>`${followsBack.id} is not null`,
               })
               .from(clubMembers)
-              .innerJoin(users, eq(users.id, clubMembers.userId))
               .innerJoin(profiles, eq(profiles.userId, clubMembers.userId))
               .leftJoin(
                 follows,
@@ -371,7 +346,7 @@ export const clubsRouter = router({
                   eq(followsBack.followedId, userId ?? ""),
                 ),
               )
-              .where(eq(clubMembers.clubId, club.id))
+              .where(and(eq(clubMembers.clubId, club.id), notSuspended(clubMembers.userId)))
               .orderBy(asc(clubMembers.createdAt))
           : [],
       ]);
@@ -650,6 +625,7 @@ export const clubsRouter = router({
             eq(ratings.userId, clubMembers.userId),
             eq(ratings.mediaId, clubPicks.mediaId),
             isNull(ratings.episodeId),
+            countsInAverage(ratings),
           ),
         )
         .where(eq(clubPicks.clubId, club.id))
@@ -687,7 +663,7 @@ export const clubsRouter = router({
         memberCount,
         average: sql<
           number | null
-        >`(select avg("ratings"."value")::float from "ratings" inner join "club_members" as "raters" on "raters"."user_id" = "ratings"."user_id" where "raters"."club_id" = "clubs"."id" and "ratings"."media_id" = ${input.mediaId} and "ratings"."episode_id" is null)`,
+        >`(select avg("ratings"."value")::float from "ratings" inner join "club_members" as "raters" on "raters"."user_id" = "ratings"."user_id" where "raters"."club_id" = "clubs"."id" and "ratings"."media_id" = ${input.mediaId} and "ratings"."episode_id" is null and not exists (select 1 from "library_entries" where "library_entries"."user_id" = "ratings"."user_id" and "library_entries"."media_id" = "ratings"."media_id" and "library_entries"."visibility" = 'private'))`,
       })
       .from(clubs)
       .innerJoin(clubMembers, eq(clubMembers.clubId, clubs.id))
@@ -780,7 +756,7 @@ export const clubsRouter = router({
         .select({ average: sql<number | null>`avg(${ratings.value})::float`, count: count() })
         .from(ratings)
         .innerJoin(clubMembers, eq(clubMembers.userId, ratings.userId))
-        .where(ofMembers),
+        .where(and(ofMembers, countsInAverage(ratings))),
       ctx.db
         .select({
           userId: ratings.userId,
@@ -812,7 +788,13 @@ export const clubsRouter = router({
       ctx.db
         .select({ id: clubThreads.id, title: clubThreads.title, replyCount })
         .from(clubThreads)
-        .where(and(eq(clubThreads.clubId, club.id), eq(clubThreads.mediaId, title.mediaId)))
+        .where(
+          and(
+            eq(clubThreads.clubId, club.id),
+            eq(clubThreads.mediaId, title.mediaId),
+            notSuspended(clubThreads.authorId),
+          ),
+        )
         .orderBy(desc(clubThreads.activeAt), desc(clubThreads.id))
         .limit(1),
     ]);

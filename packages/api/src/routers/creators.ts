@@ -13,7 +13,7 @@ import { z } from "zod";
 import { usToday } from "../calendar/dates";
 import { CREATOR_KINDS, ensureCreator, kindOf } from "../creators/store";
 import { remembered } from "../shared-cache";
-import { adminProcedure, protectedProcedure, router } from "../trpc";
+import { adminProcedure, askingProcedure, protectedProcedure, router } from "../trpc";
 
 const NAME_KEPT_SECONDS = 24 * 60 * 60;
 
@@ -28,7 +28,7 @@ const whenOut = (credit: { releaseDate: string | null; releaseYear: number | nul
 const FEATURED_ARTWORK = 4;
 
 export const creatorsRouter = router({
-  get: protectedProcedure.input(creatorInput).query(async ({ ctx, input }) => {
+  get: askingProcedure.input(creatorInput).query(async ({ ctx, input }) => {
     const userId = ctx.session.user.id;
     const creatorId = await ensureCreator(ctx.db, input.kind, input.id, { later: ctx.later });
     const [[creator], credits] = await Promise.all([
@@ -186,7 +186,7 @@ export const creatorsRouter = router({
       return credited.map(({ provider, ...maker }) => ({ ...maker, kind: kindOf(provider) }));
     }),
 
-  authorNamed: protectedProcedure
+  authorNamed: askingProcedure
     .input(z.object({ name: z.string().trim().min(1).max(100) }))
     .query(async ({ ctx, input }) => {
       const [stored] = await ctx.db

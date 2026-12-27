@@ -1,7 +1,14 @@
 import type { Database } from "@yousiverse/db";
-import { type LinkKind, media, mediaLinks, universes } from "@yousiverse/db/schema";
-import { asc, eq, inArray, sql } from "drizzle-orm";
+import {
+  type LinkKind,
+  linkSuggestions,
+  media,
+  mediaLinks,
+  universes,
+} from "@yousiverse/db/schema";
+import { and, asc, eq, inArray, isNotNull, sql } from "drizzle-orm";
 import { titleSummary, withPages } from "../titles";
+import { commonName, franchiseNamed } from "./naming";
 
 const MAX_UNIVERSE_TITLES = 300;
 
@@ -20,6 +27,7 @@ const namingFields = {
 
 type Link = { fromMediaId: string; toMediaId: string; kind: LinkKind };
 type Naming = { mediaId: string; name: string; description: string | null };
+type Franchise = { mediaId: string; franchise: string | null };
 type Title = Awaited<ReturnType<typeof titlesOf>>[number];
 
 export type Universe = {
@@ -44,6 +52,19 @@ function namingsOf(db: Database, mediaIds?: string[]) {
     .orderBy(asc(universes.updatedAt), asc(universes.id));
 }
 
+function franchisesOf(db: Database, mediaIds: string[]): Promise<Franchise[]> {
+  return db
+    .select({ mediaId: linkSuggestions.mediaId, franchise: linkSuggestions.franchise })
+    .from(linkSuggestions)
+    .where(
+      and(
+        eq(linkSuggestions.state, "approved"),
+        isNotNull(linkSuggestions.franchise),
+        inArray(linkSuggestions.mediaId, mediaIds),
+      ),
+    );
+}
+
 const yearOf = (title: Title) =>
   title.releaseYear ?? (title.releaseDate ? Number(title.releaseDate.slice(0, 4)) : null);
 
@@ -58,7 +79,12 @@ function byRelease(a: Title, b: Title): number {
   return a.title.localeCompare(b.title, "en") || (a.mediaId < b.mediaId ? -1 : 1);
 }
 
-function assemble(titles: Title[], links: Link[], namings: Naming[]): Universe | null {
+function assemble(
+  titles: Title[],
+  links: Link[],
+  namings: Naming[],
+  franchises: Franchise[],
+): Universe | null {
   if (titles.length > MAX_UNIVERSE_TITLES) {
     console.error(`A universe has more than ${MAX_UNIVERSE_TITLES} titles; the rest are left out.`);
   }
@@ -68,9 +94,16 @@ function assemble(titles: Title[], links: Link[], namings: Naming[]): Universe |
 
   const members = new Set(inOrder.map((title) => title.mediaId));
   const naming = namings.find((candidate) => members.has(candidate.mediaId));
+  const named = franchises.flatMap(({ mediaId, franchise }) =>
+    franchise && members.has(mediaId) ? franchise : [],
+  );
   return {
     id: oldest.mediaId,
-    name: naming?.name ?? oldest.title,
+    name:
+      naming?.name ??
+      franchiseNamed(named) ??
+      commonName(inOrder.map((title) => title.title)) ??
+      oldest.title,
     description: naming?.description ?? null,
     named: Boolean(naming),
     titles: inOrder,
@@ -97,12 +130,13 @@ export async function findUniverse(db: Database, mediaId: string): Promise<Unive
   const memberIds = await membersOf(db, mediaId);
   if (memberIds.length < 2) return null;
 
-  const [titles, links, namings] = await Promise.all([
+  const [titles, links, namings, franchises] = await Promise.all([
     titlesOf(db, memberIds),
     db.select(linkFields).from(mediaLinks).where(inArray(mediaLinks.fromMediaId, memberIds)),
     namingsOf(db, memberIds),
+    franchisesOf(db, memberIds),
   ]);
-  return assemble(titles, links, namings);
+  return assemble(titles, links, namings, franchises);
 }
 
 function connectedGroups(links: Link[]): { mediaIds: string[]; links: Link[] }[] {
@@ -149,13 +183,17 @@ export async function listUniverses(db: Database): Promise<Universe[]> {
 
   const groups = connectedGroups(links);
   const linkedIds = groups.flatMap((group) => group.mediaIds);
-  const [titles, namings] = await Promise.all([titlesOf(db, linkedIds), namingsOf(db)]);
+  const [titles, namings, franchises] = await Promise.all([
+    titlesOf(db, linkedIds),
+    namingsOf(db),
+    franchisesOf(db, linkedIds),
+  ]);
   const titleOf = new Map(titles.map((title) => [title.mediaId, title]));
 
   return groups
     .flatMap((group) => {
       const members = group.mediaIds.flatMap((mediaId) => titleOf.get(mediaId) ?? []);
-      return assemble(members, group.links, namings) ?? [];
+      return assemble(members, group.links, namings, franchises) ?? [];
     })
     .sort((a, b) => b.titles.length - a.titles.length || a.name.localeCompare(b.name, "en"));
 }

@@ -1,7 +1,8 @@
 import type { Database } from "@yousiverse/db";
 import { pushTokens } from "@yousiverse/db/schema";
-import { inArray } from "drizzle-orm";
+import { and, inArray } from "drizzle-orm";
 import type { Later } from "./later";
+import { notSuspended } from "./visibility";
 
 const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
 const CHUNK_SIZE = 100;
@@ -42,7 +43,7 @@ export async function sendPushToUsers(
     rows = await db
       .select({ token: pushTokens.token })
       .from(pushTokens)
-      .where(inArray(pushTokens.userId, uniqueUsers));
+      .where(and(inArray(pushTokens.userId, uniqueUsers), notSuspended(pushTokens.userId)));
   } catch (error) {
     console.error("Couldn't read push tokens", error);
     return;

@@ -93,25 +93,6 @@ describe("clubs", () => {
     expect(await grace.caller.clubs.mine()).toMatchObject([{ id }]);
   });
 
-  it("finds public clubs by name, and an invite-only club only for its members", async () => {
-    const ada = await signedInAs("Ada");
-    const grace = await signedInAs("Grace");
-    const open = await ada.caller.clubs.create({ ...BOOK_CLUB, name: "Slow Readers" });
-    const closed = await ada.caller.clubs.create({
-      ...BOOK_CLUB,
-      name: "Secret readers",
-      access: "invite_only",
-    });
-
-    expect(await grace.caller.clubs.search({ query: "readers" })).toEqual([
-      { id: open.id, name: "Slow Readers", memberCount: 1 },
-    ]);
-    expect(await ada.caller.clubs.search({ query: "readers" })).toEqual([
-      { id: closed.id, name: "Secret readers", memberCount: 1 },
-      { id: open.id, name: "Slow Readers", memberCount: 1 },
-    ]);
-  });
-
   it("closes every way back in when a member is removed", async () => {
     const ada = await signedInAs("Ada");
     const grace = await signedInAs("Grace");

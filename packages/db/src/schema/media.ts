@@ -38,6 +38,7 @@ export const media = pgTable(
     genres: text().array().notNull().default([]),
     provider: provider(),
     providerId: text(),
+    watchmodeId: integer(),
     syncedAt: timestamp({ withTimezone: true }),
     creditedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
@@ -46,6 +47,7 @@ export const media = pgTable(
     unique().on(table.provider, table.type, table.providerId),
     index().on(table.releaseDate),
     index().on(table.createdAt),
+    index().on(table.provider, table.syncedAt),
     index("media_title_trgm_idx").using("gin", sql`${table.title} gin_trgm_ops`),
   ],
 );

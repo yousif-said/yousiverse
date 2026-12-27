@@ -24,6 +24,7 @@ import {
   mediaLinks,
   profiles,
   ratings,
+  reactions,
   reports,
   reviewReplies,
   reviews,
@@ -34,10 +35,11 @@ import {
   userSubscriptions,
   users,
 } from "@yousiverse/db/schema";
-import { and, asc, count, desc, eq, gt, isNotNull, isNull, like, lte } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, inArray, isNotNull, isNull, like, lte } from "drizzle-orm";
 import { usToday } from "../src/calendar/dates";
 import { ensureImported, PROVIDER_FOR } from "../src/catalog/import";
 import { ensureCreator, kindOf } from "../src/creators/store";
+import { toTheirWriting } from "../src/reactions";
 
 if (process.env.NODE_ENV === "production" || process.env.VERCEL) {
   throw new Error("Demo data is for a developer's own database only.");
@@ -360,12 +362,20 @@ const demoClubs = await db
 for (const club of demoClubs) {
   if (club.access === "public") {
     await db.insert(clubMembers).values({ clubId: club.id, userId: me }).onConflictDoNothing();
-    await db.insert(clubThreads).values({
-      clubId: club.id,
-      authorId: club.ownerId,
-      title: "What should we pick next month?",
-      body: "Name one thing and say why. Most replies wins.",
-    });
+    const title = "What should we pick next month?";
+    const [asked] = await db
+      .select({ id: clubThreads.id })
+      .from(clubThreads)
+      .where(and(eq(clubThreads.clubId, club.id), eq(clubThreads.title, title)))
+      .limit(1);
+    if (!asked) {
+      await db.insert(clubThreads).values({
+        clubId: club.id,
+        authorId: club.ownerId,
+        title,
+        body: "Name one thing and say why. Most replies wins.",
+      });
+    }
   } else {
     await db
       .insert(clubInvites)
@@ -476,14 +486,14 @@ if (set === 0) {
       kind: "streamable" as const,
       triggeredAt: new Date(),
       notifiedAt: new Date(),
-      outcome: `now streaming on ${service}`,
+      outcome: `now on ${service}`,
     },
     toWatch[1] && {
       mediaId: toWatch[1].id,
       kind: "on_my_subscriptions" as const,
       triggeredAt: daysAgo(1),
       notifiedAt: daysAgo(1),
-      outcome: `now on ${service}, which you subscribe to`,
+      outcome: `now on ${service}`,
     },
     toWatch[2] && { mediaId: toWatch[2].id, kind: "on_my_subscriptions" as const },
     toPlay[0] && {
@@ -632,6 +642,66 @@ if (process.env.PROVIDER_FIXTURES !== "true") {
     }
   }
 }
+
+// Likes and dislikes: on what this person wrote (news to them until seen), and a few of their own.
+const [ownReviews, ownReplies, ownThreads, ownPosts, othersReviews] = await Promise.all([
+  db.select({ id: reviews.id }).from(reviews).where(eq(reviews.userId, me)).limit(4),
+  db
+    .select({ id: reviewReplies.id })
+    .from(reviewReplies)
+    .where(eq(reviewReplies.userId, me))
+    .limit(2),
+  db.select({ id: clubThreads.id }).from(clubThreads).where(eq(clubThreads.authorId, me)).limit(1),
+  db.select({ id: clubReplies.id }).from(clubReplies).where(eq(clubReplies.authorId, me)).limit(2),
+  db.select({ id: reviews.id }).from(reviews).where(eq(reviews.userId, ada.id)).limit(3),
+]);
+let [mineStarted] = ownThreads;
+const [clubOfMine] = await db
+  .select({ id: clubs.id })
+  .from(clubs)
+  .where(and(eq(clubs.ownerId, me), eq(clubs.name, CLUB_NAME)));
+if (!mineStarted && clubOfMine) {
+  [mineStarted] = await db
+    .insert(clubThreads)
+    .values({
+      clubId: clubOfMine.id,
+      authorId: me,
+      title: "What should we pick next?",
+      body: "Something short this time. Suggestions welcome.",
+    })
+    .returning({ id: clubThreads.id });
+}
+const fans = [ada, linus, mira, grace];
+const reacted = [
+  ...ownReviews.flatMap(({ id }, index) =>
+    fans.slice(0, 3 - (index % 3)).map((fan) => ({ userId: fan.id, reviewId: id, liked: true })),
+  ),
+  ...ownReviews.slice(0, 1).map(({ id }) => ({ userId: tomas.id, reviewId: id, liked: false })),
+  ...ownReplies.map(({ id }) => ({ userId: ada.id, reviewReplyId: id, liked: true })),
+  ...(mineStarted
+    ? [ada, linus].map((fan) => ({ userId: fan.id, clubThreadId: mineStarted.id, liked: true }))
+    : []),
+  ...ownPosts.map(({ id }) => ({ userId: mira.id, clubReplyId: id, liked: true })),
+  ...othersReviews.map(({ id }, index) => ({ userId: me, reviewId: id, liked: index !== 2 })),
+];
+if (reacted.length > 0) await db.insert(reactions).values(reacted).onConflictDoNothing();
+
+// Everything in the notifications is news again, so each run shows every "new" state.
+const reviewsOfMine = db.select({ id: reviews.id }).from(reviews).where(eq(reviews.userId, me));
+await Promise.all([
+  db.update(alerts).set({ seenAt: null }).where(eq(alerts.userId, me)),
+  db.update(follows).set({ seenAt: null }).where(eq(follows.followedId, me)),
+  db.update(titleRecommendations).set({ seenAt: null }).where(eq(titleRecommendations.toId, me)),
+  db
+    .update(reviewReplies)
+    .set({ seenAt: null })
+    .where(inArray(reviewReplies.reviewId, reviewsOfMine)),
+  db.update(reactions).set({ seenAt: null }).where(toTheirWriting(me)),
+  db
+    .update(profiles)
+    .set({ clubPostsSeenAt: daysAgo(30) })
+    .where(eq(profiles.userId, me)),
+]);
 
 console.info(
   `Filled @${username}: ${finished.length} finished, ${wanted.length} wanted, ${underWay.length} under way, ` +

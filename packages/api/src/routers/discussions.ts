@@ -8,6 +8,7 @@ import { shownName, shownPicture } from "../people";
 import { reactionsTo } from "../reactions";
 import { titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
+import { notSuspended } from "../visibility";
 import { replyCount, requireMembership, requireVisibleClub } from "./clubs";
 
 const MAX_THREADS_LISTED = 50;
@@ -18,7 +19,10 @@ const title = z.string().trim().min(1).max(120);
 const body = z.string().trim().min(1).max(5000);
 
 async function findThread(db: Database, id: string) {
-  const [thread] = await db.select().from(clubThreads).where(eq(clubThreads.id, id));
+  const [thread] = await db
+    .select()
+    .from(clubThreads)
+    .where(and(eq(clubThreads.id, id), notSuspended(clubThreads.authorId)));
   if (!thread) throw new TRPCError({ code: "NOT_FOUND" });
   return thread;
 }
@@ -47,7 +51,7 @@ export const discussionsRouter = router({
       .from(clubThreads)
       .leftJoin(profiles, eq(profiles.userId, clubThreads.authorId))
       .leftJoin(media, eq(media.id, clubThreads.mediaId))
-      .where(eq(clubThreads.clubId, input.clubId))
+      .where(and(eq(clubThreads.clubId, input.clubId), notSuspended(clubThreads.authorId)))
       .orderBy(desc(clubThreads.activeAt), desc(clubThreads.id))
       .limit(MAX_THREADS_LISTED);
     return threads.map((thread) => ({
@@ -90,7 +94,7 @@ export const discussionsRouter = router({
         })
         .from(clubReplies)
         .leftJoin(profiles, eq(profiles.userId, clubReplies.authorId))
-        .where(eq(clubReplies.threadId, thread.id))
+        .where(and(eq(clubReplies.threadId, thread.id), notSuspended(clubReplies.authorId)))
         .orderBy(asc(clubReplies.createdAt), asc(clubReplies.id))
         .limit(MAX_REPLIES_SHOWN),
     ]);
