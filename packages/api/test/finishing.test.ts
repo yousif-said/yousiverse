@@ -221,7 +221,7 @@ describe("finishing and rating are one act", () => {
     expect(await entryOf(caller, movie)).toBe("dropped");
   });
 
-  it("keeps the rating of a finished title until it is moved out of finished", async () => {
+  it("keeps the rating of a finished title until it is only wanted again", async () => {
     const { caller } = await signedInAs("Ada");
     await caller.ratings.save({ target: { mediaId: movie }, value: 30 });
 
@@ -230,13 +230,24 @@ describe("finishing and rating are one act", () => {
     });
     expect(await db.$count(ratings)).toBe(1);
 
-    await caller.library.save({
-      mediaId: movie,
-      status: "in_progress",
-      deleteVerdict: true,
-    });
+    await caller.library.save({ mediaId: movie, status: "want", deleteVerdict: true });
     expect(await db.$count(ratings)).toBe(0);
-    expect(await entryOf(caller, movie)).toBe("in_progress");
+    expect(await entryOf(caller, movie)).toBe("want");
+  });
+
+  it("keeps the rating and review of a title someone goes back to", async () => {
+    const { caller } = await signedInAs("Ada");
+    await caller.reviews.save({ target: { mediaId: movie }, rating: 30, body: "Again, soon." });
+
+    expect(await caller.library.save({ mediaId: movie, status: "in_progress" })).toMatchObject({
+      status: "in_progress",
+      removed: null,
+    });
+    expect(await db.$count(ratings)).toBe(1);
+    expect(await db.$count(reviews)).toBe(1);
+
+    await caller.library.save({ mediaId: movie, status: "finished" });
+    expect(await entryOf(caller, movie)).toBe("finished");
   });
 
   it("never adds several titles as finished", async () => {

@@ -1,5 +1,5 @@
 import { db } from "@yousiverse/db";
-import { clubReplies, clubThreads, users } from "@yousiverse/db/schema";
+import { clubReplies, clubThreads, profiles, users } from "@yousiverse/db/schema";
 import { eq } from "drizzle-orm";
 import { beforeEach, describe, expect, it } from "vitest";
 import { anonymous, signedIn, signedInAs } from "./helpers";
@@ -222,6 +222,57 @@ describe("discussions", () => {
     await expect(ada.caller.discussions.removeReply({ id: second.id })).rejects.toMatchObject({
       code: "NOT_FOUND",
     });
+  });
+
+  it("puts a reply under the message it answers, one level deep", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    const club = await startClub(ada);
+    await grace.caller.clubs.join({ id: club.id });
+    const { id: threadId } = await ada.caller.discussions.start({ clubId: club.id, ...OPENING });
+    const other = await ada.caller.discussions.start({ clubId: club.id, ...OPENING });
+    const message = await grace.caller.discussions.reply({ threadId, body: "Unsettling." });
+
+    const answer = { threadId, body: "How so?", parentId: message.id };
+    const nested = await ada.caller.discussions.reply(answer);
+
+    const { replies } = await ada.caller.discussions.get({ id: threadId });
+    expect(replies.map(({ id, parentId }) => ({ id, parentId }))).toEqual([
+      { id: message.id, parentId: null },
+      { id: nested.id, parentId: message.id },
+    ]);
+    for (const wrong of [
+      { ...answer, parentId: nested.id },
+      { ...answer, threadId: other.id },
+    ]) {
+      await expect(ada.caller.discussions.reply(wrong)).rejects.toMatchObject({
+        code: "NOT_FOUND",
+      });
+    }
+
+    await grace.caller.discussions.removeReply({ id: message.id });
+    expect((await ada.caller.discussions.get({ id: threadId })).replies).toEqual([]);
+  });
+
+  it("hides what is under a suspended person's message along with it", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    const club = await startClub(ada);
+    await grace.caller.clubs.join({ id: club.id });
+    const { id: threadId } = await ada.caller.discussions.start({ clubId: club.id, ...OPENING });
+    const { id: parentId } = await grace.caller.discussions.reply({ threadId, body: "Rude." });
+    await ada.caller.discussions.reply({ threadId, body: "Please don't.", parentId });
+
+    await db
+      .update(profiles)
+      .set({ suspendedAt: new Date() })
+      .where(eq(profiles.userId, grace.user.id));
+
+    expect((await ada.caller.discussions.get({ id: threadId })).replies).toEqual([]);
+    expect((await ada.caller.discussions.list({ clubId: club.id }))[0]?.replyCount).toBe(0);
+    await expect(
+      ada.caller.discussions.reply({ threadId, body: "Still here?", parentId }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
 
   it("lets only its author change a post, and marks it edited", async () => {

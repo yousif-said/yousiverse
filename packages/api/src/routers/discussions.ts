@@ -1,14 +1,14 @@
 import { TRPCError } from "@trpc/server";
 import type { Database } from "@yousiverse/db";
 import { clubPicks, clubReplies, clubThreads, media, profiles } from "@yousiverse/db/schema";
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { findClubNews, markClubNewsSeen } from "../club-news";
 import { shownName, shownPicture } from "../people";
 import { reactionsTo } from "../reactions";
 import { titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
-import { notSuspended } from "../visibility";
+import { notSuspended, shownClubReply } from "../visibility";
 import { replyCount, requireMembership, requireVisibleClub } from "./clubs";
 
 const MAX_THREADS_LISTED = 50;
@@ -83,6 +83,7 @@ export const discussionsRouter = router({
       ctx.db
         .select({
           id: clubReplies.id,
+          parentId: clubReplies.parentId,
           body: clubReplies.body,
           authorId: clubReplies.authorId,
           author: profiles.username,
@@ -94,7 +95,7 @@ export const discussionsRouter = router({
         })
         .from(clubReplies)
         .leftJoin(profiles, eq(profiles.userId, clubReplies.authorId))
-        .where(and(eq(clubReplies.threadId, thread.id), notSuspended(clubReplies.authorId)))
+        .where(and(eq(clubReplies.threadId, thread.id), shownClubReply))
         .orderBy(asc(clubReplies.createdAt), asc(clubReplies.id))
         .limit(MAX_REPLIES_SHOWN),
     ]);
@@ -157,23 +158,37 @@ export const discussionsRouter = router({
       return thread;
     }),
 
-  reply: protectedProcedure.input(z.object({ threadId, body })).mutation(async ({ ctx, input }) => {
-    const authorId = ctx.session.user.id;
-    const thread = await findThread(ctx.db, input.threadId);
-    await requireMembership(ctx.db, thread.clubId, authorId);
-    return ctx.db.transaction(async (tx) => {
-      const [reply] = await tx
-        .insert(clubReplies)
-        .values({ threadId: thread.id, authorId, body: input.body })
-        .returning({ id: clubReplies.id, createdAt: clubReplies.createdAt });
-      if (!reply) throw new Error("Replying returned no row.");
-      await tx
-        .update(clubThreads)
-        .set({ activeAt: reply.createdAt })
-        .where(eq(clubThreads.id, thread.id));
-      return { id: reply.id };
-    });
-  }),
+  reply: protectedProcedure
+    .input(z.object({ threadId, body, parentId: z.uuid().optional() }))
+    .mutation(async ({ ctx, input }) => {
+      const authorId = ctx.session.user.id;
+      const { body: words, parentId } = input;
+      const thread = await findThread(ctx.db, input.threadId);
+      await requireMembership(ctx.db, thread.clubId, authorId);
+      if (parentId) {
+        const answered = and(
+          eq(clubReplies.id, parentId),
+          eq(clubReplies.threadId, thread.id),
+          isNull(clubReplies.parentId),
+          shownClubReply,
+        );
+        if ((await ctx.db.$count(clubReplies, answered)) === 0) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "That message isn't there anymore" });
+        }
+      }
+      return ctx.db.transaction(async (tx) => {
+        const [reply] = await tx
+          .insert(clubReplies)
+          .values({ threadId: thread.id, authorId, body: words, parentId })
+          .returning({ id: clubReplies.id, createdAt: clubReplies.createdAt });
+        if (!reply) throw new Error("Replying returned no row.");
+        await tx
+          .update(clubThreads)
+          .set({ activeAt: reply.createdAt })
+          .where(eq(clubThreads.id, thread.id));
+        return { id: reply.id };
+      });
+    }),
 
   edit: protectedProcedure
     .input(z.object({ id: threadId, title, body }))

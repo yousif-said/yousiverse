@@ -11,7 +11,7 @@ import {
 import { and, count, desc, eq, gt, isNotNull, ne, sql } from "drizzle-orm";
 import { shownClubPicture } from "./people";
 import { titleSummary, withPages } from "./titles";
-import { notSuspended } from "./visibility";
+import { notSuspended, shownClubReply } from "./visibility";
 
 const RECENT_MS = 14 * 24 * 60 * 60 * 1000;
 const MAX_NEWS = 20;
@@ -31,7 +31,7 @@ const postsByOthers = (userId: string, after: Date) => sql<number>`(
   + (select count(*)::int from ${clubReplies}
       where ${clubReplies.threadId} = ${clubThreads.id}
         and ${clubReplies.authorId} is distinct from ${userId}
-        and ${notSuspended(clubReplies.authorId)}
+        and ${shownClubReply}
         and ${clubReplies.createdAt} > ${after.toISOString()}::timestamptz))`;
 
 export async function findClubNews(db: Database, userId: string, now = new Date()) {

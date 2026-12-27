@@ -1,6 +1,7 @@
 import type { Database } from "@yousiverse/db";
 import {
   blocks,
+  clubReplies,
   follows,
   libraryEntries,
   profiles,
@@ -30,6 +31,9 @@ export async function areFriends(db: Database, a: string, b: string): Promise<bo
 export function notSuspended(owner: AnyPgColumn): SQL {
   return sql`not exists (select 1 from ${profiles} as "suspended" where "suspended"."user_id" = ${owner} and "suspended"."suspended_at" is not null)`;
 }
+
+/** A reply in a club discussion is hidden with its writer, and with whoever wrote the message it is under. */
+export const shownClubReply = sql`${notSuspended(clubReplies.authorId)} and not exists (select 1 from ${clubReplies} as "answered" inner join ${profiles} as "answered_writer" on "answered_writer"."user_id" = "answered"."author_id" where "answered"."id" = ${clubReplies.parentId} and "answered_writer"."suspended_at" is not null)`;
 
 /** Whether `viewerId` is kept from `ownerId`'s things: by a block either way, or because the owner is suspended. */
 export async function isBlockedBetween(

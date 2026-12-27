@@ -5,6 +5,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { emailOTP, magicLink } from "better-auth/plugins";
 import { z } from "zod";
 import { env } from "./env";
+import { fromApp } from "./from-app";
 import {
   SIGN_IN_LINK_MINUTES,
   sendEmailChangedNotice,
@@ -81,7 +82,7 @@ export const auth = betterAuth({
   database: drizzleAdapter(db, { provider: "pg", usePlural: true }),
   socialProviders: { ...(google && { google }) },
   trustedOrigins: [PHONE_APP_SCHEME, ...(isProduction ? [] : ["exp://**"])],
-  plugins: [emailSignIn, emailCode, expo()],
+  plugins: [emailSignIn, emailCode, fromApp, expo()],
   disabledPaths: CLOSED_ROUTES,
   session: { cookieCache: { enabled: true, maxAge: SESSION_COPY_MINUTES * 60 } },
   user: { changeEmail: { enabled: true } },

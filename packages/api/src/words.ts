@@ -96,7 +96,8 @@ export function likesLine({ kind, likes }: { kind: keyof typeof LIKED_THING; lik
 export type Verdict = { rated: boolean; review: { replies: number } | null };
 export type Question = { title: string; body: string; confirm: string };
 
-const keepsVerdict = (status: LibraryStatus) => status === "finished" || status === "dropped";
+/** A rating and review outlive a rewatch; only wanting a title again starts over. */
+export const keepsVerdict = (status: LibraryStatus) => status !== "want";
 
 function whatGoes({ rated, review }: Verdict): string | null {
   if (review) {

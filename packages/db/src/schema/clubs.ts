@@ -120,10 +120,15 @@ export const clubReplies = pgTable(
     threadId: uuid()
       .notNull()
       .references(() => clubThreads.id, { onDelete: "cascade" }),
+    parentId: uuid().references((): AnyPgColumn => clubReplies.id, { onDelete: "cascade" }),
     authorId: text().references(() => users.id, { onDelete: "set null" }),
     body: text().notNull(),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
     editedAt: timestamp({ withTimezone: true }),
   },
-  (table) => [index().on(table.threadId, table.createdAt), index().on(table.authorId)],
+  (table) => [
+    index().on(table.threadId, table.createdAt),
+    index().on(table.parentId),
+    index().on(table.authorId),
+  ],
 );

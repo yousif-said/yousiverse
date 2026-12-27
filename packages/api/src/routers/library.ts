@@ -30,7 +30,7 @@ import {
 import { resolveTarget } from "../targets";
 import { hasPage, releasedIn, titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
-import { ERA_SLUGS } from "../words";
+import { ERA_SLUGS, keepsVerdict } from "../words";
 
 const mediaId = z.uuid();
 const MAX_TITLES_ASKED = 300;
@@ -115,9 +115,8 @@ export const libraryRouter = router({
         const moving = before?.status !== input.status;
         if (moving && input.status !== "want" && isUnreleased(title)) throw notOutYet();
 
-        // Only a title that is finished, or was given up on, has a rating and a review.
         let removed = null;
-        if (moving && (input.status === "want" || input.status === "in_progress")) {
+        if (moving && !keepsVerdict(input.status)) {
           const verdict = await deleteVerdict(tx, userId, input.mediaId);
           if ((verdict.rating !== null || verdict.review) && !input.deleteVerdict) {
             throw verdictInTheWay();

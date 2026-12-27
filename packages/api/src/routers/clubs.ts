@@ -6,7 +6,6 @@ import {
   clubInvites,
   clubMembers,
   clubPicks,
-  clubReplies,
   clubs,
   clubThreads,
   follows,
@@ -40,6 +39,7 @@ import {
   isBlockedBetween,
   notBlocked,
   notSuspended,
+  shownClubReply,
   visibleToOthers,
 } from "../visibility";
 
@@ -130,7 +130,7 @@ async function requireUsername(db: Database, userId: string) {
 
 const memberCount = sql<number>`(select count(*)::int from "club_members" where "club_members"."club_id" = "clubs"."id" and ${notSuspended(clubMembers.userId)})`;
 
-export const replyCount = sql<number>`(select count(*)::int from "club_replies" where "club_replies"."thread_id" = "club_threads"."id" and ${notSuspended(clubReplies.authorId)})`;
+export const replyCount = sql<number>`(select count(*)::int from "club_replies" where "club_replies"."thread_id" = "club_threads"."id" and ${shownClubReply})`;
 
 const discussionCount = sql<number>`(select count(*)::int from "club_threads" where "club_threads"."club_id" = "clubs"."id")`;
 
