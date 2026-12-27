@@ -8,7 +8,7 @@ import { getSession } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Terms", description: "Terms of service" };
 
-const UPDATED = "December 21, 2026";
+const UPDATED = "December 27, 2026";
 
 const USING = [
   "You must be at least 13 years old to create an account",
@@ -24,7 +24,7 @@ const CONTENT = [
 
 const COMMUNITY = [
   "Don't post harassment, hate speech, spam, illegal content, or explicit material",
-  "Anyone can report content or users. Moderation may remove content that violates these terms.",
+  "Anyone can report content or users. Moderation may remove content that violates these terms, or suspend the account behind it.",
   "You can block other users at any time to stop seeing their profile, reviews, lists, and activity",
 ];
 

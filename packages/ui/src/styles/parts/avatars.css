@@ -56,13 +56,15 @@
     border-radius: var(--r-md);
     border: 1px solid transparent;
     cursor: pointer;
-    font-size: 12px;
+    font-size: var(--fs-note);
     color: var(--fg-2);
     text-align: center;
     transition: background 0.15s;
   }
-  .pick:hover {
-    background: var(--surface);
+  @media (hover: hover) {
+    .pick:hover {
+      background: var(--surface);
+    }
   }
   .pick > span:last-child {
     max-width: 100%;

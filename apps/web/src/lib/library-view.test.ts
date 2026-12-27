@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isLibrarySort, libraryViewPath, progressLine } from "./library-view";
+import { filtersFrom, isLibrarySort, libraryViewPath, progressLine } from "./library-view";
 
 const TODAY = "2026-11-26";
 
@@ -19,8 +19,26 @@ describe("libraryViewPath", () => {
     expect(libraryViewPath({ type: "book", sort: "title" })).toBe("/library?type=book&sort=title");
   });
 
+  it("carries when a title came out", () => {
+    expect(libraryViewPath({ genre: "crime", era: "1990s" })).toBe(
+      "/library?genre=crime&era=1990s",
+    );
+  });
+
+  it("reads its filters back from an address, ignoring what it does not know", () => {
+    expect(filtersFrom({ type: "game", era: "1990s", sort: "lowest" })).toMatchObject({
+      type: "game",
+      era: "1990s",
+      sort: "lowest",
+    });
+    expect(filtersFrom({ type: "song", status: ["want"], era: "1890s", sort: "worst" })).toEqual({
+      sort: "recent",
+    });
+  });
+
   it("recognizes only the orders the library offers", () => {
     expect(isLibrarySort("rating")).toBe(true);
+    expect(isLibrarySort("lowest")).toBe(true);
     expect(isLibrarySort("year")).toBe(false);
   });
 });

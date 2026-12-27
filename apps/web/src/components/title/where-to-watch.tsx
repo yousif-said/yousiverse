@@ -16,8 +16,8 @@ type Offer = NonNullable<RouterOutputs["availability"]["streaming"]["offers"]>[n
 type StreamingAlert = "on_my_subscriptions" | "streamable";
 
 const ALERT_LABELS: Record<StreamingAlert, string> = {
-  on_my_subscriptions: "Tell me when it's on my services",
-  streamable: "Tell me when it can be streamed",
+  on_my_subscriptions: "Alert me when it's on your subscriptions",
+  streamable: "Alert me when it can be streamed",
 };
 
 function Tile({ offer }: { offer: Offer }) {
@@ -164,7 +164,7 @@ async function Offers({ title }: Props) {
         </span>
         {alsoStreamable ? (
           <div className="offers__more">
-            {alertToggle("streamable", "Alert on for streaming anywhere")}
+            {alertToggle("streamable", "Alert on: can be streamed anywhere")}
             {accountLink}
           </div>
         ) : (

@@ -38,6 +38,8 @@ test("searches from the sidebar's palette", async ({ page }) => {
   await page.getByRole("button", { name: "Search" }).click();
   const palette = page.getByRole("dialog", { name: "Search" });
   const field = palette.getByRole("combobox", { name: "Search" });
+  await expect(field).toBeDisabled();
+  await palette.getByRole("button", { name: "All titles" }).click();
   await field.fill("severance");
   const show = palette.getByRole("option", { name: /^Severance Show · 2022/ });
   await expect(show).toHaveAttribute("aria-selected", "false");
@@ -60,6 +62,7 @@ test("opens a result with the arrow keys, and searches for creators or users ins
 
   await page.keyboard.press("/");
   const palette = page.getByRole("dialog", { name: "Search" });
+  await palette.getByRole("button", { name: "All titles" }).click();
   await palette.getByRole("combobox", { name: "Search" }).fill("severance");
   await expect(palette.getByRole("option").first()).toBeVisible();
   await page.keyboard.press("ArrowDown");
@@ -69,14 +72,20 @@ test("opens a result with the arrow keys, and searches for creators or users ins
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(href ?? "");
 
-  await page.keyboard.press("/");
+  await page.goBack();
+  await expect(palette.getByRole("combobox", { name: "Search" })).toHaveValue("severance");
+  await expect(palette.getByRole("option").first()).toBeVisible();
+
+  await palette.getByRole("button", { name: "Creators" }).click();
   await palette.getByRole("combobox", { name: "Search" }).fill("lana wachowski");
-  const seeAll = palette.getByRole("navigation", { name: "Search for “lana wachowski”" });
-  await expect(seeAll.getByRole("link", { name: "Users" })).toHaveAttribute(
-    "href",
-    "/people?q=lana%20wachowski",
-  );
-  await seeAll.getByRole("link", { name: "Creators" }).click();
+  await expect(palette.getByRole("option", { name: /^Lana Wachowski Director/ })).toBeVisible();
+  await palette.getByRole("link", { name: "See all results" }).click();
   await expect(page).toHaveURL("/search?q=lana+wachowski&type=creators");
   await expect(page.getByRole("region", { name: "Creators" })).toContainText("Lana Wachowski");
+
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await palette.getByRole("button", { name: "Users" }).click();
+  await expect(page).toHaveURL(/\/people/);
+  await expect(page.getByRole("searchbox", { name: "Search users" })).toBeFocused();
 });

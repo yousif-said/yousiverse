@@ -31,12 +31,12 @@ test("rates a movie only when Save is pressed, which also marks it watched", asy
 
   await expect(page.getByRole("button", { name: "Clear rating" })).toHaveCount(0);
   await expect(page.getByText("To clear your rating, change the status first")).toBeVisible();
-  const moved = page.waitForResponse(/library\.save/);
   await page.getByRole("button", { name: "Want to watch" }).click();
+  const question = page.getByRole("dialog", { name: "Change to “Want to watch”?" });
+  await expect(question).toContainText("Your rating will be deleted too.");
+  const moved = page.waitForResponse(/library\.save/);
+  await question.getByRole("button", { name: "Change" }).click();
   await moved;
-  const cleared = page.waitForResponse(/ratings\.remove/);
-  await page.getByRole("button", { name: "Clear rating" }).click();
-  await cleared;
   await page.reload();
   await expect(slider).toHaveAttribute("aria-valuetext", "Not rated");
 });
@@ -49,7 +49,7 @@ test("asks for a rating before marking a title watched, and saves nothing if it 
 
   await page.getByRole("button", { name: "Watched", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Rate to mark as watched" });
-  await expect(dialog.getByRole("button", { name: "Save and mark as watched" })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await page.reload();
   await expect(page.getByRole("button", { name: "Watched", exact: true })).toHaveAttribute(
@@ -75,7 +75,7 @@ test("rates one episode in a dialog from its season, and clears it there", async
   await page.getByRole("button", { name: "Rate episode 2" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("Season 1, episode 2")).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Save rating" })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
   await rate(page, 2);
   await expect(dialog.getByRole("status")).toHaveText("Saved");
   await expect(dialog).toBeHidden();

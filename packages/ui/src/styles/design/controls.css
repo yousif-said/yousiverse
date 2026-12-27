@@ -1,0 +1,489 @@
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: 42px;
+    padding: 0 16px;
+    border-radius: var(--r);
+    border: 1px solid transparent;
+    font-weight: 600;
+    font-size: var(--fs-ui);
+    white-space: nowrap;
+    transition:
+      background 0.15s,
+      border-color 0.15s,
+      color 0.15s,
+      transform 0.15s;
+  }
+  .btn:active {
+    transform: scale(0.98);
+  }
+  .btn--primary {
+    background: var(--fg);
+    color: var(--on-fg);
+  }
+  @media (hover: hover) {
+    .btn--primary:hover {
+      background: color-mix(in srgb, var(--fg) 88%, var(--bg));
+    }
+  }
+  .btn--tone {
+    background: var(--tone);
+    color: var(--on-tone);
+  }
+  @media (hover: hover) {
+    .btn--tone:hover {
+      filter: brightness(1.08);
+    }
+  }
+  .btn--soft {
+    background: var(--surface-2);
+    border-color: var(--line);
+  }
+  @media (hover: hover) {
+    .btn--soft:hover {
+      background: var(--surface-3);
+    }
+  }
+  .btn--ghost {
+    color: var(--fg-2);
+  }
+  @media (hover: hover) {
+    .btn--ghost:hover {
+      background: var(--surface);
+      color: var(--fg);
+    }
+  }
+  .btn--sm {
+    height: 34px;
+    padding: 0 12px;
+    font-size: var(--fs-meta);
+    border-radius: var(--r-sm);
+  }
+  .btn--lg {
+    height: 50px;
+    padding: 0 22px;
+    font-size: var(--fs-body);
+    border-radius: var(--r-md);
+  }
+  .iconbtn {
+    width: 42px;
+    height: 42px;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: var(--r);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    transition: background 0.15s;
+  }
+  @media (hover: hover) {
+    .iconbtn:hover {
+      background: var(--surface-3);
+    }
+  }
+  .iconbtn--sm {
+    width: 34px;
+    height: 34px;
+    border-radius: var(--r-sm);
+  }
+  .iconbtn[aria-pressed="true"] {
+    background: var(--fg);
+    color: var(--on-fg);
+  }
+  .btn[data-held] {
+    background: var(--fg);
+    border-color: var(--fg);
+    color: var(--on-fg);
+  }
+  @media (hover: hover) {
+    .btn[data-held]:hover {
+      background: var(--fg-2);
+      border-color: var(--fg-2);
+    }
+  }
+  .checkopt {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 34px;
+    color: var(--fg-2);
+    font-size: var(--fs-ui);
+    font-weight: 500;
+    transition: color 0.15s;
+  }
+  .checkopt[aria-current] {
+    color: var(--fg);
+  }
+  @media (hover: hover) {
+    .checkopt:hover {
+      color: var(--fg);
+    }
+  }
+  .checkopt__box {
+    display: grid;
+    place-items: center;
+    width: 18px;
+    height: 18px;
+    flex: none;
+    border: 1.5px solid var(--line-strong);
+    border-radius: var(--r-xs);
+    transition:
+      background 0.15s,
+      border-color 0.15s;
+  }
+  @media (hover: hover) {
+    .checkopt:hover .checkopt__box {
+      border-color: var(--fg-2);
+    }
+  }
+  .checkopt[aria-current] .checkopt__box {
+    background: var(--fg);
+    border-color: var(--fg);
+    color: var(--on-fg);
+  }
+  .checkopt__box .i {
+    width: 12px;
+    height: 12px;
+    stroke-width: 3;
+  }
+  .reacts {
+    display: inline-flex;
+    gap: 6px;
+  }
+  .react {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 26px;
+    padding: 0 9px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--fg-2);
+    font-size: var(--fs-note);
+    transition:
+      background 0.15s,
+      color 0.15s;
+  }
+  @media (hover: hover) {
+    .react:not(:disabled, [aria-pressed="true"]):hover {
+      background: var(--surface-2);
+      color: var(--fg);
+    }
+  }
+  .react[aria-pressed="true"] {
+    background: var(--fg);
+    border-color: var(--fg);
+    color: var(--on-fg);
+  }
+  .msg__foot {
+    margin-top: 10px;
+  }
+
+  .seg {
+    position: relative;
+    display: inline-flex;
+    padding: 3px;
+    gap: 2px;
+    border-radius: var(--r-md);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .seg :is(button, a) {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: var(--r);
+    font-weight: 600;
+    font-size: var(--fs-ui);
+    color: var(--fg-2);
+    white-space: nowrap;
+    transition:
+      background 0.15s,
+      color 0.15s;
+  }
+  @media (hover: hover) {
+    .seg :is(button, a):hover {
+      color: var(--fg);
+      background: var(--surface);
+    }
+  }
+  .seg :is(button, a):is([aria-pressed="true"], [aria-current]) {
+    background: var(--fg);
+    color: var(--on-fg);
+  }
+  .seg--sm :is(button, a) {
+    height: 30px;
+    padding: 0 11px;
+    font-size: var(--fs-meta);
+    border-radius: var(--r-sm);
+  }
+
+  .tabs {
+    position: relative;
+    display: flex;
+    gap: 28px;
+    box-shadow: inset 0 -1px var(--line);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+  .tabs :is(button, a) {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 13px 0;
+    border-bottom: 2px solid transparent;
+    color: var(--fg-2);
+    font-weight: 600;
+    font-size: var(--fs-body);
+    white-space: nowrap;
+    transition: color 0.15s;
+  }
+  @media (hover: hover) {
+    .tabs :is(button, a):hover {
+      color: var(--fg);
+    }
+  }
+  .tabs :is(button, a):is([aria-pressed="true"], [aria-current]) {
+    color: var(--fg);
+    border-color: var(--fg);
+  }
+  /* The parts of one title or club: the page's main choice, so each is a tab you can see. */
+  .tabs--parts {
+    gap: 4px;
+    box-shadow: inset 0 -1px var(--line-strong);
+  }
+  .tabs--parts :is(button, a) {
+    justify-content: center;
+    min-width: 128px;
+    height: 50px;
+    padding: 0 20px;
+    border: 1px solid transparent;
+    border-bottom: 3px solid transparent;
+    border-radius: var(--r-md) var(--r-md) 0 0;
+    font-size: var(--fs-read);
+    transition:
+      background 0.15s,
+      color 0.15s;
+  }
+  @media (hover: hover) {
+    .tabs--parts :is(button, a):hover {
+      background: var(--surface);
+    }
+  }
+  .tabs--parts :is(button, a):is([aria-pressed="true"], [aria-current]) {
+    background: var(--surface-2);
+    border-color: var(--line-mid) var(--line-mid) var(--fg);
+  }
+  .tabs .n {
+    font: 500 var(--fs-note) / 1 var(--mono);
+    color: var(--fg-3);
+  }
+  /* A count of what is new is the sidebar's badge, not a quiet total. */
+  .tabs--news .n {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: var(--r-sm);
+    background: var(--fg);
+    color: var(--on-fg);
+    font: 600 var(--fs-mark) / 20px var(--mono);
+    text-align: center;
+  }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin: 20px 0 30px;
+  }
+
+  .toolbar:empty {
+    display: none;
+  }
+
+  .toolbar--first {
+    margin-top: 0;
+  }
+  .toolbar__group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .filters__toggle {
+    display: none;
+  }
+  @media (max-width: 760px) {
+    .filters__toggle {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 16px 0 24px;
+    }
+    .filters[data-open] > .filters__toggle {
+      margin-bottom: 0;
+    }
+    .filters:not([data-open]) > .toolbar {
+      display: none;
+    }
+  }
+
+  .more {
+    display: flex;
+    justify-content: center;
+    margin-top: 28px;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: var(--r-xs);
+    background: var(--surface-2);
+    color: var(--fg-2);
+    font-size: var(--fs-note);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .chip--line {
+    background: none;
+    border: 1px solid var(--line-strong);
+  }
+  .chip--good {
+    background: color-mix(in srgb, var(--good) 20%, transparent);
+    color: var(--fg);
+  }
+  .med {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 600;
+  }
+  .med--movie,
+  .c-movie {
+    color: var(--movie);
+  }
+  .med--tv,
+  .c-tv {
+    color: var(--tv);
+  }
+  .med--game,
+  .c-game {
+    color: var(--game);
+  }
+  .med--book,
+  .c-book {
+    color: var(--book);
+  }
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+    flex: none;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .field > .seg {
+    align-self: flex-start;
+  }
+  .field > span,
+  .field > label {
+    font-size: var(--fs-meta);
+    font-weight: 600;
+    color: var(--fg-2);
+  }
+  .input,
+  .textarea,
+  .select {
+    width: 100%;
+    height: 44px;
+    padding: 0 14px;
+    border-radius: var(--r);
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    transition:
+      border-color 0.15s,
+      background 0.15s;
+  }
+  .textarea {
+    height: auto;
+    min-height: 120px;
+    padding: 12px 14px;
+    line-height: 1.55;
+    resize: vertical;
+  }
+  .textarea--short {
+    min-height: 68px;
+  }
+  @media (hover: hover) {
+    .input:hover,
+    .textarea:hover {
+      border-color: var(--fg-3);
+    }
+  }
+
+  .input:focus-visible,
+  .textarea:focus-visible,
+  .select:focus-visible {
+    outline: none;
+    border-color: var(--fg);
+    box-shadow: 0 0 0 1px var(--fg);
+    background-color: var(--surface-2);
+  }
+  .input::placeholder,
+  .textarea::placeholder {
+    color: var(--fg-3);
+  }
+  .hint {
+    font-size: var(--fs-meta);
+    color: var(--fg-3);
+  }
+
+  .switch {
+    position: relative;
+    width: 44px;
+    height: 26px;
+    flex: none;
+    border-radius: 99px;
+    background: var(--surface-3);
+    transition: background 0.2s;
+  }
+  .switch::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--fg);
+    transition: transform 0.2s var(--ease);
+  }
+  .switch[aria-checked="true"] {
+    background: var(--good);
+  }
+  .switch[aria-checked="true"]::after {
+    transform: translateX(18px);
+    background: var(--ink-light);
+  }
+}

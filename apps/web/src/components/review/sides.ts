@@ -16,6 +16,27 @@ export const QUEUE_RELATIONS: Record<LinkKind, string> = {
   same_franchise: "shares a Youniverse with",
 };
 
+/** What the other title is to the one its suggestions are listed under. */
+const TO_THE_TITLE: Record<LinkKind, { from: string; to: string }> = {
+  adaptation_of: { from: "Based on it", to: "What it is based on" },
+  sequel_of: { from: "Its sequel", to: "What came before it" },
+  same_franchise: { from: "In the same franchise", to: "In the same franchise" },
+};
+
+export function relationToTitle({ kind, reversed }: { kind: LinkKind; reversed: boolean }): string {
+  return TO_THE_TITLE[kind][reversed ? "from" : "to"];
+}
+
+/** One group for each stored title, in the order given, so it is shown once above what may join it. */
+export function byTitle<Suggestion extends { title: Side }>(suggestions: Suggestion[]) {
+  const groups = new Map<string, Suggestion[]>();
+  for (const suggestion of suggestions) {
+    const key = `${suggestion.title.type}:${suggestion.title.providerId}`;
+    groups.set(key, [...(groups.get(key) ?? []), suggestion]);
+  }
+  return [...groups].map(([key, group]) => ({ key, suggestions: group }));
+}
+
 type Joining = { franchise: string | null; joins: { name: string }[]; adds: string | null };
 
 export function youniverseOf({ franchise, joins }: Joining): string {

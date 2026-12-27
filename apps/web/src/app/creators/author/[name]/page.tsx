@@ -31,7 +31,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function AuthorPage({ params, searchParams }: Props) {
-  const [author, { type, role, sort, view }] = await Promise.all([getAuthor(params), searchParams]);
+  const [author, { type, role, sort, view, show }] = await Promise.all([
+    getAuthor(params),
+    searchParams,
+  ]);
   return (
     <CreatorPage
       creator={author}
@@ -39,6 +42,7 @@ export default async function AuthorPage({ params, searchParams }: Props) {
       role={typeof role === "string" ? role : undefined}
       sort={typeof sort === "string" ? sort : undefined}
       view={typeof view === "string" ? view : undefined}
+      show={typeof show === "string" ? show : undefined}
     />
   );
 }

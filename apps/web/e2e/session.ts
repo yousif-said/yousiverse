@@ -80,6 +80,8 @@ export async function signIn(page: Page, email?: string, person: NewPerson = {})
     person.username ?? `e2e_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
   await fillProfile(page, username, person.name ?? "Test Person");
   await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Choose your picture" })).toBeVisible();
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Go to Yousiverse" }).click();
   await expect(page.getByRole("button", { name: "Go to Yousiverse" })).toBeHidden();
   if (person.privacyChosen === false) return;
@@ -99,7 +101,7 @@ export async function setDial(page: Page, quartersUnderTen: number): Promise<voi
 export async function rate(page: Page, quartersUnderTen: number): Promise<void> {
   await setDial(page, quartersUnderTen);
   const stored = page.waitForResponse(/ratings\.save/);
-  await page.getByRole("button", { name: "Save rating" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await stored;
 }
 
@@ -119,7 +121,7 @@ export async function finish(page: Page, word: string, quartersUnderTen = 8): Pr
   const dialog = page.getByRole("dialog");
   await setDial(page, quartersUnderTen);
   const stored = page.waitForResponse(/library\.save/);
-  await dialog.getByRole("button", { name: /^Save and mark as/ }).click();
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await stored;
   await expect(dialog).toBeHidden();
 }
@@ -127,7 +129,7 @@ export async function finish(page: Page, word: string, quartersUnderTen = 8): Pr
 export async function chooseUsername(page: Page, username: string, name: string): Promise<void> {
   await page.goto("/settings");
   await fillProfile(page, username, name);
-  await page.getByRole("button", { name: "Save profile" }).click();
+  await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Profile saved" })).toBeVisible();
 }
 

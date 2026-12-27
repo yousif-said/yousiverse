@@ -3,11 +3,13 @@ export function logoSvg({
   aura = 8.4,
   rx = 45.5,
   ry = 25,
+  glass = true,
 }: {
   stroke?: number;
   aura?: number;
   rx?: number;
   ry?: number;
+  glass?: boolean;
 } = {}): string {
   const c = 50;
   const cross = (rx * ry) / Math.hypot(rx, ry);
@@ -77,8 +79,12 @@ export function logoSvg({
     `<linearGradient id="yg-v-q4" gradientUnits="userSpaceOnUse" x1="${c}" y1="${vBot}" x2="${vLeft}" y2="${c}">`,
     '<stop offset="0%" stop-color="#f0c44d"/><stop offset="42%" stop-color="#fff8dc"/><stop offset="72%" stop-color="#f6a256"/><stop offset="100%" stop-color="#f44b52"/></linearGradient>',
     "</defs>",
-    `<ellipse cx="${c}" cy="${c}" rx="${ry}" ry="${rx}" fill="url(#yg-glass)"/>`,
-    `<ellipse cx="${c}" cy="${c}" rx="${rx}" ry="${ry}" fill="url(#yg-glass)"/>`,
+    ...(glass
+      ? [
+          `<ellipse cx="${c}" cy="${c}" rx="${ry}" ry="${rx}" fill="url(#yg-glass)"/>`,
+          `<ellipse cx="${c}" cy="${c}" rx="${rx}" ry="${ry}" fill="url(#yg-glass)"/>`,
+        ]
+      : []),
     drawPaths(vBack, aura, ' opacity="0.2"'),
     drawPaths(vBack, stroke, ' opacity="0.72"'),
     drawPaths(hBack, aura, ' opacity="0.2"'),

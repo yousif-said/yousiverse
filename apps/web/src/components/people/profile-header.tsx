@@ -5,6 +5,7 @@ import { PersonMenu } from "@/components/safety/person-menu";
 import { CopyLinkButton } from "@/components/together/copy-link-button";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
+import { monthOf } from "@/lib/format";
 import { type ProfilePeopleSide, profilePath } from "@/lib/profile";
 import { RelationChip, relationOf } from "./person-row";
 import { ProfilePeopleCount } from "./profile-people";
@@ -14,12 +15,6 @@ type Props = {
   viewer: string | null;
   open?: ProfilePeopleSide;
 };
-
-const joinedFormat = new Intl.DateTimeFormat("en-US", {
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
 
 export function ProfileHeader({ profile, viewer, open }: Props) {
   const { username, pictureFrom } = profile;
@@ -36,7 +31,7 @@ export function ProfileHeader({ profile, viewer, open }: Props) {
       <div className="min-w-0">
         <h1 className="d2 wrap-anywhere">{profile.name}</h1>
         <p className="dim" style={{ marginTop: 6 }}>
-          @{username} · joined {joinedFormat.format(new Date(profile.joinedAt))}
+          @{username} · joined {monthOf(new Date(profile.joinedAt))}
         </p>
         <div className="prof__counts">
           <ProfilePeopleCount

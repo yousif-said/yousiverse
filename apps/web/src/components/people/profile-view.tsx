@@ -1,20 +1,12 @@
 import { Medium } from "@/components/media/medium";
 import { StatusMenu } from "@/components/media/status-menu";
 import { Shelf, TitleCard } from "@/components/media/title-card";
-import { getViewer } from "@/components/shell/viewer";
+import { getMe } from "@/components/shell/viewer";
 import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
 import { SectionHead } from "@/components/ui/section-head";
-import type { LibraryStatus } from "@/lib/library";
+import type { filtersFrom } from "@/lib/library-view";
 import { getMarks } from "@/lib/marks";
-import type { MediaType } from "@/lib/media";
-import {
-  PROFILE_TABS,
-  type ProfilePeopleSide,
-  type ProfileSort,
-  type ProfileTab,
-  profilePath,
-  profileTabPath,
-} from "@/lib/profile";
+import { PROFILE_TABS, type ProfilePeopleSide, type ProfileTab, profilePath } from "@/lib/profile";
 import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
 import { ProfileHeader } from "./profile-header";
 import {
@@ -46,9 +38,7 @@ export function getProfile(username: string, people?: ProfilePeopleSide) {
 type Props = {
   username: string;
   tab: ProfileTab;
-  type?: MediaType;
-  status?: LibraryStatus;
-  sort?: ProfileSort;
+  filters: ReturnType<typeof filtersFrom>;
   people?: ProfilePeopleSide;
   show?: number;
   asOthers?: boolean;
@@ -57,9 +47,7 @@ type Props = {
 export async function ProfileView({
   username: asked,
   tab,
-  type,
-  status,
-  sort = "rating",
+  filters,
   people,
   show,
   asOthers: askedAsOthers = false,
@@ -68,13 +56,13 @@ export async function ProfileView({
   const queryClient = getQueryClient();
   const named = decodeURIComponent(asked).toLowerCase();
   void queryClient.prefetchQuery(trpc.profiles.stats.queryOptions({ username: named, asOthers }));
-  prefetchTab(tab, { username: named, asOthers, type, status, show, sort });
+  prefetchTab(tab, { username: named, asOthers, filters, show });
 
   const profile = await getProfile(asked, people);
   const { username, isOwner } = profile;
   const [stats, viewer] = await Promise.all([
     queryClient.fetchQuery(trpc.profiles.stats.queryOptions({ username, asOthers })),
-    getViewer(),
+    getMe(),
   ]);
   const canEditStatus = Boolean(viewer && !asOthers);
   const viewerMarks = canEditStatus
@@ -100,7 +88,7 @@ export async function ProfileView({
             choices={[
               { href: profilePath(username), label: "Your view", current: !asOthers },
               {
-                href: profilePath(username, undefined, undefined, undefined, true),
+                href: profilePath(username, { asOthers: true }),
                 label: "Public view",
                 current: Boolean(asOthers),
               },
@@ -122,13 +110,15 @@ export async function ProfileView({
 
       {stats.highestRated.length > 0 && (
         <section className="section" aria-labelledby="highest-rated-heading">
-          <SectionHead title="Highest rated" id="highest-rated-heading" />
+          <SectionHead
+            title={isOwner ? "Your highest rated" : `${firstName}’s highest rated`}
+            id="highest-rated-heading"
+          />
           <Shelf>
             {stats.highestRated.map((title) => (
               <TitleCard
                 key={title.mediaId}
                 title={title}
-                status={isOwner ? undefined : viewerMarks?.status.get(title.mediaId)}
                 meta={
                   <>
                     <Medium type={title.type} label={false} />
@@ -141,8 +131,8 @@ export async function ProfileView({
                           type={title.type}
                           title={title.title}
                           releaseDate={title.releaseDate}
+                          releaseYear={title.releaseYear}
                           status={viewerMarks.status.get(title.mediaId)}
-                          rating={viewerMarks.rating.get(title.mediaId) ?? null}
                         />
                       </span>
                     )}
@@ -158,7 +148,7 @@ export async function ProfileView({
         <LinkTabs
           label="Profile sections"
           choices={PROFILE_TABS.map((option) => ({
-            href: profileTabPath(username, option, undefined, asOthers),
+            href: profilePath(username, { tab: option, asOthers }),
             label: TAB_LABELS[option],
             current: option === tab,
             count: counts[option],
@@ -167,13 +157,11 @@ export async function ProfileView({
         <section className="section--tight" aria-label={TAB_LABELS[tab]}>
           {tab === "library" && (
             <ProfileLibrary
-              username={username}
+              owner={{ username, name: profile.name, picture: profile.picture }}
               isOwner={isOwner}
               asOthers={asOthers}
               canEditStatus={canEditStatus}
-              type={type}
-              status={status}
-              sort={sort}
+              filters={filters}
               show={show}
             />
           )}

@@ -8,8 +8,6 @@ import { problemFrom } from "./problem";
 
 type Props = { club: { id: string; name: string } };
 
-const NOT_DONE = "Something went wrong. Try again.";
-
 export function AcceptInvitationButton({ club }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
@@ -21,7 +19,7 @@ export function AcceptInvitationButton({ club }: Props) {
       toast(`You joined ${club.name}`);
       router.refresh();
     } catch (error) {
-      toast(problemFrom(error, NOT_DONE), { failed: true });
+      toast(problemFrom(error, "Couldn't join the club. Try again."), { failed: true });
     }
   }
 
@@ -53,7 +51,7 @@ export function DeclineInvitationButton({ club, leaveTo }: DeclineProps) {
       if (leaveTo) router.push(leaveTo);
       router.refresh();
     } catch {
-      toast(NOT_DONE, { failed: true });
+      toast("Couldn't decline the invitation. Try again.", { failed: true });
     }
   }
 

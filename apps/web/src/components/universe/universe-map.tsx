@@ -62,7 +62,7 @@ export function UniverseMap({ universe, status }: Props) {
     const mark = status[title.mediaId];
     const place = places.get(title.mediaId);
     const numbered = place && place.series.titles.length > 1;
-    const name = [title.title, MEDIA[title.type].one, title.releaseYear ?? "no date yet"];
+    const name = [title.title, MEDIA[title.type].one, title.releaseYear ?? "TBA"];
     if (mark) name.push(statusLabel(mark, title.type));
     return (
       <Link

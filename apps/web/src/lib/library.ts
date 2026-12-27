@@ -15,7 +15,7 @@ export function isLibraryStatus(value: unknown): value is LibraryStatus {
 
 export function statusesFor(unreleased: boolean, current?: LibraryStatus | null): LibraryStatus[] {
   return LIBRARY_STATUSES.filter(
-    (status) => status !== "finished" || !unreleased || current === "finished",
+    (status) => !unreleased || status === "want" || status === current,
   );
 }
 

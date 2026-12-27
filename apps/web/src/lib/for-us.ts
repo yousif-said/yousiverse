@@ -12,14 +12,26 @@ export function chosenFrom(value: string | string[] | undefined): string[] {
 
 export const withMeFrom = (value: string | string[] | undefined) => value !== "0";
 
-export type ForUsFilters = { genre?: string; seen?: boolean; era?: Era };
+export type ForUsPart = "suggested" | "wanted";
+
+export type ForUsFilters = {
+  genre?: string;
+  seen?: boolean;
+  era?: Era;
+  /** One of the page's two parts in full, a page at a time. */
+  all?: ForUsPart;
+  page?: number;
+};
+
+export const partFrom = (value: string | string[] | undefined): ForUsPart | undefined =>
+  value === "suggested" || value === "wanted" ? value : undefined;
 
 export const seenFrom = (value: string | string[] | undefined) => value === "1";
 
 export function forUsPath(
   usernames: string[],
   withMe = true,
-  { genre, seen, era }: ForUsFilters = {},
+  { genre, seen, era, all, page = 1 }: ForUsFilters = {},
 ): string {
   const parts = [
     ...(usernames.length > 0 ? [`with=${usernames.join(",")}`] : []),
@@ -27,6 +39,8 @@ export function forUsPath(
     ...(genre ? [`genre=${genre}`] : []),
     ...(seen ? ["seen=1"] : []),
     ...(era ? [`era=${era}`] : []),
+    ...(all ? [`show=${all}`] : []),
+    ...(all && page > 1 ? [`page=${page}`] : []),
   ];
   return parts.length > 0 ? `/for-us?${parts.join("&")}` : "/for-us";
 }

@@ -25,15 +25,21 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://yousiverse.com"),
   title: { default: "Yousiverse", template: "%s · Yousiverse" },
   description: "Your movies, shows, games, and books in one place",
+  icons: {
+    apple: "/apple-icon",
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml", sizes: "any" },
+      { url: "/icons/logo-96.png", type: "image/png", sizes: "96x96" },
+      { url: "/icons/logo-192.png", type: "image/png", sizes: "192x192" },
+    ],
+  },
   openGraph: { siteName: "Yousiverse", images: ["/preview"] },
   twitter: { card: "summary_large_image", images: ["/preview"] },
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0b0b0d" },
-    { media: "(prefers-color-scheme: light)", color: "#f3f2ee" },
-  ],
+  viewportFit: "cover",
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

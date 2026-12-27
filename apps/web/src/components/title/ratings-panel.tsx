@@ -58,11 +58,7 @@ export function RatingsPanel({ average, count, followed }: Props) {
         <ul className="rows ratings-people">
           {followed.map(({ username, name, picture, value }) => (
             <li key={username}>
-              <Link
-                className="row"
-                href={profilePath(username)}
-                style={{ gridTemplateColumns: "auto minmax(0, 1fr) auto", padding: "7px 8px" }}
-              >
+              <Link className="row row--tight" href={profilePath(username)}>
                 <Avatar username={username} name={name} picture={picture} size={28} />
                 <span className="row__title">{name ?? username}</span>
                 <TheirScore value={value} username={username} />

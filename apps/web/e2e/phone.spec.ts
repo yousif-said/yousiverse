@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { signIn } from "./session";
+import { finish, signIn } from "./session";
 import { expect, test } from "./test";
 
 const menu = (page: Page) => page.getByRole("button", { name: "Open menu" });
@@ -98,6 +98,7 @@ test("fits every main page on a phone without scrolling sideways", async ({ page
     "/search?q=matrix",
     "/movies/603",
     "/tv/95396",
+    "/tv/95396?tab=episodes",
   ];
   for (const path of pages) {
     await page.goto(path);
@@ -107,6 +108,19 @@ test("fits every main page on a phone without scrolling sideways", async ({ page
     );
     expect(overflow, `${path} is wider than the screen`).toBeLessThanOrEqual(0);
   }
+});
+
+test("finishes and rates a movie on a phone, and finds it in the library", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/movies/603");
+  await finish(page, "Watched");
+  await page.reload();
+  await expect(page.getByRole("slider", { name: "Your rating" })).toHaveAttribute(
+    "aria-valuetext",
+    "8 out of 10",
+  );
+  await page.goto("/library");
+  await expect(page.getByRole("main").getByText("The Matrix").first()).toBeVisible();
 });
 
 test("keeps a tall dialog's parts whole on a short screen, and scrolls it", async ({ page }) => {
@@ -119,7 +133,7 @@ test("keeps a tall dialog's parts whole on a short screen, and scrolls it", asyn
   const tabs = await dialog.getByRole("group", { name: "Kind of picture" }).boundingBox();
   expect(tabs?.height).toBeGreaterThan(30);
 
-  const save = dialog.getByRole("button", { name: "Save picture" });
+  const save = dialog.getByRole("button", { name: "Save", exact: true });
   await save.scrollIntoViewIfNeeded();
   const [choices, button] = await Promise.all([
     dialog.locator(".picker__panel").boundingBox(),
@@ -132,6 +146,7 @@ test("keeps the search palette's rows above a phone's keyboard", async ({ page }
   await signIn(page);
   await page.getByRole("button", { name: "Search" }).first().click();
   const palette = page.getByRole("dialog", { name: "Search" });
+  await palette.getByRole("button", { name: "All titles" }).click();
   await palette.getByRole("combobox", { name: "Search" }).fill("hades");
   await expect(palette.getByRole("option").nth(6)).toBeAttached();
 

@@ -87,7 +87,7 @@ export function AddToList({ mediaId, title, type, lists: stored, art }: Props) {
       toast(saved(added, removed));
       setOpen(false);
     } catch {
-      setProblem("Couldn't update lists. Try again.");
+      setProblem("Couldn't update your lists. Try again.");
     }
     router.refresh();
   }
@@ -228,11 +228,10 @@ function NewList({ onCreated, onCancel }: NewListProps) {
           Description <span className="hint">(optional)</span>
         </label>
         <textarea
-          className="textarea"
+          className="textarea textarea--short"
           id={descriptionId}
           name="description"
           maxLength={500}
-          style={{ minHeight: 80 }}
         />
       </div>
       <div className="field">

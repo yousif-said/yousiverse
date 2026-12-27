@@ -7,14 +7,14 @@ import Link from "next/link";
 import { FollowButton } from "@/components/follow-button";
 import { Thumb } from "@/components/media/artwork";
 import { Medium } from "@/components/media/medium";
-import { Average } from "@/components/media/score";
+import { Average, Score } from "@/components/media/score";
 import { StatusMenu } from "@/components/media/status-menu";
 import { TitleCard, Wall } from "@/components/media/title-card";
 import { MemberName } from "@/components/member-name";
 import { PersonRow } from "@/components/people/person-row";
 import { TheirScore } from "@/components/people/their-score";
-import { ReportBanner } from "@/components/safety/report-banner";
-import { getViewer } from "@/components/shell/viewer";
+import { ReportButton } from "@/components/safety/report-button";
+import { getMe } from "@/components/shell/viewer";
 import { AddClubPick } from "@/components/together/add-found";
 import { ClubBanner } from "@/components/together/club-banner";
 import { DeclineInvitationButton } from "@/components/together/club-invitation";
@@ -29,14 +29,19 @@ import { StartDiscussionButton } from "@/components/together/start-discussion-bu
 import { Ambient } from "@/components/ui/ambient";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
-import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
+import { LinkTabs } from "@/components/ui/link-tabs";
 import { Crumb, PageHeader } from "@/components/ui/page-header";
 import { SectionHead } from "@/components/ui/section-head";
+import { ShowMore } from "@/components/ui/show-more";
+import { SortMenu } from "@/components/ui/sort-menu";
 import { clubPath, discussionPath } from "@/lib/clubs";
 import { agoLabel, dayOf, midSentence } from "@/lib/days";
-import { formatRating, pluralize } from "@/lib/format";
+import { pluralize } from "@/lib/format";
+import { SHOW_STEP, shownFrom } from "@/lib/library-view";
 import { getMarks } from "@/lib/marks";
 import { isMediaType, MEDIA, type MediaType, mediaPath } from "@/lib/media";
+import { returnTo } from "@/lib/return-to";
+import { byRating, sortChoices } from "@/lib/sorts";
 import { ambientOf, titleKey, tonedClass, toneStyle } from "@/lib/titles";
 import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
 
@@ -54,19 +59,25 @@ const TAB_LABELS: Record<Tab, string> = {
   members: "Members",
 };
 
+const PICK_SORT_LABELS = { recent: "Recent", rating: "Club average", title: "A to Z" };
+const PICK_SORTS = ["recent", "rating", "lowest", "title"] as const;
+type PickSort = (typeof PICK_SORTS)[number];
+
 async function getClub({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
-  const [{ id }, { invite, type, genre, tab }] = await Promise.all([params, searchParams]);
+  const [{ id }, asked] = await Promise.all([params, searchParams]);
+  const { invite, type, tab, sort, show } = asked;
   const code = typeof invite === "string" ? invite : undefined;
   const club = await orNotFound(
     getQueryClient().fetchQuery(trpc.clubs.get.queryOptions({ id, invite: code })),
-    code ? `/clubs/${id}?invite=${encodeURIComponent(code)}` : `/clubs/${id}`,
+    returnTo(`/clubs/${id}`, asked, ["invite", "tab", "type", "sort"]),
   );
   return {
     club,
     invite: code,
     type: isMediaType(type) ? type : undefined,
-    genre: typeof genre === "string" ? genre : undefined,
     tab: TABS.find((each) => each === tab),
+    sort: PICK_SORTS.find((each) => each === sort) ?? "recent",
+    limit: shownFrom(show) ?? SHOW_STEP,
   };
 }
 
@@ -126,10 +137,10 @@ function DiscussionRow({ clubId, discussion }: { clubId: string; discussion: Dis
               username={discussion.author}
               name={discussion.authorName}
               picture={discussion.authorPicture}
-              size={18}
+              size={20}
             />
             <span>
-              {discussion.author ?? "A former member"} ·{" "}
+              {discussion.author ?? "A Yousiverse member"} ·{" "}
               {discussion.replyCount > 0 ? `last reply ${lastActive}` : "no replies yet"}
             </span>
           </div>
@@ -145,7 +156,10 @@ export default async function ClubPage(props: Props) {
   void getQueryClient().prefetchQuery(trpc.clubs.picks.queryOptions({ id }));
   void getQueryClient().prefetchQuery(trpc.discussions.list.queryOptions({ clubId: id }));
   void getQueryClient().prefetchQuery(trpc.clubs.currentPick.queryOptions({ id }));
-  const [{ club, invite, type, tab }, viewer] = await Promise.all([getClub(props), getViewer()]);
+  const [{ club, invite, type, tab, sort, limit }, viewer] = await Promise.all([
+    getClub(props),
+    getMe(),
+  ]);
   const inside = club.isMember || club.access === "public";
   const [picks, discussions, current] = inside
     ? await Promise.all([
@@ -157,12 +171,25 @@ export default async function ClubPage(props: Props) {
   const marks = await getMarks(picks.map((pick) => pick.mediaId));
   const lead = current ?? picks[0];
   const only = type && club.mediaTypes.includes(type) ? type : undefined;
-  const shown = only ? picks.filter((pick) => pick.type === only) : picks;
+  const filtered = only ? picks.filter((pick) => pick.type === only) : picks;
+  const sorted =
+    sort === "recent"
+      ? filtered
+      : [...filtered].sort(
+          (a, b) =>
+            (sort === "title" ? 0 : byRating(sort, a.clubRating?.average, b.clubRating?.average)) ||
+            a.title.localeCompare(b.title),
+        );
   const shownTab: Tab = only ? "picks" : (tab ?? "discussions");
   const tabPath = (to: Tab) =>
     to === "discussions" ? clubPath(club.id) : `${clubPath(club.id)}?tab=${to}`;
-  const picksOf = (medium?: MediaType) =>
-    medium ? `${tabPath("picks")}&type=${medium}` : tabPath("picks");
+  const picksOf = (choice: { type?: MediaType; sort?: PickSort; show?: number }) => {
+    const query = new URLSearchParams({ tab: "picks" });
+    if (choice.type) query.set("type", choice.type);
+    if (choice.sort && choice.sort !== "recent") query.set("sort", choice.sort);
+    if (choice.show) query.set("show", String(choice.show));
+    return `${clubPath(club.id)}?${query}`;
+  };
   const counts: Record<Tab, number> = {
     discussions: discussions.length,
     picks: picks.length,
@@ -170,13 +197,13 @@ export default async function ClubPage(props: Props) {
   };
 
   const pickedBy = (pick: ClubPick) => {
-    if (!pick.addedBy) return "a former member";
+    if (!pick.addedBy) return "a Yousiverse member";
     return pick.addedBy === viewer?.username ? "you" : pick.addedBy;
   };
 
   return (
     <>
-      <Ambient src={lead ? ambientOf(lead) : null} />
+      <Ambient src={lead ? ambientOf(lead) : null} tone={lead} />
       <div className={cn("page", tonedClass(lead))} style={toneStyle(lead)}>
         <Crumb href="/clubs">Clubs</Crumb>
         <div className="club-server-head">
@@ -249,11 +276,20 @@ export default async function ClubPage(props: Props) {
                 {pluralize(club.memberCount, "member")} · Admin:{" "}
                 {club.isOwner ? "you" : <MemberName username={club.owner} />}
               </span>
+              {inside && !club.isOwner && (
+                <ReportButton
+                  about={{ subject: "club", clubId: club.id, name: club.name }}
+                  label="Report club"
+                />
+              )}
               {inside &&
                 !club.isOwner &&
                 club.picture &&
                 !club.picture.startsWith(DRAWN_PREFIX) && (
-                  <ReportBanner clubId={club.id} name={club.name} />
+                  <ReportButton
+                    about={{ subject: "club_picture", clubId: club.id, name: club.name }}
+                    label="Report banner"
+                  />
                 )}
             </div>
           </PageHeader>
@@ -272,7 +308,7 @@ export default async function ClubPage(props: Props) {
           <>
             <LinkTabs
               label="Parts of this club"
-              className="section--tight"
+              className="tabs--parts section--tight"
               choices={TABS.map((each) => ({
                 href: tabPath(each),
                 label: TAB_LABELS[each],
@@ -285,7 +321,7 @@ export default async function ClubPage(props: Props) {
                 <>
                   {current && (
                     <section className="panel club-spotlight" aria-labelledby="current-h">
-                      <SectionHead title="Pinned pick" id="current-h" />
+                      <SectionHead title="Current pick" id="current-h" />
                       <div className="nowpick">
                         <Thumb title={current} size="medium" decorative />
                         <div className="min-w-0">
@@ -308,7 +344,7 @@ export default async function ClubPage(props: Props) {
                                     username={rating.username}
                                     name={rating.name}
                                     picture={rating.picture}
-                                    size={26}
+                                    size={28}
                                     linked
                                   />
                                   {rating.isViewer ? (
@@ -350,9 +386,9 @@ export default async function ClubPage(props: Props) {
 
                   <section className="panel" aria-labelledby="discussions-h">
                     <SectionHead
-                      title="Channels & discussions"
+                      title="Discussions"
                       id="discussions-h"
-                      sub={pluralize(discussions.length, "thread")}
+                      sub={pluralize(discussions.length, "discussion")}
                       action={
                         club.isMember ? (
                           <StartDiscussionButton
@@ -368,7 +404,7 @@ export default async function ClubPage(props: Props) {
                       </div>
                     ) : (
                       <ul className="club-threads">
-                        {discussions.map((discussion) => (
+                        {discussions.slice(0, limit).map((discussion) => (
                           <DiscussionRow
                             key={discussion.id}
                             clubId={club.id}
@@ -376,6 +412,9 @@ export default async function ClubPage(props: Props) {
                           />
                         ))}
                       </ul>
+                    )}
+                    {discussions.length > limit && (
+                      <ShowMore href={`${clubPath(club.id)}?show=${limit + SHOW_STEP}`} />
                     )}
                   </section>
                 </>
@@ -397,41 +436,51 @@ export default async function ClubPage(props: Props) {
                     }
                   />
                   {picks.length > 0 && club.mediaTypes.length > 1 && (
-                    <div className="toolbar toolbar--first">
-                      <LinkSegmented
-                        small
-                        label="Filter picks by medium"
-                        choices={[
-                          { href: picksOf(), label: "Everything", current: !only },
-                          ...club.mediaTypes.map((medium) => ({
-                            href: picksOf(medium),
-                            label: MEDIA[medium].label,
-                            current: medium === only,
-                            icon: MEDIA[medium].icon,
-                            iconClassName: `c-${medium}`,
-                          })),
-                        ]}
-                      />
+                    <LinkTabs
+                      label="Filter by medium"
+                      choices={[
+                        {
+                          href: picksOf({ sort }),
+                          label: "Everything",
+                          count: picks.length,
+                          current: !only,
+                        },
+                        ...club.mediaTypes.map((medium) => ({
+                          href: picksOf({ type: medium, sort }),
+                          label: MEDIA[medium].label,
+                          count: picks.filter((pick) => pick.type === medium).length,
+                          current: medium === only,
+                          icon: MEDIA[medium].icon,
+                          iconClassName: `c-${medium}`,
+                        })),
+                      ]}
+                    />
+                  )}
+                  {picks.length > 1 && (
+                    <div className="toolbar">
+                      <div className="toolbar__group ml-auto">
+                        <SortMenu
+                          {...sortChoices(PICK_SORT_LABELS, sort, (to) =>
+                            picksOf({ type: only, sort: to }),
+                          )}
+                        />
+                      </div>
                     </div>
                   )}
                   {picks.length === 0 ? (
                     <div className="empty">
                       <p>No picks yet</p>
                     </div>
-                  ) : shown.length === 0 ? (
+                  ) : only && sorted.length === 0 ? (
                     <div className="empty">
-                      <p>
-                        {only
-                          ? `No ${MEDIA[only].plural} picked yet`
-                          : "No picks match these filters"}
-                      </p>
+                      <p>{`No ${MEDIA[only].plural} picked yet`}</p>
                       <Link className="btn btn--soft btn--sm" href={tabPath("picks")}>
                         Show every pick
                       </Link>
                     </div>
                   ) : (
                     <Wall>
-                      {shown.map((pick) => {
+                      {sorted.slice(0, limit).map((pick) => {
                         const mine = marks.rating.get(pick.mediaId);
                         return (
                           <TitleCard
@@ -451,8 +500,8 @@ export default async function ClubPage(props: Props) {
                                       type={pick.type}
                                       title={pick.title}
                                       releaseDate={pick.releaseDate}
+                                      releaseYear={pick.releaseYear}
                                       status={marks.status.get(pick.mediaId)}
-                                      rating={marks.rating.get(pick.mediaId) ?? null}
                                     />
                                   </span>
                                 )}
@@ -460,9 +509,13 @@ export default async function ClubPage(props: Props) {
                             }
                             why={
                               <>
-                                {mine !== undefined && `You ${formatRating(mine)} · `}
+                                {mine !== undefined && (
+                                  <>
+                                    You: <Score value={mine} /> ·{" "}
+                                  </>
+                                )}
                                 picked by {pickedBy(pick)}
-                                {pick.isCurrent && " · pinned"}
+                                {pick.isCurrent && " · current pick"}
                                 {club.isOwner && !pick.isCurrent && (
                                   <>
                                     {" · "}
@@ -491,22 +544,26 @@ export default async function ClubPage(props: Props) {
                       })}
                     </Wall>
                   )}
+                  {sorted.length > limit && (
+                    <ShowMore href={picksOf({ type: only, sort, show: limit + SHOW_STEP })} />
+                  )}
                 </section>
               )}
               {shownTab === "members" && (
                 <section className="panel" aria-labelledby="members-h">
-                  <div className="panel__head">
-                    <h2 className="panel__title" id="members-h">
-                      Members
-                    </h2>
-                    <span className="mono hint">{club.memberCount}</span>
-                  </div>
+                  <SectionHead
+                    title="Members"
+                    id="members-h"
+                    sub={pluralize(club.memberCount, "member")}
+                  />
                   <ul className="rows">
                     {club.members.map((member) => (
                       <PersonRow
                         key={member.username}
                         person={member}
-                        note={member.username === club.owner ? "Admin" : undefined}
+                        note={
+                          member.username === club.owner ? `@${member.username} · Admin` : undefined
+                        }
                       >
                         {member.isViewer ? (
                           <span className="chip">You</span>

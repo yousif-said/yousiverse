@@ -43,7 +43,7 @@ export function BlockedPeople({ people }: { people: Person[] }) {
               username={person.username}
               name={person.name}
               picture={person.picture}
-              size={32}
+              size={28}
             />
             <div>
               <b>{person.name}</b> <span>@{person.username}</span>

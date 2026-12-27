@@ -1,11 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
   <title>Yousiverse</title>
   <defs>
-    <radialGradient id="yg-glass" cx="46%" cy="46%" r="54%">
-      <stop offset="0%" stop-color="#0b0c12" stop-opacity="0.26" />
-      <stop offset="68%" stop-color="#141724" stop-opacity="0.36" />
-      <stop offset="100%" stop-color="#272c40" stop-opacity="0.44" />
-    </radialGradient>
     <radialGradient id="yg-flare" cx="50%" cy="50%" r="50%">
       <stop offset="0%" stop-color="#fffbe8" stop-opacity="0.94" />
       <stop offset="36%" stop-color="#fde6a0" stop-opacity="0.46" />
@@ -53,8 +48,6 @@
       <stop offset="100%" stop-color="#f44b52" />
     </linearGradient>
   </defs>
-  <ellipse cx="50" cy="50" rx="25.5" ry="46.5" fill="url(#yg-glass)" />
-  <ellipse cx="50" cy="50" rx="46.5" ry="25.5" fill="url(#yg-glass)" />
   <g fill="none" stroke-width="11" stroke-linecap="round" opacity="0.2">
     <path d="M50 3.5 A25.5 46.5 0 0 1 75.5 50" stroke="url(#yg-v-q2)" />
     <path d="M75.5 50 A25.5 46.5 0 0 1 50 96.5" stroke="url(#yg-v-q3)" />

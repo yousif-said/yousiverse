@@ -47,7 +47,7 @@ export function FriendPicker({ viewer, friends, chosen, withMe, types, filters }
         aria-current={withMe ? "true" : undefined}
         scroll={false}
       >
-        <Avatar username={viewer.username} name={viewer.name} picture={viewer.picture} size={26} />
+        <Avatar username={viewer.username} name={viewer.name} picture={viewer.picture} size={28} />
         Me
         {withMe && <Icon name="check" size="sm" />}
       </Link>
@@ -61,7 +61,7 @@ export function FriendPicker({ viewer, friends, chosen, withMe, types, filters }
             aria-current="true"
             scroll={false}
           >
-            <Avatar username={username} name={name} picture={picture} size={26} />
+            <Avatar username={username} name={name} picture={picture} size={28} />
             {name ?? username}
             <span className="sr-only">, take out</span>
             <Icon name="x" size="sm" />
@@ -95,7 +95,7 @@ export function FriendPicker({ viewer, friends, chosen, withMe, types, filters }
                 scroll={false}
                 onClick={() => setTyped("")}
               >
-                <Avatar username={username} name={name} picture={picture} size={26} />
+                <Avatar username={username} name={name} picture={picture} size={28} />
                 {name ?? username}
               </Link>
             ))}

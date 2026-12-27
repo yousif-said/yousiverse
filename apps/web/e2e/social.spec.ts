@@ -72,8 +72,7 @@ test("keeps a spoiler back until asked, and tells a review's author about a repl
   const replies = page.getByRole("region", { name: "Replies to your reviews" });
   await expect(replies.getByText("“No way.”")).toBeVisible();
   await replies.getByRole("link", { name: "The Matrix" }).click();
-  await expect(page).toHaveURL("/movies/603");
-  await page.getByRole("button", { name: "1 reply to your review" }).click();
+  await expect(page).toHaveURL(/\/movies\/603#replies-/);
   await expect(
     page.getByRole("article").filter({ hasText: "Your review" }).getByText("No way."),
   ).toBeVisible();
@@ -100,7 +99,7 @@ test("recommends a title to a friend, who adds it to their want list", async ({
   const recommended = other.getByRole("region", { name: "Recommended by friends" });
   await expect(recommended.getByRole("link", { name: "Hades", exact: true })).toBeVisible();
   await expect(recommended.getByText("“You will love this.”")).toBeVisible();
-  await recommended.getByRole("button", { name: "Add Hades to library" }).click();
+  await recommended.getByRole("button", { name: "Add Hades to your library" }).click();
   await andStore(
     other,
     /library\.save/,
@@ -137,7 +136,7 @@ test("a club's admin sets its current pick, which leads the club's page", async 
   await andStore(page, /clubs\.addPick/, picking.getByRole("button", { name: "Save" }).click());
 
   await page.goto(clubUrl);
-  await expect(page.getByRole("region", { name: "Pinned pick" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Current pick" })).toHaveCount(0);
   await page.goto(`${clubUrl}?tab=picks`);
   await andStore(
     page,
@@ -145,7 +144,7 @@ test("a club's admin sets its current pick, which leads the club's page", async 
     page.getByRole("button", { name: "Make The Matrix the current pick" }).click(),
   );
   await page.goto(clubUrl);
-  const current = page.getByRole("region", { name: "Pinned pick" });
+  const current = page.getByRole("region", { name: "Current pick" });
   await expect(current.getByRole("link", { name: "The Matrix", exact: true })).toBeVisible();
   await expect(current.getByRole("list", { name: "Members' ratings" })).toContainText("You");
 

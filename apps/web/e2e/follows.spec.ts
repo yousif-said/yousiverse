@@ -14,14 +14,15 @@ test("finds a person on the People page, follows them, and is followed back from
   await page.goto(`/search?q=${grace}`);
   await expect(page.getByRole("region", { name: "Users" })).toHaveCount(0);
   await page
-    .getByRole("navigation", { name: "Search for" })
-    .getByRole("link", { name: "Users" })
+    .getByRole("group", { name: "What are you searching for?" })
+    .getByRole("button", { name: "Users" })
     .click();
   await expect(page).toHaveURL(`/people?q=${grace}`);
 
   await page
     .getByRole("region", { name: "Users" })
     .getByRole("link", { name: /Grace Followed/ })
+    .last()
     .click();
   await expect(page).toHaveURL(`/u/${grace}`);
   await expect(page.getByRole("button", { name: "0 followers" })).toBeVisible();
@@ -56,7 +57,7 @@ test("finds a person on the People page, follows them, and is followed back from
   await expect(other.getByRole("link", { name: /Notifications\s*1 new/ })).toBeVisible();
   await other.goto("/notifications");
   await expect(other).toHaveURL("/notifications?show=followers");
-  const news = other.getByRole("region", { name: "New followers" });
+  const news = other.getByRole("region", { name: "Since you last looked" });
   await expect(news.getByRole("link", { name: /Ada Follower/ })).toBeVisible();
   const followedBack = other.waitForResponse(/follows\.follow/);
   await news.getByRole("button", { name: "Follow back", exact: true }).click();
@@ -67,7 +68,10 @@ test("finds a person on the People page, follows them, and is followed back from
 
   await page.goto("/people?show=friends");
   await expect(
-    page.getByRole("region", { name: "Friends" }).getByRole("link", { name: /Grace Followed/ }),
+    page
+      .getByRole("region", { name: "Friends" })
+      .getByRole("link", { name: /Grace Followed/ })
+      .last(),
   ).toBeVisible();
 
   await page.goto(`/u/${grace}`);

@@ -18,50 +18,69 @@ export type ReportAbout =
   | { subject: "person" | "picture"; username: string; name: string }
   | { subject: "review"; reviewId: string; author: string }
   | { subject: "reply"; replyId: string; author: string }
-  | { subject: "club_picture"; clubId: string; name: string };
+  | { subject: "club" | "club_picture"; clubId: string; name: string }
+  | { subject: "discussion"; threadId: string; name: string }
+  | { subject: "post"; postId: string; author: string }
+  | { subject: "list"; listId: string; name: string }
+  | { subject: "note"; recommendationId: string; author: string };
 
 type Props = { about: ReportAbout; open: boolean; onOpenChange: (open: boolean) => void };
+
+export function reportedThing(about: ReportAbout): string {
+  switch (about.subject) {
+    case "review":
+      return `${about.author}’s review`;
+    case "reply":
+      return `${about.author}’s reply`;
+    case "post":
+      return `${about.author}’s post`;
+    case "note":
+      return `${about.author}’s note`;
+    case "picture":
+      return `${about.name}’s picture`;
+    case "club_picture":
+      return `${about.name}’s banner`;
+    case "discussion":
+    case "list":
+      return `“${about.name}”`;
+    default:
+      return about.name;
+  }
+}
+
+function whoIsReported(about: ReportAbout): string {
+  switch (about.subject) {
+    case "club":
+    case "club_picture":
+      return "The club's admin";
+    case "discussion":
+    case "list":
+      return "Whoever made it";
+    default:
+      return "author" in about ? about.author : about.name;
+  }
+}
 
 export function ReportDialog({ about, open, onOpenChange }: Props) {
   const trpc = useTRPC();
   const id = useId();
   const [problem, setProblem] = useState<string>();
   const report = useMutation(trpc.safety.report.mutationOptions());
-  const who = "author" in about ? about.author : about.name;
-  const what =
-    about.subject === "review"
-      ? `${who}’s review`
-      : about.subject === "reply"
-        ? `${who}’s reply`
-        : about.subject === "picture"
-          ? `${who}’s picture`
-          : about.subject === "club_picture"
-            ? `${who}’s banner`
-            : who;
-  const reported = about.subject === "club_picture" ? "The club's admin" : who;
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const reason = String(new FormData(event.currentTarget).get("reason"));
     setProblem(undefined);
     try {
-      await report.mutateAsync(
-        about.subject === "review"
-          ? { subject: "review", reviewId: about.reviewId, reason }
-          : about.subject === "reply"
-            ? { subject: "reply", replyId: about.replyId, reason }
-            : about.subject === "club_picture"
-              ? { subject: "club_picture", clubId: about.clubId, reason }
-              : { subject: about.subject, username: about.username, reason },
-      );
+      await report.mutateAsync({ ...about, reason });
       onOpenChange(false);
       toast("Report sent. Thank you.");
     } catch (error) {
       const tooMany = (error as { data?: { code?: string } }).data?.code === "TOO_MANY_REQUESTS";
       setProblem(
         tooMany
-          ? "You have many reports waiting to be read. Wait until some have been."
-          : "The report could not be sent. Try again in a moment.",
+          ? "You have many reports waiting. Wait until some have been reviewed."
+          : "Couldn't send the report. Try again.",
       );
     }
   }
@@ -70,9 +89,9 @@ export function ReportDialog({ about, open, onOpenChange }: Props) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <form onSubmit={submit} className="contents">
-          <DialogTitle>Report {what}</DialogTitle>
+          <DialogTitle>Report {reportedThing(about)}</DialogTitle>
           <DialogDescription>
-            Our moderation team will review this. {reported} won't know who reported it.
+            Our moderation team will review this. {whoIsReported(about)} won't know who reported it.
           </DialogDescription>
           <div className="field">
             <label htmlFor={`${id}-reason`}>What is wrong?</label>

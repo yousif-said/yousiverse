@@ -1,5 +1,4 @@
-import type { LibraryStatus } from "./library";
-import type { MediaType } from "./media";
+import { addFilters, type LibraryFilters } from "./library-view";
 
 export const PROFILE_STEP = 60;
 export const MAX_SHOWN = 3000;
@@ -10,44 +9,19 @@ export function shownFrom(value: unknown): number | undefined {
   return Math.min(asked, MAX_SHOWN);
 }
 
-export const PROFILE_SORTS = ["rating", "recent", "title"] as const;
-export type ProfileSort = (typeof PROFILE_SORTS)[number];
-export const PROFILE_SORT_LABELS: Record<ProfileSort, string> = {
-  rating: "Rating",
-  recent: "Recent",
-  title: "A to Z",
-};
-export const isProfileSort = (value: unknown): value is ProfileSort =>
-  PROFILE_SORTS.includes(value as ProfileSort);
-
-export function profilePath(
-  username: string,
-  type?: MediaType,
-  status?: LibraryStatus,
-  show?: number,
-  asOthers?: boolean,
-  sort?: ProfileSort,
-): string {
-  return profileAddress(username, { type, status, show, asOthers, sort });
-}
-
-type ProfileParams = {
+type ProfileParams = LibraryFilters & {
   tab?: ProfileTab;
-  type?: MediaType;
-  status?: LibraryStatus;
   show?: number;
   asOthers?: boolean;
-  sort?: ProfileSort;
 };
 
-function profileAddress(username: string, asked: ProfileParams): string {
+export function profilePath(username: string, asked: ProfileParams = {}): string {
+  const { tab, show, asOthers, ...filters } = asked;
   const params = new URLSearchParams();
-  if (asked.tab && asked.tab !== "library") params.set("tab", asked.tab);
-  if (asked.type) params.set("type", asked.type);
-  if (asked.status) params.set("status", asked.status);
-  if (asked.sort && asked.sort !== "rating") params.set("sort", asked.sort);
-  if (asked.show) params.set("show", String(asked.show));
-  if (asked.asOthers) params.set("view", "others");
+  if (tab && tab !== "library") params.set("tab", tab);
+  addFilters(params, filters);
+  if (show) params.set("show", String(show));
+  if (asOthers) params.set("view", "others");
   const path = `/u/${encodeURIComponent(username)}`;
   return params.size > 0 ? `${path}?${params}` : path;
 }
@@ -68,19 +42,6 @@ export type ProfileTab = (typeof PROFILE_TABS)[number];
 
 export function isProfileTab(value: unknown): value is ProfileTab {
   return PROFILE_TABS.includes(value as ProfileTab);
-}
-
-export function profileTabPath(
-  username: string,
-  tab: ProfileTab,
-  show?: number,
-  asOthers?: boolean,
-): string {
-  return profileAddress(username, { tab, show, asOthers });
-}
-
-export function averageLabel(quarterPoints: number | null): string {
-  return quarterPoints === null ? "–" : (quarterPoints / 4).toFixed(1);
 }
 
 export function histogramLabel(histogram: number[]): string {

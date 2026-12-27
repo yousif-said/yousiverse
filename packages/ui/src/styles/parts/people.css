@@ -19,8 +19,10 @@
     align-items: center;
     row-gap: 8px;
   }
-  .prof__counts button:hover {
-    color: var(--fg);
+  @media (hover: hover) {
+    .prof__counts button:hover {
+      color: var(--fg);
+    }
   }
 
   .disclose > summary {
@@ -29,7 +31,7 @@
     gap: 6px;
     padding: 6px 2px;
     border-radius: var(--r-xs);
-    font-size: 13.5px;
+    font-size: var(--fs-ui);
     font-weight: 600;
     color: var(--fg-2);
     cursor: pointer;
@@ -38,8 +40,10 @@
   .disclose > summary::-webkit-details-marker {
     display: none;
   }
-  .disclose > summary:hover {
-    color: var(--fg);
+  @media (hover: hover) {
+    .disclose > summary:hover {
+      color: var(--fg);
+    }
   }
   .disclose > summary .i {
     transition: transform 0.2s var(--ease);
@@ -60,19 +64,18 @@
     margin-top: 0;
   }
 
-  .came__acts {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px;
+  .came:has(> .iconbtn) {
+    position: relative;
   }
-  .came__acts .control {
-    margin-left: auto;
+  .came > .iconbtn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+  }
+  .came:has(> .iconbtn) .came__t {
+    padding-right: 30px;
   }
 
-  .wait .pricebar {
-    margin-top: 20px;
-  }
   .pricebar__pt--start {
     transform: translateX(-2px);
     align-items: flex-start;
@@ -89,6 +92,9 @@
   }
   .people-activity {
     max-width: 820px;
+  }
+  .review-list {
+    max-width: 760px;
   }
   .people-card {
     display: flex;
@@ -116,6 +122,16 @@
     background: var(--surface);
     min-width: 0;
   }
+  /* Who something came from, leading the row it is about. */
+  .from {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 8px;
+    margin-bottom: 4px;
+    font-size: var(--fs-meta);
+    color: var(--fg-2);
+  }
   .people-card > :nth-child(2),
   .alert-card > :nth-child(2) {
     min-width: 0;
@@ -127,10 +143,27 @@
     gap: 16px;
   }
   .reply-group {
+    position: relative;
+    transition: border-color 0.15s;
     border: 1px solid var(--line);
     border-radius: var(--r-lg);
     background: var(--surface);
     overflow: hidden;
+  }
+  /* The whole card leads to the review; the people in it keep their own links. */
+  @media (hover: hover) {
+    .reply-group:hover {
+      border-color: var(--line-strong);
+    }
+  }
+  .reply-group__head .row__title::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .reply-group__item a {
+    position: relative;
+    z-index: 1;
   }
   .reply-group__head {
     display: flex;
@@ -158,6 +191,6 @@
     flex-wrap: wrap;
     align-items: baseline;
     gap: 6px;
-    font-size: 13.5px;
+    font-size: var(--fs-ui);
   }
 }

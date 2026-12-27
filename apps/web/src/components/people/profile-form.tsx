@@ -14,7 +14,7 @@ import { useTRPC } from "@/trpc/client";
 type Props = {
   initialProfile: RouterOutputs["profiles"]["me"];
   host: string | null;
-  onWelcomed?: () => void;
+  onWelcomed?: (saved: { username: string; name: string }) => void;
 };
 
 function namesOf({ name, firstName, lastName }: Props["initialProfile"]) {
@@ -36,13 +36,17 @@ export function ProfileForm({ initialProfile, host, onWelcomed }: Props) {
     const form = new FormData(event.currentTarget);
     setProblem(undefined);
     try {
-      await save.mutateAsync({
+      const chosen = {
         username: String(form.get("username")),
         firstName: String(form.get("firstName")),
         lastName: String(form.get("lastName")),
-      });
+      };
+      await save.mutateAsync(chosen);
       if (onWelcomed) {
-        onWelcomed();
+        onWelcomed({
+          username: chosen.username,
+          name: `${chosen.firstName} ${chosen.lastName}`.trim(),
+        });
         return;
       }
       toast("Profile saved");
@@ -52,7 +56,7 @@ export function ProfileForm({ initialProfile, host, onWelcomed }: Props) {
       setProblem(
         taken
           ? "That username is taken. Try another."
-          : "Your profile could not be saved. Check the fields and try again.",
+          : "Couldn't save your profile. Check the fields and try again.",
       );
     }
   }
@@ -122,7 +126,7 @@ export function ProfileForm({ initialProfile, host, onWelcomed }: Props) {
       )}
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
         <Button type="submit" disabled={save.isPending}>
-          {onWelcomed ? "Continue" : "Save profile"}
+          {onWelcomed ? "Continue" : "Save"}
         </Button>
         {username && !onWelcomed && (
           <Link className="btn btn--soft" href={profilePath(username)}>

@@ -2,11 +2,12 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { MemberName } from "@/components/member-name";
 import { ReportDialog } from "@/components/safety/report-dialog";
 import { Avatar } from "@/components/ui/avatar";
 import { confirmAction } from "@/components/ui/confirm";
+import { Icon } from "@/components/ui/icon";
 import { Reactions } from "@/components/ui/reactions";
 import { toast } from "@/components/ui/toast";
 import { agoLabel, dayOf } from "@/lib/days";
@@ -32,6 +33,11 @@ export function ReviewReplies({ reviewId, count, author }: Props) {
   const replies = useQuery({ ...trpc.reviews.replies.queryOptions(input), enabled: open });
   const reply = useMutation(trpc.reviews.reply.mutationOptions());
   const remove = useMutation(trpc.reviews.removeReply.mutationOptions());
+  const anchor = `replies-${reviewId}`;
+  // A link from the notifications names these replies, and arrives with them open.
+  useEffect(() => {
+    if (window.location.hash === `#${anchor}`) setOpen(true);
+  }, [anchor]);
   const whose = author ? `${author}’s review` : "your review";
 
   async function refresh() {
@@ -59,7 +65,7 @@ export function ReviewReplies({ reviewId, count, author }: Props) {
   async function deleteReply(id: string) {
     const sure = await confirmAction({
       title: "Delete this reply?",
-      body: "This cannot be undone.",
+      body: "This can't be undone.",
       confirm: "Delete",
     });
     if (!sure) return;
@@ -77,22 +83,23 @@ export function ReviewReplies({ reviewId, count, author }: Props) {
 
   if (!open) {
     return (
-      <div className="replies">
+      <div className="replies" id={anchor}>
         <button
           type="button"
-          className="link hint"
+          className={count > 0 ? "btn btn--soft btn--sm" : "link hint"}
           aria-expanded={false}
           onClick={() => setOpen(true)}
         >
           {count > 0 ? pluralize(count, "reply", "replies") : "Reply"}
           <span className="sr-only"> to {whose}</span>
+          {count > 0 && <Icon name="chev-d" size="sm" />}
         </button>
       </div>
     );
   }
 
   return (
-    <div className="replies">
+    <div className="replies" id={anchor}>
       <button type="button" className="link hint" aria-expanded onClick={() => setOpen(false)}>
         Hide replies
         <span className="sr-only"> to {whose}</span>
@@ -110,7 +117,7 @@ export function ReviewReplies({ reviewId, count, author }: Props) {
                 username={each.author}
                 name={each.authorName}
                 picture={each.authorPicture}
-                size={26}
+                size={28}
                 linked
               />
               <div className="min-w-0">
@@ -131,7 +138,7 @@ export function ReviewReplies({ reviewId, count, author }: Props) {
                   {each.canDelete && (
                     <button
                       type="button"
-                      className="link hint"
+                      className="btn btn--soft btn--danger btn--sm"
                       disabled={remove.isPending}
                       onClick={() => deleteReply(each.id)}
                     >

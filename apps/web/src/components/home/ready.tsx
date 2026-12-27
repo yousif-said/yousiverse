@@ -10,7 +10,7 @@ export function Ready({ titles }: { titles: HomeSummary["ready"] }) {
       <SectionHead
         id="ready-h"
         title="Ready when you are"
-        sub="From your want list, streaming on your services"
+        sub="From your want list, streaming on your subscriptions"
         more={{ href: "/settings/subscriptions", label: "Your subscriptions" }}
       />
       <Shelf>
@@ -30,6 +30,7 @@ export function Ready({ titles }: { titles: HomeSummary["ready"] }) {
                     type={title.type}
                     title={title.title}
                     releaseDate={title.releaseDate}
+                    releaseYear={title.releaseYear}
                     status="want"
                   />
                 </span>

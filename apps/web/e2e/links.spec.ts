@@ -21,10 +21,12 @@ test("a reviewer links two titles, which then point at each other, and removes t
   await page.getByRole("link", { name: /^Moderation/ }).click();
   await expect(page).toHaveURL("/admin");
   await page.getByRole("link", { name: /Check Youniverse links/ }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Franchise links" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Youniverse links" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Look for suggestions" })).toBeVisible();
 
+  await page.getByRole("link", { name: "Verified" }).click();
   const verified = page.getByRole("region", { name: "Recently verified" });
+  await expect(verified).toBeVisible();
   const leftover = verified.getByRole("button", { name: `Remove link: ${LINK}` });
   if (await leftover.isVisible()) {
     await leftover.click();
@@ -32,14 +34,13 @@ test("a reviewer links two titles, which then point at each other, and removes t
     await expect(leftover).toHaveCount(0);
   }
 
+  await page.getByRole("link", { name: "Link two titles" }).click();
   const form = page.getByRole("region", { name: "Link two titles yourself" });
   await form.getByLabel("First title URL").fill("http://localhost:3000/movies/604");
   await form.getByLabel("Second title URL").fill("/movies/603");
   await form.getByRole("radio", { name: "The first title is a sequel to the second" }).check();
   await form.getByRole("button", { name: "Link titles" }).click();
   await expect(form.getByRole("status")).toContainText("Linked.");
-  await expect(verified.getByRole("listitem")).toContainText([LINK]);
-
   await form.getByLabel("First title URL").fill("/movies/603");
   await form.getByLabel("Second title URL").fill("/movies/604");
   await form.getByRole("button", { name: "Link titles" }).click();
@@ -61,7 +62,8 @@ test("a reviewer links two titles, which then point at each other, and removes t
     "/movies/603",
   );
 
-  await page.goto("/admin/links");
+  await page.goto("/admin/links?view=verified");
+  await expect(verified.getByRole("listitem").filter({ hasText: LINK })).toBeVisible();
   await verified.getByRole("button", { name: `Remove link: ${LINK}` }).click();
   await confirm(page, "Remove");
   await expect(verified.getByText(LINK)).toHaveCount(0);

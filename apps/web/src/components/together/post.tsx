@@ -5,6 +5,7 @@ import { Thumb } from "@/components/media/artwork";
 import { Medium } from "@/components/media/medium";
 import { MemberName } from "@/components/member-name";
 import { TheirScore } from "@/components/people/their-score";
+import { Spoiler } from "@/components/title/spoiler";
 import { Avatar } from "@/components/ui/avatar";
 import { formatRating, pluralize } from "@/lib/format";
 import { activityPhrase } from "@/lib/library";
@@ -47,7 +48,7 @@ export function Post({ item }: { item: FeedItem }) {
           username={item.username}
           name={item.personName}
           picture={item.personPicture}
-          size={44}
+          size={40}
           linked
         />
         <div>
@@ -83,7 +84,7 @@ export function Post({ item }: { item: FeedItem }) {
         username={item.username}
         name={item.personName}
         picture={item.personPicture}
-        size={44}
+        size={40}
         linked
       />
       <div>
@@ -100,7 +101,9 @@ export function Post({ item }: { item: FeedItem }) {
           )}
         </Head>
         {item.kind === "review" && (
-          <blockquote className="post__quote line-clamp-4">“{item.body}”</blockquote>
+          <blockquote className="post__quote line-clamp-4">
+            <Spoiler kept={item.kept}>“{item.body}”</Spoiler>
+          </blockquote>
         )}
         <Media href={href}>
           <Thumb title={item} link={false} />

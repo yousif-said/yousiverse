@@ -73,11 +73,11 @@ test("a public profile shows what its owner made public and nothing private", as
   await visitor.goto(`/u/${username}`);
 
   await visitor
-    .getByRole("navigation", { name: "Filter library by type" })
+    .getByRole("navigation", { name: "Filter by medium" })
     .getByRole("link", { name: /^Games\s*, \d+$/ })
     .click();
   await expect(visitor).toHaveURL(`/u/${username}?type=game`);
-  await expect(visitor.getByText("Nothing in this library matches these filters")).toBeVisible();
+  await expect(visitor.getByText("Nothing matches these filters")).toBeVisible();
 
   await visitor.goto("/movies/603");
   await openReviews(visitor);

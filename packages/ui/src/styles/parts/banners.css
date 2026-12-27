@@ -179,7 +179,8 @@
     margin: -20px -20px -6px;
   }
 
-  .invite .banner {
+  .invite .banner,
+  .thread .banner {
     --pull: 26%;
     display: block;
     width: 84px;

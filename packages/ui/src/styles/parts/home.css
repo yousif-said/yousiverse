@@ -1,12 +1,4 @@
 @layer components {
-  .notes__kind + .notes__kind {
-    margin-top: 26px;
-  }
-  .notes__kind > .label {
-    display: block;
-    margin-bottom: 10px;
-  }
-
   /* The faint line Library draws between its shelves, between Home's sections too. */
   .home > .section ~ .section {
     margin-top: 30px;
@@ -49,7 +41,7 @@
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    font-size: 13px;
+    font-size: var(--fs-meta);
     font-weight: 600;
     color: var(--fg);
   }
@@ -67,11 +59,13 @@
     border-radius: var(--r-sm);
     transition: background 0.15s;
   }
-  .notes__item:hover {
-    background: var(--surface-2);
+  @media (hover: hover) {
+    .notes__item:hover {
+      background: var(--surface-2);
+    }
   }
   .notes__item-main {
-    font-size: 13.5px;
+    font-size: var(--fs-ui);
     font-weight: 550;
     color: var(--fg);
     overflow: hidden;
@@ -79,46 +73,8 @@
     white-space: nowrap;
   }
   .notes__item-sub {
-    font-size: 12.5px;
+    font-size: var(--fs-meta);
     color: var(--fg-3);
-  }
-
-  .door__media {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-top: 22px;
-  }
-  .door__features {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-    margin-top: 16px;
-  }
-  .door__feat {
-    display: flex;
-    flex-direction: column;
-    gap: 3px;
-    padding: 12px 14px;
-    border-radius: var(--r-md);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    font-size: 13px;
-    color: var(--fg-2);
-  }
-  .door__feat b {
-    color: var(--fg);
-    font-size: 14px;
-  }
-  .door__feat-ic {
-    display: inline-grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    border-radius: var(--r-sm);
-    background: var(--surface-2);
-    color: var(--fg);
-    margin-bottom: 4px;
   }
 
   .resume__main--blank {
@@ -151,7 +107,7 @@
     color: var(--fg-2);
   }
   .resume__line {
-    font-size: 15.5px;
+    font-size: var(--fs-read);
   }
   .resume__line .resume__name {
     color: var(--fg);
@@ -164,7 +120,7 @@
     height: 26px;
     padding: 0 9px 0 3px;
     border-radius: var(--r-sm);
-    font-size: 12px;
+    font-size: var(--fs-note);
     min-width: 0;
     max-width: 100%;
     overflow: hidden;
@@ -173,45 +129,17 @@
     width: 20px;
     height: 20px;
     border-radius: var(--r-xs);
-    font-size: 10px;
+    font-size: var(--fs-mark);
     flex: none;
   }
 
   .door .brand > span:where(:not(.logo)) {
     display: inline;
-    font-size: 25px;
+    font-size: var(--fs-head);
   }
 
   .brand--bare {
     padding: 0;
-  }
-  .door__points b {
-    color: var(--fg);
-  }
-
-  .door__form {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .door__form .input {
-    flex: 1 1 190px;
-    width: auto;
-    height: 50px;
-  }
-  .door__form .btn {
-    flex: 1 0 auto;
-  }
-
-  .sent__what {
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-
-  .door__credits {
-    max-width: 58ch;
-    line-height: 1.6;
   }
 
   .card__body {
@@ -271,18 +199,30 @@
   .card__acts .card__menu {
     margin-left: 0;
   }
-  .card__menu:hover,
   .card__menu:focus-visible,
   .card__menu[data-state="open"] {
     background: var(--surface-3);
     color: var(--fg);
     border-color: color-mix(in srgb, var(--fg) 22%, var(--line-strong));
   }
-  .card__menu[data-held],
-  .card__menu[data-held]:hover {
+  @media (hover: hover) {
+    .card__menu:hover {
+      background: var(--surface-3);
+      color: var(--fg);
+      border-color: color-mix(in srgb, var(--fg) 22%, var(--line-strong));
+    }
+  }
+  .card__menu[data-held] {
     background: var(--fg);
     border-color: var(--fg);
     color: var(--on-fg);
+  }
+  @media (hover: hover) {
+    .card__menu[data-held]:hover {
+      background: var(--fg);
+      border-color: var(--fg);
+      color: var(--on-fg);
+    }
   }
   /* On a card the menu sits on the artwork's corner, in place of the status mark it repeats. */
   .card {
@@ -309,33 +249,35 @@
       background 0.15s,
       transform 0.25s;
   }
-  .card .card__menu--status:is(:hover, :focus-visible, [data-state="open"]) {
+  .card .card__menu--status:is(:focus-visible, [data-state="open"]) {
     background: var(--ink-dark);
     color: var(--ink-light);
+  }
+  @media (hover: hover) {
+    .card .card__menu--status:hover {
+      background: var(--ink-dark);
+      color: var(--ink-light);
+    }
   }
   .card .card__menu--status[data-held] {
     border-color: var(--ink-light);
     background: var(--ink-light);
     color: var(--ink-dark);
   }
-  .card:has(.card__art:hover, .card__menu--status:hover) .card__menu--status {
-    transform: translateY(-3px);
-  }
-  .card:has(.card__menu--status:hover) .art {
-    transform: translateY(-3px);
+  @media (hover: hover) {
+    .card:has(.card__art:hover, .card__menu--status:hover) .card__menu--status {
+      transform: translateY(-3px);
+    }
+    .card:has(.card__menu--status:hover) .art {
+      transform: translateY(-3px);
+    }
   }
   .card:has(.card__menu--status) .art__check {
     display: none;
   }
-  @media (max-width: 640px) {
+  @media (max-width: 760px) {
     .home-panel {
       padding: 16px 14px;
-    }
-    .door__features {
-      gap: 8px;
-    }
-    .door__feat {
-      padding: 10px 12px;
     }
   }
 }

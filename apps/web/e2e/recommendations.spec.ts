@@ -27,15 +27,32 @@ test("suggests titles like one rated highly, and none before anything is rated",
   );
 
   await page.goto("/recommendations");
-  const row = page.getByRole("region", { name: "More by Susanna Clarke Piranesi 8.5" });
+  const row = page.getByRole("region", { name: "More by Susanna Clarke Piranesi" });
   await expect(row.getByRole("link", { name: "Piranesi" })).toHaveAttribute(
     "href",
     "/books/OL20893680W",
   );
+  await expect(row.getByTitle("Your rating")).toContainText("8.5");
   await expect(row.getByRole("article")).toHaveCount(3);
   await expect(row.getByRole("article").filter({ hasText: "Piranesi" })).toHaveCount(0);
   await row.getByRole("link", { name: /Jonathan Strange and Mr\. Norrell/ }).click();
   await expect(page).toHaveURL("/books/OL5703422W");
+});
+
+test("opens all of a row, a page at a time, and comes back to the same place", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/movies/603");
+  await rate(page, 6);
+
+  await page.goto("/recommendations");
+  await page.getByRole("link", { name: "See all from The Matrix" }).click();
+  await expect(page).toHaveURL(/\/recommendations\?show=[0-9a-f-]{36}$/);
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Because you rated The Matrix" }),
+  ).toBeVisible();
+  await expect(page.getByRole("article").nth(6)).toBeVisible();
+  await page.getByRole("main").getByRole("link", { name: "For you" }).click();
+  await expect(page).toHaveURL("/recommendations");
 });
 
 test("hides a suggestion, and puts it back from the list of hidden titles", async ({ page }) => {
@@ -44,7 +61,7 @@ test("hides a suggestion, and puts it back from the list of hidden titles", asyn
   await rate(page, 6);
 
   await page.goto("/recommendations");
-  const row = page.getByRole("region", { name: "More by Susanna Clarke Piranesi 8.5" });
+  const row = page.getByRole("region", { name: "More by Susanna Clarke Piranesi" });
   await expect(row.getByRole("article")).toHaveCount(3);
   await andStore(
     page,
@@ -54,7 +71,7 @@ test("hides a suggestion, and puts it back from the list of hidden titles", asyn
   await expect(row.getByRole("article")).toHaveCount(2);
   await expect(row.getByRole("article").filter({ hasText: "Jonathan Strange" })).toHaveCount(0);
 
-  await page.getByRole("link", { name: "Hidden recommendations" }).click();
+  await page.getByRole("link", { name: "Hidden suggestions" }).click();
   await expect(page).toHaveURL("/recommendations/hidden");
   const hidden = page.getByRole("main").getByRole("listitem");
   await expect(hidden).toHaveCount(1);

@@ -35,7 +35,7 @@ function useAlerts() {
       setProblem(
         message && EXPLAINED.includes(data?.code ?? "")
           ? message
-          : "That did not go through. Check your connection and try again.",
+          : "Couldn't change the alert. Try again.",
       );
       return false;
     }
@@ -139,7 +139,7 @@ export function PriceAlert({ mediaId, alert, suggestedCents }: PriceProps) {
 
   return (
     <>
-      {fieldOpen ? (
+      {choosing || !alert ? (
         <form className="offers__price" onSubmit={setChosen}>
           <label htmlFor={fieldId}>Alert me when the price is at or below</label>
           <Input
@@ -169,18 +169,16 @@ export function PriceAlert({ mediaId, alert, suggestedCents }: PriceProps) {
         </form>
       ) : (
         <div className="offers__price">
-          {alert && (
-            <button
-              type="button"
-              className="btn btn--sm btn--primary"
-              aria-pressed="true"
-              aria-disabled={alerts.busy || undefined}
-              onClick={() => alerts.remove(alert.id, "Price alert removed")}
-            >
-              <Icon name="check" size="sm" />
-              Alert on at {formatPrice(alert.targetCents)}
-            </button>
-          )}
+          <button
+            type="button"
+            className="btn btn--sm btn--primary"
+            aria-pressed="true"
+            aria-disabled={alerts.busy || undefined}
+            onClick={() => alerts.remove(alert.id, "Price alert removed")}
+          >
+            <Icon name="check" size="sm" />
+            Alert at {formatPrice(alert.targetCents)}
+          </button>
           <button
             ref={chooser}
             type="button"

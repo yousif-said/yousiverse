@@ -1,0 +1,158 @@
+@layer components {
+  .credit--lead {
+    display: grid;
+    gap: 12px;
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+  }
+  .credit--lead p {
+    color: var(--fg-2);
+  }
+  .credits {
+    display: grid;
+    margin-top: 28px;
+  }
+  .credits li {
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+    color: var(--fg-2);
+  }
+  .credits li:first-child {
+    border-top: 0;
+  }
+  .credits__name {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    color: var(--fg);
+    font-weight: 600;
+  }
+
+  .credits__mark {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--r-sm);
+    background: #fff;
+  }
+
+  .points {
+    max-width: 66ch;
+    padding-left: 20px;
+    list-style: disc;
+    color: var(--fg-2);
+    font-size: var(--fs-body);
+    line-height: 1.6;
+  }
+  .points li + li {
+    margin-top: 6px;
+  }
+
+  .ph {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+    margin-bottom: 28px;
+  }
+  .ph__text {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  .ph__actions {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .crumb {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    margin-bottom: 10px;
+    padding: 0 12px 0 9px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--fg-2);
+    font-size: var(--fs-meta);
+    font-weight: 500;
+    transition:
+      color 0.15s,
+      background 0.15s,
+      border-color 0.15s;
+  }
+  @media (hover: hover) {
+    .crumb:hover {
+      color: var(--fg);
+      background: var(--surface-2);
+      border-color: var(--line-strong);
+    }
+  }
+
+  .label:has(> .i) {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .section {
+    margin-top: 56px;
+  }
+
+  .section--tight {
+    margin-top: 30px;
+  }
+
+  .crumb + :is(.ph, .episode) {
+    margin-top: 14px;
+  }
+  .sh {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+  .sh__more {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: var(--fs-ui);
+    font-weight: 600;
+    color: var(--fg-2);
+    white-space: nowrap;
+  }
+  @media (hover: hover) {
+    .sh__more:hover {
+      color: var(--fg);
+    }
+  }
+  .sh__lead {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .sh .label + .d3 {
+    margin-top: 4px;
+  }
+  .sh__sub {
+    color: var(--fg-3);
+    font-size: var(--fs-ui);
+    margin-top: 4px;
+  }
+
+  /* A line under a section's heading, across the page. A box of its own, and the Library's
+     status groups, are already set apart. */
+  .sh:not(:is(.lgroup, .panel, .home-panel, .fy-studio) .sh) {
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line-mid);
+  }
+}

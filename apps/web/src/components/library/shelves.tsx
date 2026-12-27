@@ -11,6 +11,8 @@ type Props = {
   entries: LibraryListEntry[];
   status?: LibraryStatus;
   today: string;
+  more: LibraryStatus[];
+  allHref: (status: LibraryStatus) => string;
 };
 
 function EntryMeta({ entry, today }: { entry: LibraryListEntry; today: string }) {
@@ -33,8 +35,8 @@ function EntryMeta({ entry, today }: { entry: LibraryListEntry; today: string })
           type={entry.type}
           title={entry.title}
           releaseDate={entry.releaseDate}
+          releaseYear={entry.releaseYear}
           status={entry.status}
-          rating={entry.rating}
         />
       </span>
     </>
@@ -47,7 +49,7 @@ function cards(entries: LibraryListEntry[], today: string) {
   ));
 }
 
-export function LibraryShelves({ entries, status, today }: Props) {
+export function LibraryShelves({ entries, status, today, more, allHref }: Props) {
   if (status) return <Wall>{cards(entries, today)}</Wall>;
 
   return SHELF_ORDER.map((group) => {
@@ -68,6 +70,7 @@ export function LibraryShelves({ entries, status, today }: Props) {
               {STATUS_LABELS[group]}
             </span>
           }
+          more={more.includes(group) ? { href: allHref(group), label: "See all" } : undefined}
         />
         <Shelf>{cards(onShelf, today)}</Shelf>
       </section>

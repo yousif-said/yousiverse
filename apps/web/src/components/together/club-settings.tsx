@@ -102,7 +102,7 @@ export function ClubSettings({ club, inviteLink }: Props) {
         </button>
       </DialogTrigger>
       <DialogContent>
-        <ClubForm heading="Edit club" club={club} submitLabel="Save changes" save={save}>
+        <ClubForm heading="Edit club" club={club} submitLabel="Save" save={save}>
           <ClubPicturePicker
             clubId={club.id}
             currentPicture={club.picture}

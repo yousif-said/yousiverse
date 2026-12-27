@@ -13,12 +13,13 @@ export default function AppleIcon() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: "#0b0b0d",
+        // An iPhone paints anything see-through black.
+        background: "#f3f2ee",
       }}
     >
       {/* biome-ignore lint/performance/noImgElement: drawn into a picture, not served to a browser. */}
       <img
-        src={`data:image/svg+xml;utf8,${encodeURIComponent(logoSvg({ stroke: 4.5, aura: 10.5 }))}`}
+        src={`data:image/svg+xml;utf8,${encodeURIComponent(logoSvg({ stroke: 4.5, aura: 10.5, glass: false }))}`}
         width={152}
         height={152}
         alt=""

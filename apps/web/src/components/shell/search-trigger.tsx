@@ -14,7 +14,6 @@ export function SearchTrigger() {
     >
       <Icon name="search" />
       <span>Search</span>
-      <span className="kbd">⌘K</span>
     </button>
   );
 }

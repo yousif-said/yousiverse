@@ -64,7 +64,7 @@ export function ClubForm({ heading, club, submitLabel, save, children }: Props) 
         pictureDrawing: club ? undefined : pictureDrawing,
       });
     } catch (error) {
-      setProblem(problemFrom(error, "The club could not be saved. Check the name and try again."));
+      setProblem(problemFrom(error, "Couldn't save the club. Try again."));
     } finally {
       setIsSaving(false);
     }

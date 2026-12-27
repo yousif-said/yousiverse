@@ -45,7 +45,10 @@ type Props = {
   onEscape?: () => void;
   ref?: React.Ref<HTMLDivElement>;
   className?: string;
+  /** Drawn behind the ruler, as part of the slider. */
   children?: React.ReactNode;
+  /** Anything that can be pressed: beside the slider, never inside it. */
+  above?: React.ReactNode;
 };
 
 export function RatingScale({
@@ -56,6 +59,7 @@ export function RatingScale({
   ref,
   className,
   children,
+  above,
 }: Props) {
   const [dragging, setDragging] = useState(false);
   const rated = value !== null;
@@ -92,7 +96,7 @@ export function RatingScale({
     onChange(next);
   }
 
-  return (
+  const slider = (
     <div
       ref={ref}
       className={className ? `dial__scale ${className}` : "dial__scale"}
@@ -118,6 +122,13 @@ export function RatingScale({
         hidden={!rated}
         style={{ left: percentAlong(value ?? MAX_RATING / 2) }}
       />
+    </div>
+  );
+  if (!above) return slider;
+  return (
+    <div className="dial__track">
+      {slider}
+      {above}
     </div>
   );
 }

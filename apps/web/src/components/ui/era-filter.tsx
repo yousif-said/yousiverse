@@ -20,7 +20,10 @@ export function EraFilter({ chosen, hrefs }: Props) {
   const current = ERAS.find((era) => era.slug === chosen);
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="btn btn--soft btn--sm" aria-label="Filter by release date">
+      <DropdownMenuTrigger
+        className="btn btn--soft btn--sm"
+        aria-label={`Released: ${current?.label ?? "Any time"}`}
+      >
         <Icon name="calendar" size="sm" />
         {current?.label ?? "Released"}
         <Icon name="chev-d" size="sm" />

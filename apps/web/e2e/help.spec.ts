@@ -59,7 +59,7 @@ test("opens the tour by itself once on Home, and leads back to it after trying a
   await tour.getByRole("link", { name: "Open your library" }).click();
   await expect(page).toHaveURL("/library");
   await expect(tour).toBeHidden();
-  const back = page.getByRole("button", { name: "Back to the tour · step 2 of 11" });
+  const back = page.getByRole("button", { name: "Back to the tour · step 2" });
   await back.click();
   await expect(tour.getByRole("heading", { name: "Your library" })).toBeVisible();
   await expect(back).toBeHidden();

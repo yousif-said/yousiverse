@@ -103,23 +103,18 @@ export default async function ChooseCreatorsPage({ searchParams }: PageProps<"/a
       <Crumb href="/admin">Moderation</Crumb>
       <PageHeader
         title="Creators"
-        eyebrow={
-          <span className="label">
-            <Icon name="shield" size="sm" /> Reviewers only
-          </span>
-        }
-        lede="Creators on the Youniverses page"
+        lede="Whoever you add is shown to everyone on the Youniverses page"
       />
-      <form action="/admin/creators" className="field" style={{ maxWidth: 420 }}>
+      <form action="/admin/creators" className="field askbar">
         <label htmlFor="creator-q">Add a creator</label>
-        <div style={{ display: "flex", gap: 10 }}>
+        <div className="askbar__row">
           <Input
             id="creator-q"
             name="q"
             required
             maxLength={100}
             defaultValue={query}
-            placeholder="Name"
+            placeholder="Search by name"
             autoComplete="off"
           />
           <button type="submit" className="btn btn--soft">
@@ -128,22 +123,26 @@ export default async function ChooseCreatorsPage({ searchParams }: PageProps<"/a
         </div>
       </form>
       {query && (
-        <div className="section--tight">
-          <Suspense key={query}>
+        <div className="panel askbar__found">
+          <Suspense key={query} fallback={<p className="hint">Searching…</p>}>
             <Found query={query} chosen={chosen} />
           </Suspense>
         </div>
       )}
 
-      {creators.length > 0 && (
+      {creators.length === 0 ? (
+        <div className="empty">
+          <p>No creators chosen yet</p>
+        </div>
+      ) : (
         <section className="section" aria-labelledby="chosen-h">
-          <SectionHead id="chosen-h" title={pluralize(creators.length, "creator")} />
-          <ul>
+          <SectionHead id="chosen-h" title="Chosen" sub={pluralize(creators.length, "creator")} />
+          <ul className="chosen">
             {creators.map((creator) => (
               <CreatorRow
                 key={`${creator.kind}:${creator.id}`}
                 creator={creator}
-                line={tradeOf(creator.knownFor) ?? "Creator"}
+                line={`${tradeOf(creator.knownFor) ?? "Creator"} · ${pluralize(creator.titles, "title")}`}
               >
                 <RemoveCreatorButton kind={creator.kind} id={creator.id} name={creator.name} />
               </CreatorRow>

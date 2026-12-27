@@ -4,6 +4,7 @@ import { expect, test } from "./test";
 const SOME_ID = "0b0e7a52-2d0a-4d3e-9a43-0d6f3f1f6a11";
 
 const INSIDE = [
+  "/suspended",
   "/library",
   "/calendar",
   "/search?q=matrix",

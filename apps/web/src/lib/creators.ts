@@ -1,23 +1,6 @@
 export type CreatorKind = "person" | "author";
 
-const TRADES: Record<string, string> = {
-  Directing: "Director",
-  Acting: "Actor",
-  Writing: "Writer",
-  Production: "Producer",
-  Creator: "Creator",
-  Author: "Author",
-};
-
-export function tradeOf(knownFor: string | null): string | null {
-  return knownFor ? (TRADES[knownFor] ?? null) : null;
-}
-
-export function creatorLine(person: { knownFor: string | null; titles: string[] }): string {
-  return [tradeOf(person.knownFor) ?? "Creator", person.titles.slice(0, 2).join(", ")]
-    .filter(Boolean)
-    .join(" · ");
-}
+export { creatorLine, tradeOf } from "@yousiverse/api/words";
 
 export function creatorPath(kind: CreatorKind, id: string): string {
   return `/creators/${kind}/${encodeURIComponent(id)}`;

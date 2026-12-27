@@ -57,7 +57,7 @@ export function ClubTile({ club, joined }: Props) {
           <AccessChip access={club.access} />
           <span className="avs">
             {club.members.map(({ username, name, picture }) => (
-              <Avatar key={username} username={username} name={name} picture={picture} size={22} />
+              <Avatar key={username} username={username} name={name} picture={picture} size={20} />
             ))}
           </span>
           <span>{pluralize(club.memberCount, "member")}</span>

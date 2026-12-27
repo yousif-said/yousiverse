@@ -5,10 +5,13 @@ import { DrawnAvatar, drawingHue } from "@/components/people/drawn-avatars";
 import { hueOf } from "@/lib/hue";
 import { profilePath } from "@/lib/profile";
 
+/** In a line of small print, a dense row, a row, a card, and a page of its own. */
+type AvatarSize = 20 | 28 | 40 | 64 | 96;
+
 type Props = {
   username: string | null | undefined;
   name?: string | null;
-  size?: number;
+  size?: AvatarSize;
   title?: string;
   picture?: string | null;
   linked?: boolean;

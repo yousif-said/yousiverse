@@ -6,15 +6,7 @@ import { type ComingUpEntry, episodeLabel, weekdayDate } from "@/lib/home";
 import type { LibraryStatus } from "@/lib/library";
 import { getMarks } from "@/lib/marks";
 
-function EntryCard({
-  entry,
-  status,
-  rating,
-}: {
-  entry: ComingUpEntry;
-  status?: LibraryStatus;
-  rating: number | null;
-}) {
+function EntryCard({ entry, status }: { entry: ComingUpEntry; status?: LibraryStatus }) {
   const meta = (
     <>
       {entry.kind === "episode" ? (
@@ -31,8 +23,8 @@ function EntryCard({
           type={entry.title.type}
           title={entry.title.title}
           releaseDate={entry.title.releaseDate}
+          releaseYear={entry.title.releaseYear}
           status={status}
-          rating={rating}
         />
       </span>
     </>
@@ -57,7 +49,6 @@ export async function ComingUp({ entries }: { entries: ComingUpEntry[] }) {
             key={entry.title.mediaId}
             entry={entry}
             status={marks.status.get(entry.title.mediaId)}
-            rating={marks.rating.get(entry.title.mediaId) ?? null}
           />
         ))}
       </Shelf>

@@ -1,3 +1,4 @@
+import "@yousiverse/ui/door.css";
 import { signInMethods } from "@yousiverse/auth";
 import Link from "next/link";
 import { Artwork } from "@/components/media/artwork";
@@ -8,6 +9,27 @@ import { wallColumns } from "@/lib/home";
 import { getQueryClient, trpc } from "@/trpc/server";
 
 const WALL_COLUMNS = 4;
+
+const SITE = "https://yousiverse.com";
+const ABOUT_THE_SITE = JSON.stringify({
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": `${SITE}/#organization`,
+      name: "Yousiverse",
+      url: `${SITE}/`,
+      logo: `${SITE}/icons/logo-512.png`,
+    },
+    {
+      "@type": "WebSite",
+      "@id": `${SITE}/#website`,
+      name: "Yousiverse",
+      url: `${SITE}/`,
+      publisher: { "@id": `${SITE}/#organization` },
+    },
+  ],
+});
 
 async function Wall() {
   const titles = await getQueryClient().fetchQuery(trpc.home.wall.queryOptions());
@@ -30,6 +52,7 @@ async function Wall() {
 export function Door({ redirectTo }: { redirectTo: string }) {
   return (
     <div className="door">
+      <script type="application/ld+json">{ABOUT_THE_SITE}</script>
       <div className="door__copy">
         <Link className="brand brand--bare" href="/">
           <Logo large />

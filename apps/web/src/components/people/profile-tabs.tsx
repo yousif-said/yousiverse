@@ -1,32 +1,28 @@
 import Link from "next/link";
-import { PhoneFilters } from "@/components/library/phone-filters";
+import { LibraryFilters } from "@/components/library/library-filters";
 import { Thumb } from "@/components/media/artwork";
 import { Medium } from "@/components/media/medium";
+import { Score } from "@/components/media/score";
 import { StatusMenu } from "@/components/media/status-menu";
 import { TitleCard, Wall } from "@/components/media/title-card";
 import { Spoiler } from "@/components/title/spoiler";
 import { ClubTile } from "@/components/together/club-tile";
 import { ListTile } from "@/components/together/list-tile";
-import { LinkSegmented } from "@/components/ui/link-tabs";
+import { Avatar } from "@/components/ui/avatar";
 import { Reactions } from "@/components/ui/reactions";
 import { ShowMore } from "@/components/ui/show-more";
-import { SortMenu } from "@/components/ui/sort-menu";
 import { agoLabel, dayOf } from "@/lib/days";
 import { formatRating } from "@/lib/format";
-import { LIBRARY_STATUSES, type LibraryStatus, STATUS_LABELS, statusLabel } from "@/lib/library";
+import { episodeLabel } from "@/lib/home";
+import { type LibraryStatus, statusLabel } from "@/lib/library";
+import type { filtersFrom } from "@/lib/library-view";
 import { getMarks } from "@/lib/marks";
-import { MEDIA, type MediaType, mediaPath } from "@/lib/media";
-import {
-  PROFILE_SORT_LABELS,
-  PROFILE_SORTS,
-  PROFILE_STEP,
-  type ProfileSort,
-  type ProfileTab,
-  profilePath,
-  profileTabPath,
-} from "@/lib/profile";
+import { type MediaType, mediaPath } from "@/lib/media";
+import { PROFILE_STEP, type ProfileTab, profilePath } from "@/lib/profile";
 import { getQueryClient, trpc } from "@/trpc/server";
 import { TheirScore } from "./their-score";
+
+type Person = { username: string; name: string; picture: string | null };
 
 type Owner = {
   username: string;
@@ -34,40 +30,34 @@ type Owner = {
   asOthers?: true;
 };
 
-type LibraryProps = Owner & {
+type Filters = ReturnType<typeof filtersFrom>;
+
+type LibraryProps = Omit<Owner, "username"> & {
+  owner: Person;
   canEditStatus?: boolean;
-  type?: MediaType;
-  status?: LibraryStatus;
-  sort?: ProfileSort;
+  filters: Filters;
   show?: number;
 };
 
 type TabAsked = {
   username: string;
   asOthers?: true;
-  type?: MediaType;
-  status?: LibraryStatus;
-  sort?: ProfileSort;
+  filters: Filters;
   show?: number;
 };
+
+type Owned = Pick<TabAsked, "username" | "asOthers">;
 
 const limitFor = (show?: number) => (show ?? PROFILE_STEP) + 1;
 
 const tabQueries = {
-  library: ({ username, asOthers, type, status, sort, show }: TabAsked) =>
-    trpc.profiles.library.queryOptions({
-      username,
-      asOthers,
-      type,
-      status,
-      sort,
-      limit: limitFor(show),
-    }),
-  reviews: ({ username, asOthers, show }: TabAsked) =>
+  library: ({ username, asOthers, filters, show }: TabAsked) =>
+    trpc.profiles.library.queryOptions({ username, asOthers, ...filters, limit: limitFor(show) }),
+  reviews: ({ username, asOthers, show }: Omit<TabAsked, "filters">) =>
     trpc.profiles.reviews.queryOptions({ username, asOthers, limit: limitFor(show) }),
-  lists: ({ username, asOthers }: TabAsked) =>
+  lists: ({ username, asOthers }: Owned) =>
     trpc.profiles.lists.queryOptions({ username, asOthers }),
-  clubs: ({ username, asOthers }: TabAsked) =>
+  clubs: ({ username, asOthers }: Owned) =>
     trpc.profiles.clubs.queryOptions({ username, asOthers }),
 };
 
@@ -89,101 +79,94 @@ export function prefetchTab(tab: ProfileTab, asked: TabAsked): void {
   }
 }
 
+type EntryMetaProps = {
+  entry: { type: MediaType; status: LibraryStatus; rating: number | null };
+  owner: Person;
+  isOwner: boolean;
+};
+
+type MineProps = { status: LibraryStatus; rating: number | undefined; type: MediaType };
+
+/** Whose status and rating a card shows: theirs under their picture, the viewer's own beside "You". */
+function EntryMeta({ entry, owner, isOwner }: EntryMetaProps) {
+  const theirs = (
+    <>
+      <TheirScore value={entry.rating} username={owner.username} mine={isOwner} />
+      <span>{statusLabel(entry.status, entry.type)}</span>
+    </>
+  );
+  if (isOwner) {
+    return (
+      <>
+        <Medium type={entry.type} label={false} />
+        {theirs}
+      </>
+    );
+  }
+  return (
+    <>
+      <Avatar
+        username={owner.username}
+        name={owner.name}
+        picture={owner.picture}
+        size={20}
+        title={`@${owner.username}'s rating and status`}
+      />
+      <span className="sr-only">{owner.username}: </span>
+      {theirs}
+    </>
+  );
+}
+
+function Mine({ status, rating, type }: MineProps) {
+  return (
+    <>
+      You: <Score value={rating} /> {statusLabel(status, type)}
+    </>
+  );
+}
+
 export async function ProfileLibrary({
-  username,
+  owner,
   isOwner,
   asOthers,
   canEditStatus = false,
-  type,
-  status,
-  sort = "rating",
+  filters,
   show,
 }: LibraryProps) {
+  const { username } = owner;
+  const { type, status, genre, era, sort } = filters;
   const shown = show ?? PROFILE_STEP;
   const queryClient = getQueryClient();
-  const [found, stats] = await Promise.all([
-    queryClient.fetchQuery(tabQueries.library({ username, asOthers, type, status, sort, show })),
+  const [found, stats, genres] = await Promise.all([
+    queryClient.fetchQuery(tabQueries.library({ username, asOthers, filters, show })),
     queryClient.fetchQuery(trpc.profiles.stats.queryOptions({ username, asOthers })),
+    queryClient.fetchQuery(trpc.profiles.genres.queryOptions({ username, asOthers, type })),
   ]);
   const entries = found.slice(0, shown);
-  const viewerMarks =
+  const marks =
     canEditStatus && !isOwner ? await getMarks(entries.map((entry) => entry.mediaId)) : null;
-  const filtered = Boolean(type || status);
+  const filtered = Boolean(type || status || genre || era);
 
   return (
     <>
-      <PhoneFilters
-        chosen={[
-          ...(type ? [MEDIA[type].label] : []),
-          ...(status ? [STATUS_LABELS[status]] : []),
-          ...(sort === "rating" ? [] : [PROFILE_SORT_LABELS[sort]]),
-        ]}
-      >
-        <div className="toolbar toolbar--first">
-          <div className="toolbar__group max-w-full min-w-0">
-            <LinkSegmented
-              small
-              label="Filter library by type"
-              choices={[
-                {
-                  href: profilePath(username, undefined, status, undefined, asOthers, sort),
-                  label: "Everything",
-                  current: !type,
-                },
-                ...stats.media.map((medium) => ({
-                  href: profilePath(username, medium.type, status, undefined, asOthers, sort),
-                  label: MEDIA[medium.type].label,
-                  count: medium.titles,
-                  current: medium.type === type,
-                  icon: MEDIA[medium.type].icon,
-                  iconClassName: medium.type === type ? undefined : `c-${medium.type}`,
-                })),
-              ]}
-            />
-            <LinkSegmented
-              small
-              label="Filter library by status"
-              choices={[
-                {
-                  href: profilePath(username, type, undefined, undefined, asOthers, sort),
-                  label: "Any status",
-                  current: !status,
-                },
-                ...LIBRARY_STATUSES.map((option) => ({
-                  href: profilePath(username, type, option, undefined, asOthers, sort),
-                  label: STATUS_LABELS[option],
-                  current: option === status,
-                })),
-              ]}
-            />
-          </div>
-          <div className="toolbar__group max-w-full min-w-0">
-            <SortMenu
-              label="Sort library"
-              chosen={sort}
-              choices={PROFILE_SORTS.map((option) => ({
-                value: option,
-                label: PROFILE_SORT_LABELS[option],
-                href: profilePath(username, type, status, undefined, asOthers, option),
-              }))}
-            />
-          </div>
-        </div>
-      </PhoneFilters>
+      <LibraryFilters
+        chosen={filters}
+        hrefFor={(change) => profilePath(username, { ...filters, asOthers, ...change })}
+        types={stats.media.map((medium) => ({ type: medium.type, count: medium.titles }))}
+        genres={genres}
+        ratingLabel={isOwner ? "Your rating" : "Their rating"}
+      />
       {entries.length === 0 ? (
         <div className="empty">
-          <p>
-            {filtered
-              ? "Nothing in this library matches these filters"
-              : "Nothing in this library yet"}
-          </p>
+          <p>{filtered ? "Nothing matches these filters" : "Nothing in this library yet"}</p>
           {filtered ? (
             <Link
               className="btn btn--soft btn--sm"
-              href={profilePath(username, undefined, undefined, undefined, asOthers, sort)}
+              href={profilePath(username, { asOthers, sort })}
               scroll={false}
             >
-              Show the whole library
+              Show everything
             </Link>
           ) : (
             isOwner && (
@@ -195,39 +178,47 @@ export async function ProfileLibrary({
         </div>
       ) : (
         <Wall>
-          {entries.map((entry) => (
-            <TitleCard
-              key={entry.mediaId}
-              title={entry}
-              status={isOwner ? undefined : viewerMarks?.status.get(entry.mediaId)}
-              meta={
-                <>
-                  {!type && <Medium type={entry.type} label={false} />}
-                  <TheirScore value={entry.rating} username={username} mine={isOwner} />
-                  <span>{statusLabel(entry.status, entry.type)}</span>
-                  {canEditStatus && (
-                    <span className="card__acts">
-                      <StatusMenu
-                        mediaId={entry.mediaId}
-                        type={entry.type}
-                        title={entry.title}
-                        releaseDate={entry.releaseDate}
-                        status={isOwner ? entry.status : viewerMarks?.status.get(entry.mediaId)}
-                        rating={
-                          isOwner ? entry.rating : (viewerMarks?.rating.get(entry.mediaId) ?? null)
-                        }
-                      />
-                    </span>
-                  )}
-                </>
-              }
-            />
-          ))}
+          {entries.map((entry) => {
+            const mine = isOwner ? entry.status : marks?.status.get(entry.mediaId);
+            return (
+              <TitleCard
+                key={entry.mediaId}
+                title={entry}
+                meta={
+                  <>
+                    <EntryMeta entry={entry} owner={owner} isOwner={isOwner} />
+                    {canEditStatus && (
+                      <span className="card__acts">
+                        <StatusMenu
+                          mediaId={entry.mediaId}
+                          type={entry.type}
+                          title={entry.title}
+                          releaseDate={entry.releaseDate}
+                          releaseYear={entry.releaseYear}
+                          status={mine}
+                        />
+                      </span>
+                    )}
+                  </>
+                }
+                why={
+                  !isOwner &&
+                  mine && (
+                    <Mine
+                      status={mine}
+                      rating={marks?.rating.get(entry.mediaId)}
+                      type={entry.type}
+                    />
+                  )
+                }
+              />
+            );
+          })}
         </Wall>
       )}
       {found.length > shown && (
         <ShowMore
-          href={profilePath(username, type, status, shown + PROFILE_STEP, asOthers, sort)}
+          href={profilePath(username, { ...filters, asOthers, show: shown + PROFILE_STEP })}
         />
       )}
     </>
@@ -253,7 +244,7 @@ export async function ProfileReviews({
 
   return (
     <>
-      <ul style={{ maxWidth: 760 }}>
+      <ul className="review-list">
         {reviews.map((review) => {
           const { episode } = review;
           const titlePath = mediaPath(review.type, review.providerId);
@@ -275,7 +266,7 @@ export async function ProfileReviews({
                 </div>
                 <div className="review__when">
                   <Medium type={review.type} /> ·{" "}
-                  {episode && `Season ${episode.seasonNumber}, episode ${episode.episodeNumber} · `}
+                  {episode && `${episodeLabel(episode.seasonNumber, episode.episodeNumber)} · `}
                   {agoLabel(dayOf(new Date(review.createdAt)))}
                 </div>
               </div>
@@ -304,7 +295,9 @@ export async function ProfileReviews({
         })}
       </ul>
       {found.length > shown && (
-        <ShowMore href={profileTabPath(username, "reviews", shown + PROFILE_STEP, asOthers)} />
+        <ShowMore
+          href={profilePath(username, { tab: "reviews", show: shown + PROFILE_STEP, asOthers })}
+        />
       )}
     </>
   );

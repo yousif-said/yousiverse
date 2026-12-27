@@ -4,8 +4,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { BecauseRowsPlaceholder } from "@/components/find/because-rows";
 import { StatusMenu } from "@/components/media/status-menu";
-import { Shelf, TitleCard, YearMeta } from "@/components/media/title-card";
-import { getViewer } from "@/components/shell/viewer";
+import { Shelf, TitleCard, Wall, YearMeta } from "@/components/media/title-card";
+import { getMe } from "@/components/shell/viewer";
 import { FriendPicker } from "@/components/suggest/friend-picker";
 import { HideSuggestion } from "@/components/suggest/hide-suggestion";
 import { EraFilter } from "@/components/ui/era-filter";
@@ -13,6 +13,7 @@ import { FilterToggle } from "@/components/ui/filter-toggle";
 import { GenreFilter, genreNamed } from "@/components/ui/genre-filter";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
+import { Pager, pageFrom } from "@/components/ui/pager";
 import { SectionHead } from "@/components/ui/section-head";
 import { TypeFilter } from "@/components/ui/type-filter";
 import { eraHrefs } from "@/lib/eras";
@@ -20,8 +21,10 @@ import {
   alreadyLabel,
   chosenFrom,
   type ForUsFilters,
+  type ForUsPart,
   forUsPath,
   namesOf,
+  partFrom,
   seenFrom,
   wantedByLabel,
   withMeFrom,
@@ -38,6 +41,8 @@ export const metadata: Metadata = {
   description: "Picks for you and your friends that none of you have finished",
 };
 
+const MAX_PAGES = 20;
+
 export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) {
   const params = await searchParams;
   const asked = chosenFrom(params.with);
@@ -46,13 +51,15 @@ export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) 
   const seen = seenFrom(params.seen);
   const genreAsked = typeof params.genre === "string" ? params.genre : undefined;
   const era = isEra(params.era) ? params.era : undefined;
+  const all = partFrom(params.show);
+  const page = pageFrom(params.page, MAX_PAGES);
   await requireSession(
-    withTypes(forUsPath(asked, withMe, { genre: genreAsked, seen, era }), types),
+    withTypes(forUsPath(asked, withMe, { genre: genreAsked, seen, era, all, page }), types),
   );
   const queryClient = getQueryClient();
   const [friends, viewer, known] = await Promise.all([
     queryClient.fetchQuery(trpc.recommendations.friends.queryOptions()),
-    getViewer(),
+    getMe(),
     queryClient.fetchQuery(trpc.discover.genres.queryOptions({})),
   ]);
   const chosen = asked.filter((name) => friends.some((friend) => friend.username === name));
@@ -110,10 +117,15 @@ export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) 
             />
           </div>
           <Suspense
-            key={`${chosen.join(",")}/${types.join(",")}/${withMe}/${genre}/${seen}/${era}`}
+            key={`${chosen.join(",")}/${types.join(",")}/${withMe}/${genre}/${seen}/${era}/${all}/${page}`}
             fallback={<BecauseRowsPlaceholder />}
           >
-            <Together chosen={chosen} types={types} withMe={withMe} filters={filters} />
+            <Together
+              chosen={chosen}
+              types={types}
+              withMe={withMe}
+              filters={{ ...filters, all, page }}
+            />
           </Suspense>
         </>
       )}
@@ -157,13 +169,19 @@ async function Together({
   withMe: boolean;
   filters: ForUsFilters;
 }) {
-  const [{ wanted, behind, suggested, genres, withoutFavourites, incomplete }, viewer] =
-    await Promise.all([
-      getQueryClient().fetchQuery(
-        trpc.recommendations.forUs.queryOptions({ usernames: chosen, types, withMe, ...filters }),
-      ),
-      getViewer(),
-    ]);
+  const { all, page = 1, ...narrowed } = filters;
+  const [found, viewer] = await Promise.all([
+    getQueryClient().fetchQuery(
+      trpc.recommendations.forUs.queryOptions({ usernames: chosen, types, withMe, ...filters }),
+    ),
+    getMe(),
+  ]);
+  const { wanted, behind, moreWanted, suggested, moreSuggested } = found;
+  const { genres, withoutFavourites, incomplete } = found;
+  const pathTo = (more: ForUsFilters) =>
+    withTypes(forUsPath(chosen, withMe, { ...narrowed, ...more }), types);
+  const seeAll = (part: ForUsPart) => ({ href: pathTo({ all: part }), label: "See all" });
+  const Cards = all ? Wall : Shelf;
   const marks = await getMarks([...wanted, ...behind].map((title) => title.mediaId));
   const genreFilter = (
     <div className="toolbar toolbar--first mt-4">
@@ -172,15 +190,10 @@ async function Together({
           <GenreFilter
             genres={genres}
             chosen={filters.genre}
-            hrefFor={(genre) => withTypes(forUsPath(chosen, withMe, { ...filters, genre }), types)}
+            hrefFor={(genre) => pathTo({ all, genre })}
           />
         )}
-        <EraFilter
-          chosen={filters.era}
-          hrefs={eraHrefs((to) =>
-            withTypes(forUsPath(chosen, withMe, { ...filters, era: to }), types),
-          )}
-        />
+        <EraFilter chosen={filters.era} hrefs={eraHrefs((era) => pathTo({ all, era }))} />
       </div>
     </div>
   );
@@ -231,10 +244,20 @@ async function Together({
   return (
     <>
       {genreFilter}
+      {all && (
+        <Link className="btn btn--soft btn--sm mt-4" href={pathTo({})}>
+          <Icon name="arrow-l" size="sm" />
+          Everything for {namesOf(group.map((username) => whose(username, me)))}
+        </Link>
+      )}
       {suggested.length > 0 && (
         <section className="section fy-studio" aria-labelledby="suggested-h">
-          <SectionHead title={words.might} id="suggested-h" />
-          <Shelf>
+          <SectionHead
+            title={words.might}
+            id="suggested-h"
+            more={!all && moreSuggested ? seeAll("suggested") : undefined}
+          />
+          <Cards>
             {suggested.map((title) => (
               <TitleCard
                 key={`${title.type}:${title.providerId}`}
@@ -248,6 +271,7 @@ async function Together({
                         providerId={title.providerId}
                         title={title.title}
                         releaseDate={title.releaseDate}
+                        releaseYear={title.releaseYear}
                       />
                       <HideSuggestion title={title} />
                     </span>
@@ -261,7 +285,7 @@ async function Together({
                 }
               />
             ))}
-          </Shelf>
+          </Cards>
           {withoutFavourites.length > 0 && (
             <p className="note mt-5">
               <Icon name="info" size="sm" />
@@ -274,9 +298,13 @@ async function Together({
         </section>
       )}
       {wanted.length + behind.length > 0 && (
-        <section className="section fy-cross" aria-labelledby="wanted-h">
-          <SectionHead title={words.wantLists} id="wanted-h" />
-          <Shelf>
+        <section className="section fy-studio" aria-labelledby="wanted-h">
+          <SectionHead
+            title={words.wantLists}
+            id="wanted-h"
+            more={!all && moreWanted ? seeAll("wanted") : undefined}
+          />
+          <Cards>
             {wanted.map((title) => (
               <TitleCard
                 key={title.mediaId}
@@ -291,8 +319,8 @@ async function Together({
                         type={title.type}
                         title={title.title}
                         releaseDate={title.releaseDate}
+                        releaseYear={title.releaseYear}
                         status={marks.status.get(title.mediaId)}
-                        rating={marks.rating.get(title.mediaId) ?? null}
                       />
                     </span>
                   </>
@@ -319,8 +347,8 @@ async function Together({
                         type={title.type}
                         title={title.title}
                         releaseDate={title.releaseDate}
+                        releaseYear={title.releaseYear}
                         status={marks.status.get(title.mediaId)}
-                        rating={marks.rating.get(title.mediaId) ?? null}
                       />
                     </span>
                   </>
@@ -328,8 +356,16 @@ async function Together({
                 why={`${wantedByLabel(title.wantedBy, false, me)}. ${alreadyLabel(title, me)}.`}
               />
             ))}
-          </Shelf>
+          </Cards>
         </section>
+      )}
+      {all && (
+        <Pager
+          label="Suggestions"
+          page={page}
+          more={moreWanted || moreSuggested}
+          hrefFor={(to) => pathTo({ all, page: to })}
+        />
       )}
       {incomplete && (
         <p role="status" className="note section">

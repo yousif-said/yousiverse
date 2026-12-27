@@ -19,15 +19,15 @@ const MAX_UPLOAD_CHARACTERS = 3_500_000;
 const STARTING: Record<"files" | "steam" | "trakt", { busy: string; failed: string }> = {
   files: {
     busy: "Reading files…",
-    failed: "The import could not be started. Check the files and try again.",
+    failed: "Couldn't start the import. Check the files and try again.",
   },
   steam: {
     busy: "Asking Steam…",
-    failed: "Steam could not be reached right now. Try again in a little while.",
+    failed: "Couldn't reach Steam. Try again in a little while.",
   },
   trakt: {
     busy: "Asking Trakt…",
-    failed: "Trakt could not be reached right now. Try again in a little while.",
+    failed: "Couldn't reach Trakt. Try again in a little while.",
   },
 };
 
@@ -132,11 +132,11 @@ export function ImportStart() {
           <div className="steps">
             <div className="step">
               <div>
-                <h3>
+                <h2>
                   {isFileSource(source)
                     ? `Export from ${name}`
                     : `Make your ${name} profile public`}
-                </h3>
+                </h2>
                 <ol className="howto">
                   {steps.map((step) => (
                     <li key={step}>{step}</li>
@@ -147,7 +147,7 @@ export function ImportStart() {
             <div className="step">
               {isFileSource(source) ? (
                 <div>
-                  <h3>Add the files</h3>
+                  <h2>Add the files</h2>
                   <FileDrop files={files} onChange={setFiles} />
                 </div>
               ) : (
@@ -160,7 +160,7 @@ export function ImportStart() {
             </div>
             <div className="step">
               <div>
-                <h3>Who can see what is imported</h3>
+                <h2>Who can see what is imported</h2>
                 <Segmented
                   label="Who can see what is imported"
                   options={VISIBILITY_CHOICES}

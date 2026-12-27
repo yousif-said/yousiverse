@@ -28,12 +28,10 @@ test("shows what is trending and acclaimed, narrowed by medium and genre", async
   await expect(page).toHaveURL("/discover?type=movie");
   await expect(trending.getByRole("article").first()).toBeVisible();
 
-  await page.getByRole("button", { name: "Filter by genre" }).click();
+  await page.getByRole("button", { name: "Genre: Any genre" }).click();
   await page.getByRole("menuitem", { name: "Science fiction" }).click();
   await expect(page).toHaveURL("/discover?type=movie&genre=science-fiction");
-  await expect(page.getByRole("button", { name: "Filter by genre" })).toContainText(
-    "Science fiction",
-  );
+  await expect(page.getByRole("button", { name: "Genre: Science fiction" })).toBeVisible();
   await expect(trending.getByRole("article").first()).toBeVisible();
 });
 

@@ -2,66 +2,49 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
-import type { AlertKind } from "@/lib/alerts";
 import { useTRPC } from "@/trpc/client";
 
 type Props = {
   alertId: string;
   label: string;
-  restore?: { mediaId: string; kind: AlertKind; targetCents: number | null };
 };
 
-export function RemoveAlertButton({ alertId, label, restore }: Props) {
+export function RemoveAlertButton({ alertId, label }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
   const remove = useMutation(trpc.alerts.remove.mutationOptions());
-  const set = useMutation(trpc.alerts.set.mutationOptions());
-  const [failed, setFailed] = useState(false);
+  const restore = useMutation(trpc.alerts.restore.mutationOptions());
 
-  async function putBack({ mediaId, kind, targetCents }: NonNullable<Props["restore"]>) {
+  async function putBack(removed: Awaited<ReturnType<typeof remove.mutateAsync>>) {
     try {
-      await set.mutateAsync({ mediaId, kind, targetCents: targetCents ?? undefined });
+      await restore.mutateAsync(removed);
       router.refresh();
     } catch {
-      toast("Couldn't restore the alert. Set it again from the title's page.", {
-        failed: true,
-      });
+      toast("Couldn't put the alert back. Set it again from the title's page.", { failed: true });
     }
   }
 
   async function removeAlert() {
-    setFailed(false);
     try {
-      await remove.mutateAsync({ id: alertId });
-      toast(
-        "Alert removed",
-        restore && { action: { label: "Undo", run: () => void putBack(restore) } },
-      );
+      const removed = await remove.mutateAsync({ id: alertId });
+      toast("Alert removed", { action: { label: "Undo", run: () => void putBack(removed) } });
       router.refresh();
     } catch {
-      setFailed(true);
+      toast("Couldn't remove the alert. Try again.", { failed: true });
     }
   }
 
   return (
-    <span className="control">
-      <button
-        type="button"
-        className="iconbtn iconbtn--sm"
-        onClick={removeAlert}
-        disabled={remove.isPending}
-        aria-label={label}
-      >
-        <Icon name="x" size="sm" />
-      </button>
-      {failed && (
-        <span role="alert" className="error">
-          Something went wrong. Try again.
-        </span>
-      )}
-    </span>
+    <button
+      type="button"
+      className="iconbtn iconbtn--sm"
+      onClick={removeAlert}
+      disabled={remove.isPending}
+      aria-label={label}
+    >
+      <Icon name="x" size="sm" />
+    </button>
   );
 }

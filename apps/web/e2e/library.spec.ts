@@ -48,7 +48,7 @@ test("adds titles to the library, filters it, changes a status, and removes a ti
       .filter({ hasText: "Hades" }),
   ).toHaveCount(1);
 
-  await page.getByRole("button", { name: "Filter by genre" }).click();
+  await page.getByRole("button", { name: "Genre: Any genre" }).click();
   await page.getByRole("menuitem", { name: "Science fiction" }).click();
   await expect(page).toHaveURL("/library?genre=science-fiction");
   await expect(titles).toHaveCount(1);
@@ -56,14 +56,14 @@ test("adds titles to the library, filters it, changes a status, and removes a ti
   await page.goto("/library");
 
   await page
-    .getByRole("navigation", { name: "Medium" })
+    .getByRole("navigation", { name: "Filter by medium" })
     .getByRole("link", { name: /^Games\s*,\s*1$/ })
     .click();
   await expect(page).toHaveURL("/library?type=game");
   await expect(titles).toHaveCount(1);
   await page
-    .getByRole("navigation", { name: "Status" })
-    .getByRole("link", { name: "Finished", exact: true })
+    .getByRole("navigation", { name: "Filter by status" })
+    .getByRole("link", { name: /^Finished/ })
     .click();
   await expect(page).toHaveURL("/library?type=game&status=finished");
   await expect(page.getByText("Nothing matches these filters")).toBeVisible();
@@ -129,6 +129,6 @@ test("moves a title to another status, and removes it, from its menu on the shel
   await expect(matrixIn("In progress")).toHaveCount(1);
 
   await page.getByRole("button", { name: /Change status for The Matrix/ }).click();
-  await andSave(page, page.getByRole("menuitem", { name: "Remove from library" }).click());
+  await andSave(page, page.getByRole("menuitemradio", { name: "Watching" }).click());
   await expect(page.getByRole("heading", { name: "Your library is empty" })).toBeVisible();
 });

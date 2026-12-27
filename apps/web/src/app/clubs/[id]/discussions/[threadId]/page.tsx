@@ -4,7 +4,8 @@ import { notFound } from "next/navigation";
 import { YearMeta } from "@/components/media/title-card";
 import { TitleRow } from "@/components/media/title-row";
 import { MemberName } from "@/components/member-name";
-import { getViewer } from "@/components/shell/viewer";
+import { ReportButton } from "@/components/safety/report-button";
+import { getMe } from "@/components/shell/viewer";
 import { DeletePostButton } from "@/components/together/delete-post-button";
 import { EditPostButton } from "@/components/together/edit-post-button";
 import { ReplyComposer } from "@/components/together/reply-composer";
@@ -59,10 +60,12 @@ function Message({
 }: MessageProps) {
   return (
     <li className={first ? "msg msg-card msg--first" : "msg msg-card"}>
-      <Avatar username={author} name={authorName} picture={authorPicture} size={42} linked />
+      <Avatar username={author} name={authorName} picture={authorPicture} size={40} linked />
       <div className="min-w-0">
         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-          <b>{author ? <MemberName username={author} /> : "A former member"}</b>
+          <b>
+            <MemberName username={author} />
+          </b>
           <span className="hint" aria-hidden="true">
             ·
           </span>
@@ -81,7 +84,7 @@ function Message({
 }
 
 export default async function DiscussionPage({ params }: Props) {
-  const [thread, viewer] = await Promise.all([getThread(params), getViewer()]);
+  const [thread, viewer] = await Promise.all([getThread(params), getMe()]);
   const started = midSentence(agoLabel(dayOf(new Date(thread.createdAt))));
 
   return (
@@ -132,6 +135,11 @@ export default async function DiscussionPage({ params }: Props) {
           {thread.canRemove && (
             <DeletePostButton kind="discussion" id={thread.id} clubId={thread.club.id} />
           )}
+          {!thread.mine && (
+            <ReportButton
+              about={{ subject: "discussion", threadId: thread.id, name: thread.title }}
+            />
+          )}
         </Message>
         {thread.replies.map((reply) => (
           <Message
@@ -158,6 +166,15 @@ export default async function DiscussionPage({ params }: Props) {
             {reply.canEdit && <EditPostButton kind="reply" id={reply.id} body={reply.body} />}
             {reply.canRemove && (
               <DeletePostButton kind="reply" id={reply.id} author={reply.author} />
+            )}
+            {!reply.mine && (
+              <ReportButton
+                about={{
+                  subject: "post",
+                  postId: reply.id,
+                  author: reply.authorName ?? reply.author ?? "A Yousiverse member",
+                }}
+              />
             )}
           </Message>
         ))}

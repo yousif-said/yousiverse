@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useId, useState } from "react";
+import { useId } from "react";
+import { useFolded } from "@/components/ui/folded";
 import { Icon } from "@/components/ui/icon";
 
 type Props = {
@@ -30,7 +31,7 @@ type BranchProps = {
 };
 
 export function NavBranch({ href, link, what, children }: BranchProps) {
-  const [open, setOpen] = useState(false);
+  const { folded, toggle } = useFolded(`side:${href}`, { startsFolded: true });
   const id = useId();
 
   return (
@@ -41,14 +42,14 @@ export function NavBranch({ href, link, what, children }: BranchProps) {
           type="button"
           className="nav__toggle"
           aria-label={what}
-          aria-expanded={open}
+          aria-expanded={!folded}
           aria-controls={id}
-          onClick={() => setOpen(!open)}
+          onClick={toggle}
         >
           <Icon name="chev-d" size="sm" />
         </button>
       </div>
-      <div className="nav nav--sub" id={id} hidden={!open}>
+      <div className="nav nav--sub" id={id} hidden={folded}>
         {children}
       </div>
     </>

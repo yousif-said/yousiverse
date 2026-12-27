@@ -1,7 +1,7 @@
 import type { RouterOutputs } from "@yousiverse/api";
 import { cn } from "cn";
 import { MemberName } from "@/components/member-name";
-import { ReportReview } from "@/components/safety/report-review";
+import { ReportButton } from "@/components/safety/report-button";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { Reactions } from "@/components/ui/reactions";
@@ -73,7 +73,7 @@ export async function Reviews({ target, heading = "Reviews", hint }: Props) {
                   username={review.author}
                   name={review.authorName}
                   picture={review.authorPicture}
-                  size={26}
+                  size={28}
                 />
               ))}
             </span>
@@ -93,7 +93,7 @@ export async function Reviews({ target, heading = "Reviews", hint }: Props) {
 
 function ReviewItem({ review }: { review: Review }) {
   return (
-    <li className={cn("review", review.following && "review--friend")}>
+    <li className={cn("review", review.following && "review--friend")} id={`review-${review.id}`}>
       <Avatar
         username={review.author}
         name={review.authorName}
@@ -135,7 +135,13 @@ function ReviewItem({ review }: { review: Review }) {
           author={review.authorName ?? review.author}
         />
         {review.author && (
-          <ReportReview reviewId={review.id} author={review.authorName ?? review.author} />
+          <ReportButton
+            about={{
+              subject: "review",
+              reviewId: review.id,
+              author: review.authorName ?? review.author,
+            }}
+          />
         )}
       </div>
     </li>

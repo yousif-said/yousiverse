@@ -1,3 +1,4 @@
+import { likesLine } from "@yousiverse/api/words";
 import Link from "next/link";
 import { Thumb } from "@/components/media/artwork";
 import { TheirScore } from "@/components/people/their-score";
@@ -5,6 +6,7 @@ import { Spoiler } from "@/components/title/spoiler";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { SectionHead } from "@/components/ui/section-head";
+import { cameThroughHeading } from "@/lib/alerts";
 import { clubPath, discussionPath } from "@/lib/clubs";
 import { agoLabel, dayOf, midSentence } from "@/lib/days";
 import { type ActivityItem, episodeLabel, type HomeSummary } from "@/lib/home";
@@ -148,12 +150,14 @@ export function Together({ summary }: { summary: HomeSummary }) {
     newCurrentPicks,
     newRecommendations,
     newReplies,
+    newLikes,
+    news,
     today,
   } = summary;
   const hasAlerts = cameThrough.length > 0;
   const hasClubNews = discussions.length + newCurrentPicks.length > 0;
   const hasFollowers = newFollowers.length > 0;
-  const hasOther = newRecommendations.length + newReplies.length > 0;
+  const hasOther = newRecommendations.length + newReplies.length + newLikes.length > 0;
 
   if (!hasAlerts && !hasClubNews && !hasFollowers && !hasOther) {
     return (
@@ -171,9 +175,9 @@ export function Together({ summary }: { summary: HomeSummary }) {
         <div className="notes__grid">
           {hasAlerts && (
             <NoteGroup
-              title="Available now"
+              title={cameThroughHeading(cameThrough)}
               icon="bell"
-              count={cameThrough.length}
+              count={news.alerts}
               href="/notifications?show=alerts"
             >
               {cameThrough.slice(0, 2).map((alert) => (
@@ -190,7 +194,7 @@ export function Together({ summary }: { summary: HomeSummary }) {
             <NoteGroup
               title="New followers"
               icon="user"
-              count={newFollowers.length}
+              count={news.followers}
               href="/notifications?show=followers"
             >
               {newFollowers.slice(0, 2).map((follower) => (
@@ -207,7 +211,7 @@ export function Together({ summary }: { summary: HomeSummary }) {
             <NoteGroup
               title="Recommended"
               icon="spark"
-              count={newRecommendations.length}
+              count={news.recommended}
               href="/notifications?show=recommended"
             >
               {newRecommendations.slice(0, 2).map((each) => (
@@ -215,7 +219,7 @@ export function Together({ summary }: { summary: HomeSummary }) {
                   key={each.id}
                   href="/notifications?show=recommended"
                   primary={each.title}
-                  secondary={`From ${each.fromName ?? each.from}`}
+                  secondary={`From ${each.from}`}
                 />
               ))}
             </NoteGroup>
@@ -224,7 +228,7 @@ export function Together({ summary }: { summary: HomeSummary }) {
             <NoteGroup
               title="Replies"
               icon="msg"
-              count={newReplies.length}
+              count={news.replies}
               href="/notifications?show=replies"
             >
               {newReplies.slice(0, 2).map((reply) => (
@@ -232,7 +236,24 @@ export function Together({ summary }: { summary: HomeSummary }) {
                   key={reply.id}
                   href="/notifications?show=replies"
                   primary={reply.title}
-                  secondary={`${reply.authorName ?? reply.author ?? "A member"} replied`}
+                  secondary={`${reply.author ?? "A Yousiverse member"} replied`}
+                />
+              ))}
+            </NoteGroup>
+          )}
+          {newLikes.length > 0 && (
+            <NoteGroup
+              title="Likes"
+              icon="thumb-up"
+              count={news.likes}
+              href="/notifications?show=likes"
+            >
+              {newLikes.slice(0, 2).map((liked) => (
+                <NoteItem
+                  key={`${liked.kind}:${liked.id}`}
+                  href="/notifications?show=likes"
+                  primary={"threadTitle" in liked ? liked.threadTitle : liked.title}
+                  secondary={likesLine(liked)}
                 />
               ))}
             </NoteGroup>
@@ -241,7 +262,7 @@ export function Together({ summary }: { summary: HomeSummary }) {
             <NoteGroup
               title="Clubs"
               icon="clubs"
-              count={newCurrentPicks.length + discussions.length}
+              count={news.clubs}
               href="/notifications?show=clubs"
             >
               {newCurrentPicks.slice(0, 1).map((pick) => (

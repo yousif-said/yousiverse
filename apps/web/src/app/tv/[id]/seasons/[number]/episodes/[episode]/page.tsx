@@ -54,7 +54,7 @@ export default async function EpisodePage({ params }: Props) {
 
   return (
     <>
-      <Ambient src={picture} />
+      <Ambient src={picture} tone={show} />
       <div className={cn("page page--narrow", tonedClass(show))} style={toneStyle(show)}>
         <Crumb href={showPath}>{show.title}</Crumb>
         <div className="episode">
@@ -79,7 +79,7 @@ export default async function EpisodePage({ params }: Props) {
               {episode.airDate ? (
                 <span className="mono">{formatDate(episode.airDate)}</span>
               ) : (
-                "Date to be announced"
+                "TBA"
               )}
               {episode.runtimeMinutes ? (
                 <>
@@ -107,8 +107,8 @@ export default async function EpisodePage({ params }: Props) {
               <span>
                 {episode.airDate
                   ? `This episode airs ${midSentence(untilLabel(episode.airDate))}.`
-                  : "This episode has no air date yet."}{" "}
-                You can rate it once it is out.
+                  : "This episode has no date yet."}{" "}
+                You can rate it once it's out.
               </span>
             </div>
           )}

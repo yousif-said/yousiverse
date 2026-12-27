@@ -17,7 +17,7 @@ export function RestoreSeed({ mediaId, title }: { mediaId: string; title: string
     } catch {
       toast(
         <>
-          <cite>{title}</cite> could not be restored
+          <cite>{title}</cite> couldn't be restored. Try again.
         </>,
         { failed: true },
       );

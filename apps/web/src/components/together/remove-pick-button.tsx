@@ -2,7 +2,6 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
 
@@ -16,12 +15,10 @@ type Props = {
 export function RemovePickButton({ clubId, mediaId, title, mine }: Props) {
   const trpc = useTRPC();
   const router = useRouter();
-  const [failed, setFailed] = useState(false);
   const removePick = useMutation(trpc.clubs.removePick.mutationOptions());
   const addPick = useMutation(trpc.clubs.addPick.mutationOptions());
 
   async function remove() {
-    setFailed(false);
     try {
       await removePick.mutateAsync({ id: clubId, mediaId });
       toast(
@@ -39,7 +36,7 @@ export function RemovePickButton({ clubId, mediaId, title, mine }: Props) {
                   } catch {
                     toast(
                       <>
-                        <cite>{title}</cite> could not be put back. Pick it again from its page.
+                        Couldn't put <cite>{title}</cite> back. Pick it again from its page.
                       </>,
                       {
                         failed: true,
@@ -53,26 +50,19 @@ export function RemovePickButton({ clubId, mediaId, title, mine }: Props) {
       );
       router.refresh();
     } catch {
-      setFailed(true);
+      toast("Couldn't remove it. Try again.", { failed: true });
     }
   }
 
   return (
-    <>
-      <button
-        type="button"
-        className="link"
-        onClick={remove}
-        disabled={removePick.isPending}
-        aria-label={`Remove ${title} from this club's picks`}
-      >
-        Remove
-      </button>
-      {failed && (
-        <span className="error block" role="alert">
-          Couldn't remove it. Try again.
-        </span>
-      )}
-    </>
+    <button
+      type="button"
+      className="link"
+      onClick={remove}
+      disabled={removePick.isPending}
+      aria-label={`Remove ${title} from this club's picks`}
+    >
+      Remove
+    </button>
   );
 }

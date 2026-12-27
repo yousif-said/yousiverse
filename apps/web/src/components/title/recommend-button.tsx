@@ -9,6 +9,7 @@ import {
   DialogTrigger,
 } from "@yousiverse/ui/components/dialog";
 import { Textarea } from "@yousiverse/ui/components/textarea";
+import { cn } from "cn";
 import Link from "next/link";
 import { useId, useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
@@ -25,18 +26,10 @@ const SEARCH_FROM = 8;
 type Props = {
   mediaId: string;
   title: string;
-  className?: string;
-  label?: string;
   art?: React.ReactNode;
 };
 
-export function RecommendButton({
-  mediaId,
-  title,
-  className = "btn btn--sm btn--soft",
-  label = "Recommend",
-  art,
-}: Props) {
+export function RecommendButton({ mediaId, title, art }: Props) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
   const noteId = useId();
@@ -54,6 +47,7 @@ export function RecommendButton({
   const shown = everyone.filter(
     ({ username, name }) => username.includes(text) || (name ?? "").toLowerCase().includes(text),
   );
+  const choosable = everyone.length > 0;
   const full = chosen.length >= MAX_FRIENDS_AT_ONCE;
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -64,7 +58,7 @@ export function RecommendButton({
     try {
       await send.mutateAsync({ mediaId, usernames: chosen, note: note || undefined });
     } catch {
-      setProblem("Couldn't send recommendation. Try again.");
+      setProblem("Couldn't send the recommendation. Try again.");
       return;
     }
     await queryClient.invalidateQueries({
@@ -89,9 +83,9 @@ export function RecommendButton({
       }}
     >
       <DialogTrigger asChild>
-        <button type="button" className={className}>
+        <button type="button" className="btn btn--sm btn--soft">
           <Icon name="user" size="sm" />
-          {label}
+          Recommend
         </button>
       </DialogTrigger>
       <DialogContent>
@@ -107,6 +101,7 @@ export function RecommendButton({
             </p>
           ) : everyone.length === 0 ? (
             <p className="dim">
+              You have no friends here yet. Two people who follow each other are friends.{" "}
               <Link className="link" href="/people">
                 Find users
               </Link>
@@ -140,7 +135,7 @@ export function RecommendButton({
                       checked={ticked || already}
                       disabled={already || (full && !ticked)}
                       leading={
-                        <Avatar username={username} name={name} picture={picture} size={32} />
+                        <Avatar username={username} name={name} picture={picture} size={28} />
                       }
                       onChange={(on) =>
                         setChosen((now) =>
@@ -163,7 +158,7 @@ export function RecommendButton({
                   name="note"
                   maxLength={MAX_NOTE_LENGTH}
                   rows={2}
-                  style={{ minHeight: 68 }}
+                  className="textarea--short"
                 />
               </div>
             </>
@@ -175,17 +170,22 @@ export function RecommendButton({
           )}
           <DialogFooter>
             <DialogClose asChild>
-              <button type="button" className="btn btn--ghost">
-                Cancel
+              <button
+                type="button"
+                className={cn("btn", choosable ? "btn--ghost" : "btn--primary")}
+              >
+                {choosable ? "Cancel" : "Done"}
               </button>
             </DialogClose>
-            <button
-              type="submit"
-              className="btn btn--primary"
-              disabled={send.isPending || chosen.length === 0}
-            >
-              Send
-            </button>
+            {choosable && (
+              <button
+                type="submit"
+                className="btn btn--primary"
+                disabled={send.isPending || chosen.length === 0}
+              >
+                Send
+              </button>
+            )}
           </DialogFooter>
         </form>
       </DialogContent>

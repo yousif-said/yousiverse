@@ -1,0 +1,81 @@
+/* Loaded last. A phone's browser redraws every blurred, masked, blended, or moving layer at the
+   size it is pinched to, and a few of those at once is more memory than it has: the page dies.
+   So on a touch screen those layers are plain, and nothing here may be turned back on. */
+@layer components {
+  @media (hover: none) and (pointer: coarse) {
+    .ambient {
+      position: absolute;
+      inset: 0 0 auto;
+      height: 100svh;
+    }
+    .ambient::after {
+      display: none;
+    }
+    .ambient__img {
+      inset: 0;
+      height: auto;
+      background: radial-gradient(
+        120% 70% at 50% 0%,
+        hsl(var(--tone-h) calc(var(--tone-s) * 1%) 50% / 0.32),
+        transparent
+      );
+      filter: none !important;
+      opacity: 1 !important;
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+    .ambient--sky::before {
+      inset: 0;
+      opacity: 0.5;
+      -webkit-mask-image: none;
+      mask-image: none;
+      animation: none;
+    }
+
+    .topbar {
+      background: var(--bg);
+    }
+    .status {
+      background: color-mix(in srgb, var(--ink-dark) 78%, transparent);
+    }
+    .deck__nav {
+      background: color-mix(in srgb, var(--ink-dark) 82%, transparent);
+    }
+    .topbar,
+    .status,
+    .deck__nav,
+    .modal,
+    .art__check,
+    .card__menu {
+      -webkit-backdrop-filter: none !important;
+      backdrop-filter: none !important;
+    }
+
+    .hero--plain .hero__bg,
+    .resume__main:has(> .resume__blur) {
+      background: linear-gradient(
+        160deg,
+        hsl(var(--tone-h) calc(var(--tone-s) * 0.7%) 34%),
+        hsl(var(--tone-h) calc(var(--tone-s) * 0.6%) 14%)
+      );
+    }
+    .hero--plain .hero__bg img,
+    .resume__main > .resume__blur {
+      display: none;
+    }
+
+    .shelf,
+    :is(.fy-studio, .panel) .shelf {
+      -webkit-mask-image: none !important;
+      mask-image: none !important;
+    }
+    .shelf > * {
+      transform-style: flat !important;
+      will-change: auto !important;
+      animation: none !important;
+    }
+    .logo__disc svg {
+      filter: none !important;
+    }
+  }
+}

@@ -20,7 +20,7 @@ export function CurrentPickButton({ clubId, mediaId, title }: Props) {
     try {
       await set.mutateAsync({ id: clubId, mediaId });
     } catch {
-      toast("Something went wrong. Try again.", { failed: true });
+      toast("Couldn't change the current pick. Try again.", { failed: true });
       return;
     }
     toast(
@@ -29,7 +29,7 @@ export function CurrentPickButton({ clubId, mediaId, title }: Props) {
           <cite>{title}</cite> is the current pick
         </>
       ) : (
-        "No current pick"
+        "The club has no current pick now"
       ),
     );
     router.refresh();
@@ -43,7 +43,7 @@ export function CurrentPickButton({ clubId, mediaId, title }: Props) {
       aria-label={mediaId ? `Make ${title} the current pick` : `Clear the current pick, ${title}`}
       onClick={choose}
     >
-      {mediaId ? "Make current" : "Clear"}
+      {mediaId ? "Make current pick" : "Clear"}
     </button>
   );
 }

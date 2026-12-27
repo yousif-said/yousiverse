@@ -3,6 +3,7 @@
 import type { RouterOutputs } from "@yousiverse/api";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { WelcomePicture } from "./picture-picker";
 import { ProfileForm } from "./profile-form";
 import { SignOutButton } from "./sign-out-button";
 import { SubscriptionTiles } from "./subscription-tiles";
@@ -14,14 +15,21 @@ type Props = {
 
 export function WelcomeSteps({ profile, services }: Props) {
   const router = useRouter();
-  const [named, setNamed] = useState(false);
+  const [saved, setSaved] = useState<{ username: string; name: string }>();
+  const [pictured, setPictured] = useState(false);
 
-  if (named && services) {
+  if (saved && !pictured) {
+    return (
+      <WelcomePicture
+        me={{ ...profile, ...saved }}
+        onDone={services ? () => setPictured(true) : () => router.refresh()}
+      />
+    );
+  }
+  if (saved && services) {
     return (
       <>
-        <div>
-          <h1 className="d2">Select your subscriptions</h1>
-        </div>
+        <h1 className="d2">Select your subscriptions</h1>
         <SubscriptionTiles initialServices={services} settingUp />
         <div>
           <button type="button" className="btn btn--primary" onClick={() => router.refresh()}>
@@ -34,15 +42,8 @@ export function WelcomeSteps({ profile, services }: Props) {
   return (
     <>
       <h1 className="d2">Who are you here?</h1>
-      <ProfileForm
-        initialProfile={profile}
-        host={null}
-        onWelcomed={services ? () => setNamed(true) : () => router.refresh()}
-      />
-      <div className="welcome__out">
-        <span className="hint">Not you?</span>
-        <SignOutButton />
-      </div>
+      <ProfileForm initialProfile={profile} host={null} onWelcomed={setSaved} />
+      <SignOutButton />
     </>
   );
 }

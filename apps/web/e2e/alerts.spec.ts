@@ -19,7 +19,7 @@ test("sets a price alert on a game, sees it on the alerts page, and removes it",
 
   await price.fill("$9.99");
   await prices.getByRole("button", { name: "Set alert" }).click();
-  await expect(prices.getByRole("button", { name: "Alert on at $9.99" })).toHaveAttribute(
+  await expect(prices.getByRole("button", { name: "Alert at $9.99" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
@@ -31,7 +31,7 @@ test("sets a price alert on a game, sees it on the alerts page, and removes it",
     .getByRole("link", { name: "Notifications" })
     .click();
   await expect(page).toHaveURL("/notifications?show=alerts");
-  const waiting = page.getByRole("region", { name: "Active" });
+  const waiting = page.getByRole("region", { name: "Still waiting" });
   await expect(waiting.getByRole("link", { name: "Hades" })).toBeVisible();
 
   const emails = page.getByRole("switch", { name: "Alert emails" });
@@ -56,7 +56,7 @@ test("offers streaming alerts on a movie only when they can be set", async ({ pa
   const watch = page.getByRole("region", { name: "Where to watch" });
 
   await expect(watch.getByRole("link", { name: "Select your subscriptions" })).toBeVisible();
-  await expect(watch.getByRole("button", { name: /^Tell me when/ })).toHaveCount(0);
+  await expect(watch.getByRole("button", { name: /^Alert me when/ })).toHaveCount(0);
 
   await page.goto("/settings/subscriptions");
   const saved = page.waitForResponse(/subscriptions\.set/);
@@ -64,13 +64,13 @@ test("offers streaming alerts on a movie only when they can be set", async ({ pa
   await saved;
 
   await page.goto("/movies/603");
-  const alert = watch.getByRole("button", { name: "Tell me when it's on my services" });
+  const alert = watch.getByRole("button", { name: "Alert me when it's on your subscriptions" });
   await alert.click();
   const waiting = watch.getByRole("button", { name: /^Alert on/ });
   await expect(waiting).toHaveAttribute("aria-pressed", "true");
   await waiting.click();
   await expect(
-    watch.getByRole("button", { name: "Tell me when it's on my services" }),
+    watch.getByRole("button", { name: "Alert me when it's on your subscriptions" }),
   ).toBeVisible();
 });
 

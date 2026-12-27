@@ -1,18 +1,24 @@
 "use client";
 
-import { Dialog, DialogContent, DialogTitle } from "@yousiverse/ui/components/dialog";
+import { Dialog, DialogClose, DialogContent, DialogTitle } from "@yousiverse/ui/components/dialog";
 import { cn } from "cn";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import type { PaletteItem, PaletteLead } from "@/components/find/palette-items";
-import { usePaletteGroups } from "@/components/find/use-palette-groups";
+import { flushSync } from "react-dom";
+import type { PaletteLead } from "@/components/find/palette-items";
+import { SearchKinds } from "@/components/find/search-kinds";
+import { usePaletteResults } from "@/components/find/use-palette-results";
 import { Thumb } from "@/components/media/artwork";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
-import { searchPath, userSearchPath } from "@/lib/media";
+import { isSearchView, type SearchView, searchPath, userSearchPath } from "@/lib/media";
+import { SEARCH_PLACEHOLDERS, type SearchKind, searchingFor, USERS_BOX } from "@/lib/searching-for";
+
+type Search = { typed: string; view: SearchView; scroll: number };
 
 let isOpen = false;
+let restored: Search | undefined;
 let opener: Element | null = null;
 const listeners = new Set<() => void>();
 
@@ -28,8 +34,44 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
+const KEPT = "yousiverseSearch";
+
+/** A search is kept in its page's history entry, so going back from a result opens it again. */
+function keep(search: Search | undefined) {
+  window.history.replaceState({ ...window.history.state, [KEPT]: search }, "");
+}
+
+function keptIn(state: unknown): Search | undefined {
+  const kept = (state as { [KEPT]?: Search } | null)?.[KEPT];
+  return kept && isSearchView(kept.view) ? kept : undefined;
+}
+
+function reopen(state: unknown) {
+  const kept = keptIn(state);
+  if (kept) restored = kept;
+  setOpen(kept !== undefined);
+}
+
+function changeOpen(next: boolean) {
+  restored = undefined;
+  if (!next && keptIn(window.history.state)) keep(undefined);
+  setOpen(next);
+}
+
+function useReopening() {
+  useEffect(() => {
+    const [arrival] = performance.getEntriesByType("navigation");
+    if ((arrival as PerformanceNavigationTiming | undefined)?.type === "back_forward") {
+      reopen(window.history.state);
+    }
+    const onPopState = (event: PopStateEvent) => reopen(event.state);
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+}
+
 export function openPalette(): void {
-  setOpen(true);
+  changeOpen(true);
 }
 
 const isField = (target: EventTarget | null) =>
@@ -41,14 +83,14 @@ function useShortcuts() {
     function onKeyDown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
-        setOpen(!isOpen);
+        changeOpen(!isOpen);
         return;
       }
       const plainSlash = event.key === "/" && !event.metaKey && !event.ctrlKey && !event.altKey;
       const overlaid = document.querySelector('[role="dialog"], [role="menu"]');
       if (plainSlash && !isField(event.target) && !overlaid) {
         event.preventDefault();
-        setOpen(true);
+        changeOpen(true);
       }
     }
     document.addEventListener("keydown", onKeyDown);
@@ -73,44 +115,53 @@ function useVisibleHeight(): number | null {
 }
 
 function Lead({ lead }: { lead: PaletteLead }) {
-  switch (lead.kind) {
-    case "title":
-      return <Thumb title={lead.title} link={false} />;
-    case "person":
-      return (
-        <Avatar
-          username={lead.username}
-          name={lead.name}
-          picture={lead.picture}
-          title={lead.name}
-          size={34}
-        />
-      );
-    case "icon":
-      return (
-        <span className="pal__ico">
-          <Icon name={lead.icon} />
-        </span>
-      );
-  }
+  if (lead.kind === "title") return <Thumb title={lead.title} link={false} />;
+  return (
+    <Avatar
+      username={lead.name}
+      name={lead.name}
+      picture={lead.picture}
+      title={lead.name}
+      size={40}
+    />
+  );
 }
-
-type ResultsProps = { onClose: () => void };
 
 const NONE = -1;
 
-function Results({ onClose }: ResultsProps) {
+function Results({ fieldRef }: { fieldRef: React.RefObject<HTMLInputElement | null> }) {
   const router = useRouter();
   const id = useId();
   const listRef = useRef<HTMLDivElement>(null);
-  const [typed, setTyped] = useState("");
+  const scrollTo = useRef(restored?.scroll ?? 0);
+  const [typed, setTyped] = useState(restored?.typed ?? "");
+  const [view, setView] = useState(() => restored?.view ?? searchingFor.get());
   const [selected, setSelected] = useState(NONE);
-  const { groups, pending } = usePaletteGroups(typed);
+  const { items, note, pending } = usePaletteResults(typed, view);
   const query = typed.trim();
-  const items = groups.flatMap((group) => group.items);
   const active = Math.min(selected, items.length - 1);
-  const positionOf = new Map(items.map((item, position) => [item.key, position]));
   const optionId = (position: number) => `${id}-option-${position}`;
+
+  useEffect(() => {
+    if (items.length === 0 || scrollTo.current === 0) return;
+    listRef.current?.scrollTo({ top: scrollTo.current });
+    scrollTo.current = 0;
+  }, [items.length]);
+
+  function choose(kind: SearchKind) {
+    if (kind === "users") {
+      setOpen(false);
+      router.push(query ? userSearchPath(query) : `/people${USERS_BOX}`);
+      return;
+    }
+    searchingFor.set(kind);
+    // Rendered at once, so the box can take the focus inside the tap and a phone shows its keyboard.
+    flushSync(() => {
+      setView(kind);
+      setSelected(NONE);
+    });
+    fieldRef.current?.focus();
+  }
 
   function move(step: 1 | -1) {
     if (items.length === 0) return;
@@ -122,9 +173,9 @@ function Results({ onClose }: ResultsProps) {
       ?.scrollIntoView({ block: "nearest" });
   }
 
-  function open(href: string) {
-    onClose();
-    router.push(href);
+  function leaveForResult() {
+    if (view) keep({ typed, view, scroll: listRef.current?.scrollTop ?? 0 });
+    setOpen(false);
   }
 
   function onKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
@@ -134,28 +185,41 @@ function Results({ onClose }: ResultsProps) {
       move(event.key === "ArrowDown" ? 1 : -1);
     } else if (event.key === "Enter") {
       event.preventDefault();
-      const item: PaletteItem | undefined = items[active];
-      if (item) open(item.href);
-      else if (query) open(searchPath(query));
+      const item = items[active];
+      if (item) {
+        leaveForResult();
+        router.push(item.href);
+      } else if (query) {
+        setOpen(false);
+        router.push(searchPath(query, view));
+      }
     }
   }
 
   return (
     <>
+      <div className="pal__kinds">
+        <div className={cn("pal__ask", view && "sr-only")} id={`${id}-ask`}>
+          What are you searching for?
+        </div>
+        <SearchKinds chosen={view} onChoose={choose} labelledBy={`${id}-ask`} />
+      </div>
       <div className="pal__in">
         <Icon name="search" size="lg" />
         <label className="sr-only" htmlFor={`${id}-field`}>
           Search
         </label>
         <input
+          ref={fieldRef}
           id={`${id}-field`}
           type="text"
           role="combobox"
-          aria-expanded="true"
+          aria-expanded={items.length > 0}
           aria-controls={`${id}-list`}
           aria-autocomplete="list"
           aria-activedescendant={items[active] ? optionId(active) : undefined}
-          placeholder="Search titles, creators, and users"
+          placeholder={view ? SEARCH_PLACEHOLDERS[view] : "Choose one first"}
+          disabled={!view}
           autoComplete="off"
           spellCheck={false}
           maxLength={100}
@@ -166,89 +230,58 @@ function Results({ onClose }: ResultsProps) {
           }}
           onKeyDown={onKeyDown}
         />
-        <span className="kbd" aria-hidden="true">
-          esc
-        </span>
+        <DialogClose className="iconbtn iconbtn--sm" aria-label="Close">
+          <Icon name="x" size="sm" />
+        </DialogClose>
       </div>
-      {query && (
-        <nav className="pal__scope" aria-label={`Search for “${query}”`}>
-          <span>See all</span>
-          <div className="seg seg--sm">
-            <Link href={searchPath(query)} prefetch={false} onClick={onClose}>
-              Titles
-            </Link>
-            <Link href={searchPath(query, "creators")} prefetch={false} onClick={onClose}>
-              Creators
-            </Link>
-            <Link href={userSearchPath(query)} prefetch={false} onClick={onClose}>
-              Users
-            </Link>
-          </div>
-        </nav>
-      )}
       <div
         ref={listRef}
         className="pal__list"
         id={`${id}-list`}
         role="listbox"
         aria-label="Results"
+        hidden={items.length === 0}
       >
-        {groups.map((group, groupIndex) => {
-          const labelId = `${id}-group-${groupIndex}`;
-          return (
-            // biome-ignore lint/a11y/useSemanticElements: a group of options in a listbox, not a form's fieldset.
-            <div key={group.label} role="group" aria-labelledby={labelId}>
-              <div className="label pal__group" id={labelId}>
-                {group.label}
-              </div>
-              {group.note && <p className="pal__note">{group.note}</p>}
-              {group.items.map((item) => {
-                const position = positionOf.get(item.key) ?? 0;
-                return (
-                  <Link
-                    key={item.key}
-                    id={optionId(position)}
-                    href={item.href}
-                    prefetch={false}
-                    role="option"
-                    aria-selected={position === active}
-                    tabIndex={-1}
-                    className={cn("pal__item", position === active && "sel")}
-                    onClick={onClose}
-                    onPointerMove={() => setSelected(position)}
-                  >
-                    <Lead lead={item.lead} />
-                    <div className="min-w-0">
-                      <b>{item.name}</b>
-                      <span>{item.sub}</span>
-                    </div>
-                    <span className="kbd" aria-hidden="true">
-                      ↵
-                    </span>
-                  </Link>
-                );
-              })}
+        {items.map((item, position) => (
+          <Link
+            key={item.key}
+            id={optionId(position)}
+            href={item.href}
+            prefetch={false}
+            role="option"
+            aria-selected={position === active}
+            tabIndex={-1}
+            className={cn("pal__item", position === active && "sel")}
+            onClick={(event) => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+              leaveForResult();
+            }}
+            onPointerMove={() => setSelected(position)}
+          >
+            <Lead lead={item.lead} />
+            <div className="min-w-0">
+              <b>{item.name}</b>
+              <span>{item.sub}</span>
             </div>
-          );
-        })}
-        {query && groups.length === 0 && (
-          <p className="pal__note" role="status">
-            {pending ? "Searching…" : `Nothing matches “${query}”.`}
-          </p>
-        )}
+          </Link>
+        ))}
       </div>
-      <div className="pal__foot" aria-hidden="true">
-        <span>
-          <span className="kbd">↑</span>
-          <span className="kbd">↓</span> move
-        </span>
-        <span>
-          <span className="kbd">↵</span> {active === NONE && query ? "all results" : "open"}
-        </span>
-        <span>
-          <span className="kbd">esc</span> close
-        </span>
-      </div>
+      {query && (note || items.length === 0) && (
+        <p className="pal__note" role="status">
+          {note ?? (pending ? "Searching…" : `Nothing matches “${query}”`)}
+        </p>
+      )}
+      {view && items.length > 0 && (
+        <Link
+          className="pal__all"
+          href={searchPath(query, view)}
+          prefetch={false}
+          onClick={() => setOpen(false)}
+        >
+          See all results
+          <Icon name="arrow-r" size="sm" />
+        </Link>
+      )}
     </>
   );
 }
@@ -260,20 +293,28 @@ export function CommandPalette() {
     () => false,
   );
   useShortcuts();
+  useReopening();
+  const fieldRef = useRef<HTMLInputElement>(null);
   const room = useVisibleHeight();
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={changeOpen}>
       <DialogContent
         className="pal"
         style={room ? ({ "--room": `${room}px` } as React.CSSProperties) : undefined}
+        onOpenAutoFocus={(event) => {
+          // With a kind already chosen this visit, the box is ready; otherwise the first choice is.
+          if (!fieldRef.current || fieldRef.current.disabled) return;
+          event.preventDefault();
+          fieldRef.current.focus();
+        }}
         onCloseAutoFocus={(event) => {
           event.preventDefault();
           if (opener instanceof HTMLElement) opener.focus();
         }}
       >
         <DialogTitle className="sr-only">Search</DialogTitle>
-        <Results onClose={() => setOpen(false)} />
+        <Results fieldRef={fieldRef} />
       </DialogContent>
     </Dialog>
   );

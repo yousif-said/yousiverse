@@ -1,4 +1,4 @@
-import { findConfirmEmailLink, finish, signIn } from "./session";
+import { confirm, findConfirmEmailLink, finish, signIn } from "./session";
 import { expect, test } from "./test";
 
 const OWNER = "e2e-reviewer@example.com";
@@ -58,10 +58,31 @@ test("reports a person to the reviewers, and the owner chooses who reviews", asy
   await signIn(owner, OWNER);
   await owner.getByRole("link", { name: /^Moderation/ }).click();
   await owner.getByRole("link", { name: /Handle reports/ }).click();
-  const report = owner.getByRole("listitem").filter({ hasText: reason });
-  await expect(report).toContainText(`@${reporter} reported @${reported}`);
-  await report.getByRole("button", { name: "Close, nothing to do" }).click();
-  await expect(report).toContainText("Closed today");
+  const report = owner
+    .getByRole("list", { name: /(Open|Resolved) reports/ })
+    .locator("> li")
+    .filter({ hasText: reason });
+  await expect(report).toContainText(`@${reported}`);
+  await expect(report).toContainText(reporter);
+  await report.getByRole("button", { name: "No action" }).click();
+  await expect(report).toHaveCount(0);
+  await owner.getByRole("link", { name: "Resolved" }).click();
+  await expect(report).toContainText("No action taken");
+
+  await owner.goto("/admin/reports?view=suspended");
+  await owner.getByLabel("Suspend a user").fill(reported);
+  await owner.getByRole("button", { name: "Suspend", exact: true }).click();
+  await confirm(owner, "Suspend");
+  const lift = owner.getByRole("button", { name: "Lift the suspension of Rex Reported" });
+  await expect(lift).toBeVisible();
+  await other.goto("/library");
+  await expect(other.getByRole("heading", { level: 1 })).toHaveText("Your account is suspended");
+  expect((await page.goto(`/u/${reported}`))?.status()).toBe(404);
+  await lift.click();
+  await confirm(owner, "Lift");
+  await expect(lift).toHaveCount(0);
+  await other.goto("/library");
+  await expect(other).toHaveURL("/library");
 
   await owner.goto("/admin/reviewers");
   await owner.getByLabel("Add a reviewer").fill(reported);

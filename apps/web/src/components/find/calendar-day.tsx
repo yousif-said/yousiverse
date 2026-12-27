@@ -10,10 +10,9 @@ type Props = {
   day: Day;
   today: string;
   statuses: Map<string, LibraryStatus>;
-  ratings: Map<string, number>;
 };
 
-export function CalendarDay({ day, today, statuses, ratings }: Props) {
+export function CalendarDay({ day, today, statuses }: Props) {
   const isToday = day.date === today;
   return (
     <div className={cn("day", isToday && "today")} id={`day-${day.date}`}>
@@ -44,8 +43,8 @@ export function CalendarDay({ day, today, statuses, ratings }: Props) {
                     type={title.type}
                     title={title.title}
                     releaseDate={title.releaseDate}
+                    releaseYear={title.releaseYear}
                     status={status}
-                    rating={ratings.get(title.mediaId) ?? null}
                     variant="button"
                   />
                 </>

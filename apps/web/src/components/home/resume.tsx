@@ -13,7 +13,6 @@ import { statusLabel } from "@/lib/library";
 import { libraryViewPath, progressLine } from "@/lib/library-view";
 import { mediaPath } from "@/lib/media";
 import { tonedClass, toneStyle } from "@/lib/titles";
-import { LeadActions } from "./lead-actions";
 
 type InProgress = HomeSummary["inProgress"];
 type Lead = NonNullable<InProgress["lead"]>;
@@ -73,15 +72,17 @@ function LeadTitle({ lead, today, first }: { lead: Lead; today: string; first: b
         ) : (
           line && <p className="resume__line">{line.text}</p>
         )}
-        {episodeOut && (
-          <LeadActions
-            episodeId={episodeOut.id}
-            episodeNumber={episodeOut.episodeNumber}
-            name={episodeOut.name}
-            place={`${lead.title}, ${episodeLabel(episodeOut.seasonNumber, episodeOut.episodeNumber)}`}
-            episodeHref={`${titleHref}/seasons/${episodeOut.seasonNumber}/episodes/${episodeOut.episodeNumber}`}
+        <div className="mt-2 flex">
+          <StatusMenu
+            mediaId={lead.mediaId}
+            type={lead.type}
+            title={lead.title}
+            releaseDate={lead.releaseDate}
+            releaseYear={lead.releaseYear}
+            status="in_progress"
+            variant="button"
           />
-        )}
+        </div>
       </div>
       {cover && (
         <Artwork
@@ -144,6 +145,7 @@ function Where({ entry, today }: { entry: Entry; today: string }) {
           type={entry.type}
           title={entry.title}
           releaseDate={entry.releaseDate}
+          releaseYear={entry.releaseYear}
           status="in_progress"
         />
       </span>

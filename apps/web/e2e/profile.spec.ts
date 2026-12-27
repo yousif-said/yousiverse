@@ -19,12 +19,18 @@ test("asks someone new for a name and a username before anything else", async ({
   await page.getByLabel("First name").fill("Eve");
   await page.getByRole("button", { name: "Continue" }).click();
 
+  await expect(page.getByRole("heading", { name: "Choose your picture" })).toBeVisible();
+  await page.getByRole("radio", { name: "Astronaut" }).check({ force: true });
+  const pictured = page.waitForResponse(/profiles\.setPicture/);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await pictured;
+
   await expect(page.getByRole("heading", { name: "Select your subscriptions" })).toBeVisible();
   const stored = page.waitForResponse(/subscriptions\.set/);
   await page.getByRole("button", { name: "Netflix", exact: true }).click();
   await stored;
   await page.getByRole("button", { name: "Go to Yousiverse" }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Your library" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "Library" })).toBeVisible();
   await page.goto("/settings/subscriptions");
   await expect(page.getByRole("button", { name: "Netflix", exact: true })).toHaveAttribute(
     "aria-pressed",
@@ -93,7 +99,7 @@ test("chooses a drawing as a picture, shown on the profile, and goes back to ini
 
   await page.getByRole("button", { name: "Change picture" }).click();
   const dialog = page.getByRole("dialog", { name: "Your picture" });
-  await expect(dialog.getByRole("button", { name: "Save picture" })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
   await dialog
     .locator("label")
     .filter({ has: page.getByRole("radio", { name: "Detective" }) })
@@ -101,7 +107,7 @@ test("chooses a drawing as a picture, shown on the profile, and goes back to ini
   await expect(dialog.getByRole("radio", { name: "Detective" })).toBeChecked();
   await page.keyboard.press("ArrowRight");
   await expect(dialog.getByRole("radio", { name: "Astronaut" })).toBeChecked();
-  await dialog.getByRole("button", { name: "Save picture" }).click();
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Picture saved" })).toBeVisible();
 
   await page.goto(`/u/${username}`);
@@ -110,7 +116,7 @@ test("chooses a drawing as a picture, shown on the profile, and goes back to ini
   await page.goto("/settings");
   await page.getByRole("button", { name: "Change picture" }).click();
   await dialog.getByRole("button", { name: "Initials" }).click();
-  await dialog.getByRole("button", { name: "Save picture" }).click();
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Picture saved" })).toBeVisible();
   await page.goto(`/u/${username}`);
   await expect(page.locator(".prof .av")).toHaveText("PP");

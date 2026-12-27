@@ -10,7 +10,7 @@ import { mediaPath } from "@/lib/media";
 import { requireSession } from "@/lib/session";
 import { getQueryClient, trpc } from "@/trpc/server";
 
-export const metadata: Metadata = { title: "Hidden recommendations" };
+export const metadata: Metadata = { title: "Hidden suggestions" };
 
 const ROWS = "/recommendations/hidden?tab=rows";
 
@@ -27,7 +27,7 @@ export default async function HiddenPage({ searchParams }: PageProps<"/recommend
   return (
     <div className="page page--narrow">
       <Crumb href="/recommendations">For you</Crumb>
-      <PageHeader title="Hidden recommendations" />
+      <PageHeader title="Hidden suggestions" />
       <LinkTabs
         label="What is hidden"
         choices={[

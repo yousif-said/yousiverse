@@ -106,7 +106,7 @@ export default async function UniversePage({
 
   return (
     <>
-      <Ambient src={lead && ambientOf(lead)} />
+      <Ambient src={lead && ambientOf(lead)} tone={lead} />
       <div className={cn("page", tonedClass(lead))} style={toneStyle(lead)}>
         <Crumb href="/youniverses">Youniverses</Crumb>
         <PageHeader

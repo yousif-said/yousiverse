@@ -1,0 +1,94 @@
+@layer components {
+  .prof {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 28px;
+    align-items: center;
+  }
+  .prof .av {
+    --sz: 96px;
+  }
+  .prof__counts {
+    display: flex;
+    gap: 22px;
+    margin-top: 10px;
+    font-size: var(--fs-ui);
+    color: var(--fg-2);
+  }
+  .prof__counts b {
+    color: var(--fg);
+    font-weight: 600;
+  }
+  .taste {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.5fr);
+    gap: 0;
+    margin-top: 34px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-xl);
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .taste > :is(div, a) {
+    padding: 20px 22px;
+    border-left: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .taste > :first-child {
+    border-left: 0;
+  }
+  .taste > a {
+    transition: background 0.15s;
+  }
+  @media (hover: hover) {
+    .taste > a:hover {
+      background: var(--surface-2);
+    }
+  }
+  .taste b {
+    font: 380 40px / 1 var(--display);
+    letter-spacing: -0.03em;
+  }
+  .taste small {
+    font-size: var(--fs-meta);
+    color: var(--fg-3);
+  }
+  .histo {
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+    height: 56px;
+  }
+  .histo i {
+    flex: 1;
+    min-height: 2px;
+    border-radius: 2px 2px 0 0;
+    background: var(--fg-2);
+  }
+  .histo__ax {
+    display: flex;
+    justify-content: space-between;
+    font: 500 var(--fs-mark) / 1 var(--mono);
+    color: var(--fg-3);
+    margin-top: 6px;
+  }
+  .match {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 20px;
+    border-radius: var(--r-lg);
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .match .meter {
+    --sz: 54px;
+    --w: 5px;
+  }
+  .match b {
+    font: 400 var(--fs-head) / 1 var(--display);
+    letter-spacing: -0.02em;
+  }
+}

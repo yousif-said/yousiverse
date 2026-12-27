@@ -18,7 +18,10 @@ type Props = {
 export function GenreMenu({ choices, chosen, anyHref }: Props) {
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="btn btn--soft btn--sm" aria-label="Filter by genre">
+      <DropdownMenuTrigger
+        className="btn btn--soft btn--sm"
+        aria-label={`Genre: ${chosen ?? "Any genre"}`}
+      >
         <Icon name="tag" />
         {chosen ?? "Genre"}
         <Icon name="chev-d" size="sm" />

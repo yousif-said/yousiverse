@@ -137,7 +137,7 @@ export function ReviewForm({
                   Cancel
                 </button>
                 <button type="submit" className="btn btn--primary btn--sm" disabled={pending}>
-                  Save changes
+                  Save
                 </button>
               </div>
             ) : (

@@ -1,12 +1,25 @@
 import { imageAt } from "@yousiverse/integrations/images";
+import type { CSSProperties } from "react";
+import { type Tone, toneStyle } from "@/lib/titles";
 
-export function Ambient({ src }: { src: string | null | undefined }) {
+type Props = {
+  src: string | null | undefined;
+  /** Whose color a touch screen shows in place of the blurred picture. */
+  tone?: Tone | null;
+};
+
+export function Ambient({ src, tone }: Props) {
   if (!src) return null;
   return (
     <div className="ambient" aria-hidden="true">
       <div
         className="ambient__img"
-        style={{ backgroundImage: `url("${imageAt(src, "small")}")` }}
+        style={
+          {
+            ...toneStyle(tone),
+            "--picture": `url("${imageAt(src, "small")}")`,
+          } as CSSProperties
+        }
       />
     </div>
   );

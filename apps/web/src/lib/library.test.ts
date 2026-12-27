@@ -25,7 +25,7 @@ describe("statusLabel", () => {
 describe("statusesFor", () => {
   it("does not offer finishing a title that is not out yet", () => {
     expect(statusesFor(false)).toContain("finished");
-    expect(statusesFor(true)).toEqual(["want", "in_progress", "dropped"]);
+    expect(statusesFor(true)).toEqual(["want"]);
   });
 
   it("still shows finished where that is already the status", () => {

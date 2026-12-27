@@ -41,7 +41,7 @@ async function Calendar({ type }: { type: Exclude<MediaType, "book"> | undefined
     <div className="page">
       <PageHeader title="Calendar" lede="Next 90 days from your library (US dates)" />
       <LinkTabs
-        label="Filter by type"
+        label="Filter by medium"
         choices={[
           {
             href: calendarPath(),
@@ -75,13 +75,7 @@ async function Calendar({ type }: { type: Exclude<MediaType, "book"> | undefined
                 </h2>
               </div>
               {days.map((day) => (
-                <CalendarDay
-                  key={day.date}
-                  day={day}
-                  today={today}
-                  statuses={marks.status}
-                  ratings={marks.rating}
-                />
+                <CalendarDay key={day.date} day={day} today={today} statuses={marks.status} />
               ))}
             </section>
           ))}

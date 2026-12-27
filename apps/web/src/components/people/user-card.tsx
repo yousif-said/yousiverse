@@ -15,7 +15,13 @@ export function UserCard({ person, note, following, followsYou, isMe = false }: 
   const name = person.name ?? person.username;
   return (
     <li className="people-card">
-      <Avatar username={person.username} name={person.name} picture={person.picture} size={52} />
+      <Avatar
+        username={person.username}
+        name={person.name}
+        picture={person.picture}
+        size={64}
+        linked
+      />
       <div className="min-w-0 flex-1">
         <Link href={profilePath(person.username)} className="row__title block truncate">
           {name}

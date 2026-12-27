@@ -86,6 +86,9 @@ describe("names", () => {
       sharedStart(["Fantastic Beasts and Where to Find Them", "Fantastic Beasts: The Crimes"]),
     ).toBe("Fantastic Beasts");
     expect(sharedStart(["Dune"])).toBe("");
+    expect(sharedStart(["Deathly Hallows: Part 1", "Deathly Hallows: Part 2"])).toBe(
+      "Deathly Hallows",
+    );
   });
 
   it("drops the series' words from a name, and keeps a name that would be left empty", () => {
@@ -103,7 +106,7 @@ describe("placesOf", () => {
     const places = placesOf(UNIVERSE);
     const film = places.get("m2");
     expect(film?.short).toBe("Chamber of Secrets");
-    expect(film && placeLine(film)).toBe("Harry Potter films · Film 2 of 2");
+    expect(film && placeLine(film)).toBe("Harry Potter movies · Movie 2 of 2");
     const game = places.get("g1");
     expect(game && placeLine(game)).toBeNull();
   });

@@ -1,0 +1,203 @@
+@layer components {
+  .door {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 40px;
+    min-height: 100svh;
+    padding: 0 0 0 clamp(24px, 6vw, 96px);
+    overflow: hidden;
+  }
+  .door__copy {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 26px;
+    padding: 56px 0;
+    max-width: 600px;
+    position: relative;
+    z-index: 2;
+  }
+  .door__cta {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 380px;
+    margin-top: 8px;
+  }
+  .door__cta .btn {
+    justify-content: center;
+  }
+  .door__or {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--fg-3);
+    font-size: var(--fs-meta);
+  }
+  .door__or::before,
+  .door__or::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background: var(--line);
+  }
+  .door__wall {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    height: 100svh;
+    padding: 0 16px 0 0;
+    transform: rotate(4deg) scale(1.12);
+    transform-origin: center;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 26%), linear-gradient(#000, #000);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(90deg, transparent 0, #000 26%);
+  }
+  .door__col {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    animation: drift 319s linear infinite;
+  }
+  .door__col:nth-child(even) {
+    animation-direction: reverse;
+    animation-duration: 406s;
+  }
+  .door__col .art {
+    width: 100%;
+  }
+  @keyframes drift {
+    from {
+      transform: translateY(0);
+    }
+    to {
+      transform: translateY(-50%);
+    }
+  }
+  .door__glow {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      linear-gradient(90deg, var(--bg) 22%, transparent 62%),
+      linear-gradient(0deg, var(--bg), transparent 22%, transparent 78%, var(--bg));
+  }
+  .sent {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    max-width: 420px;
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-lg);
+    background: var(--surface);
+  }
+  @media (max-width: 760px) {
+    .door {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 0 20px;
+    }
+    .door__copy {
+      padding: 32px 0 40px;
+      gap: 20px;
+    }
+    .door__cta {
+      max-width: 100%;
+      width: 100%;
+    }
+    .door__wall {
+      position: absolute;
+      inset: 0;
+      opacity: 0.28;
+      padding: 0;
+    }
+    .door__glow {
+      background: linear-gradient(0deg, var(--bg) 30%, transparent);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .door__col {
+      animation: none;
+    }
+  }
+
+  .door__media {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 22px;
+  }
+  .door__features {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .door__feat {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 12px 14px;
+    border-radius: var(--r-md);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    font-size: var(--fs-meta);
+    color: var(--fg-2);
+  }
+  .door__feat b {
+    color: var(--fg);
+    font-size: var(--fs-ui);
+  }
+  .door__feat-ic {
+    display: inline-grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--r-sm);
+    background: var(--surface-2);
+    color: var(--fg);
+    margin-bottom: 4px;
+  }
+  .door__form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .door__form .input {
+    flex: 1 1 190px;
+    width: auto;
+    height: 50px;
+  }
+  .door__form .btn {
+    flex: 1 0 auto;
+  }
+
+  .sent__what {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .door__credits {
+    max-width: 58ch;
+    line-height: 1.6;
+  }
+
+  @media (max-width: 760px) {
+    .door__features {
+      gap: 8px;
+    }
+    .door__feat {
+      padding: 10px 12px;
+    }
+  }
+
+  @media (hover: none) and (pointer: coarse) {
+    .door__col {
+      animation: none;
+    }
+  }
+}
