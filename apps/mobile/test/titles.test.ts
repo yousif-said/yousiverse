@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isMediaType, ratioOf, toneOf } from "../src/lib/titles";
+import { isMediaType, ratioOf, toneOf, yearOf } from "../src/lib/titles";
 
 describe("ratioOf", () => {
   it("gives each medium its shape, and a book its own cover's within limits", () => {
@@ -22,5 +22,14 @@ describe("isMediaType", () => {
   it("accepts only the four media", () => {
     expect(isMediaType("game")).toBe(true);
     expect(isMediaType("podcast")).toBe(false);
+  });
+});
+
+describe("yearOf", () => {
+  it("says TBA for a title without a date, but never for a book", () => {
+    expect(yearOf({ type: "game", releaseYear: 2024 })).toBe("2024");
+    expect(yearOf({ type: "game", releaseYear: null })).toBe("TBA");
+    expect(yearOf({ type: "book", releaseYear: null })).toBeNull();
+    expect(yearOf({ type: "movie" })).toBeNull();
   });
 });

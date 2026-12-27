@@ -10,13 +10,19 @@ Where this file and `AGENTS.md` disagree, this file wins: lint and format with B
 
 The iPhone app, built with Expo (SDK 58) and Expo Router. iOS only for now (`platforms` in `app.json`); bundle identifier `app.yousiverse`, address scheme `yousiverse`. It is a second interface to the same API: no business logic lives here.
 
-- **API:** every call goes through tRPC (`src/lib/api.tsx`) to the web app's `/api/trpc`, typed by `AppRouter`. Import only types from `@yousiverse/api`; the one thing imported from it at runtime is `@yousiverse/api/words`, which is plain words and formatting shared with the web. Never import anything that reaches the database, auth, or a provider.
+- **API:** every call goes through tRPC (`src/lib/api.tsx`) to the web app's `/api/trpc`, typed by `AppRouter`. Import only types from `@yousiverse/api`; the only things imported from it at runtime are `@yousiverse/api/words`, the plain words and formatting shared with the web, and `isAwaited` from `@yousiverse/api/dates`. Never import anything that reaches the database, auth, or a provider.
 - **Where the API is:** `EXPO_PUBLIC_API_URL` (see `.env.example`). Without it the app talks to `http://localhost:3000`, which is what a simulator needs. It is public: never put a secret in an `EXPO_PUBLIC_` variable.
 - **Signing in** is by the six-digit code from the sign-in email (`src/app/sign-in.tsx`). The server side is Better Auth's `expo` plugin in `packages/auth`, which trusts the app's scheme. The session cookie is kept in the keychain (`expo-secure-store`) by `src/lib/auth-client.ts` and sent with each API request. Google and Apple sign-in are not built.
 - **Screens** are files in `src/app`. `sign-in` is the only one open to someone signed out; `(app)` holds everything else, and shows `welcome` (first name and username) before anything when the API says `needsSetup`. Guards are `Stack.Protected`.
 - **Design** follows the web's design system (`apps/web/CLAUDE.md`): the tokens are copied into `src/lib/theme.ts`, type is `Text` (`src/components/text.tsx`), and a title is drawn with `Artwork` in its medium's shape. Night and day both. No raw colors or font names in screens.
-- **The web's rules still hold:** finishing needs a rating (`LibraryActions` opens the rating first), nothing set by moving the rating is stored until Save, and the first save asks who can see what the person adds. Status words come from `@yousiverse/api/words`.
-- **Accessibility:** every control has a role and a label, and the rating can be changed with VoiceOver (it is an `adjustable`).
+- **The web's rules still hold:** finishing needs a rating (`LibraryActions` opens the rating first), "Didn't finish" offers one, nothing set by moving the rating is stored until Save, and the first save asks who can see what the person adds. Status words, and the question asked before a status change (`questionBefore`), come from `@yousiverse/api/words`.
+- **One sheet at a time:** iOS will not open a second `Sheet` while the first is closing, so a question that follows another changes what the open sheet shows.
+- **Freshness:** a `Screen` asks again for whatever is out of date when it is looked at again, as does the whole app when it is opened again or comes back online (`src/lib/api.tsx`). `onRefresh` is only for a pull.
+- **News is seen when it is looked at:** Notifications marks a kind as seen through `useSeen`, which waits until the tab is in front.
+- **Today** is the US day (`usToday` in `src/lib/days.ts`), never the phone's.
+- **Links to the web** open in a browser that does not share the app's session. Build a screen in the app rather than link to a page from a notification.
+- **A suspended account:** `home.shell` answers FORBIDDEN for nobody else, so the app shows `Suspended` for it and nothing more.
+- **Accessibility:** every control has a role and a label that names what it acts on. A row that opens something is read as one thing, so a control of its own goes under it (`TitleRow`'s `below`), where VoiceOver can reach it. The rating can be changed with VoiceOver (it is an `adjustable`).
 
 ## Running it
 

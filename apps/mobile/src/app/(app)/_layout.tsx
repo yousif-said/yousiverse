@@ -4,9 +4,11 @@ import { Stack, useRouter } from "expo-router";
 import { useEffect } from "react";
 import { Platform } from "react-native";
 import { Failed, Loading } from "@/components/states";
+import { Suspended } from "@/components/suspended";
 import { useTRPC } from "@/lib/api";
 import { authClient } from "@/lib/auth-client";
-import { getPushToken, routeFromPush } from "@/lib/push";
+import { getPushToken } from "@/lib/push";
+import { routeFromPush } from "@/lib/route-from-push";
 import { useTheme } from "@/lib/theme";
 
 export default function AppLayout() {
@@ -38,17 +40,20 @@ export default function AppLayout() {
     };
   }, [ready, registerPush]);
 
+  const opened = Notifications.useLastNotificationResponse();
   useEffect(() => {
-    if (!ready) return;
-    const sub = Notifications.addNotificationResponseReceivedListener((response) => {
-      const target = routeFromPush(response.notification.request.content.data);
-      if (target) router.push(target);
-    });
-    return () => sub.remove();
-  }, [ready, router]);
+    if (!ready || !opened) return;
+    Notifications.clearLastNotificationResponse();
+    const target = routeFromPush(opened.notification.request.content.data);
+    if (target) router.push(target);
+  }, [ready, opened, router]);
 
   if (shell.isPending || signedOut) return <Loading />;
-  if (shell.isError) {
+  // Everyone may ask for this, so being refused it can only mean the account is suspended.
+  if (shell.error?.data?.code === "FORBIDDEN") {
+    return <Suspended onRefresh={shell.refetch} />;
+  }
+  if (!shell.data) {
     return <Failed message="Couldn't reach Yousiverse" onRetry={() => shell.refetch()} />;
   }
 
@@ -69,7 +74,14 @@ export default function AppLayout() {
       <Stack.Protected guard={!needsSetup}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="title/[type]/[id]" options={{ title: "" }} />
-        <Stack.Screen name="credits" options={{ title: "Credits" }} />
+        <Stack.Screen name="creators/[kind]/[id]" options={{ title: "" }} />
+        <Stack.Screen name="calendar" options={{ title: "" }} />
+        <Stack.Screen name="lists/index" options={{ title: "" }} />
+        <Stack.Screen name="lists/[id]" options={{ title: "" }} />
+        <Stack.Screen name="clubs/index" options={{ title: "" }} />
+        <Stack.Screen name="clubs/[id]/index" options={{ title: "" }} />
+        <Stack.Screen name="clubs/[id]/discussions/[threadId]" options={{ title: "" }} />
+        <Stack.Screen name="credits" options={{ title: "" }} />
         <Stack.Screen name="movies/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="tv/[id]" options={{ headerShown: false }} />
         <Stack.Screen name="games/[id]" options={{ headerShown: false }} />

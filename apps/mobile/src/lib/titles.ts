@@ -23,6 +23,15 @@ export const MEDIUM_LABELS: Record<MediaType, string> = {
   book: "Book",
 };
 
+/** The year a title came out, or "TBA" for one nobody has given a date. */
+export function yearOf(title: { type: MediaType; releaseYear?: number | null }): string | null {
+  if (title.releaseYear) return String(title.releaseYear);
+  return title.releaseYear === null && title.type !== "book" ? "TBA" : null;
+}
+
+export const counted = (count: number, noun: string) =>
+  `${count.toLocaleString("en-US")} ${noun}${count === 1 ? "" : "s"}`;
+
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 
 export function ratioOf(title: Pick<TitleArt, "type" | "posterAspect">): number {
