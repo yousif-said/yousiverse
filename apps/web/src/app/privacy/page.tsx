@@ -8,7 +8,7 @@ import { getSession } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Privacy", description: "Privacy information" };
 
-const UPDATED = "December 22, 2026";
+const UPDATED = "December 27, 2026";
 
 const KEPT = [
   "Email address, first name, last name (optional), and username",
@@ -16,6 +16,7 @@ const KEPT = [
   "Your picture: initials, one of the app’s drawings, a poster from your library, or an upload. An upload is shrunk on your device and stored under a random name",
   "Your library, ratings, reviews and replies, likes and dislikes, lists, clubs and posts, alerts, subscriptions, follows, blocks, reports, connections you suggested between titles, titles you recommended to friends, and titles you chose not to be suggested",
   "Titles matched from an import",
+  "Which sections you folded away, so they stay folded wherever you sign in",
   "For each sign-in: the internet address and browser",
   "If you enable notifications in the iPhone app: your device push token",
 ];
@@ -25,11 +26,14 @@ const SEEN = [
   "Everyone with an account: your name, username, picture, who you follow, and whether you usually keep things private or for friends",
   "A poster used as your picture names its title, even when your library is private",
   "Each library entry, review, and list: everyone, friends only, or only you, as you choose",
+  "Your ratings count in the averages everyone sees, without your name. A rating of a title you keep private is left out",
+  "A public club’s members, picks, and discussions: everyone, even outside the club. A private club’s: its members",
   "A reply under a review: everyone who can read that review",
   "A like or dislike: only how many there are, never who gave them",
   "A title you recommend, and your note: the friend you sent it to",
   "Your rating of a club’s current pick: the club’s members who can see that title in your library",
-  "Someone you block: none of it",
+  "Someone you block: none of it, except what you both write in a club",
+  "Reviewers: anything of yours that someone reports, as it was then. A reviewer can remove it or suspend an account, which hides everything that person made until the suspension is lifted",
   "Only you: your subscriptions, alerts, and hidden titles",
   "Nobody: your email address",
 ];
@@ -40,14 +44,14 @@ const SHARED = [
   "Sentry receives error reports: what broke and on which page. They are not tied to your account and carry nothing you typed and no cookies",
   "Nothing records your screen or how you use the app",
   "Search words go to TMDB, IGDB, and Open Library, without saying who is searching",
-  "Search results are kept for an hour in Upstash, a shared cache, without saying who searched",
-  "Upstash also counts how many changes each account makes a minute, to stop abuse",
+  "Search results are kept for a day, without saying who searched",
+  "Upstash, a shared counter, counts how many changes and searches each account makes a minute, to stop abuse",
   "Two cookies keep you signed in: one names your session, the other holds a signed copy of your name and email for five minutes",
   "Kept in your browser: night or day, and whether you have seen the tour",
 ];
 
 const EMAILS = [
-  "A link and a code when you ask to sign in, and a link when you change your address",
+  "A link and a code when you ask to sign in, a link when you change your address, and a note to your old address once it has changed",
   "Alerts you set, when they come through. Stop them from any alert email, or in Settings under Alert Emails",
 ];
 

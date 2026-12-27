@@ -59,6 +59,16 @@ export function TabsBones({ count = 5 }: { count?: number }) {
   );
 }
 
+export function PillBones({ count = 5 }: { count?: number }) {
+  return (
+    <div className="choose choose--media">
+      {times(count).map((pill) => (
+        <Bone key={pill} as="round" width={96 + (pill % 3) * 14} height={36} />
+      ))}
+    </div>
+  );
+}
+
 export function HeadBones({ sub }: { sub?: boolean }) {
   return (
     <div className="sh">

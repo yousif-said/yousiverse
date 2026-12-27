@@ -27,6 +27,8 @@ test("signs in with an emailed link, reaches Settings, and signs out", async ({ 
   await page.getByLabel("First name").fill("Sign");
   await page.getByLabel("Username").fill(`signin_${Date.now().toString(36)}`);
   await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Choose your picture" })).toBeVisible();
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Go to Yousiverse" }).click();
   await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
   await expect(page.getByText(email)).toBeVisible();

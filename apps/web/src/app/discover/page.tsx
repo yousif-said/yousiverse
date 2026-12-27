@@ -1,24 +1,22 @@
 import { type Era, inEra, isEra } from "@yousiverse/api/words";
-import { imageAt } from "@yousiverse/integrations/images";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Artwork } from "@/components/media/artwork";
+import { Spotlight } from "@/components/find/spotlight";
 import { Medium } from "@/components/media/medium";
 import { StatusMenu } from "@/components/media/status-menu";
 import { Shelf, TitleCard, Wall, YearMeta } from "@/components/media/title-card";
 import { HeadBones, ShelfBones } from "@/components/states/skeleton";
-import { Deck } from "@/components/ui/deck";
 import { EraFilter } from "@/components/ui/era-filter";
 import { FilterToggle } from "@/components/ui/filter-toggle";
 import { GenreFilter, genreNamed } from "@/components/ui/genre-filter";
 import { Icon } from "@/components/ui/icon";
-import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
+import { LinkSegmented, MediumPills } from "@/components/ui/link-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionHead } from "@/components/ui/section-head";
 import { daysBetween, shortDate, usToday } from "@/lib/days";
 import { eraHrefs } from "@/lib/eras";
-import { isMediaType, MEDIA, MEDIA_TYPES, type MediaType, mediaPath } from "@/lib/media";
+import { isMediaType, MEDIA, MEDIA_TYPES, type MediaType } from "@/lib/media";
 import { requireSession } from "@/lib/session";
 import { getQueryClient, trpc } from "@/trpc/server";
 
@@ -57,14 +55,14 @@ function discoverPath({ type, genre, shelf, unseen, era, page = 1 }: Filters): s
   return params.size > 0 ? `/discover?${params}` : "/discover";
 }
 
-type SpotlightProps = Pick<Filters, "type" | "genre" | "unseen" | "era">;
+type FeaturedProps = Pick<Filters, "type" | "genre" | "unseen" | "era">;
 
 const FEATURED = 5;
 
 /** The shelves Featured draws on, in the order it takes from them. Trending comes last: it is the row right below. */
 const FEATURED_FROM = ["acclaimed", "new", "soon", "trending"] as const;
 
-async function Spotlight({ type, genre, unseen, era }: SpotlightProps) {
+async function Featured({ type, genre, unseen, era }: FeaturedProps) {
   const queryClient = getQueryClient();
   const kinds = FEATURED_FROM.filter((kind) => !(kind === "soon" && type === "book"));
   const shelves = await Promise.all(
@@ -87,61 +85,7 @@ async function Spotlight({ type, genre, unseen, era }: SpotlightProps) {
         featured.set(`${found.type}:${found.providerId}`, found);
     }
   }
-  if (featured.size === 0) return null;
-
-  return (
-    <Deck className="disc-deck" label="Featured">
-      {[...featured.values()].map((candidate, index) => {
-        // One picture, used once: the wide one behind, and the poster only where it is another image.
-        const wide = candidate.backdropUrl;
-        return (
-          <div key={`${candidate.type}:${candidate.providerId}`} className="disc-spot night">
-            {wide && (
-              // biome-ignore lint/performance/noImgElement: provider CDNs serve sized images.
-              <img
-                className="disc-spot__bg"
-                src={imageAt(wide, "large")}
-                alt=""
-                loading={index === 0 ? undefined : "lazy"}
-              />
-            )}
-            <div className="disc-spot__scrim" />
-            <span className="chip chip--line disc-spot__flag">Featured</span>
-            <div className="disc-spot__in">
-              {!(wide && candidate.type === "tv") && (
-                <Artwork title={candidate} size="large" decorative className="disc-spot__art" />
-              )}
-              <div className="min-w-0 disc-spot__body">
-                <div className="disc-spot__eyebrow">
-                  <Medium type={candidate.type} />
-                  {candidate.releaseYear && <span className="mono">{candidate.releaseYear}</span>}
-                </div>
-                <h2 className="d2">
-                  <Link
-                    className="disc-spot__title"
-                    href={mediaPath(candidate.type, candidate.providerId)}
-                    prefetch={false}
-                  >
-                    {candidate.title}
-                  </Link>
-                </h2>
-                <div className="disc-spot__acts">
-                  <StatusMenu
-                    type={candidate.type}
-                    providerId={candidate.providerId}
-                    title={candidate.title}
-                    releaseDate={candidate.releaseDate}
-                    status={candidate.status}
-                    variant="button"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-      })}
-    </Deck>
-  );
+  return <Spotlight label="Featured today" titles={[...featured.values()]} />;
 }
 
 type ShelfProps = {
@@ -240,6 +184,7 @@ async function DiscoverShelf({
                     providerId={found.providerId}
                     title={found.title}
                     releaseDate={found.releaseDate}
+                    releaseYear={found.releaseYear}
                     status={found.status}
                   />
                 </span>
@@ -300,8 +245,7 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
   return (
     <div className="page">
       <PageHeader title="Discover" />
-      <LinkTabs
-        label="Medium"
+      <MediumPills
         choices={[
           {
             href: discoverPath({ ...chosen, type: undefined }),
@@ -352,7 +296,7 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
       </div>
       {!chosenShelf && (
         <Suspense key={`${type}-${genre}-${unseen}-${era}`} fallback={null}>
-          <Spotlight type={type} genre={genre} unseen={unseen} era={era} />
+          <Featured type={type} genre={genre} unseen={unseen} era={era} />
         </Suspense>
       )}
       {shownShelves.map(({ kind, title }) => (

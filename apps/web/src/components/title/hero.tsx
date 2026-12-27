@@ -1,7 +1,6 @@
 import { imageAt } from "@yousiverse/integrations/images";
 import { cn } from "cn";
 import Link from "next/link";
-import { Fragment } from "react";
 import { Artwork } from "@/components/media/artwork";
 import { Medium } from "@/components/media/medium";
 import { Icon } from "@/components/ui/icon";
@@ -27,12 +26,12 @@ type Props = {
   by: React.ReactNode;
   tagline: string | null;
   comingOn: string | null;
+  awaited: boolean;
   universe: { id: string; name: string } | null;
   entry: LibraryEntry | null;
-  rated: boolean;
 };
 
-export function Hero({ title, meta, by, tagline, comingOn, universe, entry, rated }: Props) {
+export function Hero({ title, meta, by, tagline, comingOn, awaited, universe, entry }: Props) {
   const isShow = title.type === "tv";
   const behind = title.backdropUrl ?? title.posterUrl;
 
@@ -59,10 +58,9 @@ export function Hero({ title, meta, by, tagline, comingOn, universe, entry, rate
           <div className="hero__meta">
             <Medium type={title.type} />
             {meta.map((item) => (
-              <Fragment key={item}>
-                <span className="sep" />
+              <span key={item} className="hero__fact">
                 {item}
-              </Fragment>
+              </span>
             ))}
           </div>
           <h1 className={cn("d1", title.title.length > 26 && "long")}>{title.title}</h1>
@@ -77,8 +75,7 @@ export function Hero({ title, meta, by, tagline, comingOn, universe, entry, rate
               type={title.type}
               title={title.title}
               entry={entry && { status: entry.status, visibility: entry.visibility }}
-              rated={rated}
-              unreleased={comingOn !== null}
+              unreleased={awaited}
             >
               <CollectActions title={title} />
             </StatusControl>

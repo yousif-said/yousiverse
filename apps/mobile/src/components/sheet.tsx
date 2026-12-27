@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Modal, StyleSheet, View } from "react-native";
+import { Modal, ScrollView, StyleSheet, View } from "react-native";
 import { GUTTER, useTheme } from "@/lib/theme";
 import { Text } from "./text";
 
@@ -20,7 +20,12 @@ export function Sheet({ open, onClose, title, description, children }: Props) {
       animationType="slide"
       presentationStyle="pageSheet"
     >
-      <View style={[styles.sheet, { backgroundColor: theme.bg }]}>
+      <ScrollView
+        style={{ backgroundColor: theme.bg }}
+        contentContainerStyle={styles.sheet}
+        automaticallyAdjustKeyboardInsets
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={styles.head}>
           <Text kind="heading" accessibilityRole="header">
             {title}
@@ -28,12 +33,12 @@ export function Sheet({ open, onClose, title, description, children }: Props) {
           {description && <Text tone="fg2">{description}</Text>}
         </View>
         {children}
-      </View>
+      </ScrollView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  sheet: { flex: 1, padding: GUTTER, paddingTop: 28, gap: 24 },
+  sheet: { padding: GUTTER, paddingTop: 28, gap: 24 },
   head: { gap: 8 },
 });

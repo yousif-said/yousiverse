@@ -3,6 +3,7 @@ import { Welcome } from "@/components/people/welcome";
 import { Tour } from "@/components/tour/tour";
 import { Confirmer } from "@/components/ui/confirm";
 import { FirstSave } from "@/components/ui/first-save";
+import { FoldedSections } from "@/components/ui/folded";
 import { Toaster } from "@/components/ui/toast";
 import { getSession } from "@/lib/session";
 import { CommandPalette } from "./command-palette";
@@ -10,11 +11,11 @@ import { HoverPreload } from "./hover-preload";
 import { PhoneBar } from "./phone-bar";
 import { Sidebar } from "./sidebar";
 import { SiteFooter } from "./site-footer";
-import { getViewer } from "./viewer";
+import { getMe, getViewer } from "./viewer";
 
 export async function AppShell({ children }: { children: React.ReactNode }) {
-  const viewer = await getViewer();
-  if (!viewer) {
+  const me = await getMe();
+  if (!me) {
     return (
       <>
         <div className="ambient ambient--sky" aria-hidden="true" />
@@ -26,7 +27,7 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
       </>
     );
   }
-  if (viewer.needsSetup) {
+  if (me.needsSetup) {
     return (
       <>
         <div className="ambient ambient--sky" aria-hidden="true" />
@@ -39,15 +40,18 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const session = await getSession();
+  const viewer = getViewer();
   return (
-    <FirstSave usual={viewer.defaultVisibility}>
+    <FirstSave usual={me.defaultVisibility}>
       <div className="ambient ambient--sky" aria-hidden="true" />
-      <Sidebar viewer={viewer} />
-      <PhoneBar />
-      <main id="main" className="main" tabIndex={-1}>
-        {children}
-        <SiteFooter />
-      </main>
+      <FoldedSections initial={me.collapsed}>
+        <Sidebar me={me} viewer={viewer} />
+        <PhoneBar />
+        <main id="main" className="main" tabIndex={-1}>
+          {children}
+          <SiteFooter />
+        </main>
+      </FoldedSections>
       <CommandPalette />
       <Confirmer />
       {session && <Tour userId={session.user.id} />}

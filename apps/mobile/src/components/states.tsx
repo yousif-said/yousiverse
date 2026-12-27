@@ -23,6 +23,19 @@ export function Failed({ message, onRetry }: { message: string; onRetry: () => v
   );
 }
 
+type Asked = {
+  isError: boolean;
+  error: { data?: { code?: string } | null } | null;
+  refetch: () => unknown;
+};
+
+/** What a screen shows until its query has answered: waiting, not there, or try again. */
+export function LoadingOrFailed({ query, what }: { query: Asked; what: string }) {
+  if (!query.isError) return <Loading />;
+  if (query.error?.data?.code === "NOT_FOUND") return <Empty title="Not found" />;
+  return <Failed message={`Couldn't load ${what}`} onRetry={() => query.refetch()} />;
+}
+
 export function Empty({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
     <View style={styles.center}>

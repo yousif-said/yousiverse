@@ -24,8 +24,26 @@ export async function remembered<T>(
   return found;
 }
 
-export async function counted(key: string, seconds: number): Promise<number | null> {
-  if (!redis) return null;
+const MOST_COUNTED_HERE = 5000;
+const countedHere = new Map<string, { count: number; until: number }>();
+
+function countHere(key: string, seconds: number): number {
+  const now = Date.now();
+  const before = countedHere.get(key);
+  const until = before && before.until > now ? before.until : now + seconds * 1000;
+  const count = before && before.until > now ? before.count + 1 : 1;
+  countedHere.delete(key);
+  countedHere.set(key, { count, until });
+  if (countedHere.size > MOST_COUNTED_HERE) {
+    const [oldest] = countedHere.keys();
+    if (oldest !== undefined) countedHere.delete(oldest);
+  }
+  return count;
+}
+
+/** Without the shared cache, or while it is down, each server counts on its own, so a limit is looser but never gone. */
+export async function counted(key: string, seconds: number): Promise<number> {
+  if (!redis) return countHere(key, seconds);
   const stretch = `${key}:${Math.floor(Date.now() / (seconds * 1000))}`;
   try {
     const [count] = await redis
@@ -36,6 +54,6 @@ export async function counted(key: string, seconds: number): Promise<number | nu
     return count;
   } catch (error) {
     console.error("The shared cache could not count", error);
-    return null;
+    return countHere(key, seconds);
   }
 }

@@ -49,7 +49,7 @@ export function RatingInDialog({ target, name, place, href, stayAt, children }: 
       <DialogContent className="dialog--wide">
         <div>
           <span className="label">{place}</span>
-          <DialogTitle style={{ marginTop: 4 }}>{name}</DialogTitle>
+          <DialogTitle className="mt-1">{name}</DialogTitle>
         </div>
         {summary.data && bars.data ? (
           <RatingDialControl

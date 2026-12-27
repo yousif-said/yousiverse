@@ -35,7 +35,7 @@ export function UnsubscribeButton({ token }: { token: string }) {
       </Button>
       {state === "failed" && (
         <p role="alert" className="error">
-          Something went wrong. Try again.
+          Couldn't turn off alert emails. Try again.
         </p>
       )}
     </div>

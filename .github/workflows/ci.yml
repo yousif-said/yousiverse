@@ -77,10 +77,8 @@ jobs:
         with:
           node-version: 26
       - run: bun install --frozen-lockfile
-      - name: Migrate and seed database
-        run: bun run db:migrate && bun run db:seed
-      - name: Install Playwright browser
-        run: bunx playwright install --with-deps chromium
+      - name: Install Playwright browsers
+        run: bunx playwright install --with-deps chromium webkit
         working-directory: apps/web
       - name: End-to-end tests
         run: bun run e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }}

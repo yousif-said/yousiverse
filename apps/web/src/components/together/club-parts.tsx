@@ -12,12 +12,11 @@ export function AccessChip({ access }: { access: ClubAccess }) {
 }
 
 export function PostCount({ replies }: { replies: number }) {
-  const posts = replies + 1;
   return (
     <span className="thread__n">
       <Icon name="msg" size="sm" />
-      <span aria-hidden="true">{posts}</span>
-      <span className="sr-only">{pluralize(posts, "post")}</span>
+      <span aria-hidden="true">{replies}</span>
+      <span className="sr-only">{pluralize(replies, "reply", "replies")}</span>
     </span>
   );
 }

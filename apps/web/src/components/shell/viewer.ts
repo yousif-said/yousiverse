@@ -1,9 +1,9 @@
 import { cache } from "react";
-import { getSession } from "@/lib/session";
+import { getSession, isSuspended } from "@/lib/session";
 import type { Visibility } from "@/lib/visibility";
 import { getQueryClient, trpc } from "@/trpc/server";
 
-export type Viewer = {
+export type Me = {
   name: string;
   username: string | null;
   picture: string | null;
@@ -11,6 +11,10 @@ export type Viewer = {
   defaultVisibility: Visibility | null;
   isReviewer: boolean;
   isOwner: boolean;
+  collapsed: string[];
+};
+
+export type Viewer = Me & {
   openReports: number;
   clubs: { id: string; name: string; hue: number | null }[];
   lists: { id: string; name: string }[];
@@ -20,9 +24,16 @@ export type Viewer = {
   newClubPosts: number;
   newRecommendations: number;
   newReplies: number;
+  newLikes: number;
 };
 
+export const getMe = cache(async (): Promise<Me | null> => {
+  if (!(await getSession()) || (await isSuspended())) return null;
+  return getQueryClient().fetchQuery(trpc.home.me.queryOptions());
+});
+
+/** Counts, lists, and clubs too, which take longer: wait for it only where they are shown. */
 export const getViewer = cache(async (): Promise<Viewer | null> => {
-  if (!(await getSession())) return null;
+  if (!(await getSession()) || (await isSuspended())) return null;
   return getQueryClient().fetchQuery(trpc.home.shell.queryOptions());
 });

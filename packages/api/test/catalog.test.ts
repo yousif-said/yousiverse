@@ -6,8 +6,8 @@ import * as igdb from "@yousiverse/integrations/igdb";
 import * as tmdb from "@yousiverse/integrations/tmdb";
 import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { forgetSearches } from "../src/catalog/answers";
 import { ensureImported } from "../src/catalog/import";
-import { forgetSearches } from "../src/catalog/search";
 import { anonymous, signedIn, signedInAs } from "./helpers";
 
 const caller = signedIn;
@@ -16,12 +16,12 @@ const MATRIX = "603";
 const SEVERANCE = "95396";
 const HADES = "113112";
 const PIRANESI = "OL20893680W";
-const EIGHT_DAYS_MS = 8 * 24 * 60 * 60 * 1000;
+const OVER_A_MONTH_MS = 31 * 24 * 60 * 60 * 1000;
 
 beforeEach(async () => {
   await db.delete(media);
   await db.delete(users);
-  forgetSearches();
+  await forgetSearches();
 });
 
 afterEach(() => {
@@ -111,6 +111,25 @@ describe("catalog.search", () => {
     ).toBe(true);
   });
 
+  it("goes on to a provider's next page while there is one", async () => {
+    const [first] = await igdb.search("hades");
+    if (!first) throw new Error("The recorded search holds no games.");
+    const pageOf = (count: number, from: number) =>
+      Array.from({ length: count }, (_, index) => ({ ...first, providerId: String(from + index) }));
+    const search = vi
+      .spyOn(igdb, "search")
+      .mockResolvedValueOnce(pageOf(igdb.FOUND_AT_ONCE, 1))
+      .mockResolvedValueOnce(pageOf(3, 100));
+
+    const one = await caller.catalog.search({ query: "hades", types: ["game"] });
+    expect(one.more).toBe(true);
+
+    const two = await caller.catalog.search({ query: "hades", types: ["game"], page: 2 });
+    expect(search).toHaveBeenLastCalledWith("hades", 2);
+    expect(two.results.map((result) => result.providerId)).toEqual(["100", "101", "102"]);
+    expect(two.more).toBe(false);
+  });
+
   it("asks a provider once for the same search, and again after it fails", async () => {
     const searchAll = vi.spyOn(tmdb, "searchAll");
 
@@ -118,7 +137,7 @@ describe("catalog.search", () => {
     await caller.catalog.search({ query: "severance", types: ["tv"] });
     expect(searchAll).toHaveBeenCalledTimes(1);
 
-    forgetSearches();
+    await forgetSearches();
     vi.spyOn(console, "error").mockImplementation(() => {});
     searchAll.mockRejectedValueOnce(new ProviderError("tmdb", "unavailable", "down"));
     expect(
@@ -197,6 +216,7 @@ describe("catalog.search", () => {
     expect(await caller.catalog.search({ query: "severance", types: ["movie"] })).toEqual({
       results: [],
       unavailable: ["movie"],
+      more: false,
       creators: { people: [], authors: [] },
     });
   });
@@ -269,11 +289,11 @@ describe("media.movie", () => {
     expect(await db.$count(media)).toBe(1);
   });
 
-  it("refreshes a stored copy older than a week", async () => {
+  it("refreshes a stored copy of an old movie after a month", async () => {
     await caller.media.movie({ providerId: MATRIX });
     await db
       .update(media)
-      .set({ title: "Old title", syncedAt: new Date(Date.now() - EIGHT_DAYS_MS) });
+      .set({ title: "Old title", syncedAt: new Date(Date.now() - OVER_A_MONTH_MS) });
 
     expect(await caller.media.movie({ providerId: MATRIX })).toMatchObject({
       title: "The Matrix",
@@ -282,7 +302,7 @@ describe("media.movie", () => {
 
   it("serves an out-of-date copy when the provider is down", async () => {
     await caller.media.movie({ providerId: MATRIX });
-    await db.update(media).set({ syncedAt: new Date(Date.now() - EIGHT_DAYS_MS) });
+    await db.update(media).set({ syncedAt: new Date(Date.now() - OVER_A_MONTH_MS) });
     vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.spyOn(tmdb, "getMovie").mockRejectedValue(new ProviderError("tmdb", "unavailable", "down"));
 
@@ -307,7 +327,7 @@ describe("media.movie", () => {
     const id = await caller.media.movie({ providerId: MATRIX }).then((movie) => movie.id);
     await db
       .update(media)
-      .set({ title: "Old title", syncedAt: new Date(Date.now() - EIGHT_DAYS_MS) });
+      .set({ title: "Old title", syncedAt: new Date(Date.now() - OVER_A_MONTH_MS) });
     const getMovie = vi.spyOn(tmdb, "getMovie");
     const { later, tasks } = collectingLater();
 
@@ -325,7 +345,7 @@ describe("media.movie", () => {
 
   it("keeps the out-of-date copy when the refresh after fails", async () => {
     await caller.media.movie({ providerId: MATRIX });
-    await db.update(media).set({ syncedAt: new Date(Date.now() - EIGHT_DAYS_MS) });
+    await db.update(media).set({ syncedAt: new Date(Date.now() - OVER_A_MONTH_MS) });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.spyOn(tmdb, "getMovie").mockRejectedValue(new ProviderError("tmdb", "unavailable", "down"));
     const { later, tasks } = collectingLater();
@@ -490,7 +510,7 @@ describe("media.tvShow and media.season", () => {
     await caller.media.tvShow({ providerId: SEVERANCE });
     const before = await db.select({ id: episodes.id }).from(episodes).orderBy(episodes.id);
     await db.update(seasons).set({ name: "Renamed" }).where(eq(seasons.seasonNumber, 1));
-    await db.update(media).set({ syncedAt: new Date(Date.now() - EIGHT_DAYS_MS) });
+    await db.update(media).set({ syncedAt: new Date(Date.now() - OVER_A_MONTH_MS) });
 
     const show = await caller.media.tvShow({ providerId: SEVERANCE });
 

@@ -4,6 +4,7 @@ import { ProviderError } from "@yousiverse/integrations/errors";
 import { getStreamingServices } from "@yousiverse/integrations/watchmode";
 import { count, max } from "drizzle-orm";
 import { fromIncomingRow } from "../catalog/import";
+import { spendWatchmode } from "./budget";
 
 const RELIST_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 const CHECK_CACHE_MS = 60 * 60 * 1000;
@@ -25,6 +26,7 @@ export async function ensureServiceList(db: Database): Promise<boolean> {
 
   let services: Awaited<ReturnType<typeof getStreamingServices>>;
   try {
+    await spendWatchmode(db, 1);
     services = await getStreamingServices();
   } catch (error) {
     if (!(error instanceof ProviderError)) throw error;

@@ -12,7 +12,7 @@ import {
 import { and, asc, count, desc, eq, gt, isNotNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { ensureImported } from "../catalog/import";
-import { type Context, protectedProcedure, router } from "../trpc";
+import { askingProcedure, type Context, protectedProcedure, router } from "../trpc";
 
 const providerId = z.string().regex(/^\d{1,12}$/);
 const openLibraryWorkId = z.string().regex(/^OL\d{1,12}W$/);
@@ -75,7 +75,7 @@ export const mediaRouter = router({
     );
   }),
 
-  movie: protectedProcedure.input(z.object({ providerId })).query(async ({ ctx, input }) => {
+  movie: askingProcedure.input(z.object({ providerId })).query(async ({ ctx, input }) => {
     const mediaId = await titleId(ctx, "movie", input.providerId);
     const [movie] = await ctx.db
       .select({ ...mediaFields, tagline: movies.tagline, runtimeMinutes: movies.runtimeMinutes })
@@ -86,7 +86,7 @@ export const mediaRouter = router({
     return movie;
   }),
 
-  game: protectedProcedure.input(z.object({ providerId })).query(async ({ ctx, input }) => {
+  game: askingProcedure.input(z.object({ providerId })).query(async ({ ctx, input }) => {
     const mediaId = await titleId(ctx, "game", input.providerId);
     const [game] = await ctx.db
       .select({
@@ -102,7 +102,7 @@ export const mediaRouter = router({
     return game;
   }),
 
-  book: protectedProcedure
+  book: askingProcedure
     .input(z.object({ providerId: openLibraryWorkId }))
     .query(async ({ ctx, input }) => {
       const mediaId = await titleId(ctx, "book", input.providerId);
@@ -115,7 +115,7 @@ export const mediaRouter = router({
       return book;
     }),
 
-  tvShow: protectedProcedure.input(z.object({ providerId })).query(async ({ ctx, input }) => {
+  tvShow: askingProcedure.input(z.object({ providerId })).query(async ({ ctx, input }) => {
     const mediaId = await titleId(ctx, "tv", input.providerId);
     const [[show], showSeasons] = await Promise.all([
       ctx.db
@@ -141,7 +141,7 @@ export const mediaRouter = router({
     return { ...show, seasons: showSeasons };
   }),
 
-  season: protectedProcedure
+  season: askingProcedure
     .input(z.object({ providerId, seasonNumber: positionNumber }))
     .query(async ({ ctx, input }) => {
       const mediaId = await titleId(ctx, "tv", input.providerId);
@@ -205,7 +205,7 @@ export const mediaRouter = router({
       return [...bySeason.values()];
     }),
 
-  episode: protectedProcedure
+  episode: askingProcedure
     .input(z.object({ providerId, seasonNumber: positionNumber, episodeNumber: positionNumber }))
     .query(async ({ ctx, input }) => {
       const mediaId = await titleId(ctx, "tv", input.providerId);

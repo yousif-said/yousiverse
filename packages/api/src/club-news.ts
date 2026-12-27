@@ -9,7 +9,9 @@ import {
   profiles,
 } from "@yousiverse/db/schema";
 import { and, count, desc, eq, gt, isNotNull, ne, sql } from "drizzle-orm";
+import { shownClubPicture } from "./people";
 import { titleSummary, withPages } from "./titles";
+import { notSuspended, shownClubReply } from "./visibility";
 
 const RECENT_MS = 14 * 24 * 60 * 60 * 1000;
 const MAX_NEWS = 20;
@@ -24,10 +26,12 @@ async function seenAtOf(db: Database, userId: string): Promise<Date | null> {
 
 const postsByOthers = (userId: string, after: Date) => sql<number>`(
   (case when ${clubThreads.authorId} is distinct from ${userId}
+         and ${notSuspended(clubThreads.authorId)}
          and ${clubThreads.createdAt} > ${after.toISOString()}::timestamptz then 1 else 0 end)
   + (select count(*)::int from ${clubReplies}
       where ${clubReplies.threadId} = ${clubThreads.id}
         and ${clubReplies.authorId} is distinct from ${userId}
+        and ${shownClubReply}
         and ${clubReplies.createdAt} > ${after.toISOString()}::timestamptz))`;
 
 export async function findClubNews(db: Database, userId: string, now = new Date()) {
@@ -40,12 +44,23 @@ export async function findClubNews(db: Database, userId: string, now = new Date(
       title: clubThreads.title,
       activeAt: clubThreads.activeAt,
       newPosts: postsByOthers(userId, unseen),
-      club: { id: clubs.id, name: clubs.name },
+      club: {
+        id: clubs.id,
+        name: clubs.name,
+        mediaTypes: clubs.mediaTypes,
+        picture: shownClubPicture,
+      },
     })
     .from(clubThreads)
     .innerJoin(clubs, eq(clubs.id, clubThreads.clubId))
     .innerJoin(clubMembers, and(eq(clubMembers.clubId, clubs.id), eq(clubMembers.userId, userId)))
-    .where(and(gt(clubThreads.activeAt, recent), gt(postsByOthers(userId, recent), 0)))
+    .where(
+      and(
+        gt(clubThreads.activeAt, recent),
+        notSuspended(clubThreads.authorId),
+        gt(postsByOthers(userId, recent), 0),
+      ),
+    )
     .orderBy(desc(clubThreads.activeAt), desc(clubThreads.id))
     .limit(MAX_NEWS);
 }
@@ -96,7 +111,13 @@ export async function countClubNews(
         clubMembers,
         and(eq(clubMembers.clubId, clubThreads.clubId), eq(clubMembers.userId, userId)),
       )
-      .where(and(gt(clubThreads.activeAt, unseen), gt(postsByOthers(userId, unseen), 0))),
+      .where(
+        and(
+          gt(clubThreads.activeAt, unseen),
+          notSuspended(clubThreads.authorId),
+          gt(postsByOthers(userId, unseen), 0),
+        ),
+      ),
     db
       .select({ count: count() })
       .from(clubs)

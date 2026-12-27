@@ -35,7 +35,7 @@ export function AlertEmailsSwitch({ enabled }: { enabled: boolean }) {
       />
       {failed && (
         <span role="alert" className="error">
-          Something went wrong. Try again.
+          Couldn't save. Try again.
         </span>
       )}
     </span>

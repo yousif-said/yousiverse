@@ -18,6 +18,7 @@ export function Field({ label, hint, style, ...props }: Props) {
         {...props}
         style={[
           styles.input,
+          props.multiline && styles.tall,
           { color: theme.fg, borderColor: theme.lineStrong, backgroundColor: theme.surface },
           style,
         ]}
@@ -41,4 +42,5 @@ const styles = StyleSheet.create({
     fontFamily: FONT.sans,
     fontSize: 16,
   },
+  tall: { minHeight: 110, paddingVertical: 12, textAlignVertical: "top" },
 });

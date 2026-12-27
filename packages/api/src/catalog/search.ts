@@ -6,12 +6,12 @@ import * as openLibrary from "@yousiverse/integrations/open-library";
 import * as tmdb from "@yousiverse/integrations/tmdb";
 import { editDistance, type Shortened, shortened } from "@yousiverse/integrations/words";
 import { and, desc, inArray, isNotNull, sql } from "drizzle-orm";
-import { remembered } from "../shared-cache";
+import { askedOnce } from "./answers";
 
-type Found = { titles: CatalogSearchResult[]; people: CatalogPerson[] };
+type Found = { titles: CatalogSearchResult[]; people: CatalogPerson[]; more: boolean };
 type SearchProvider = {
   types: MediaType[];
-  search: (query: string) => Promise<Found>;
+  search: (query: string, page: number) => Promise<Found>;
   loosely: (cut: Shortened) => { asked: string; search: () => Promise<CatalogSearchResult[]> };
 };
 
@@ -20,7 +20,7 @@ const joined = (...words: string[]) => words.join(" ");
 export const searchProviders: SearchProvider[] = [
   {
     types: ["movie", "tv"],
-    search: (query) => tmdb.searchAll(query),
+    search: (query, page) => tmdb.searchAll(query, page),
     loosely: ({ before, start }) => {
       const asked = joined(...before, start);
       return { asked, search: () => tmdb.search(asked) };
@@ -28,7 +28,10 @@ export const searchProviders: SearchProvider[] = [
   },
   {
     types: ["game"],
-    search: async (query) => ({ titles: await igdb.search(query), people: [] }),
+    search: async (query, page) => {
+      const titles = await igdb.search(query, page);
+      return { titles, people: [], more: titles.length === igdb.FOUND_AT_ONCE };
+    },
     loosely: ({ before, start }) => {
       const asked = joined(...before, start);
       return { asked: `named ${asked}`, search: () => igdb.searchNames(asked) };
@@ -36,36 +39,16 @@ export const searchProviders: SearchProvider[] = [
   },
   {
     types: ["book"],
-    search: async (query) => ({ titles: await openLibrary.search(query), people: [] }),
+    search: async (query, page) => {
+      const titles = await openLibrary.search(query, page);
+      return { titles, people: [], more: titles.length === openLibrary.FOUND_AT_ONCE };
+    },
     loosely: ({ before, start, after }) => {
       const asked = joined(...before, `${start}*`, ...after);
       return { asked, search: () => openLibrary.search(asked) };
     },
   },
 ];
-
-const KEPT_FOR_MS = 60 * 60 * 1000;
-const MOST_KEPT = 600;
-const answers = new Map<string, { at: number; found: Promise<unknown> }>();
-
-function askedOnce<Answer>(key: string, ask: () => Promise<Answer>): Promise<Answer> {
-  const kept = answers.get(key);
-  if (kept && Date.now() - kept.at < KEPT_FOR_MS) return kept.found as Promise<Answer>;
-
-  const found = remembered(`search:${key}`, KEPT_FOR_MS / 1000, ask);
-  answers.delete(key);
-  answers.set(key, { at: Date.now(), found });
-  found.catch(() => {
-    if (answers.get(key)?.found === found) answers.delete(key);
-  });
-  const [oldest] = answers.keys();
-  if (answers.size > MOST_KEPT && oldest !== undefined) answers.delete(oldest);
-  return found;
-}
-
-export function forgetSearches(): void {
-  answers.clear();
-}
 
 function spelled(text: string): string {
   return text
@@ -196,10 +179,17 @@ export function folded(results: CatalogSearchResult[]): CatalogSearchResult[] {
 
 const SHORTEST_GUESSED = 4;
 
-export async function searchThoroughly(provider: SearchProvider, query: string): Promise<Found> {
+export async function searchThoroughly(
+  provider: SearchProvider,
+  query: string,
+  page = 1,
+): Promise<Found> {
   const kind = provider.types.join("+");
   const text = query.toLowerCase();
-  const found = await askedOnce(`${kind}:${text}`, () => provider.search(query));
+  if (page > 1) {
+    return askedOnce(`${kind}:${text}:page ${page}`, () => provider.search(query, page));
+  }
+  const found = await askedOnce(`${kind}:${text}`, () => provider.search(query, 1));
 
   const isClose = (result: CatalogSearchResult) => closenessOf(query, result) >= CLOSE;
   const answered =

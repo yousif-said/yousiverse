@@ -21,10 +21,26 @@ export const blocks = pgTable(
   ],
 );
 
-export const reportSubjects = ["person", "review", "picture", "reply", "club_picture"] as const;
+export const reportSubjects = [
+  "person",
+  "review",
+  "picture",
+  "reply",
+  "club_picture",
+  "club",
+  "discussion",
+  "post",
+  "list",
+  "note",
+] as const;
 export type ReportSubject = (typeof reportSubjects)[number];
 
 export const reportSubject = pgEnum("report_subject", reportSubjects);
+
+export const reportOutcomes = ["kept", "removed", "suspended"] as const;
+export type ReportOutcome = (typeof reportOutcomes)[number];
+
+export const reportOutcome = pgEnum("report_outcome", reportOutcomes);
 
 export const reports = pgTable(
   "reports",
@@ -36,14 +52,20 @@ export const reports = pgTable(
     reviewId: uuid(),
     replyId: uuid(),
     clubId: uuid(),
+    threadId: uuid(),
+    postId: uuid(),
+    listId: uuid(),
+    recommendationId: uuid(),
     quoted: text(),
     reason: text().notNull(),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
     resolvedAt: timestamp({ withTimezone: true }),
     resolvedBy: text().references(() => users.id, { onDelete: "set null" }),
+    outcome: reportOutcome(),
   },
   (table) => [
     index().on(table.resolvedAt, table.createdAt),
     index().on(table.reporterId, table.resolvedAt),
+    index().on(table.aboutUserId),
   ],
 );

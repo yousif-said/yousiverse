@@ -18,10 +18,7 @@ export function CheckRow({ checked, onChange, name, sub, leading, disabled }: Pr
         role="checkbox"
         aria-checked={checked}
         disabled={disabled}
-        className="row"
-        style={{
-          gridTemplateColumns: leading ? "auto auto minmax(0, 1fr)" : "auto minmax(0, 1fr)",
-        }}
+        className={leading ? "row row--check row--check-art" : "row row--check"}
         onClick={() => onChange(!checked)}
       >
         <span className="tick">

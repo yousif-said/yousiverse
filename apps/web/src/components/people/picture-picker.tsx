@@ -37,7 +37,6 @@ const SAVE_FAILED = "Couldn't save your picture. Try again.";
 
 const SAVE_PROBLEMS: Record<string, string> = {
   BAD_REQUEST: "That picture cannot be used. Choose a JPEG, PNG, or WebP under 2 MB.",
-  SERVICE_UNAVAILABLE: "Couldn't save your picture. Try again.",
   NOT_FOUND: "That title is no longer in your library. Choose another.",
 };
 
@@ -159,11 +158,7 @@ function Posters({
         </p>
       ) : posters.data?.length === 0 ? (
         <div className="empty">
-          <p>
-            {asked
-              ? "No matches could be found in your library."
-              : "No posters in your library yet."}
-          </p>
+          <p>{asked ? "No matches in your library" : "No posters in your library yet"}</p>
         </div>
       ) : (
         <fieldset className="pick-grid" style={{ marginTop: 12 }} aria-busy={posters.isPending}>
@@ -247,24 +242,19 @@ function Upload({ onChoose }: { onChoose: (choice: Choice) => void }) {
   );
 }
 
-export function PicturePicker({ me }: { me: Me }) {
+function captionOf(choice: Choice): string {
+  if (choice.kind === "poster") return `The poster of ${choice.title}`;
+  if (choice.kind === "drawn") return drawingLabel(choice.drawing);
+  if (choice.kind === "upload") return "The picture you chose";
+  return choice.kind === "current" ? "Your picture now" : "Your initials";
+}
+
+function usePictureChoice(me: Me) {
   const trpc = useTRPC();
-  const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const startTab: Tab = me.pictureKind === "initials" ? "drawn" : me.pictureKind;
-  const [tab, setTab] = useState<Tab>(startTab);
   const [choice, setChoice] = useState<Choice>(() => initialChoice(me));
   const [problem, setProblem] = useState<string>();
   const setPicture = useMutation(trpc.profiles.setPicture.mutationOptions());
   const upload = useMutation(trpc.profiles.uploadPicture.mutationOptions());
-  const saving = setPicture.isPending || upload.isPending;
-
-  const tabs: { id: Tab; label: string }[] = [
-    { id: "drawn", label: "Drawings" },
-    { id: "poster", label: "From your library" },
-    ...(me.canUploadPicture ? [{ id: "upload" as const, label: "Upload" }] : []),
-    { id: "initials", label: "Initials" },
-  ];
 
   const previewUrl = choice.kind === "upload" ? choice.previewUrl : null;
   useEffect(() => {
@@ -273,26 +263,13 @@ export function PicturePicker({ me }: { me: Me }) {
     };
   }, [previewUrl]);
 
-  function openPicker(next: boolean) {
-    setOpen(next);
-    if (next) {
-      setChoice(initialChoice(me));
-      setTab(startTab);
-      setProblem(undefined);
-    }
-  }
-
-  function chooseTab(next: Tab) {
-    setTab(next);
-    if (next === "initials") setChoice({ kind: "initials" });
-  }
-
   const unchanged =
     choice.kind === "current" ||
     (choice.kind === "initials" && me.pictureKind === "initials") ||
     (choice.kind === "drawn" && me.pictureKind === "drawn" && choice.drawing === me.pictureDrawing);
 
-  async function save() {
+  /** Stores the choice, and answers whether it was stored. */
+  async function save(): Promise<boolean> {
     setProblem(undefined);
     try {
       if (choice.kind === "upload") {
@@ -302,11 +279,119 @@ export function PicturePicker({ me }: { me: Me }) {
       } else if (choice.kind !== "current") {
         await setPicture.mutateAsync(choice);
       }
+      return true;
     } catch (error) {
       const code = (error as { data?: { code?: string } }).data?.code;
       setProblem(code ? (SAVE_PROBLEMS[code] ?? SAVE_FAILED) : SAVE_FAILED);
-      return;
+      return false;
     }
+  }
+
+  function startOver() {
+    setChoice(initialChoice(me));
+    setProblem(undefined);
+  }
+
+  const saving = setPicture.isPending || upload.isPending;
+  return { choice, setChoice, problem, unchanged, saving, save, startOver };
+}
+
+type ChoicesProps = {
+  me: Me;
+  picked: ReturnType<typeof usePictureChoice>;
+  /** Off for someone who has no library to choose a poster from yet. */
+  posters?: boolean;
+};
+
+function PictureChoices({ me, picked, posters = true }: ChoicesProps) {
+  const { choice, setChoice, problem } = picked;
+  const [tab, setTab] = useState<Tab>(me.pictureKind === "initials" ? "drawn" : me.pictureKind);
+  const tabs: { id: Tab; label: string }[] = [
+    { id: "drawn", label: "Drawings" },
+    ...(posters ? [{ id: "poster" as const, label: "From your library" }] : []),
+    ...(me.canUploadPicture ? [{ id: "upload" as const, label: "Upload" }] : []),
+    { id: "initials", label: "Initials" },
+  ];
+
+  function chooseTab(next: Tab) {
+    setTab(next);
+    if (next === "initials") setChoice({ kind: "initials" });
+  }
+
+  return (
+    <>
+      <div className="picker__preview">
+        <Avatar username={me.username} name={me.name} picture={pictureOf(choice, me)} size={64} />
+        <p className="hint">{captionOf(choice)}</p>
+      </div>
+      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be laid out as one segmented row. */}
+      <div className="seg seg--sm" role="group" aria-label="Kind of picture">
+        {tabs.map((each) => (
+          <button
+            key={each.id}
+            type="button"
+            aria-pressed={tab === each.id}
+            onClick={() => chooseTab(each.id)}
+          >
+            {each.label}
+          </button>
+        ))}
+      </div>
+      <div className="picker__panel">
+        {tab === "drawn" && <Drawings chosen={choice} onChoose={setChoice} />}
+        {tab === "poster" && (
+          <Posters
+            chosen={choice}
+            currentMediaId={me.pictureKind === "poster" ? me.pictureMediaId : null}
+            onChoose={setChoice}
+          />
+        )}
+        {tab === "upload" && <Upload onChoose={setChoice} />}
+        {tab === "initials" && (
+          <p className="hint">Uses your initials on a color generated from your username</p>
+        )}
+      </div>
+      {problem && (
+        <p className="error" role="alert">
+          {problem}
+        </p>
+      )}
+    </>
+  );
+}
+
+export function WelcomePicture({ me, onDone }: { me: Me; onDone: () => void }) {
+  const picked = usePictureChoice(me);
+
+  async function next() {
+    if (picked.unchanged || (await picked.save())) onDone();
+  }
+
+  return (
+    <>
+      <h1 className="d2">Choose your picture</h1>
+      <PictureChoices me={me} picked={picked} posters={false} />
+      <div>
+        <button type="button" className="btn btn--primary" disabled={picked.saving} onClick={next}>
+          Continue
+        </button>
+      </div>
+    </>
+  );
+}
+
+export function PicturePicker({ me }: { me: Me }) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const picked = usePictureChoice(me);
+
+  function openPicker(next: boolean) {
+    setOpen(next);
+    if (next) picked.startOver();
+  }
+
+  async function save() {
+    if (!(await picked.save())) return;
     setOpen(false);
     toast("Picture saved");
     router.refresh();
@@ -314,7 +399,7 @@ export function PicturePicker({ me }: { me: Me }) {
 
   return (
     <div className="picnow">
-      <Avatar username={me.username} name={me.name} picture={me.picture} size={72} />
+      <Avatar username={me.username} name={me.name} picture={me.picture} size={64} />
       <div className="picnow__text">
         <button type="button" className="btn btn--soft btn--sm" onClick={() => openPicker(true)}>
           <Icon name="pencil" />
@@ -325,57 +410,7 @@ export function PicturePicker({ me }: { me: Me }) {
       <Dialog open={open} onOpenChange={openPicker}>
         <DialogContent className="dialog--wide">
           <DialogTitle>Your picture</DialogTitle>
-          <div className="picker__preview">
-            <Avatar
-              username={me.username}
-              name={me.name}
-              picture={pictureOf(choice, me)}
-              size={72}
-            />
-            <p className="hint">
-              {choice.kind === "poster"
-                ? `The poster of ${choice.title}`
-                : choice.kind === "drawn"
-                  ? drawingLabel(choice.drawing)
-                  : choice.kind === "upload"
-                    ? "The picture you chose"
-                    : choice.kind === "current"
-                      ? "Your picture now"
-                      : "Your initials"}
-            </p>
-          </div>
-          {/* biome-ignore lint/a11y/useSemanticElements: a fieldset cannot be laid out as one segmented row. */}
-          <div className="seg seg--sm" role="group" aria-label="Kind of picture">
-            {tabs.map((each) => (
-              <button
-                key={each.id}
-                type="button"
-                aria-pressed={tab === each.id}
-                onClick={() => chooseTab(each.id)}
-              >
-                {each.label}
-              </button>
-            ))}
-          </div>
-          <div className="picker__panel">
-            {tab === "drawn" && <Drawings chosen={choice} onChoose={setChoice} />}
-            {tab === "poster" && (
-              <Posters
-                chosen={choice}
-                currentMediaId={me.pictureKind === "poster" ? me.pictureMediaId : null}
-                onChoose={setChoice}
-              />
-            )}
-            {tab === "upload" && <Upload onChoose={setChoice} />}
-            {tab === "initials" && (
-              <p className="hint">Uses your initials on a color generated from your username</p>
-            )}
-          </div>
-          {problem && (
-            <p className="error" role="alert">
-              {problem}
-            </p>
-          )}
+          <PictureChoices me={me} picked={picked} />
           <DialogFooter>
             <DialogClose asChild>
               <button type="button" className="btn btn--ghost">
@@ -385,10 +420,10 @@ export function PicturePicker({ me }: { me: Me }) {
             <button
               type="button"
               className="btn btn--primary"
-              disabled={saving || unchanged}
+              disabled={picked.saving || picked.unchanged}
               onClick={save}
             >
-              Save picture
+              Save
             </button>
           </DialogFooter>
         </DialogContent>

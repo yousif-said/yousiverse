@@ -6,36 +6,39 @@ import { Medium } from "@/components/media/medium";
 import { Meter, Score } from "@/components/media/score";
 import { StatusMenu } from "@/components/media/status-menu";
 import { MemberName } from "@/components/member-name";
+import { ReportButton } from "@/components/safety/report-button";
 import { AddListTitles } from "@/components/together/add-found";
 import { CopyLinkButton } from "@/components/together/copy-link-button";
 import { ListDialog } from "@/components/together/list-dialog";
 import { RemoveListItemButton } from "@/components/together/list-item-controls";
-import { MoveListItemButtons } from "@/components/together/list-reorder";
+import { ReorderRows } from "@/components/together/list-reorder";
 import { Ambient } from "@/components/ui/ambient";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
-import { LinkSegmented } from "@/components/ui/link-tabs";
+import { MediumPills } from "@/components/ui/link-tabs";
 import { Crumb, PageHeader } from "@/components/ui/page-header";
+import { ShowMore } from "@/components/ui/show-more";
 import { SortMenu } from "@/components/ui/sort-menu";
 import { VisibilityChip } from "@/components/ui/visibility-chip";
 import { pluralize } from "@/lib/format";
+import { SHOW_STEP, shownFrom } from "@/lib/library-view";
 import { getMarks } from "@/lib/marks";
 import { isMediaType, MEDIA, MEDIA_TYPES, type MediaType, mediaPath } from "@/lib/media";
 import { previewOf } from "@/lib/preview";
+import { byRating, sortChoices } from "@/lib/sorts";
 import { ambientOf, titleKey, tonedClass, toneStyle } from "@/lib/titles";
 import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
 
 type Props = PageProps<"/lists/[id]">;
 
-const LIST_SORTS = ["custom", "year", "rating", "title"] as const;
-type ListSort = (typeof LIST_SORTS)[number];
-const LIST_SORT_LABELS: Record<ListSort, string> = {
+const LIST_SORT_LABELS = {
   custom: "Custom order",
   year: "Release year",
   rating: "Your rating",
   title: "A to Z",
 };
-const isListSort = (value: unknown): value is ListSort => LIST_SORTS.includes(value as ListSort);
+const LIST_SORTS = ["custom", "year", "rating", "lowest", "title"] as const;
+type ListSort = (typeof LIST_SORTS)[number];
 
 async function getList(params: Props["params"]) {
   const { id } = await params;
@@ -55,44 +58,80 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function ListPage({ params, searchParams }: Props) {
-  const [list, { type, sort }] = await Promise.all([getList(params), searchParams]);
+  const [list, { type, sort, show }] = await Promise.all([getList(params), searchParams]);
   const marks = await getMarks(list.items.map((item) => item.mediaId));
   const lead = list.items[0];
   const held = MEDIA_TYPES.filter((medium) => list.items.some((item) => item.type === medium));
   const only = isMediaType(type) && held.includes(type) ? type : undefined;
-  const chosenSort: ListSort = isListSort(sort) ? sort : "custom";
+  const chosenSort = LIST_SORTS.find((option) => option === sort) ?? "custom";
   const numbered = list.items.map((item, index) => ({ ...item, place: index + 1 }));
   const filtered = only ? numbered.filter((item) => item.type === only) : numbered;
-  const shown = [...filtered].sort((a, b) => {
-    if (chosenSort === "year") {
-      return (b.releaseYear ?? 0) - (a.releaseYear ?? 0) || a.title.localeCompare(b.title);
-    }
-    if (chosenSort === "rating") {
-      return (
-        (marks.rating.get(b.mediaId) ?? -1) - (marks.rating.get(a.mediaId) ?? -1) ||
-        a.title.localeCompare(b.title)
-      );
-    }
-    if (chosenSort === "title") {
-      return a.title.localeCompare(b.title);
-    }
-    return a.place - b.place;
+  const sorted = [...filtered].sort((a, b) => {
+    const byTitle = a.title.localeCompare(b.title);
+    if (chosenSort === "custom") return a.place - b.place;
+    if (chosenSort === "title") return byTitle;
+    if (chosenSort === "year") return (b.releaseYear ?? 0) - (a.releaseYear ?? 0) || byTitle;
+    return (
+      byRating(chosenSort, marks.rating.get(a.mediaId), marks.rating.get(b.mediaId)) || byTitle
+    );
   });
+  const limit = shownFrom(show) ?? SHOW_STEP;
+  const shown = sorted.slice(0, limit);
   const finishedCount = list.items.filter(
     (item) => marks.status.get(item.mediaId) === "finished",
   ).length;
-  const mediaIds = list.items.map((item) => item.mediaId);
   const canReorder = list.isOwner && !only && chosenSort === "custom" && list.items.length > 1;
-  const itemsOf = (medium?: MediaType, nextSort: ListSort = chosenSort) => {
+  const pathWith = (choice: { type?: MediaType; sort?: ListSort; show?: number }) => {
     const query = new URLSearchParams();
-    if (medium) query.set("type", medium);
-    if (nextSort !== "custom") query.set("sort", nextSort);
+    if (choice.type) query.set("type", choice.type);
+    if (choice.sort && choice.sort !== "custom") query.set("sort", choice.sort);
+    if (choice.show) query.set("show", String(choice.show));
     return query.size > 0 ? `/lists/${list.id}?${query}` : `/lists/${list.id}`;
   };
 
+  const rows = shown.map((item, index) => ({
+    mediaId: item.mediaId,
+    title: item.title,
+    place: chosenSort === "custom" ? item.place : index + 1,
+    about: (
+      <>
+        <Thumb title={item} decorative />
+        <div className="min-w-0">
+          <Link
+            className="row__title row__title--lead block"
+            href={mediaPath(item.type, item.providerId)}
+          >
+            {item.title}
+          </Link>
+          <div className="row__sub">
+            <Medium type={item.type} />
+            <span>{item.releaseYear ?? "TBA"}</span>
+          </div>
+        </div>
+      </>
+    ),
+    actions: (
+      <>
+        <Score value={marks.rating.get(item.mediaId)} />
+        <StatusMenu
+          mediaId={item.mediaId}
+          type={item.type}
+          title={item.title}
+          releaseDate={item.releaseDate}
+          releaseYear={item.releaseYear}
+          status={marks.status.get(item.mediaId)}
+          variant="button"
+        />
+        {list.isOwner && (
+          <RemoveListItemButton listId={list.id} mediaId={item.mediaId} title={item.title} />
+        )}
+      </>
+    ),
+  }));
+
   return (
     <>
-      <Ambient src={lead ? ambientOf(lead) : null} />
+      <Ambient src={lead ? ambientOf(lead) : null} tone={lead} />
       <div className={cn("page page--narrow", tonedClass(lead))} style={toneStyle(lead)}>
         <Crumb href="/lists">Lists</Crumb>
         <div className="list-banner">
@@ -151,7 +190,7 @@ export default async function ListPage({ params, searchParams }: Props) {
                 username={list.owner}
                 name={list.ownerName}
                 picture={list.ownerPicture}
-                size={26}
+                size={28}
                 linked
               />
               <span>
@@ -165,6 +204,9 @@ export default async function ListPage({ params, searchParams }: Props) {
                 · {pluralize(list.items.length, "title")}
               </span>
               <VisibilityChip visibility={list.visibility} />
+              {!list.isOwner && (
+                <ReportButton about={{ subject: "list", listId: list.id, name: list.name }} />
+              )}
             </div>
             {list.items.length > 0 && (
               <div className="list-progress">
@@ -180,103 +222,61 @@ export default async function ListPage({ params, searchParams }: Props) {
           </PageHeader>
         </div>
 
-        {(held.length > 1 || list.items.length > 1) && (
-          <div className="toolbar toolbar--first">
-            <div className="toolbar__group max-w-full min-w-0">
-              {held.length > 1 && (
-                <LinkSegmented
-                  small
-                  label="Filter titles by medium"
-                  choices={[
-                    { href: itemsOf(undefined), label: "Everything", current: !only },
-                    ...held.map((medium) => ({
-                      href: itemsOf(medium),
-                      label: MEDIA[medium].label,
-                      current: medium === only,
-                      icon: MEDIA[medium].icon,
-                      iconClassName: `c-${medium}`,
-                    })),
-                  ]}
-                />
-              )}
+        {held.length > 1 && (
+          <MediumPills
+            className="section--tight"
+            choices={[
+              {
+                href: pathWith({ sort: chosenSort }),
+                label: "Everything",
+                count: list.items.length,
+                current: !only,
+              },
+              ...held.map((medium) => ({
+                href: pathWith({ type: medium, sort: chosenSort }),
+                label: MEDIA[medium].label,
+                count: list.items.filter((item) => item.type === medium).length,
+                current: medium === only,
+                icon: MEDIA[medium].icon,
+                iconClassName: `c-${medium}`,
+              })),
+            ]}
+          />
+        )}
+        {list.items.length > 1 && (
+          <div className="toolbar">
+            <div className="toolbar__group ml-auto">
+              <SortMenu
+                {...sortChoices(LIST_SORT_LABELS, chosenSort, (to) =>
+                  pathWith({ type: only, sort: to }),
+                )}
+              />
             </div>
-            {list.items.length > 1 && (
-              <div className="toolbar__group">
-                <SortMenu
-                  label="Sort list"
-                  chosen={chosenSort}
-                  choices={LIST_SORTS.map((option) => ({
-                    value: option,
-                    label: LIST_SORT_LABELS[option],
-                    href: itemsOf(only, option),
-                  }))}
-                />
-              </div>
-            )}
           </div>
         )}
         {list.items.length === 0 ? (
           <div className="empty">
             <h2 className="d3">This list is empty</h2>
           </div>
-        ) : shown.length === 0 ? (
-          <div className="empty">
-            <p>No titles match this filter</p>
-            <Link className="btn btn--soft btn--sm" href={`/lists/${list.id}`} scroll={false}>
-              Show the whole list
-            </Link>
-          </div>
+        ) : canReorder ? (
+          <ReorderRows
+            listId={list.id}
+            rows={rows}
+            rest={sorted.slice(limit).map((item) => item.mediaId)}
+          />
         ) : (
           <ol className="list-rows">
-            {shown.map((item, idx) => {
-              const status = marks.status.get(item.mediaId);
-              return (
-                <li key={item.mediaId} className="rank">
-                  <span className="rank__n">{chosenSort === "custom" ? item.place : idx + 1}</span>
-                  <Thumb title={item} decorative />
-                  <div className="min-w-0">
-                    <Link
-                      className="row__title row__title--lead block"
-                      href={mediaPath(item.type, item.providerId)}
-                    >
-                      {item.title}
-                    </Link>
-                    <div className="row__sub">
-                      <Medium type={item.type} />
-                      <span>{item.releaseYear ?? ""}</span>
-                    </div>
-                  </div>
-                  <div className="row__end">
-                    <Score value={marks.rating.get(item.mediaId)} />
-                    <StatusMenu
-                      mediaId={item.mediaId}
-                      type={item.type}
-                      title={item.title}
-                      releaseDate={item.releaseDate}
-                      status={status}
-                      rating={marks.rating.get(item.mediaId) ?? null}
-                      variant="button"
-                    />
-                    {canReorder && (
-                      <MoveListItemButtons
-                        listId={list.id}
-                        mediaIds={mediaIds}
-                        index={idx}
-                        title={item.title}
-                      />
-                    )}
-                    {list.isOwner && (
-                      <RemoveListItemButton
-                        listId={list.id}
-                        mediaId={item.mediaId}
-                        title={item.title}
-                      />
-                    )}
-                  </div>
-                </li>
-              );
-            })}
+            {rows.map((row) => (
+              <li key={row.mediaId} className="rank">
+                <span className="rank__n">{row.place}</span>
+                {row.about}
+                <div className="row__end">{row.actions}</div>
+              </li>
+            ))}
           </ol>
+        )}
+        {sorted.length > limit && (
+          <ShowMore href={pathWith({ type: only, sort: chosenSort, show: limit + SHOW_STEP })} />
         )}
       </div>
     </>

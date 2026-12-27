@@ -13,7 +13,8 @@ export default function TabsLayout() {
       shell.clubInvitations +
       shell.newClubPosts +
       shell.newRecommendations +
-      shell.newReplies
+      shell.newReplies +
+      shell.newLikes
     : 0;
   return (
     <NativeTabs tintColor={theme.fg} labelStyle={{ color: theme.fg }}>

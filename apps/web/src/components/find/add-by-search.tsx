@@ -13,7 +13,7 @@ import { coveredTypes } from "@/lib/clubs";
 import type { MediaType } from "@/lib/media";
 import { titleKey } from "@/lib/titles";
 import { useTRPC } from "@/trpc/client";
-import { DEBOUNCE_MS, MIN_SEARCH_LENGTH, useSettled } from "./use-palette-groups";
+import { DEBOUNCE_MS, MIN_SEARCH_LENGTH, useSettled } from "./use-palette-results";
 
 export type FoundTitle = RouterOutputs["catalog"]["search"]["results"][number];
 
@@ -52,13 +52,7 @@ export function AddBySearch({ types, label, placeholder, added, onAdd }: Props) 
       await onAdd(title);
       setJustAdded((keys) => [...keys, titleKey(title)]);
     } catch (error) {
-      toast(
-        problemFrom(
-          error,
-          `${title.title} could not be added. Check your connection and try again.`,
-        ),
-        { failed: true },
-      );
+      toast(problemFrom(error, `Couldn't add ${title.title}. Try again.`), { failed: true });
     } finally {
       setIsAdding(false);
     }
@@ -85,7 +79,7 @@ export function AddBySearch({ types, label, placeholder, added, onAdd }: Props) 
       )}
       {found && found.unavailable.length > 0 && (
         <p className="hint" role="status">
-          {coveredTypes(found.unavailable)} could not be searched right now.
+          Couldn't search {coveredTypes(found.unavailable)} right now.
         </p>
       )}
       {found && found.results.length === 0 && found.unavailable.length === 0 && (

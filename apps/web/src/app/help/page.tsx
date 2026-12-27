@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/shell/logo";
-import { HelpTour } from "@/components/tour/tour";
+import { HelpTour } from "@/components/tour/help-tour";
 import { PageHeader } from "@/components/ui/page-header";
 import { getSession } from "@/lib/session";
 

@@ -1,10 +1,23 @@
 import { TRPCError } from "@trpc/server";
 import type { Database } from "@yousiverse/db";
 import { follows, libraryEntries, profiles, ratings, users } from "@yousiverse/db/schema";
-import { and, count, desc, eq, gte, inArray, isNull, ne, notInArray, or, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
-import { shownPicture } from "../people";
+import { listedName, senderName, shownPicture } from "../people";
 import { queuePush } from "../push";
 import { protectedProcedure, router } from "../trpc";
 import { notBlocked } from "../visibility";
@@ -31,9 +44,8 @@ async function people(
       ? [follows.followedId, follows.followerId]
       : [follows.followerId, follows.followedId];
   const found = await db
-    .select({ username: profiles.username, name: users.name, picture: shownPicture })
+    .select({ username: profiles.username, name: listedName, picture: shownPicture })
     .from(follows)
-    .innerJoin(users, eq(users.id, other))
     .leftJoin(profiles, eq(profiles.userId, other))
     .where(and(eq(theirs, userId), notBlocked(viewerId, other)))
     .orderBy(desc(follows.createdAt), desc(follows.id))
@@ -52,14 +64,13 @@ export function findLatestFollowers(db: Database, userId: string, limit = MAX_NE
   return db
     .select({
       username: profiles.username,
-      name: users.name,
+      name: listedName,
       picture: shownPicture,
       at: follows.createdAt,
       isNew: sql<boolean>`${follows.seenAt} is null`,
       isFollowing: sql<boolean>`${back.id} is not null`,
     })
     .from(follows)
-    .innerJoin(users, eq(users.id, follows.followerId))
     .innerJoin(profiles, eq(profiles.userId, follows.followerId))
     .leftJoin(back, and(eq(back.followerId, userId), eq(back.followedId, follows.followerId)))
     .where(
@@ -85,7 +96,7 @@ export const followsRouter = router({
       .onConflictDoNothing()
       .returning({ id: follows.id });
     if (inserted.length > 0) {
-      const sender = ctx.session.user.name || "Someone";
+      const sender = await senderName(ctx.db, followerId);
       queuePush(ctx.later, ctx.db, [followedId], {
         title: "New follower",
         body: `${sender} started following you`,
@@ -121,25 +132,48 @@ export const followsRouter = router({
   }),
 
   mine: protectedProcedure
-    .input(z.object({ limit: z.number().int().min(1).max(MAX_PEOPLE_SHOWN) }).optional())
+    .input(z.object({ limit: howMany, friends: z.boolean().optional() }).optional())
     .query(({ ctx, input }) => {
       const viewerId = ctx.session.user.id;
       const back = alias(follows, "back");
       return ctx.db
         .select({
           username: profiles.username,
-          name: users.name,
+          name: listedName,
           picture: shownPicture,
           followsYou: sql<boolean>`${back.id} is not null`,
         })
         .from(follows)
-        .innerJoin(users, eq(users.id, follows.followedId))
         .innerJoin(profiles, eq(profiles.userId, follows.followedId))
         .leftJoin(back, and(eq(back.followerId, follows.followedId), eq(back.followedId, viewerId)))
-        .where(eq(follows.followerId, viewerId))
+        .where(
+          and(
+            eq(follows.followerId, viewerId),
+            notBlocked(viewerId, follows.followedId),
+            input?.friends ? isNotNull(back.id) : undefined,
+          ),
+        )
         .orderBy(desc(follows.createdAt))
         .limit(input?.limit ?? MAX_PEOPLE_SHOWN);
     }),
+
+  counts: protectedProcedure.query(async ({ ctx }) => {
+    const viewerId = ctx.session.user.id;
+    const back = alias(follows, "back");
+    const [[mine], followers] = await Promise.all([
+      ctx.db
+        .select({ following: count(), friends: count(back.id) })
+        .from(follows)
+        .innerJoin(profiles, eq(profiles.userId, follows.followedId))
+        .leftJoin(back, and(eq(back.followerId, follows.followedId), eq(back.followedId, viewerId)))
+        .where(eq(follows.followerId, viewerId)),
+      ctx.db.$count(
+        follows,
+        and(eq(follows.followedId, viewerId), notBlocked(viewerId, follows.followerId)),
+      ),
+    ]);
+    return { friends: mine?.friends ?? 0, following: mine?.following ?? 0, followers };
+  }),
 
   suggestions: protectedProcedure.query(async ({ ctx }) => {
     const viewerId = ctx.session.user.id;
@@ -147,13 +181,12 @@ export const followsRouter = router({
       .select({ id: follows.followedId })
       .from(follows)
       .where(eq(follows.followerId, viewerId));
-    const person = { username: profiles.username, name: users.name, picture: shownPicture };
+    const person = { username: profiles.username, name: listedName, picture: shownPicture };
 
     const [followers, followedByFollowed, activeOverlap] = await Promise.all([
       ctx.db
         .select(person)
         .from(follows)
-        .innerJoin(users, eq(users.id, follows.followerId))
         .innerJoin(profiles, eq(profiles.userId, follows.followerId))
         .where(
           and(
@@ -167,7 +200,6 @@ export const followsRouter = router({
       ctx.db
         .select(person)
         .from(follows)
-        .innerJoin(users, eq(users.id, follows.followedId))
         .innerJoin(profiles, eq(profiles.userId, follows.followedId))
         .where(
           and(
@@ -177,7 +209,7 @@ export const followsRouter = router({
             notBlocked(viewerId, follows.followedId),
           ),
         )
-        .groupBy(profiles.userId, users.id)
+        .groupBy(profiles.userId)
         .orderBy(desc(count()), profiles.username)
         .limit(MAX_SUGGESTIONS * 2),
       ctx.db
@@ -187,6 +219,7 @@ export const followsRouter = router({
           ratingCount: publicRatingCount,
         })
         .from(profiles)
+        // Joined so that Drizzle writes the table before each column, which the counts inside need.
         .innerJoin(users, eq(users.id, profiles.userId))
         .where(
           and(

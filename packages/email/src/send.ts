@@ -11,7 +11,20 @@ export const DAILY_LIMIT = 95;
 export const ALERTS_DAILY_LIMIT = 60;
 export const SIGN_IN_LIMIT = 3;
 export const SIGN_IN_WINDOW_MS = 15 * MINUTE_MS;
+export const CHANGE_EMAIL_LIMIT = 3;
 const KEEP_LOG_MS = 2 * DAY_MS;
+
+// What each kind may use of the day's allowance. Together they leave 15 that only sign-in links can use.
+const DAILY_LIMITS: Partial<Record<EmailKind, number>> = {
+  alerts: ALERTS_DAILY_LIMIT,
+  change_email: 10,
+  notice: 10,
+};
+
+const RECIPIENT_LIMITS: Partial<Record<EmailKind, { most: number; withinMs: number }>> = {
+  sign_in: { most: SIGN_IN_LIMIT, withinMs: SIGN_IN_WINDOW_MS },
+  change_email: { most: CHANGE_EMAIL_LIMIT, withinMs: DAY_MS },
+};
 
 export type EmailLimit = "address" | "daily";
 
@@ -34,28 +47,26 @@ export async function remainingToday(db: Reader, kind: EmailKind): Promise<numbe
       .where(and(gte(sentEmails.sentAt, dayAgo), eq(sentEmails.kind, kind))),
   ]);
   const left = DAILY_LIMIT - (all?.total ?? 0);
-  return Math.max(
-    0,
-    kind === "alerts" ? Math.min(left, ALERTS_DAILY_LIMIT - (ofKind?.total ?? 0)) : left,
-  );
+  return Math.max(0, Math.min(left, (DAILY_LIMITS[kind] ?? DAILY_LIMIT) - (ofKind?.total ?? 0)));
 }
 
 function reserve(db: Database, recipient: string, kind: EmailKind): Promise<string> {
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('sent_emails'))`);
 
-    if (kind === "sign_in") {
+    const limit = RECIPIENT_LIMITS[kind];
+    if (limit) {
       const [recent] = await tx
         .select({ total: count() })
         .from(sentEmails)
         .where(
           and(
             eq(sentEmails.recipient, recipient),
-            eq(sentEmails.kind, "sign_in"),
-            gte(sentEmails.sentAt, new Date(Date.now() - SIGN_IN_WINDOW_MS)),
+            eq(sentEmails.kind, kind),
+            gte(sentEmails.sentAt, new Date(Date.now() - limit.withinMs)),
           ),
         );
-      if ((recent?.total ?? 0) >= SIGN_IN_LIMIT) throw new EmailLimitError("address");
+      if ((recent?.total ?? 0) >= limit.most) throw new EmailLimitError("address");
     }
     if ((await remainingToday(tx, kind)) === 0) throw new EmailLimitError("daily");
 
@@ -70,19 +81,25 @@ function reserve(db: Database, recipient: string, kind: EmailKind): Promise<stri
 
 export async function sendEmail(
   db: Database,
-  email: { to: string; kind: EmailKind; content: EmailContent; idempotencyKey?: string },
+  email: {
+    to: string;
+    kind: EmailKind;
+    /** A function is called only once the limits have let the email through. */
+    content: EmailContent | (() => Promise<EmailContent>);
+    /** Whose limit this counts toward, when that is not the address it goes to. */
+    countedFor?: string;
+    idempotencyKey?: string;
+  },
 ): Promise<void> {
   const recipient = email.to.trim().toLowerCase();
-  const recordId = await reserve(db, recipient, email.kind);
+  const recordId = await reserve(db, email.countedFor ?? recipient, email.kind);
 
   try {
+    const content = typeof email.content === "function" ? await email.content() : email.content;
     if (process.env.NODE_ENV === "development") {
-      console.info(`\nEmail to ${recipient}: ${email.content.subject}\n${email.content.text}\n`);
+      console.info(`\nEmail to ${recipient}: ${content.subject}\n${content.text}\n`);
     } else {
-      await sendThroughResend(
-        { to: recipient, ...email.content },
-        email.idempotencyKey ?? recordId,
-      );
+      await sendThroughResend({ to: recipient, ...content }, email.idempotencyKey ?? recordId);
     }
   } catch (error) {
     await db.delete(sentEmails).where(eq(sentEmails.id, recordId));

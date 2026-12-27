@@ -10,7 +10,7 @@ import { ensureImported, PROVIDER_FOR } from "../catalog/import";
 
 const REFRESH_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 const MADE_THIS_WAY_SINCE = new Date("2026-12-13T00:00:00Z");
-const MAX_SIMILAR_TITLES = 20;
+const MAX_SIMILAR_TITLES = 40;
 
 export type SimilarSource = { id: string; type: MediaType; providerId: string };
 

@@ -19,7 +19,7 @@ export function ProfileStep({ source, playedStatus, onPlayedStatus }: Props) {
 
   return (
     <div>
-      <h3>Enter your {label}</h3>
+      <h2>Enter your {label}</h2>
       <label className="sr-only" htmlFor="import-profile">
         {label}
       </label>

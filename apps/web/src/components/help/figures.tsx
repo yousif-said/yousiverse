@@ -78,8 +78,8 @@ export function VisibilityFigure() {
         ))}
       </div>
       <span className="fig__faces">
-        <Avatar username="maya" name="Maya Reyes" size={22} />
-        <Avatar username="theo" name="Theo" size={22} />
+        <Avatar username="maya" name="Maya Reyes" size={20} />
+        <Avatar username="theo" name="Theo" size={20} />
         <small>Visible to friends only</small>
       </span>
     </Figure>
@@ -189,7 +189,7 @@ export function TogetherFigure() {
     <Figure>
       <div className="fig__rows">
         <span className="fig__row">
-          <Avatar username="maya" name="Maya Reyes" size={26} />
+          <Avatar username="maya" name="Maya Reyes" size={28} />
           <span>
             maya <small>watched</small> Lanterns
           </span>
@@ -203,12 +203,12 @@ export function TogetherFigure() {
             <Icon name="clubs" size="sm" />
           </span>
           <span>
-            Sunday Readers <small>· pinned pick</small>
+            Sunday Readers <small>· current pick</small>
           </span>
           <small className="fig__end">12 members</small>
         </span>
         <span className="fig__row">
-          <Avatar username="theo" name="Theo" size={26} />
+          <Avatar username="theo" name="Theo" size={28} />
           <span>
             theo <small>followed you back</small>
           </span>
@@ -272,7 +272,7 @@ export function RatingFigure() {
             <Icon name={STATUS_ICONS.finished} />
             {statusLabel("finished", "movie")}
           </span>
-          <span className="btn btn--primary btn--sm">Save rating</span>
+          <span className="btn btn--primary btn--sm">Save</span>
         </div>
         <div className="fig__rows mt-2">
           <span className="fig__row">
@@ -299,26 +299,23 @@ export function SearchFigure() {
   return (
     <Figure>
       <div className="fig__pal">
+        <div className="fig__pal-kinds">
+          <span className="fig__pill">Movies</span>
+          <span className="fig__pill" data-on>
+            <Icon name="tv" size="sm" />
+            TV
+          </span>
+          <span className="fig__pill">Creators</span>
+        </div>
         <div className="fig__pal-in">
           <Icon name="search" size="sm" />
-          <span>Search titles, creators, and users</span>
-          <span className="kbd">⌘K</span>
+          <span>lant</span>
         </div>
         <div className="fig__rows">
-          <span className="label">Pick up where you left off</span>
           <span className="fig__row" data-on>
             <Medium type="tv" label={false} />
             Lanterns
-            <small className="fig__end">Episode 5 is next</small>
-          </span>
-          <span className="label mt-2">Your lists and clubs</span>
-          <span className="fig__row">
-            <Icon name="list" size="sm" />
-            Rainy-day rewatches
-          </span>
-          <span className="fig__row">
-            <Icon name="clubs" size="sm" />
-            Thursday Night Noir
+            <small className="fig__end">Show · 2026</small>
           </span>
         </div>
       </div>
@@ -359,7 +356,7 @@ export function SuggestFigure() {
         <div className="fig__half">
           <span className="label">For you</span>
           <span className="fig__faces">
-            <Avatar username="you" name="You" size={26} />
+            <Avatar username="you" name="You" size={28} />
           </span>
           <div className="fig__shelf">
             <Artwork title={NIGHT_FERRY} link={false} />
@@ -370,9 +367,9 @@ export function SuggestFigure() {
         <div className="fig__half">
           <span className="label">For us</span>
           <span className="fig__faces">
-            <Avatar username="you" name="You" size={26} />
-            <Avatar username="maya" name="Maya Reyes" size={26} />
-            <Avatar username="theo" name="Theo" size={26} />
+            <Avatar username="you" name="You" size={28} />
+            <Avatar username="maya" name="Maya Reyes" size={28} />
+            <Avatar username="theo" name="Theo" size={28} />
           </span>
           <div className="fig__shelf">
             <Artwork title={EMBER} link={false} />

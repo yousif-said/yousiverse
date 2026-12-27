@@ -1,27 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { KindChoice } from "@/components/find/kind-choice";
-import { SearchField } from "@/components/find/search-field";
+import { SearchBox } from "@/components/find/search-box";
 import {
+  BestMatch,
   CreatorResults,
   isSearchSort,
   NothingFound,
-  ResultCount,
   ResultsPlaceholder,
+  searchPageOf,
   TitleResults,
-  TopMatch,
-  UniverseResults,
 } from "@/components/find/search-results";
-import { type LinkChoice, LinkTabs } from "@/components/ui/link-tabs";
-import {
-  isMediaType,
-  MEDIA,
-  MEDIA_TYPES,
-  type MediaType,
-  type SearchView,
-  searchPath,
-} from "@/lib/media";
+import { isMediaType, isSearchView, MEDIA_TYPES } from "@/lib/media";
+import { returnTo } from "@/lib/return-to";
 import { requireSession } from "@/lib/session";
 
 const queryOf = (q: string | string[] | undefined) =>
@@ -32,112 +23,75 @@ export async function generateMetadata({ searchParams }: PageProps<"/search">): 
   return { title: query ? `“${query}”` : "Search" };
 }
 
-function TypeTabs({ query, selected }: { query: string; selected: MediaType | undefined }) {
-  const counted = (label: string, types: MediaType[]) => (
-    <>
-      {label}
-      <Suspense key={query}>
-        <ResultCount query={query} types={types} />
-      </Suspense>
-    </>
-  );
-  const choices: LinkChoice[] = [
-    { href: searchPath(query), label: counted("Everything", MEDIA_TYPES), current: !selected },
-    ...MEDIA_TYPES.map((type) => ({
-      href: searchPath(query, type),
-      label: counted(MEDIA[type].label, [type]),
-      current: type === selected,
-      icon: MEDIA[type].icon,
-      iconClassName: `c-${type}`,
-    })),
-  ];
-  return <LinkTabs label="Filter titles by type" choices={choices} className="mt-3.5" />;
-}
+const KEPT = ["q", "type", "sort", "view", "hide", "page"] as const;
 
 export default async function SearchPage({ searchParams }: PageProps<"/search">) {
-  const { q, type, sort: rawSort, view: rawView, hide } = await searchParams;
-  const query = queryOf(q);
-  const selected: SearchView | undefined =
-    type === "creators" || isMediaType(type) ? type : undefined;
-  const sort = isSearchSort(rawSort) ? rawSort : "relevance";
-  const view = rawView === "list" ? "list" : "grid";
-  const unseen = hide === "library";
-  await requireSession(searchPath(query, selected));
-  const creatorsOnly = selected === "creators";
-  const medium = creatorsOnly ? undefined : selected;
-  const sections = medium ? [medium] : MEDIA_TYPES;
+  const asked = await searchParams;
+  await requireSession(returnTo("/search", asked, KEPT));
+  const query = queryOf(asked.q);
+  const kind = isSearchView(asked.type) ? asked.type : query ? "titles" : undefined;
+  const medium = isMediaType(kind) ? kind : undefined;
+  const sort = medium && isSearchSort(asked.sort) ? asked.sort : "relevance";
+  const view = medium && asked.view === "list" ? "list" : "grid";
+  const unseen = medium !== undefined && asked.hide === "library";
+  const page = medium || kind === "creators" ? searchPageOf(asked.page) : 1;
 
   return (
     <div className="page">
       <header className="ph ph--search">
         <div className="ph__text">
-          <h1 className="sr-only">Search</h1>
-          <SearchField initialQuery={query} type={selected} />
+          <h1 id="search-for" className={query ? "sr-only" : "d2"}>
+            {query ? "Search" : "What are you searching for?"}
+          </h1>
+          <SearchBox initialQuery={query} kind={kind} />
         </div>
       </header>
 
-      {query ? (
-        <>
-          <KindChoice query={query} current={creatorsOnly ? "creators" : "titles"} />
-          {creatorsOnly ? (
-            <Suspense key={`creators-${query}`}>
-              <CreatorResults query={query} />
-            </Suspense>
-          ) : (
-            <>
-              <TypeTabs query={query} selected={medium} />
-              {!medium && (
-                <Suspense key={`top-${query}`}>
-                  <TopMatch query={query} />
-                </Suspense>
-              )}
-              {!medium && (
-                <Suspense key={`universes-${query}`}>
-                  <UniverseResults query={query} />
-                </Suspense>
-              )}
-
-              {sections.map((section) => (
-                <Suspense
-                  key={`${section}-${query}-${sort}-${view}-${unseen}`}
-                  fallback={<ResultsPlaceholder type={section} preview={!medium} />}
-                >
-                  <TitleResults
-                    query={query}
-                    type={section}
-                    preview={!medium}
-                    sort={medium ? sort : "relevance"}
-                    view={medium ? view : "grid"}
-                    unseen={medium ? unseen : false}
-                  />
-                </Suspense>
-              ))}
-              {!medium && (
-                <Suspense key={`nothing-${query}`}>
-                  <NothingFound query={query} />
-                </Suspense>
-              )}
-            </>
-          )}
-        </>
-      ) : (
-        <div className="empty">
-          <p>Search movies, shows, games, books, and creators</p>
-          <div className="search-empty-links">
-            <Link className="btn btn--soft btn--sm" href="/discover">
-              Discover
-            </Link>
-            <Link className="btn btn--soft btn--sm" href="/recommendations">
-              For you
-            </Link>
-            <Link className="btn btn--soft btn--sm" href="/youniverses">
-              Youniverses
-            </Link>
-            <Link className="btn btn--soft btn--sm" href="/people">
-              People
-            </Link>
-          </div>
-        </div>
+      {!query && (
+        <p className="hint">
+          Nothing in mind? Try{" "}
+          <Link className="link" href="/discover">
+            Discover
+          </Link>{" "}
+          or{" "}
+          <Link className="link" href="/recommendations">
+            For you
+          </Link>
+          .
+        </p>
+      )}
+      {query && kind === "creators" && (
+        <Suspense key={`creators-${query}`}>
+          <CreatorResults query={query} page={page} />
+        </Suspense>
+      )}
+      {query && kind === "titles" && (
+        <Suspense key={`best-${query}`}>
+          <BestMatch query={query} />
+        </Suspense>
+      )}
+      {query &&
+        kind !== "creators" &&
+        (medium ? [medium] : MEDIA_TYPES).map((section) => (
+          <Suspense
+            key={`${section}-${query}-${sort}-${view}-${unseen}`}
+            fallback={<ResultsPlaceholder type={section} preview={!medium} />}
+          >
+            <TitleResults
+              query={query}
+              type={section}
+              preview={!medium}
+              sort={sort}
+              view={view}
+              unseen={unseen}
+              page={page}
+            />
+          </Suspense>
+        ))}
+      {query && kind === "titles" && (
+        <Suspense key={`nothing-${query}`}>
+          <NothingFound query={query} />
+        </Suspense>
       )}
     </div>
   );

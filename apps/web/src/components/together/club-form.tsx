@@ -30,7 +30,7 @@ type Props = {
 
 const ACCESS_CHOICES = CLUB_ACCESS_LEVELS.map((level) => ({
   value: level,
-  label: ACCESS[level].choice,
+  label: ACCESS[level].label,
   icon: ACCESS[level].icon,
 }));
 
@@ -49,7 +49,7 @@ export function ClubForm({ heading, club, submitLabel, save, children }: Props) 
       return;
     }
     if (!access) {
-      setProblem("Choose who can join");
+      setProblem("Choose who can see it");
       return;
     }
     const form = new FormData(event.currentTarget);
@@ -64,7 +64,7 @@ export function ClubForm({ heading, club, submitLabel, save, children }: Props) 
         pictureDrawing: club ? undefined : pictureDrawing,
       });
     } catch (error) {
-      setProblem(problemFrom(error, "The club could not be saved. Check the name and try again."));
+      setProblem(problemFrom(error, "Couldn't save the club. Try again."));
     } finally {
       setIsSaving(false);
     }
@@ -100,13 +100,14 @@ export function ClubForm({ heading, club, submitLabel, save, children }: Props) 
         <MediaPicks labelledBy={`${id}-covers`} value={mediaTypes} onChange={setMediaTypes} />
       </div>
       <div className="field">
-        <span id={`${id}-access`}>Who can join</span>
+        <span id={`${id}-access`}>Who can see it</span>
         <Segmented
           labelledBy={`${id}-access`}
           options={ACCESS_CHOICES}
           value={access}
           onChange={setAccess}
         />
+        {access && <span className="hint">{ACCESS[access].hint}</span>}
       </div>
       {!club && (
         <div className="field">

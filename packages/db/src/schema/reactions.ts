@@ -15,8 +15,12 @@ export const reactions = pgTable(
     reviewReplyId: uuid().references(() => reviewReplies.id, { onDelete: "cascade" }),
     clubThreadId: uuid().references(() => clubThreads.id, { onDelete: "cascade" }),
     clubReplyId: uuid().references(() => clubReplies.id, { onDelete: "cascade" }),
+    // Whoever wrote the thing, so their news is found without reading every reaction.
+    recipientId: text().references(() => users.id, { onDelete: "cascade" }),
     liked: boolean().notNull(),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+    // When the writer saw this in their notifications; null while it is news to them.
+    seenAt: timestamp({ withTimezone: true }),
   },
   (table) => [
     unique().on(table.reviewId, table.userId),
@@ -24,6 +28,10 @@ export const reactions = pgTable(
     unique().on(table.clubThreadId, table.userId),
     unique().on(table.clubReplyId, table.userId),
     index().on(table.userId),
+    index("reactions_unseen_likes_idx")
+      .on(table.recipientId)
+      .where(sql`${table.liked} and ${table.seenAt} is null`),
+    index().on(table.recipientId, table.createdAt),
     check(
       "reactions_one_subject",
       sql`num_nonnulls(${table.reviewId}, ${table.reviewReplyId}, ${table.clubThreadId}, ${table.clubReplyId}) = 1`,

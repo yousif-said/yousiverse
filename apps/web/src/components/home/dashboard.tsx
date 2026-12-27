@@ -20,7 +20,7 @@ export async function Dashboard({ name }: { name: string }) {
   const { today, inProgress, comingUp, ready } = summary;
   return (
     <>
-      <Ambient src={inProgress.lead && ambientOf(inProgress.lead)} />
+      <Ambient src={inProgress.lead && ambientOf(inProgress.lead)} tone={inProgress.lead} />
       <div className="page home">
         <Hello name={name} today={today} />
         <Resume inProgress={inProgress} today={today} />

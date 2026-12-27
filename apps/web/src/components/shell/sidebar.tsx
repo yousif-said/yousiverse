@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { type CSSProperties, Suspense } from "react";
 import { Icon, type IconName } from "@/components/ui/icon";
 import { hueOf } from "@/lib/hue";
 import { Logo } from "./logo";
@@ -7,7 +7,7 @@ import { MeMenu } from "./me-menu";
 import { NavBranch, NavLink } from "./nav-link";
 import { SIDE_ID } from "./phone-bar";
 import { SearchTrigger } from "./search-trigger";
-import type { Viewer } from "./viewer";
+import type { Me, Viewer } from "./viewer";
 
 type Item = { href: string; label: string; icon: IconName; exact?: boolean };
 
@@ -59,14 +59,47 @@ function Items({ items, branches = {} }: { items: Item[]; branches?: Record<stri
   });
 }
 
-export function Sidebar({ viewer }: { viewer: Viewer }) {
-  const waiting =
-    viewer.alertsCameThrough +
-    viewer.newFollowers +
-    viewer.clubInvitations +
-    viewer.newClubPosts +
-    viewer.newRecommendations +
-    viewer.newReplies;
+function Badge({ count, what }: { count: number; what: string }) {
+  if (count === 0) return null;
+  return (
+    <span className="badge">
+      {count}
+      <span className="sr-only"> {what}</span>
+    </span>
+  );
+}
+
+type Waiting = { viewer: Promise<Viewer | null> };
+
+async function YourItems({ viewer }: Waiting) {
+  const lists = (await viewer)?.lists ?? [];
+  return <Items items={YOURS} branches={{ "/lists": { what: "Your lists", places: lists } }} />;
+}
+
+async function TogetherItems({ viewer }: Waiting) {
+  const clubs = (await viewer)?.clubs ?? [];
+  return <Items items={TOGETHER} branches={{ "/clubs": { what: "Your clubs", places: clubs } }} />;
+}
+
+async function News({ viewer }: Waiting) {
+  const news = await viewer;
+  if (!news) return null;
+  const count =
+    news.alertsCameThrough +
+    news.newFollowers +
+    news.clubInvitations +
+    news.newClubPosts +
+    news.newRecommendations +
+    news.newReplies +
+    news.newLikes;
+  return <Badge count={count} what="new" />;
+}
+
+async function OpenReports({ viewer }: Waiting) {
+  return <Badge count={(await viewer)?.openReports ?? 0} what="open reports" />;
+}
+
+export function Sidebar({ me, viewer }: { me: Me } & Waiting) {
   return (
     <aside className="side" id={SIDE_ID}>
       <Link className="brand" href="/" aria-label="Yousiverse, home">
@@ -75,17 +108,15 @@ export function Sidebar({ viewer }: { viewer: Viewer }) {
       </Link>
       <SearchTrigger />
       <nav className="nav" aria-label="Yours">
-        <Items
-          items={YOURS}
-          branches={{ "/lists": { what: "Your lists", places: viewer.lists } }}
-        />
+        <Suspense fallback={<Items items={YOURS} />}>
+          <YourItems viewer={viewer} />
+        </Suspense>
       </nav>
       <div className="label nav__label">Together</div>
       <nav className="nav" aria-label="Together">
-        <Items
-          items={TOGETHER}
-          branches={{ "/clubs": { what: "Your clubs", places: viewer.clubs } }}
-        />
+        <Suspense fallback={<Items items={TOGETHER} />}>
+          <TogetherItems viewer={viewer} />
+        </Suspense>
       </nav>
       <div className="side__foot">
         <hr className="nav__rule" />
@@ -93,31 +124,25 @@ export function Sidebar({ viewer }: { viewer: Viewer }) {
           <NavLink href="/notifications">
             <Icon name="bell" />
             <span>Notifications</span>
-            {waiting > 0 && (
-              <span className="badge">
-                {waiting}
-                <span className="sr-only"> new</span>
-              </span>
-            )}
+            <Suspense>
+              <News viewer={viewer} />
+            </Suspense>
           </NavLink>
           <NavLink href="/import">
             <Icon name="import" />
             <span>Import</span>
           </NavLink>
-          {viewer.isReviewer && (
+          {me.isReviewer && (
             <NavLink href="/admin">
               <Icon name="shield" />
               <span>Moderation</span>
-              {viewer.openReports > 0 && (
-                <span className="badge">
-                  {viewer.openReports}
-                  <span className="sr-only"> open reports</span>
-                </span>
-              )}
+              <Suspense>
+                <OpenReports viewer={viewer} />
+              </Suspense>
             </NavLink>
           )}
         </nav>
-        <MeMenu name={viewer.name} username={viewer.username} picture={viewer.picture} />
+        <MeMenu name={me.name} username={me.username} picture={me.picture} />
       </div>
     </aside>
   );

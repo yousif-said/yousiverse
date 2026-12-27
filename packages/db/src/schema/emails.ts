@@ -1,6 +1,6 @@
 import { index, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
-export const emailKinds = ["sign_in", "alerts"] as const;
+export const emailKinds = ["sign_in", "alerts", "change_email", "notice"] as const;
 export type EmailKind = (typeof emailKinds)[number];
 
 export const emailKind = pgEnum("email_kind", emailKinds);

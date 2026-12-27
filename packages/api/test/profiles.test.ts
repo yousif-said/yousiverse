@@ -5,6 +5,7 @@ import {
   follows,
   libraryEntries,
   media,
+  profiles,
   ratings,
   users,
 } from "@yousiverse/db/schema";
@@ -111,6 +112,41 @@ describe("profiles", () => {
     await expect(caller.profiles.save({ username: "ada", firstName: "  " })).rejects.toMatchObject({
       code: "BAD_REQUEST",
     });
+  });
+});
+
+describe("profiles.fold", () => {
+  beforeEach(async () => {
+    await db.delete(users);
+  });
+
+  it("keeps the sections a person folded, once each, until they unfold them", async () => {
+    const ada = await signedInAs("Ada");
+    const fold = (section: string, folded: boolean) =>
+      ada.caller.profiles.fold({ section, folded });
+    const kept = async () => (await ada.caller.home.shell()).collapsed;
+
+    await fold("because:one", true);
+    await fold("because:two", true);
+    await fold("because:one", true);
+    expect(await kept()).toEqual(["because:two", "because:one"]);
+
+    await fold("because:two", false);
+    expect(await kept()).toEqual(["because:one"]);
+  });
+
+  it("forgets the oldest once there are a hundred", async () => {
+    const ada = await signedInAs("Ada");
+    await db
+      .update(profiles)
+      .set({ collapsed: Array.from({ length: 100 }, (_, index) => `row:${index}`) });
+
+    await ada.caller.profiles.fold({ section: "row:new", folded: true });
+
+    const { collapsed } = await ada.caller.home.shell();
+    expect(collapsed).toHaveLength(100);
+    expect(collapsed[0]).toBe("row:1");
+    expect(collapsed.at(-1)).toBe("row:new");
   });
 });
 

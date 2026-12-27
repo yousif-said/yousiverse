@@ -55,7 +55,7 @@ export function EditPostButton(props: Props) {
         <button
           type="button"
           className="btn btn--sm btn--soft"
-          aria-label={props.kind === "discussion" ? "Edit this discussion" : "Edit your reply"}
+          aria-label={props.kind === "discussion" ? "Edit this discussion" : "Edit your message"}
         >
           Edit
         </button>
@@ -63,7 +63,7 @@ export function EditPostButton(props: Props) {
       <DialogContent>
         <form onSubmit={submit} className="contents">
           <DialogTitle>
-            {props.kind === "discussion" ? "Edit discussion" : "Edit reply"}
+            {props.kind === "discussion" ? "Edit discussion" : "Edit message"}
           </DialogTitle>
           {props.kind === "discussion" && (
             <div className="field">
@@ -80,7 +80,7 @@ export function EditPostButton(props: Props) {
           )}
           <div className="field">
             <label htmlFor={`${id}-body`}>
-              {props.kind === "discussion" ? "Opening post" : "Your reply"}
+              {props.kind === "discussion" ? "Opening post" : "Your message"}
             </label>
             <Textarea
               id={`${id}-body`}
@@ -92,7 +92,7 @@ export function EditPostButton(props: Props) {
           </div>
           {failed && (
             <p className="error" role="alert">
-              Changes weren't saved. Try again.
+              Couldn't save your changes. Try again.
             </p>
           )}
           <DialogFooter>

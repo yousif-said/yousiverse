@@ -37,12 +37,9 @@ export function Average({
 }) {
   if (value == null) return null;
   return (
-    <span
-      className={cn("score score--all", large && "score--lg")}
-      title={of ?? "Everyone's average"}
-    >
+    <span className={cn("score score--all", large && "score--lg")} title={of ?? "Community"}>
       <Meter value={(value / 40) * 100} />
-      <span className="sr-only">{of ?? "Average rating"}: </span>
+      <span className="sr-only">{of ?? "Community"}: </span>
       {(value / 4).toFixed(1)}
     </span>
   );

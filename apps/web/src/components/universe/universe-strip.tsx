@@ -11,7 +11,7 @@ export async function UniverseStrip({ mediaId }: { mediaId: string }) {
   if (!universe) return null;
 
   const { titles, links } = universe;
-  const { status, rating } = await getMarks(titles.map((title) => title.mediaId));
+  const { status } = await getMarks(titles.map((title) => title.mediaId));
   const mediums = new Set(titles.map((title) => title.type)).size;
   const summary = `${pluralize(titles.length, "title")} across ${pluralize(mediums, "medium", "mediums")}.`;
 
@@ -50,8 +50,8 @@ export async function UniverseStrip({ mediaId }: { mediaId: string }) {
                         type={title.type}
                         title={title.title}
                         releaseDate={title.releaseDate}
+                        releaseYear={title.releaseYear}
                         status={status.get(title.mediaId)}
-                        rating={rating.get(title.mediaId) ?? null}
                       />
                     </span>
                   </>

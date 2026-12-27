@@ -10,10 +10,9 @@ import {
   profiles,
   visibilities,
 } from "@yousiverse/db/schema";
-import { and, desc, eq, ilike, inArray, isNotNull, lte, notInArray, or, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, lte, notInArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { ensureImported } from "../catalog/import";
-import { containing } from "../containing";
 import { genresOf } from "../genres";
 import { shownName, shownPicture } from "../people";
 import { usualVisibility } from "../saving";
@@ -22,7 +21,6 @@ import { protectedProcedure, router } from "../trpc";
 import { areFriends, isBlockedBetween, visibleToOthers } from "../visibility";
 
 const MAX_LISTS_FROM_FOLLOWING = 24;
-const MAX_LISTS_FOUND = 8;
 const TILE_TITLES = 4;
 const MAX_TITLES_REORDERED = 5000;
 
@@ -154,25 +152,6 @@ export const listsRouter = router({
         .limit(MAX_LISTS_FROM_FOLLOWING),
     );
   }),
-
-  search: protectedProcedure
-    .input(z.object({ query: z.string().trim().min(1).max(100) }))
-    .query(({ ctx, input }) => {
-      const viewerId = ctx.session.user.id;
-      const mine = sql<boolean>`${lists.userId} = ${viewerId}`;
-      return ctx.db
-        .select({ id: lists.id, name: lists.name, owner: profiles.username, mine })
-        .from(lists)
-        .innerJoin(profiles, eq(profiles.userId, lists.userId))
-        .where(
-          and(
-            ilike(lists.name, containing(input.query)),
-            or(mine, visibleToOthers(viewerId, lists.userId, lists.visibility)),
-          ),
-        )
-        .orderBy(desc(mine), lists.name)
-        .limit(MAX_LISTS_FOUND);
-    }),
 
   forTitle: protectedProcedure.input(z.object({ mediaId })).query(({ ctx, input }) =>
     ctx.db

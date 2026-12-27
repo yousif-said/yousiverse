@@ -11,9 +11,9 @@ import {
   searchThoroughly,
   storedTitlesLike,
 } from "../catalog/search";
-import { type Context, protectedProcedure, publicProcedure, router } from "../trpc";
+import { askingProcedure, type Context, publicProcedure, router } from "../trpc";
 
-const MAX_PEOPLE = 4;
+const MAX_SEARCH_PAGES = 5;
 
 type SignedIn = Context & { session: NonNullable<Context["session"]> };
 
@@ -78,11 +78,12 @@ export const catalogRouter = router({
       return stored ?? null;
     }),
 
-  search: protectedProcedure
+  search: askingProcedure
     .input(
       z.object({
         query: z.string().trim().min(1).max(100),
         types: z.array(z.enum(mediaTypes)).min(1).optional(),
+        page: z.number().int().min(1).max(MAX_SEARCH_PAGES).default(1),
       }),
     )
     .query(async ({ ctx, input }) => {
@@ -91,17 +92,21 @@ export const catalogRouter = router({
         provider.types.some((type) => wanted.has(type)),
       );
       const [stored, outcomes] = await Promise.all([
-        storedTitlesLike(ctx.db, input.query, [...wanted]),
-        Promise.allSettled(providers.map((provider) => searchThoroughly(provider, input.query))),
+        input.page === 1 ? storedTitlesLike(ctx.db, input.query, [...wanted]) : [],
+        Promise.allSettled(
+          providers.map((provider) => searchThoroughly(provider, input.query, input.page)),
+        ),
       ]);
 
       const titles: CatalogSearchResult[] = [];
       const people: CatalogPerson[] = [];
       const unavailable: MediaType[] = [];
+      let more = false;
       outcomes.forEach((outcome, index) => {
         if (outcome.status === "fulfilled") {
           titles.push(...outcome.value.titles);
           people.push(...outcome.value.people);
+          more ||= outcome.value.more;
         } else {
           console.error("Catalog search failed for a provider.", outcome.reason);
           const failedTypes = providers[index]?.types ?? [];
@@ -119,8 +124,9 @@ export const catalogRouter = router({
           ),
         ),
         unavailable,
+        more: more && input.page < MAX_SEARCH_PAGES,
         creators: {
-          people: people.slice(0, MAX_PEOPLE),
+          people,
           authors: wanted.has("book") ? authorsNamed(input.query, books) : [],
         },
       };

@@ -54,7 +54,7 @@ export function MyReview({ target, username, name, picture, review, when, placeh
   async function deleteReview() {
     const sure = await confirmAction({
       title: "Delete your review?",
-      body: "This cannot be undone.",
+      body: "This can't be undone.",
       confirm: "Delete",
     });
     if (!sure) return;
@@ -89,7 +89,7 @@ export function MyReview({ target, username, name, picture, review, when, placeh
   }
 
   return (
-    <article className="review review--mine">
+    <article className="review review--mine" id={`review-${review.id}`}>
       <h3 className="label review__mine">
         Your review{visibilityNote(review.visibility, "visible only to you")}
       </h3>

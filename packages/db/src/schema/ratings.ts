@@ -26,6 +26,7 @@ export const ratings = pgTable(
   (table) => [
     unique().on(table.userId, table.mediaId, table.episodeId).nullsNotDistinct(),
     index().on(table.mediaId, table.episodeId),
+    index().on(table.episodeId),
     check("ratings_value_range", sql`${table.value} between 0 and ${sql.raw(String(MAX_RATING))}`),
   ],
 );

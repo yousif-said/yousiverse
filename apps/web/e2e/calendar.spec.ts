@@ -10,7 +10,7 @@ test("shows a signed-in person their library's calendar, with type filters", asy
 
   await expect(page.getByText("No upcoming releases in the next 90 days")).toBeVisible();
 
-  const types = page.getByRole("navigation", { name: "Filter by type" });
+  const types = page.getByRole("navigation", { name: "Filter by medium" });
   await expect(types.getByRole("link", { name: /^Books/ })).toHaveCount(0);
   await types.getByRole("link", { name: /^Games/ }).click();
   await expect(page).toHaveURL("/calendar?type=game");

@@ -10,7 +10,7 @@
 @import "./parts/rest.css";
 @import "./parts/cosmos.css";
 @import "./parts/banners.css";
-@import "./parts/help.css";
+@import "./parts/touch.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -35,16 +35,17 @@
   --surface-2: rgba(19, 19, 22, 0.075);
   --surface-3: rgba(19, 19, 22, 0.13);
   --line: rgba(19, 19, 22, 0.1);
+  --rule: 1.5px solid var(--line-strong);
   --line-mid: rgba(19, 19, 22, 0.15);
   --line-strong: rgba(19, 19, 22, 0.22);
   --fg: #131316;
   --fg-2: rgba(19, 19, 22, 0.74);
   --fg-3: rgba(19, 19, 22, 0.62);
   --on-fg: #f6f5f1;
-  --movie: #e03e2d;
-  --tv: #1d74e8;
-  --game: #7a46f5;
-  --book: #e5a300;
+  --movie: #c4301f;
+  --tv: #1a66cc;
+  --game: #6f3cf0;
+  --book: #8a6200;
   --good: #1f7a4a;
   --warn: #b83a2a;
   --tone-l: 40%;
@@ -53,6 +54,17 @@
   --shadow-pop: 0 30px 80px -24px rgba(19, 19, 22, 0.45), 0 0 0 1px rgba(19, 19, 22, 0.08);
   --edge: rgba(19, 19, 22, 0.14);
   color-scheme: light;
+
+  /* The sizes text comes in. Names and numbers larger than these are set where they are drawn. */
+  --fs-mark: 11px;
+  --fs-note: 12px;
+  --fs-meta: 13px;
+  --fs-ui: 14px;
+  --fs-body: 15px;
+  --fs-read: 16px;
+  --fs-lead: 17px;
+  --fs-sub: 20px;
+  --fs-head: 26px;
 
   --display: var(--font-fraunces), "Iowan Old Style", "Palatino Linotype", Georgia, serif;
   --sans: var(--font-hanken), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -174,7 +186,7 @@
   }
 
   body {
-    min-height: 100dvh;
+    min-height: 100svh;
     background: var(--bg);
     color: var(--fg);
     font: 400 15px / 1.55 var(--sans);

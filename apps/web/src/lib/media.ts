@@ -67,12 +67,34 @@ export function mediaPath(type: MediaType, providerId: string): string {
   return `${MEDIA[type].path}/${encodeURIComponent(providerId)}`;
 }
 
-export type SearchView = MediaType | "creators";
+type Reviewed = {
+  type: MediaType;
+  providerId: string;
+  seasonNumber: number | null;
+  episodeNumber: number | null;
+};
+
+/** Where one review is shown: on its title's page, or its episode's. `replies` arrives with its replies open. */
+export function reviewPath(reviewed: Reviewed, reviewId: string, replies = false): string {
+  const title = mediaPath(reviewed.type, reviewed.providerId);
+  const page =
+    reviewed.episodeNumber === null
+      ? title
+      : `${title}/seasons/${reviewed.seasonNumber}/episodes/${reviewed.episodeNumber}`;
+  return `${page}#${replies ? "replies" : "review"}-${reviewId}`;
+}
+
+export type SearchView = "titles" | MediaType | "creators";
+
+export function isSearchView(value: unknown): value is SearchView {
+  return value === "titles" || value === "creators" || isMediaType(value);
+}
 
 export function searchPath(query: string, type?: SearchView): string {
   const params = new URLSearchParams();
   if (query) params.set("q", query);
-  if (type) params.set("type", type);
+  // Words with no kind beside them are a search of every title.
+  if (type && !(type === "titles" && query)) params.set("type", type);
   return params.size > 0 ? `/search?${params}` : "/search";
 }
 

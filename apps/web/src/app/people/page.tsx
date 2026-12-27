@@ -1,7 +1,8 @@
+import { cn } from "cn";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
-import { KindChoice } from "@/components/find/kind-choice";
-import { SearchField } from "@/components/find/search-field";
+import { SearchBox } from "@/components/find/search-box";
 import { Activity } from "@/components/people/activity";
 import { UserCard } from "@/components/people/user-card";
 import { PeopleBones } from "@/components/states/page-skeletons";
@@ -25,7 +26,11 @@ const TAB_LABELS: Record<Tab, string> = {
   discover: "Discover",
 };
 
-const PEOPLE_SHOWN = 24;
+type KnownTab = Exclude<Tab, "activity" | "discover">;
+
+const PEOPLE_STEP = 24;
+const MOST_SHOWN = 3000;
+const PEOPLE_ASKED = 200;
 const EMPTY: Record<Exclude<Tab, "activity">, string> = {
   friends: "No friends yet",
   following: "Not following anyone yet",
@@ -36,6 +41,8 @@ const EMPTY: Record<Exclude<Tab, "activity">, string> = {
 const MARKER = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{6}\|(library|review|list)\|[0-9a-f-]{36}$/;
 const markerOf = (value: string | string[] | undefined) =>
   typeof value === "string" && MARKER.test(value) ? value : undefined;
+const shownOf = (value: string | string[] | undefined) =>
+  Math.min(MOST_SHOWN, Math.max(PEOPLE_STEP, Math.floor(Number(value)) || PEOPLE_STEP));
 const queryOf = (q: string | string[] | undefined) =>
   (typeof q === "string" ? q : "").trim().slice(0, 50);
 const tabPath = (tab: Tab) => (tab === "activity" ? "/people" : `/people?show=${tab}`);
@@ -92,31 +99,99 @@ function suggestionNote(person: {
   return undefined;
 }
 
-type CircleProps = { tab: Tab; all: boolean; me: string; before: string | undefined };
+async function peopleOn(tab: KnownTab, me: string, limit: number) {
+  const queryClient = getQueryClient();
+  if (tab !== "followers") {
+    const people = await queryClient.fetchQuery(
+      trpc.follows.mine.queryOptions({ limit, friends: tab === "friends" }),
+    );
+    return {
+      people,
+      relations: {
+        following: people.map((person) => person.username),
+        followedBy: people.filter((person) => person.followsYou).map((person) => person.username),
+      },
+    };
+  }
+  const { people } = await queryClient.fetchQuery(
+    trpc.follows.followers.queryOptions({ username: me, limit }),
+  );
+  const usernames = people.map((person) => person.username);
+  const asked = [];
+  for (let start = 0; start < usernames.length; start += PEOPLE_ASKED) {
+    asked.push(
+      queryClient.fetchQuery(
+        trpc.profiles.relations.queryOptions({
+          usernames: usernames.slice(start, start + PEOPLE_ASKED),
+        }),
+      ),
+    );
+  }
+  const relations = await Promise.all(asked);
+  return {
+    people,
+    relations: {
+      following: relations.flatMap((each) => each.following),
+      followedBy: usernames,
+    },
+  };
+}
 
-async function Circle({ tab, all, me, before }: CircleProps) {
+type KnownProps = { tab: KnownTab; me: string; shown: number };
+
+async function Known({ tab, me, shown }: KnownProps) {
+  const { people, relations } = await peopleOn(tab, me, shown + 1);
+  if (people.length === 0) return <Nobody tab={tab} />;
+  return (
+    <>
+      <People people={people.slice(0, shown)} relations={relations} me={me} />
+      {people.length > shown && shown < MOST_SHOWN && (
+        <ShowMore href={`/people?show=${tab}&shown=${shown + PEOPLE_STEP}`} />
+      )}
+    </>
+  );
+}
+
+async function Suggested() {
+  const suggestions = await getQueryClient().fetchQuery(trpc.follows.suggestions.queryOptions());
+  if (suggestions.length === 0) return <Nobody tab="discover" />;
+  return (
+    <ul className="people-grid">
+      {suggestions.map((person) => (
+        <UserCard
+          key={person.username}
+          person={person}
+          note={suggestionNote(person)}
+          following={false}
+          followsYou={person.followsYou}
+        />
+      ))}
+    </ul>
+  );
+}
+
+function Nobody({ tab }: { tab: Exclude<Tab, "activity"> }) {
+  return (
+    <div className="empty">
+      <p>{EMPTY[tab]}</p>
+      {(tab === "friends" || tab === "following") && (
+        <Link className="btn btn--soft btn--sm" href={tabPath("discover")}>
+          Find users to follow
+        </Link>
+      )}
+    </div>
+  );
+}
+
+type CircleProps = { tab: Tab; me: string; shown: number; before: string | undefined };
+
+async function Circle({ tab, me, shown, before }: CircleProps) {
   const queryClient = getQueryClient();
   if (tab === "activity")
     void queryClient.prefetchQuery(trpc.feed.following.queryOptions({ before }));
-  const [following, followers, suggestions] = await Promise.all([
-    queryClient.fetchQuery(trpc.follows.mine.queryOptions()),
-    queryClient.fetchQuery(trpc.follows.followers.queryOptions({ username: me })),
-    queryClient.fetchQuery(trpc.follows.suggestions.queryOptions()),
-  ]);
-  const lists = {
-    friends: following.filter((person) => person.followsYou),
-    following,
-    followers: followers.people,
-  } satisfies Record<string, Person[]>;
-  const relations: Relations = {
-    following: following.map((person) => person.username),
-    followedBy: followers.people.map((person) => person.username),
-  };
-  const counts: Partial<Record<Tab, number>> = {
-    friends: lists.friends.length,
-    following: lists.following.length,
-    followers: lists.followers.length,
-  };
+  const counts: Partial<Record<Tab, number>> = await queryClient.fetchQuery(
+    trpc.follows.counts.queryOptions(),
+  );
 
   return (
     <>
@@ -130,50 +205,24 @@ async function Circle({ tab, all, me, before }: CircleProps) {
           current: option === tab,
         }))}
       />
-      {tab === "activity" ? (
-        <section className="people-activity section--tight" aria-label={TAB_LABELS.activity}>
+      <section
+        className={cn("section--tight", tab === "activity" && "people-activity")}
+        aria-label={TAB_LABELS[tab]}
+      >
+        {tab === "activity" ? (
           <Activity before={before} />
-        </section>
-      ) : tab === "discover" ? (
-        <section className="section--tight" aria-label={TAB_LABELS.discover}>
-          {suggestions.length === 0 ? (
-            <p className="dim">{EMPTY.discover}</p>
-          ) : (
-            <ul className="people-grid">
-              {suggestions.map((person) => (
-                <UserCard
-                  key={person.username}
-                  person={person}
-                  note={suggestionNote(person)}
-                  following={false}
-                  followsYou={person.followsYou}
-                />
-              ))}
-            </ul>
-          )}
-        </section>
-      ) : (
-        <section className="section--tight" aria-label={TAB_LABELS[tab]}>
-          {lists[tab].length === 0 ? (
-            <p className="dim">{EMPTY[tab]}</p>
-          ) : (
-            <People
-              people={all ? lists[tab] : lists[tab].slice(0, PEOPLE_SHOWN)}
-              relations={relations}
-              me={me}
-            />
-          )}
-          {!all && lists[tab].length > PEOPLE_SHOWN && (
-            <ShowMore href={`/people?show=${tab}&all=1`} />
-          )}
-        </section>
-      )}
+        ) : tab === "discover" ? (
+          <Suggested />
+        ) : (
+          <Known tab={tab} me={me} shown={shown} />
+        )}
+      </section>
     </>
   );
 }
 
 export default async function PeoplePage({ searchParams }: PageProps<"/people">) {
-  const { q, show, all, before: marker } = await searchParams;
+  const { q, show, shown, before: marker } = await searchParams;
   const query = queryOf(q);
   const tab = TABS.find((option) => option === show) ?? "activity";
   const before = markerOf(marker);
@@ -189,13 +238,8 @@ export default async function PeoplePage({ searchParams }: PageProps<"/people">)
 
   return (
     <div className="page">
-      <PageHeader title="People" lede="Friends, activity, and members with similar taste" />
-      <SearchField initialQuery={query} people />
-      {query && (
-        <div className="mt-5">
-          <KindChoice query={query} current="users" />
-        </div>
-      )}
+      <PageHeader title="People" lede="Friends, activity, and users with similar taste" />
+      <SearchBox initialQuery={query} kind="users" />
       <Suspense
         key={query || `${tab}/${before ?? ""}`}
         fallback={query ? undefined : <PeopleBones />}
@@ -203,7 +247,7 @@ export default async function PeoplePage({ searchParams }: PageProps<"/people">)
         {query ? (
           <Found query={query} me={me} />
         ) : (
-          <Circle tab={tab} all={all === "1"} me={me} before={before} />
+          <Circle tab={tab} me={me} shown={shownOf(shown)} before={before} />
         )}
       </Suspense>
     </div>

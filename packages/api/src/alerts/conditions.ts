@@ -90,11 +90,11 @@ export async function findMetAlerts(db: Database, alertId?: string): Promise<Met
   return [
     ...[...grouped(onSubscriptions)].map(([id, services]) => ({
       alertId: id,
-      outcome: `now on ${listed(services)}, which you subscribe to`,
+      outcome: `now on ${listed(services)}`,
     })),
     ...[...grouped(streamable)].map(([id, services]) => ({
       alertId: id,
-      outcome: `now streaming on ${listed(services)}`,
+      outcome: `now on ${listed(services)}`,
     })),
     ...[...cheapest].map(([id, outcome]) => ({ alertId: id, outcome })),
   ];

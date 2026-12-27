@@ -58,8 +58,10 @@ describe("recommendations.forYou", () => {
 
     expect(await caller.recommendations.forYou()).toEqual({
       picks: [],
+      morePicks: false,
       rows: [],
       linked: [],
+      moreLinked: false,
       genres: [],
       types: [],
       hasLikedTitles: false,
@@ -276,8 +278,10 @@ describe("recommendations.forYou", () => {
 
     expect(await caller.recommendations.forYou()).toEqual({
       picks: [],
+      morePicks: false,
       rows: [],
       linked: [],
+      moreLinked: false,
       genres: [],
       types: [],
       hasLikedTitles: true,
@@ -470,7 +474,7 @@ describe("narrowing, hiding, and linking suggestions", () => {
     await rate(caller, film, 8);
 
     const { linked } = await caller.recommendations.forYou();
-    expect(linked.map((title) => [title.title, title.because]).sort()).toEqual([
+    expect(linked.map((title) => [title.title, title.source.title]).sort()).toEqual([
       ["Dune (the book)", "Dune"],
       ["Dune II", "Dune"],
     ]);
@@ -509,7 +513,7 @@ describe("recommendations.like", () => {
 
     expect(incomplete).toBe(false);
     expect(titles.length).toBeGreaterThan(5);
-    expect(titles.length).toBeLessThanOrEqual(12);
+    expect(titles.length).toBeLessThanOrEqual(40);
     expect(titles[0]).toEqual({
       type: "movie",
       providerId: "604",
@@ -588,7 +592,7 @@ describe("recommendations.like", () => {
     if (!person) throw new Error("Creator not created");
     await db.insert(mediaCredits).values([
       { mediaId: film, creatorId: person.id, job: "director", position: 0 },
-      { mediaId: sameCreatorTv, creatorId: person.id, job: "producer", position: 0 },
+      { mediaId: sameCreatorTv, creatorId: person.id, job: "creator", position: 0 },
     ]);
     await caller.library.save({ mediaId: linkedBook, status: "want" });
 
@@ -607,6 +611,263 @@ describe("recommendations.like", () => {
     expect(cross[1]?.creatorName).toBe("Denis Villeneuve");
     expect(cross[2]?.sharedGenres).toEqual(["Science fiction"]);
     await db.delete(creators);
+  });
+});
+
+describe("seeing all of a part of For you", () => {
+  beforeEach(async () => {
+    await db.delete(media);
+    await db.delete(users);
+  });
+
+  const listed = (mediaId: string, count: number) =>
+    db.insert(similarTitles).values(
+      Array.from({ length: count }, (_, position) => ({
+        mediaId,
+        position: 100 + position,
+        type: "movie" as const,
+        providerId: `more-${mediaId}-${position}`,
+        title: `Another ${position}`,
+      })),
+    );
+
+  it("goes on from the row or the picks shown first, a page at a time, until they run out", async () => {
+    const { caller } = await signedInAs("Ada");
+    const matrix = await addTitle(MATRIX);
+    await rate(caller, matrix, 9);
+    await rate(caller, await addTitle(HADES), 9);
+    await caller.recommendations.forYou();
+    await listed(matrix, 40);
+    const start = await caller.recommendations.forYou();
+    const row = start.rows.find(({ seed }) => seed.mediaId === matrix);
+    expect(row).toMatchObject({ more: true });
+    expect(start.morePicks).toBe(true);
+
+    const keysOf = (titles: { type: string; providerId: string }[]) =>
+      titles.map((title) => `${title.type}:${title.providerId}`);
+    for (const [of, shown] of [
+      [matrix, row?.titles ?? []],
+      ["picks", start.picks],
+    ] as const) {
+      const all: string[] = [];
+      for (let page = 1; ; page++) {
+        const part = await caller.recommendations.forYouAll({ of, page });
+        expect(part.picks.length).toBeLessThanOrEqual(24);
+        all.push(...keysOf(part.picks));
+        if (!part.more) break;
+      }
+      expect(all.slice(0, shown.length)).toEqual(keysOf(shown));
+      expect(all.length).toBeGreaterThan(40);
+      expect(new Set(all).size).toBe(all.length);
+    }
+    expect(await caller.recommendations.forYouAll({ of: matrix })).toMatchObject({
+      seed: { title: "The Matrix", rating: 36 },
+    });
+  });
+
+  it("has nothing for a title that is no row of theirs, and needs signing in", async () => {
+    const { caller } = await signedInAs("Ada");
+    const of = await addTitle(MATRIX);
+    expect(await caller.recommendations.forYouAll({ of })).toEqual({
+      picks: [],
+      linked: [],
+      seed: null,
+      more: false,
+      incomplete: false,
+    });
+    await expect(anonymous.recommendations.forYouAll({ of })).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+  });
+});
+
+describe("Across media", () => {
+  beforeEach(async () => {
+    await db.delete(media);
+    await db.delete(users);
+    await db.delete(creators);
+    await db.delete(discoverTitles);
+  });
+
+  let made = 0;
+  const add = (type: "movie" | "tv" | "game" | "book", title: string, genres: string[] = []) =>
+    addTitle({
+      type,
+      title,
+      genres,
+      provider: type === "game" ? "igdb" : type === "book" ? "open_library" : "tmdb",
+      providerId: `cross-${made++}`,
+    });
+  const link = (fromMediaId: string, toMediaId: string) =>
+    db
+      .insert(mediaLinks)
+      .values({ fromMediaId, toMediaId, kind: "same_franchise", source: "manual" });
+  const crossOf = async (caller: Caller, mediaId: string) =>
+    (await caller.recommendations.like({ mediaId })).cross;
+
+  it("never matches by broad genres alone, however many are shared", async () => {
+    const { caller } = await signedInAs("Ada");
+    const film = await add("movie", "Film", ["Action", "Adventure", "Drama", "Crime"]);
+    await add("game", "Broad Game", ["Adventure", "Indie"]);
+    await add("tv", "Broad Show", ["Action & Adventure", "Drama"]);
+    await add("tv", "Crime Show", ["Crime", "Drama"]);
+
+    expect((await crossOf(caller, film)).map((pick) => pick.title)).toEqual(["Crime Show"]);
+  });
+
+  it("does not match a story for children to one that is not, or a cartoon to a cartoon", async () => {
+    const { caller } = await signedInAs("Ada");
+    const show = await add("tv", "Grim Show", ["Animation", "Sci-Fi & Fantasy", "Action"]);
+    await add("movie", "Birds", ["Animation", "Comedy", "Family", "Science Fiction", "Adventure"]);
+    await add("movie", "Another Cartoon", ["Animation"]);
+    await add("movie", "Grim Film", ["Animation", "Fantasy"]);
+
+    expect((await crossOf(caller, show)).map((pick) => pick.title)).toEqual(["Grim Film"]);
+  });
+
+  it("takes a show's paired genre as one of the two, so it needs something more to go on", async () => {
+    const { caller } = await signedInAs("Ada");
+    const show = await add("tv", "Office Show", ["Mystery", "Drama", "Sci-Fi & Fantasy"]);
+    await add("book", "Dragon Book", ["Fantasy"]);
+    await add("movie", "Puzzle Film", ["Mystery", "Science Fiction"]);
+
+    expect((await crossOf(caller, show)).map((pick) => pick.title)).toEqual(["Puzzle Film"]);
+  });
+
+  it("reads what a game is about from its description", async () => {
+    const { caller } = await signedInAs("Ada");
+    const [game] = await db
+      .insert(media)
+      .values({
+        type: "game",
+        title: "Precinct",
+        provider: "igdb",
+        providerId: "424242",
+        genres: ["Role-playing (RPG)", "Indie"],
+        overview: "A detective with no memory has a mystery to solve.",
+      })
+      .returning({ id: media.id });
+    await add("tv", "Detective Show", ["Crime", "Mystery"]);
+    await add("tv", "Farm Show", ["Family"]);
+
+    const cross = await crossOf(caller, game?.id ?? "");
+    expect(cross.map((pick) => [pick.title, pick.sharedGenres])).toEqual([
+      ["Detective Show", ["Crime", "Mystery"]],
+    ]);
+  });
+
+  it("never starts anyone on a sequel, and stops at six for one reason", async () => {
+    const { caller } = await signedInAs("Ada");
+    const film = await add("movie", "Film", ["Horror"]);
+    const first = await add("book", "Book 1", ["Horror"]);
+    for (let part = 2; part <= 9; part++) await add("book", `Book ${part}`, ["Horror"]);
+    const sequel = await add("book", "Book 1, Continued", ["Horror"]);
+    await db
+      .insert(mediaLinks)
+      .values({ fromMediaId: sequel, toMediaId: first, kind: "sequel_of", source: "manual" });
+
+    const titles = (await crossOf(caller, film)).map((pick) => pick.title);
+    expect(titles).toHaveLength(6);
+    expect(titles).not.toContain("Book 1, Continued");
+  });
+
+  it("leaves out what is rated poorly, and puts what is well thought of first", async () => {
+    const { caller } = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    const film = await add("movie", "Film", ["Horror"]);
+    await add("book", "A Plain Book", ["Horror"]);
+    await rate(grace.caller, await add("book", "Loved Book", ["Horror"]), 9);
+    await rate(grace.caller, await add("book", "Poor Book", ["Horror"]), 3);
+
+    expect((await crossOf(caller, film)).map((pick) => pick.title)).toEqual([
+      "Loved Book",
+      "A Plain Book",
+    ]);
+  });
+
+  it("follows verified links past the first step, nearest first", async () => {
+    const { caller } = await signedInAs("Ada");
+    const film = await add("movie", "First Film");
+    const second = await add("movie", "Second Film");
+    const near = await add("book", "Near Book");
+    const far = await add("game", "Far Game");
+    await link(film, second);
+    await link(film, near);
+    await link(second, far);
+
+    const cross = await crossOf(caller, film);
+    expect(cross.map((pick) => [pick.title, pick.matchKind])).toEqual([
+      ["Near Book", "universe"],
+      ["Far Game", "universe"],
+    ]);
+  });
+
+  it("knows an author and a screenwriter of one name as one creator, and never goes by the cast", async () => {
+    const { caller } = await signedInAs("Ada");
+    const book = await add("book", "Novel");
+    const film = await add("movie", "Written Film");
+    const acted = await add("movie", "Film With a Cameo");
+    const credited = async (provider: "tmdb" | "open_library", name: string) => {
+      const [row] = await db
+        .insert(creators)
+        .values({ provider, providerId: `${provider}-${name}`, name })
+        .returning({ id: creators.id });
+      return row?.id ?? "";
+    };
+    const author = await credited("open_library", "Neil Writer");
+    const writer = await credited("tmdb", "Neil Writer");
+    await db.insert(mediaCredits).values([
+      { mediaId: book, creatorId: author, job: "author", position: 0 },
+      { mediaId: film, creatorId: writer, job: "writer", position: 0 },
+      { mediaId: acted, creatorId: writer, job: "cast", position: 0 },
+    ]);
+
+    expect(
+      (await crossOf(caller, book)).map((pick) => [pick.title, pick.matchKind, pick.creatorName]),
+    ).toEqual([["Written Film", "creator", "Neil Writer"]]);
+  });
+
+  it("mixes the reasons and the media instead of repeating one", async () => {
+    const { caller } = await signedInAs("Ada");
+    const wars = await add("movie", "Wars");
+    const horror = await add("movie", "Fright", ["Horror"]);
+    for (const title of ["Wars One", "Wars Two", "Wars Three", "Wars Four"]) {
+      await link(wars, await add("book", title));
+    }
+    await add("game", "Fright Game", ["Horror"]);
+    await rate(caller, wars, 10);
+    await rate(caller, horror, 10);
+
+    const { linked } = await caller.recommendations.forYou();
+    expect(linked.slice(0, 3).map((pick) => pick.source.title)).toContain("Fright");
+    expect(linked).toHaveLength(5);
+  });
+
+  it("keeps out what is hidden, and what is already begun unless it is linked", async () => {
+    const { caller } = await signedInAs("Ada");
+    const film = await add("movie", "Film", ["Horror"]);
+    const linked = await add("book", "Linked Book");
+    await link(film, linked);
+    await rate(caller, linked, 8);
+    await rate(caller, await add("book", "Read Book", ["Horror"]), 8);
+    await add("book", "Hidden Book", ["Horror"]);
+    const wanted = await add("book", "Wanted Book", ["Horror"]);
+    await caller.library.save({ mediaId: wanted, status: "want" });
+    const [hidden] = (await crossOf(caller, film)).filter((pick) => pick.title === "Hidden Book");
+    if (!hidden) throw new Error("Nothing to hide.");
+    await caller.recommendations.hide({
+      type: hidden.type,
+      providerId: hidden.providerId,
+      title: hidden.title,
+      releaseYear: null,
+      posterUrl: null,
+      backdropUrl: null,
+    });
+
+    expect((await crossOf(caller, film)).map((pick) => [pick.title, pick.status])).toEqual([
+      ["Linked Book", "finished"],
+      ["Wanted Book", "want"],
+    ]);
   });
 });
 

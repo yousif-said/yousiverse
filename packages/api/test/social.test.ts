@@ -169,7 +169,7 @@ describe("review replies", () => {
 
   it("goes when its review is deleted", async () => {
     await ada.caller.reviews.reply({ reviewId, body: "One." });
-    await grace.caller.library.remove({ mediaId, deleteReview: true });
+    await grace.caller.library.remove({ mediaId, deleteVerdict: true });
     expect(await db.select().from(reviewReplies)).toEqual([]);
   });
 
@@ -215,13 +215,18 @@ describe("review replies", () => {
     ]);
 
     const { caller: asOwner } = await signedInAs("Reviewer");
-    const [listed] = await asOwner.safety.reports();
-    expect(listed).toMatchObject({ subject: "reply", replyId, about: "ada", title: "The Matrix" });
-    await asOwner.safety.resolve({ id: listed?.id ?? "", removeReview: true, removeReply: true });
+    const [listed] = await asOwner.safety.reports({ view: "open" });
+    expect(listed).toMatchObject({
+      subject: "reply",
+      quoted: "Something unkind.",
+      about: { username: "ada" },
+      where: { title: { title: "The Matrix" } },
+    });
+    await asOwner.safety.resolve({ id: listed?.id ?? "", outcome: "removed" });
     expect(await grace.caller.reviews.replies({ reviewId })).toEqual([]);
     expect((await grace.caller.reviews.list({ target: { mediaId } })).mine).not.toBeNull();
-    expect(await asOwner.safety.reports()).toMatchObject([
-      { replyId: null, resolvedAt: expect.any(Date) },
+    expect(await asOwner.safety.reports({ view: "resolved" })).toMatchObject([
+      { gone: true, outcome: "removed", resolvedAt: expect.any(Date), resolvedBy: "reviewer" },
     ]);
   });
 });
@@ -353,7 +358,7 @@ describe("a club's current pick", () => {
     await outsider.caller.ratings.save({ target: { mediaId }, value: 4 });
 
     const toLinus = await linus.caller.clubs.currentPick({ id: clubId });
-    expect(toLinus?.clubRating).toEqual({ average: 32, count: 2 });
+    expect(toLinus?.clubRating).toEqual({ average: 36, count: 1 });
     expect(toLinus?.ratings).toMatchObject([{ username: "ada", value: 36, isViewer: false }]);
     const toGrace = await grace.caller.clubs.currentPick({ id: clubId });
     expect(toGrace?.ratings).toMatchObject([

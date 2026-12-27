@@ -96,7 +96,7 @@ export async function Episodes({ show, season, linkTo = "show" }: Props) {
               {seasonRating.average !== null && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <Average value={seasonRating.average} of="Community average" />
+                  <Average value={seasonRating.average} of="Community" />
                 </>
               )}
             </div>
@@ -108,13 +108,10 @@ export async function Episodes({ show, season, linkTo = "show" }: Props) {
             stayAt={stayAt}
           >
             {seasonRating.mine != null ? (
-              <button
-                type="button"
-                className="btn btn--soft btn--sm season-head__rated"
-                aria-label={`Change your rating of ${seasonName.toLowerCase()}`}
-              >
-                <span>Your rating</span>
+              <button type="button" className="btn btn--soft btn--sm season-head__rated">
+                <span aria-hidden="true">Your rating</span>
                 <Score value={seasonRating.mine} />
+                <span className="sr-only">, change your rating of {seasonName.toLowerCase()}</span>
               </button>
             ) : (
               <button type="button" className="btn btn--soft btn--sm">
@@ -138,11 +135,7 @@ export async function Episodes({ show, season, linkTo = "show" }: Props) {
             const out = hasAired(episode, today);
             const hasRuntime = episode.runtimeMinutes !== null && episode.runtimeMinutes > 0;
             return (
-              <li
-                key={episode.id}
-                className="ep"
-                style={hasStills ? undefined : { gridTemplateColumns: "34px minmax(0,1fr) auto" }}
-              >
+              <li key={episode.id} className={cn("ep", !hasStills && "ep--plain")}>
                 <span className="ep__n ep__n--pill" aria-hidden="true">
                   E{episodeNumber}
                 </span>
@@ -171,7 +164,7 @@ export async function Episodes({ show, season, linkTo = "show" }: Props) {
                     {episode.airDate ? (
                       <span className="mono">{formatDate(episode.airDate)}</span>
                     ) : (
-                      <span>Date TBA</span>
+                      <span>TBA</span>
                     )}
                     {hasRuntime && (
                       <>
@@ -198,12 +191,11 @@ export async function Episodes({ show, season, linkTo = "show" }: Props) {
                       stayAt={stayAt}
                     >
                       {rating?.mine != null ? (
-                        <button
-                          type="button"
-                          className="btn btn--soft btn--sm ep__rated"
-                          aria-label={`Change your rating of episode ${episodeNumber}`}
-                        >
+                        <button type="button" className="btn btn--soft btn--sm ep__rated">
                           <Score value={rating.mine} />
+                          <span className="sr-only">
+                            , change your rating of episode {episodeNumber}
+                          </span>
                         </button>
                       ) : (
                         <button type="button" className="btn btn--sm btn--soft">

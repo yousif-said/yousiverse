@@ -7,17 +7,43 @@
     background: var(--surface);
   }
 
+  /* The names of the media stay put while the years move, so the fade starts beside them. */
+  .map {
+    --lane: 104px;
+  }
+  @media (max-width: 640px) {
+    .map {
+      --lane: 48px;
+    }
+    .map__lane {
+      justify-content: center;
+      padding-left: 0;
+    }
+    .map__lane > span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
   .map.fade-r {
     mask-image: linear-gradient(to right, #000 calc(100% - 56px), transparent);
   }
   .map.fade-l {
-    mask-image: linear-gradient(to right, transparent, #000 56px);
+    mask-image: linear-gradient(
+      to right,
+      #000 var(--lane),
+      transparent var(--lane),
+      #000 calc(var(--lane) + 32px)
+    );
   }
   .map.fade-l.fade-r {
     mask-image: linear-gradient(
       to right,
-      transparent,
-      #000 56px,
+      #000 var(--lane),
+      transparent var(--lane),
+      #000 calc(var(--lane) + 32px),
       #000 calc(100% - 56px),
       transparent
     );
@@ -25,7 +51,7 @@
   .map__grid {
     position: relative;
     display: grid;
-    grid-template-columns: 104px repeat(var(--cols), minmax(124px, 1fr));
+    grid-template-columns: var(--lane) repeat(var(--cols), minmax(124px, 1fr));
   }
 
   .map__corner,
@@ -42,7 +68,7 @@
   .map__year {
     padding: 16px 0 14px;
     text-align: center;
-    font: 500 12.5px / 1 var(--mono);
+    font: 500 var(--fs-meta) / 1 var(--mono);
     color: var(--fg-2);
     border-bottom: 1px solid var(--line);
   }
@@ -51,7 +77,7 @@
     align-items: center;
     gap: 8px;
     padding-left: 18px;
-    font-size: 13px;
+    font-size: var(--fs-meta);
     font-weight: 600;
     border-top: 1px solid var(--line);
   }
@@ -97,13 +123,15 @@
   }
   .map__name {
     max-width: 116px;
-    font-size: 12.5px;
+    font-size: var(--fs-meta);
     font-weight: 600;
     line-height: 1.25;
     transition: color 0.15s;
   }
-  .map__node:hover .map__name {
-    color: var(--fg-2);
+  @media (hover: hover) {
+    .map__node:hover .map__name {
+      color: var(--fg-2);
+    }
   }
   .is-focusing .map__node:not(.is-active, .is-linked) {
     opacity: 0.3;
@@ -119,7 +147,7 @@
     border-radius: 99px;
     border: 1.5px solid var(--line-strong);
     background: var(--bg-raised);
-    font: 600 10.5px / 1 var(--mono);
+    font: 600 var(--fs-mark) / 1 var(--mono);
     color: var(--fg-2);
   }
   .map__n {
@@ -158,7 +186,7 @@
     border-radius: 99px;
     background: var(--fg);
     color: var(--on-fg);
-    font: 700 10.5px / 1.2 var(--sans);
+    font: 700 var(--fs-mark) / 1.2 var(--sans);
     letter-spacing: 0.04em;
     text-transform: uppercase;
     white-space: nowrap;
@@ -215,7 +243,7 @@
     align-items: center;
     gap: 10px 22px;
     margin-top: 14px;
-    font-size: 12.5px;
+    font-size: var(--fs-meta);
     color: var(--fg-3);
   }
   .legend span {
@@ -290,7 +318,7 @@
     align-self: start;
     padding: 22px 26px 0 0;
     text-align: right;
-    font: 600 22px / 1 var(--display);
+    font: 600 var(--fs-sub) / 1 var(--display);
   }
   .jyear__label::after {
     content: "";
@@ -346,15 +374,17 @@
     min-width: 0;
   }
   .stop__series {
-    font-size: 12px;
+    font-size: var(--fs-note);
     color: var(--fg-3);
   }
   .stop__name {
-    font: 600 19px / 1.15 var(--display);
+    font: 600 var(--fs-sub) / 1.15 var(--display);
     transition: color 0.15s;
   }
-  .stop__name:hover {
-    color: var(--fg-2);
+  @media (hover: hover) {
+    .stop__name:hover {
+      color: var(--fg-2);
+    }
   }
   .stop.is-done .stop__name {
     color: var(--fg-2);
@@ -364,7 +394,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 4px 10px;
-    font-size: 12.5px;
+    font-size: var(--fs-meta);
     color: var(--fg-3);
   }
   /* biome-ignore lint/style/noDescendingSpecificity: matches main's universe.css selector ordering */
@@ -372,17 +402,19 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    font-size: 13px;
+    font-size: var(--fs-meta);
     font-weight: 600;
     color: var(--fg);
     transition: color 0.15s;
   }
   /* biome-ignore lint/style/noDescendingSpecificity: matches main's universe.css selector ordering */
-  .stop__source a:hover {
-    color: var(--fg-2);
+  @media (hover: hover) {
+    .stop__source a:hover {
+      color: var(--fg-2);
+    }
   }
   .stop__source .mono {
-    font-size: 11.5px;
+    font-size: var(--fs-note);
     font-weight: 500;
     color: var(--fg-3);
   }
@@ -392,7 +424,7 @@
     gap: 8px;
   }
 
-  @media (max-width: 720px) {
+  @media (max-width: 760px) {
     .looks[data-view="auto"] .looks__pane--map {
       display: none;
     }

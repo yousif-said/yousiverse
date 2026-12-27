@@ -3,6 +3,7 @@ import {
   alerts,
   availabilityChecks,
   books,
+  clubMembers,
   clubPicks,
   clubs,
   episodes,
@@ -118,6 +119,8 @@ describe("home.summary", () => {
       newCurrentPicks: [],
       newRecommendations: [],
       newReplies: [],
+      newLikes: [],
+      news: { alerts: 0, followers: 0, clubs: 0, recommended: 0, replies: 0, likes: 0 },
     });
   });
 
@@ -249,7 +252,9 @@ describe("home.summary", () => {
         providerId: "2",
         releaseDate: addDays(today, -1),
       });
-      await ada.caller.library.save({ mediaId: dropped, status: "dropped" });
+      await db
+        .insert(libraryEntries)
+        .values({ userId: ada.user.id, mediaId: dropped, status: "dropped" });
       await grace.caller.library.save({ mediaId: graces, status: "want" });
       await ada.caller.library.save({ mediaId: farOff, status: "want" });
       await ada.caller.library.save({ mediaId: alreadyOut, status: "finished", rating: 30 });
@@ -459,7 +464,7 @@ describe("home.summary", () => {
           mediaId: matrix,
           kind: "streamable",
           triggeredAt: minutesAgo(60),
-          outcome: "now streaming on Netflix",
+          outcome: "now on Netflix",
         },
         {
           userId: ada.user.id,
@@ -475,11 +480,11 @@ describe("home.summary", () => {
           mediaId: waiting,
           kind: "streamable",
           triggeredAt: minutesAgo(1),
-          outcome: "now streaming on Hulu",
+          outcome: "now on Hulu",
         },
       ]);
 
-      const { cameThrough } = await ada.caller.home.summary();
+      const { cameThrough, news } = await ada.caller.home.summary();
 
       expect(cameThrough).toMatchObject([
         {
@@ -487,14 +492,21 @@ describe("home.summary", () => {
           outcome: "now $12.49 at Steam",
           title: { title: "Hades", type: "game", providerId: "113112" },
         },
-        { kind: "streamable", outcome: "now streaming on Netflix", title: { title: "The Matrix" } },
+        { kind: "streamable", outcome: "now on Netflix", title: { title: "The Matrix" } },
       ]);
       expect(cameThrough[0]?.triggeredAt).toBeInstanceOf(Date);
+      expect(news.alerts).toBe(2);
+
+      await ada.caller.alerts.markSeen();
+      expect(await ada.caller.home.summary()).toMatchObject({
+        cameThrough: [],
+        news: { alerts: 0 },
+      });
     });
   });
 
   describe("discussions in the person's clubs", () => {
-    it("lists the most recently active, with how many replies each has", async () => {
+    it("lists those with new posts by others, and counts them as the sidebar does", async () => {
       const ada = await signedInAs("Ada");
       const grace = await signedInAs("Grace");
       const club = await ada.caller.clubs.create({
@@ -508,7 +520,7 @@ describe("home.summary", () => {
         title: "The ending",
         body: "Well?",
       });
-      const second = await grace.caller.discussions.start({
+      await grace.caller.discussions.start({
         clubId: club.id,
         title: "Next pick",
         body: "Ideas?",
@@ -516,34 +528,40 @@ describe("home.summary", () => {
       await grace.caller.discussions.reply({ threadId: first.id, body: "Loved it." });
       await ada.caller.discussions.reply({ threadId: first.id, body: "Same." });
 
-      const { discussions } = await grace.caller.home.summary();
+      const { discussions, news } = await grace.caller.home.summary();
 
       expect(discussions).toMatchObject([
         {
           id: first.id,
           title: "The ending",
-          replyCount: 2,
+          newPosts: 2,
           club: { id: club.id, name: "Page Turners" },
         },
-        { id: second.id, title: "Next pick", replyCount: 0 },
       ]);
       expect(discussions[0]?.activeAt).toBeInstanceOf(Date);
+      expect(news.clubs).toBe(1);
+      expect(await grace.caller.home.shell()).toMatchObject({ newClubPosts: 1 });
+
+      await grace.caller.discussions.markSeen();
+      expect((await grace.caller.home.summary()).discussions).toEqual([]);
     });
 
     it("shows nothing from a club the person has not joined, public or invite only", async () => {
       const ada = await signedInAs("Ada");
       const grace = await signedInAs("Grace");
+      const linus = await signedInAs("Linus");
       for (const access of ["public", "invite_only"] as const) {
         const club = await ada.caller.clubs.create({
           name: `${access} club`,
           access,
           mediaTypes: ["movie"],
         });
+        await db.insert(clubMembers).values({ clubId: club.id, userId: linus.user.id });
         await ada.caller.discussions.start({ clubId: club.id, title: `In ${access}`, body: "Hi." });
       }
 
       expect((await grace.caller.home.summary()).discussions).toEqual([]);
-      expect((await ada.caller.home.summary()).discussions).toHaveLength(2);
+      expect((await linus.caller.home.summary()).discussions).toHaveLength(2);
     });
 
     it("stops showing a club's discussions once the person leaves it", async () => {
@@ -641,6 +659,7 @@ describe("home.shell", () => {
       picture: null,
       needsSetup: true,
       defaultVisibility: null,
+      collapsed: [],
       isReviewer: false,
       isOwner: false,
       openReports: 0,
@@ -652,6 +671,7 @@ describe("home.shell", () => {
       newClubPosts: 0,
       newRecommendations: 0,
       newReplies: 0,
+      newLikes: 0,
     });
   });
 

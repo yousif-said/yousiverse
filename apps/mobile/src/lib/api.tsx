@@ -1,8 +1,15 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import {
+  focusManager,
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from "@tanstack/react-query";
 import { createTRPCClient, httpBatchLink, httpLink, splitLink } from "@trpc/client";
 import { createTRPCContext } from "@trpc/tanstack-react-query";
 import type { AppRouter } from "@yousiverse/api";
-import { type ReactNode, useState } from "react";
+import * as Network from "expo-network";
+import { type ReactNode, useEffect, useState } from "react";
+import { AppState } from "react-native";
 import { authClient } from "./auth-client";
 import { API_URL } from "./config";
 
@@ -39,6 +46,13 @@ const linkOptions = {
     fetch(url, { ...options, credentials: "omit" }),
 };
 
+onlineManager.setEventListener((setOnline) => {
+  const listening = Network.addNetworkStateListener((state) =>
+    setOnline(state.isConnected ?? true),
+  );
+  return () => listening.remove();
+});
+
 export function ApiProvider({ children }: { children: ReactNode }) {
   const [queryClient] = useState(makeQueryClient);
   const [trpcClient] = useState(() =>
@@ -52,6 +66,12 @@ export function ApiProvider({ children }: { children: ReactNode }) {
       ],
     }),
   );
+  useEffect(() => {
+    const listening = AppState.addEventListener("change", (state) =>
+      focusManager.setFocused(state === "active"),
+    );
+    return () => listening.remove();
+  }, []);
   return (
     <QueryClientProvider client={queryClient}>
       <TRPCProvider trpcClient={trpcClient} queryClient={queryClient}>

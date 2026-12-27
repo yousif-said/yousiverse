@@ -17,7 +17,7 @@ const SOURCES = [
 export default function Credits() {
   const theme = useTheme();
   return (
-    <Screen title="Credits">
+    <Screen title="Credits" pushed>
       <View style={[styles.lead, { backgroundColor: theme.surface, borderColor: theme.line }]}>
         <Text kind="heading">The Movie Database (TMDB)</Text>
         <Text tone="fg2">

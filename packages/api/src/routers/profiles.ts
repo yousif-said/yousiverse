@@ -40,8 +40,8 @@ import { z } from "zod";
 import { containing } from "../containing";
 import { DRAWINGS } from "../drawings";
 import { exportOf } from "../export";
-import { genreInput, genreOfSlug, holdsGenre } from "../genres";
-import { shownPicture } from "../people";
+import { eachWord, genreInput, genreOfSlug, genresOf, holdsGenre } from "../genres";
+import { listedName, shownName, shownPicture } from "../people";
 import {
   canUploadPictures,
   forgetUpload,
@@ -51,9 +51,10 @@ import {
 } from "../pictures";
 import { reactionsTo } from "../reactions";
 import { spoilerKeptFrom } from "../spoilers";
-import { hasPage, titleSummary, withPages } from "../titles";
-import { protectedProcedure, router } from "../trpc";
+import { hasPage, releasedIn, titleSummary, withPages } from "../titles";
+import { accountProcedure, protectedProcedure, router } from "../trpc";
 import { areFriends, notBlocked } from "../visibility";
+import { ERA_SLUGS } from "../words";
 import { summaryFields as clubSummary, withTileDetails } from "./clubs";
 import { itemCount, withArtwork } from "./lists";
 
@@ -63,6 +64,7 @@ const MAX_PEOPLE_FOUND = 12;
 const MAX_PEOPLE_ASKED = 200;
 const MAX_POSTERS_OFFERED = 48;
 const HIGHEST_RATED_SHOWN = 10;
+const MAX_SECTIONS_FOLDED = 100;
 const HALF_POINTS = MAX_RATING / 2 + 1;
 
 async function profileVisibility(
@@ -143,7 +145,7 @@ export const profilesRouter = router({
     const [found] = await ctx.db
       .select({
         username: profiles.username,
-        name: users.name,
+        name: listedName,
         joinedAt: users.createdAt,
         picture: shownPicture,
         posterType: media.type,
@@ -192,12 +194,11 @@ export const profilesRouter = router({
     .query(({ ctx, input }) => {
       const pattern = containing(input.query);
       return ctx.db
-        .select({ username: profiles.username, name: users.name, picture: shownPicture })
+        .select({ username: profiles.username, name: listedName, picture: shownPicture })
         .from(profiles)
-        .innerJoin(users, eq(users.id, profiles.userId))
         .where(
           and(
-            or(ilike(profiles.username, pattern), ilike(users.name, pattern)),
+            or(ilike(profiles.username, pattern), ilike(listedName, pattern)),
             notBlocked(ctx.session.user.id, profiles.userId),
           ),
         )
@@ -211,7 +212,8 @@ export const profilesRouter = router({
         type: z.enum(mediaTypes).optional(),
         status: z.enum(libraryStatuses).optional(),
         genre: genreInput,
-        sort: z.enum(["rating", "recent", "title"]).default("rating"),
+        era: z.enum(ERA_SLUGS).optional(),
+        sort: z.enum(["recent", "rating", "lowest", "title"]).default("recent"),
         limit: howMany,
       }),
     )
@@ -223,7 +225,11 @@ export const profilesRouter = router({
           ? [desc(libraryEntries.updatedAt), media.title]
           : input.sort === "title"
             ? [asc(media.title), desc(libraryEntries.updatedAt)]
-            : [sql`${ratings.value} desc nulls last`, desc(libraryEntries.updatedAt), media.title];
+            : [
+                sql`${ratings.value} ${sql.raw(input.sort === "lowest" ? "asc" : "desc")} nulls last`,
+                desc(libraryEntries.updatedAt),
+                media.title,
+              ];
       const entries = await ctx.db
         .select({ ...titleSummary, status: libraryEntries.status, rating: ratings.value })
         .from(libraryEntries)
@@ -243,11 +249,38 @@ export const profilesRouter = router({
             input.type && eq(media.type, input.type),
             input.status && eq(libraryEntries.status, input.status),
             genre && holdsGenre(media.genres, genre),
+            releasedIn(input.era),
           ),
         )
         .orderBy(...order)
         .limit(input.limit ?? MAX_ENTRIES_SHOWN);
       return withPages(entries);
+    }),
+
+  genres: protectedProcedure
+    .input(profileSeen.extend({ type: z.enum(mediaTypes).optional() }))
+    .query(async ({ ctx, input }) => {
+      const viewerId = ctx.session.user.id;
+      const userId = await requireProfileOwner(ctx.db, input.username, viewerId);
+      const words = await ctx.db
+        .selectDistinct({ word: eachWord(media.genres) })
+        .from(libraryEntries)
+        .innerJoin(media, eq(media.id, libraryEntries.mediaId))
+        .where(
+          and(
+            eq(libraryEntries.userId, userId),
+            await shownOnProfile(
+              ctx.db,
+              viewerId,
+              userId,
+              libraryEntries.visibility,
+              input.asOthers,
+            ),
+            hasPage,
+            input.type && eq(media.type, input.type),
+          ),
+        );
+      return genresOf(words.map(({ word }) => word));
     }),
 
   stats: protectedProcedure.input(profileSeen).query(async ({ ctx, input }) => {
@@ -452,7 +485,8 @@ export const profilesRouter = router({
   me: protectedProcedure.query(async ({ ctx }) => {
     const [me] = await ctx.db
       .select({
-        name: users.name,
+        // Before the welcome step there is only the name the account came with.
+        name: sql<string>`coalesce(${shownName}, ${users.name})`,
         username: profiles.username,
         firstName: sql<string>`coalesce(${profiles.firstName}, '')`,
         lastName: profiles.lastName,
@@ -538,6 +572,18 @@ export const profilesRouter = router({
       await uploadPicture(ctx.db, ctx.session.user.id, Buffer.from(input.data, "base64"));
     }),
 
+  fold: protectedProcedure
+    .input(z.object({ section: z.string().trim().min(1).max(100), folded: z.boolean() }))
+    .mutation(async ({ ctx, input }) => {
+      const others = sql`array_remove(${profiles.collapsed}, ${input.section})`;
+      // Only the latest are kept, so rows that no longer exist fall off the front.
+      const added = sql`(array_append(${others}, ${input.section}))[greatest(1, cardinality(${others}) + 2 - ${MAX_SECTIONS_FOLDED}):]`;
+      await ctx.db
+        .update(profiles)
+        .set({ collapsed: input.folded ? added : others })
+        .where(eq(profiles.userId, ctx.session.user.id));
+    }),
+
   setDefaultVisibility: protectedProcedure
     .input(z.object({ visibility: z.enum(visibilities) }))
     .mutation(async ({ ctx, input }) => {
@@ -580,9 +626,9 @@ export const profilesRouter = router({
       return { username: input.username, firstName: input.firstName, lastName, name };
     }),
 
-  export: protectedProcedure.query(({ ctx }) => exportOf(ctx.db, ctx.session.user.id)),
+  export: accountProcedure.query(({ ctx }) => exportOf(ctx.db, ctx.session.user.id)),
 
-  deleteAccount: protectedProcedure.mutation(async ({ ctx }) => {
+  deleteAccount: accountProcedure.mutation(async ({ ctx }) => {
     const { id: userId, email } = ctx.session.user;
     const [profile] = await ctx.db
       .select({ pictureUrl: profiles.pictureUrl })
@@ -604,7 +650,9 @@ export const profilesRouter = router({
         if (heir) await tx.update(clubs).set({ ownerId: heir.userId }).where(eq(clubs.id, club.id));
         else uploads.push(club.pictureUrl);
       }
-      await tx.delete(sentEmails).where(eq(sentEmails.recipient, email.toLowerCase()));
+      await tx
+        .delete(sentEmails)
+        .where(inArray(sentEmails.recipient, [email.toLowerCase(), userId]));
       await tx.delete(users).where(eq(users.id, userId));
     });
     await Promise.all(uploads.map(forgetUpload));

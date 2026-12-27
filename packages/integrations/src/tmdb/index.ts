@@ -60,10 +60,12 @@ function popularityOf(result: { vote_count?: number | null; popularity?: number 
 
 export async function searchAll(
   query: string,
-): Promise<{ titles: CatalogSearchResult[]; people: CatalogPerson[] }> {
-  const { results } = await request("/search/multi", searchResponse, {
+  page = 1,
+): Promise<{ titles: CatalogSearchResult[]; people: CatalogPerson[]; more: boolean }> {
+  const { results, total_pages: pages } = await request("/search/multi", searchResponse, {
     query,
     include_adult: "false",
+    ...(page > 1 ? { page: String(page) } : {}),
   });
 
   const titles = results.flatMap((result): CatalogSearchResult[] => {
@@ -98,7 +100,7 @@ export async function searchAll(
       },
     ];
   });
-  return { titles, people };
+  return { titles, people, more: page < pages };
 }
 
 export async function search(query: string): Promise<CatalogSearchResult[]> {

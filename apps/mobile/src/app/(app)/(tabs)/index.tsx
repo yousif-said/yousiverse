@@ -9,15 +9,8 @@ import { Empty, Failed, Loading } from "@/components/states";
 import { Text } from "@/components/text";
 import { TitleRow } from "@/components/title-row";
 import { useTRPC } from "@/lib/api";
-import { titleHref } from "@/lib/titles";
-
-const shortDate = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  timeZone: "UTC",
-});
-
-const formatDate = (isoDate: string) => shortDate.format(new Date(`${isoDate}T00:00:00Z`));
+import { shortDate } from "@/lib/days";
+import { MEDIUM_LABELS, titleHref } from "@/lib/titles";
 
 export default function Home() {
   const trpc = useTRPC();
@@ -42,11 +35,7 @@ export default function Home() {
   return (
     <Screen
       title="Home"
-      refreshing={summary.isRefetching}
-      onRefresh={() => {
-        void summary.refetch();
-        if (librarySize > 0) void forYou.refetch();
-      }}
+      onRefresh={() => Promise.all([summary.refetch(), librarySize > 0 && forYou.refetch()])}
     >
       {librarySize === 0 ? (
         <Empty title="Your library is empty">
@@ -70,12 +59,10 @@ export default function Home() {
                   key={title.mediaId}
                   title={title}
                   note={
-                    title.progress && (
-                      <Text kind="mono" tone="fg2">
-                        {title.progress.watched} of {title.progress.total} episodes
-                      </Text>
-                    )
+                    title.progress &&
+                    `${title.progress.watched} of ${title.progress.total} episodes`
                   }
+                  figures
                 />
               ))
             )}
@@ -94,7 +81,7 @@ export default function Home() {
                     <Link key={`${pick.type}:${pick.providerId}`} href={titleHref(pick)} asChild>
                       <Pressable
                         accessibilityRole="link"
-                        accessibilityLabel={pick.title}
+                        accessibilityLabel={`${pick.title}, ${MEDIUM_LABELS[pick.type]}`}
                         style={({ pressed }) => [
                           styles.pick,
                           { width },
@@ -122,15 +109,7 @@ export default function Home() {
           {ready.length > 0 && (
             <Section title="Ready to watch">
               {ready.map((title) => (
-                <TitleRow
-                  key={title.mediaId}
-                  title={title}
-                  note={
-                    <Text kind="small" tone="fg2">
-                      On {title.service.name}
-                    </Text>
-                  }
-                />
+                <TitleRow key={title.mediaId} title={title} note={`On ${title.service.name}`} />
               ))}
             </Section>
           )}
@@ -141,12 +120,11 @@ export default function Home() {
                   key={entry.title.mediaId}
                   title={entry.title}
                   note={
-                    <Text kind="mono" tone="fg2">
-                      {formatDate(entry.date)}
-                      {entry.kind === "episode" &&
-                        ` · S${entry.seasonNumber} E${entry.episodeNumber}`}
-                    </Text>
+                    entry.kind === "episode"
+                      ? `${shortDate(entry.date)} · S${entry.seasonNumber} E${entry.episodeNumber}`
+                      : shortDate(entry.date)
                   }
+                  figures
                 />
               ))}
             </Section>

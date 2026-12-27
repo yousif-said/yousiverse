@@ -30,14 +30,12 @@ export function FollowButton({
     setLastKnown(initiallyFollowing);
     setFollowing(initiallyFollowing);
   }
-  const [failed, setFailed] = useState(false);
   const follow = useMutation(trpc.follows.follow.mutationOptions());
   const unfollow = useMutation(trpc.follows.unfollow.mutationOptions());
 
   async function toggle() {
     const next = !following;
     setFollowing(next);
-    setFailed(false);
     try {
       await (next ? follow : unfollow).mutateAsync({ username });
       const friends = followsYou ? ". You are friends now." : "";
@@ -45,27 +43,20 @@ export function FollowButton({
       router.refresh();
     } catch {
       setFollowing(!next);
-      setFailed(true);
+      toast(`Couldn't ${next ? "follow" : "unfollow"} ${name}. Try again.`, { failed: true });
     }
   }
 
   return (
-    <span className="control">
-      <Button
-        type="button"
-        size={size}
-        variant={following ? "secondary" : "default"}
-        aria-pressed={following}
-        disabled={follow.isPending || unfollow.isPending}
-        onClick={toggle}
-      >
-        {following ? "Following" : followsYou ? "Follow back" : "Follow"}
-      </Button>
-      {failed && (
-        <span role="alert" className="error">
-          Something went wrong. Try again.
-        </span>
-      )}
-    </span>
+    <Button
+      type="button"
+      size={size}
+      variant={following ? "secondary" : "default"}
+      aria-pressed={following}
+      disabled={follow.isPending || unfollow.isPending}
+      onClick={toggle}
+    >
+      {following ? "Following" : followsYou ? "Follow back" : "Follow"}
+    </Button>
   );
 }

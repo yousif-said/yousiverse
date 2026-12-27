@@ -17,9 +17,17 @@ type Props = {
   className?: string;
 };
 
-function Choices({ choices, scroll }: { choices: LinkChoice[]; scroll?: boolean }) {
+type ChoicesProps = { choices: LinkChoice[]; scroll?: boolean; each?: string };
+
+function Choices({ choices, scroll, each }: ChoicesProps) {
   return choices.map(({ href, label, current, count, icon, iconClassName }) => (
-    <Link key={href} href={href} aria-current={current ? "true" : undefined} scroll={scroll}>
+    <Link
+      key={href}
+      className={each}
+      href={href}
+      aria-current={current ? "true" : undefined}
+      scroll={scroll}
+    >
       {icon && <Icon name={icon} size="sm" className={iconClassName} />}
       {label}
       {count !== undefined && (
@@ -36,6 +44,19 @@ export function LinkTabs({ label, choices, className }: Props) {
   return (
     <nav aria-label={label} className={cn("tabs", className)}>
       <Choices choices={choices} scroll={false} />
+    </nav>
+  );
+}
+
+/** A filter by medium: pills, so it is never taken for the tabs of the page it sits on. */
+export function MediumPills({
+  label = "Filter by medium",
+  choices,
+  className,
+}: Partial<Props> & Pick<Props, "choices">) {
+  return (
+    <nav aria-label={label} className={cn("choose choose--media", className)}>
+      <Choices choices={choices} scroll={false} each="choose__one choose__one--type" />
     </nav>
   );
 }

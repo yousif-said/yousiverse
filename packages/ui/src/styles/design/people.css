@@ -1,0 +1,81 @@
+@layer components {
+  .feed__day {
+    margin: 34px 0 6px;
+    font-size: var(--fs-meta);
+    font-weight: 700;
+    color: var(--fg-2);
+  }
+  .feed__day:first-child {
+    margin-top: 0;
+  }
+  .post {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 14px;
+    padding: 20px 0;
+    border-top: 1px solid var(--line);
+  }
+  .post:first-child {
+    border-top: 0;
+  }
+  .post__media {
+    display: flex;
+    gap: 16px;
+    align-items: flex-end;
+    margin-top: 14px;
+    padding: 14px;
+    border-radius: var(--r-lg);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    transition:
+      background 0.15s,
+      border-color 0.15s;
+  }
+  @media (hover: hover) {
+    .post__media:hover {
+      background: var(--surface-2);
+      border-color: var(--line-strong);
+    }
+  }
+  .post__media .thumb {
+    --art-h: 118px;
+  }
+  .post__quote {
+    margin-top: 12px;
+    font: italic 400 var(--fs-sub) / 1.45 var(--display);
+    text-wrap: pretty;
+  }
+  .fan {
+    display: flex;
+    align-items: flex-end;
+  }
+  .fan .art {
+    margin-left: -18px;
+    box-shadow:
+      -8px 0 16px -8px color-mix(in srgb, var(--ink-dark) 70%, transparent),
+      var(--shadow-art);
+  }
+  .fan .art:first-child {
+    margin-left: 0;
+  }
+  .fan .thumb {
+    --art-h: 104px;
+  }
+  .person {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 0;
+  }
+  .person b {
+    display: block;
+    font-weight: 600;
+    font-size: var(--fs-body);
+    line-height: 1.25;
+  }
+  .person b + span {
+    font-size: var(--fs-meta);
+    color: var(--fg-3);
+  }
+}

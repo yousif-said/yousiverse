@@ -30,13 +30,7 @@ export function InviteFriendsButton({ clubId }: { clubId: string }) {
       toast(`${username} invited`);
       await friends.refetch();
     } catch (error) {
-      toast(
-        problemFrom(
-          error,
-          `${username} could not be invited. Check your connection and try again.`,
-        ),
-        { failed: true },
-      );
+      toast(problemFrom(error, `Couldn't invite ${username}. Try again.`), { failed: true });
     }
   }
 

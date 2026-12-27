@@ -74,7 +74,7 @@ async function Subscriptions() {
   return (
     <div className="note">
       <Icon name="info" />
-      <span>Couldn't load services. Try again.</span>
+      <span>Couldn't load the services. Try again.</span>
     </div>
   );
 }

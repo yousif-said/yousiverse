@@ -70,9 +70,7 @@ export function PickForClub({ mediaId, title, type, clubs, art }: Props) {
     } catch (error) {
       const { data, message } = error as { data?: { code?: string }; message?: string };
       setProblem(
-        data?.code === "FORBIDDEN" && message
-          ? message
-          : "The clubs could not be updated. Check your connection and try again.",
+        data?.code === "FORBIDDEN" && message ? message : "Couldn't update your clubs. Try again.",
       );
     }
     router.refresh();

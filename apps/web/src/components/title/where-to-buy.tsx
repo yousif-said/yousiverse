@@ -64,7 +64,7 @@ async function Prices({ title }: Props) {
           </div>
           {standing.length > 0 && <p>{standing.join(" · ")}</p>}
         </div>
-        <a className="btn btn--tone btn--lg" href={best.url} {...OUTBOUND}>
+        <a className="btn btn--primary btn--lg" href={best.url} {...OUTBOUND}>
           <ServiceMark name={best.shop} />
           Buy on {best.shop}
           <NewTab />

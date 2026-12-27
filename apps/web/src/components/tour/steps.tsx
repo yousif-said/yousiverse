@@ -24,20 +24,21 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: "find",
     title: "Find anything",
-    text: "Search for a movie, show, game, book, creator, user, list, or club. Press ⌘K or Ctrl K on any page.",
+    text: "Choose what you are searching for: a movie, show, game, book, creator, or user. Then type its name.",
     figure: <SearchFigure />,
     tryIt: { href: "/search", label: "Search the catalog" },
   },
   {
     id: "library",
     title: "Your library",
-    text: "Mark any title Want, In progress, Finished, or Didn't finish. This is your personal collection.",
+    text: "Mark any title Want, In progress, Finished, or Didn't finish. A title that isn't out yet can only be wanted.",
     figure: <LibraryFigure />,
     tryIt: { href: "/library", label: "Open your library" },
   },
   {
     id: "rate",
     title: "Rate what you finish",
+    text: "Finishing a title takes a rating, and rating one marks it finished. A review is optional, even for what you didn't finish.",
     figure: <RatingFigure />,
   },
   {
@@ -85,9 +86,9 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: "watch",
     title: "Where to watch",
-    text: "Select your subscriptions to see what's available.",
+    text: "See which titles are included in your subscriptions, and what they cost elsewhere.",
     figure: <WatchFigure />,
-    tryIt: { href: "/settings/subscriptions", label: "Choose your services" },
+    tryIt: { href: "/settings/subscriptions", label: "Select your subscriptions" },
   },
   {
     id: "next",

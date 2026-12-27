@@ -35,7 +35,7 @@ export function UniverseList({ universe, shown, status, rating, average }: Props
       <ol className="journey__years">
         {years.map((year) => (
           <li key={year ?? "tba"} className="jyear">
-            <h3 className="jyear__label">{year ?? "No date yet"}</h3>
+            <h3 className="jyear__label">{year ?? "TBA"}</h3>
             <ul className="jyear__stops">
               {shown
                 .filter((title) => title.releaseYear === year)
@@ -92,8 +92,8 @@ export function UniverseList({ universe, shown, status, rating, average }: Props
                           type={title.type}
                           title={title.title}
                           releaseDate={title.releaseDate}
+                          releaseYear={title.releaseYear}
                           status={mark}
-                          rating={rating[title.mediaId] ?? null}
                           variant="button"
                         />
                       </div>

@@ -82,7 +82,7 @@ export function SubscriptionTiles({ initialServices, settingUp = false }: Props)
       )}
       {failed && (
         <p role="alert" className="error">
-          Couldn't update subscriptions. Try again.
+          Couldn't update your subscriptions. Try again.
         </p>
       )}
     </>

@@ -1,3 +1,4 @@
+import type { RouterOutputs } from "@yousiverse/api";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -10,8 +11,11 @@ import { Thumb } from "@/components/media/artwork";
 import { StatusMenu } from "@/components/media/status-menu";
 import { MemberName } from "@/components/member-name";
 import { DismissRecommendation } from "@/components/notifications/dismiss-recommendation";
+import { LikeNews } from "@/components/notifications/like-news";
 import { MarkSeen } from "@/components/notifications/mark-seen";
+import { NewChip } from "@/components/notifications/new-chip";
 import { NewFollowers } from "@/components/people/new-followers";
+import { ReportButton } from "@/components/safety/report-button";
 import { getViewer } from "@/components/shell/viewer";
 import { AlertsSkeleton } from "@/components/states/page-skeletons";
 import { ClubBanner } from "@/components/together/club-banner";
@@ -24,16 +28,18 @@ import { Icon } from "@/components/ui/icon";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionHead } from "@/components/ui/section-head";
+import { cameThroughHeading } from "@/lib/alerts";
 import { clubPath, discussionPath } from "@/lib/clubs";
 import { agoLabel, dayOf, midSentence } from "@/lib/days";
 import { pluralize } from "@/lib/format";
-import { mediaPath } from "@/lib/media";
+import { episodeLabel } from "@/lib/home";
+import { mediaPath, reviewPath } from "@/lib/media";
 import { requireSession } from "@/lib/session";
 import { getQueryClient, trpc } from "@/trpc/server";
 
 export const metadata: Metadata = { title: "Notifications" };
 
-const TABS = ["alerts", "followers", "clubs", "recommended", "replies"] as const;
+const TABS = ["alerts", "followers", "clubs", "recommended", "replies", "likes"] as const;
 type Tab = (typeof TABS)[number];
 const TAB_LABELS: Record<Tab, string> = {
   alerts: "Alerts",
@@ -41,8 +47,21 @@ const TAB_LABELS: Record<Tab, string> = {
   clubs: "Clubs",
   recommended: "Recommended",
   replies: "Replies",
+  likes: "Likes",
 };
 const tabPath = (tab: Tab) => `/notifications?show=${tab}`;
+
+type Reply = RouterOutputs["reviews"]["replyNews"][number];
+
+function repliesByReview(replies: Reply[]) {
+  const groups = new Map<string, { about: Reply; items: Reply[] }>();
+  for (const reply of replies) {
+    const group = groups.get(reply.reviewId) ?? { about: reply, items: [] };
+    group.items.push(reply);
+    groups.set(reply.reviewId, group);
+  }
+  return [...groups.values()];
+}
 
 export default async function NotificationsPage({ searchParams }: PageProps<"/notifications">) {
   const { show } = await searchParams;
@@ -56,6 +75,7 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/no
       clubs: shell.clubInvitations + shell.newClubPosts,
       recommended: shell.newRecommendations,
       replies: shell.newReplies,
+      likes: shell.newLikes,
     };
     redirect(tabPath(TABS.find((tab) => fresh[tab] > 0) ?? "alerts"));
   }
@@ -68,19 +88,29 @@ export default async function NotificationsPage({ searchParams }: PageProps<"/no
 
 async function Notifications({ tab }: { tab: Tab }) {
   const queryClient = getQueryClient();
-  const [viewer, alertsData, followers, invitations, discussions, picks, recommended, replies] =
-    await Promise.all([
-      getViewer(),
-      tab === "alerts"
-        ? queryClient.fetchQuery(trpc.alerts.mine.queryOptions())
-        : { alerts: [], emails: true, limit: 100 },
-      tab === "followers" ? queryClient.fetchQuery(trpc.follows.news.queryOptions()) : [],
-      tab === "clubs" ? queryClient.fetchQuery(trpc.clubs.invitations.queryOptions()) : [],
-      tab === "clubs" ? queryClient.fetchQuery(trpc.discussions.news.queryOptions()) : [],
-      tab === "clubs" ? queryClient.fetchQuery(trpc.clubs.pickNews.queryOptions()) : [],
-      tab === "recommended" ? queryClient.fetchQuery(trpc.recommend.received.queryOptions()) : [],
-      tab === "replies" ? queryClient.fetchQuery(trpc.reviews.replyNews.queryOptions()) : [],
-    ]);
+  const [
+    viewer,
+    alertsData,
+    followers,
+    invitations,
+    discussions,
+    picks,
+    recommended,
+    replies,
+    likes,
+  ] = await Promise.all([
+    getViewer(),
+    tab === "alerts"
+      ? queryClient.fetchQuery(trpc.alerts.mine.queryOptions())
+      : { alerts: [], emails: true, limit: 100 },
+    tab === "followers" ? queryClient.fetchQuery(trpc.follows.news.queryOptions()) : [],
+    tab === "clubs" ? queryClient.fetchQuery(trpc.clubs.invitations.queryOptions()) : [],
+    tab === "clubs" ? queryClient.fetchQuery(trpc.discussions.news.queryOptions()) : [],
+    tab === "clubs" ? queryClient.fetchQuery(trpc.clubs.pickNews.queryOptions()) : [],
+    tab === "recommended" ? queryClient.fetchQuery(trpc.recommend.received.queryOptions()) : [],
+    tab === "replies" ? queryClient.fetchQuery(trpc.reviews.replyNews.queryOptions()) : [],
+    tab === "likes" ? queryClient.fetchQuery(trpc.reactions.news.queryOptions()) : [],
+  ]);
   const { alerts, emails, limit } = alertsData;
   const cameThrough = alerts.flatMap((alert) =>
     alert.triggeredAt ? { ...alert, triggeredAt: new Date(alert.triggeredAt) } : [],
@@ -107,6 +137,10 @@ async function Notifications({ tab }: { tab: Tab }) {
         : (viewer?.newRecommendations ?? 0),
     replies:
       tab === "replies" ? replies.filter((reply) => reply.isNew).length : (viewer?.newReplies ?? 0),
+    likes:
+      tab === "likes"
+        ? likes.reduce((sum, liked) => sum + liked.newLikes, 0)
+        : (viewer?.newLikes ?? 0),
   };
 
   return (
@@ -114,6 +148,7 @@ async function Notifications({ tab }: { tab: Tab }) {
       <PageHeader title="Notifications" />
       <LinkTabs
         label="Kind of notification"
+        className="tabs--news"
         choices={TABS.map((each) => ({
           href: tabPath(each),
           label: TAB_LABELS[each],
@@ -128,7 +163,7 @@ async function Notifications({ tab }: { tab: Tab }) {
             {cameThrough.length > 0 && (
               <section aria-labelledby="came-through-heading">
                 <SectionHead
-                  title="Available now"
+                  title={cameThroughHeading(cameThrough)}
                   sub={pluralize(cameThrough.length, "alert")}
                   id="came-through-heading"
                 />
@@ -144,10 +179,10 @@ async function Notifications({ tab }: { tab: Tab }) {
               className={cameThrough.length > 0 ? "section" : undefined}
               aria-labelledby="waiting-heading"
             >
-              <SectionHead title="Active" id="waiting-heading" action={<NewAlertButton />} />
+              <SectionHead title="Still waiting" id="waiting-heading" action={<NewAlertButton />} />
               {waiting.length === 0 ? (
                 <div className="empty">
-                  <p>No alerts yet</p>
+                  <p>{cameThrough.length > 0 ? "No other alerts" : "No alerts yet"}</p>
                 </div>
               ) : (
                 <ul className="alerts-grid">
@@ -186,10 +221,10 @@ async function Notifications({ tab }: { tab: Tab }) {
       )}
 
       {tab === "followers" && (
-        <section className="section--tight" aria-label="New followers">
+        <div className="section--tight">
           {followers.length === 0 ? (
             <div className="empty">
-              <p>No new followers</p>
+              <p>No new followers in the last 30 days</p>
               <Link className="btn btn--soft btn--sm" href="/people?show=followers">
                 All followers
               </Link>
@@ -205,7 +240,7 @@ async function Notifications({ tab }: { tab: Tab }) {
               {fresh.followers > 0 && <MarkSeen kind="followers" />}
             </>
           )}
-        </section>
+        </div>
       )}
 
       {tab === "clubs" && (
@@ -220,13 +255,22 @@ async function Notifications({ tab }: { tab: Tab }) {
                       <ClubBanner types={club.mediaTypes} picture={club.picture} />
                     </Link>
                     <div className="min-w-0">
+                      <div className="from">
+                        <Avatar
+                          username={club.by}
+                          name={club.byName}
+                          picture={club.byPicture}
+                          size={28}
+                          linked
+                        />
+                        <span>
+                          Invited by <MemberName username={club.by} />
+                        </span>
+                      </div>
                       <Link className="row__title block" href={clubPath(club.id)}>
                         {club.name}
                       </Link>
                       <div className="row__sub">
-                        <span>
-                          Invited by <MemberName username={club.by} />
-                        </span>
                         <span>{pluralize(club.memberCount, "member")}</span>
                       </div>
                     </div>
@@ -256,14 +300,12 @@ async function Notifications({ tab }: { tab: Tab }) {
                       <div className="row__sub">
                         <span>
                           Now on <cite>{pick.title}</cite>
+                          {pick.setAt && ` · ${midSentence(agoLabel(dayOf(new Date(pick.setAt))))}`}
                         </span>
-                        {pick.setAt && (
-                          <span>{midSentence(agoLabel(dayOf(new Date(pick.setAt))))}</span>
-                        )}
                       </div>
                     </div>
                     <div className="row__end">
-                      {pick.isNew && <span className="chip">New</span>}
+                      <NewChip isNew={pick.isNew} />
                     </div>
                   </li>
                 ))}
@@ -283,10 +325,8 @@ async function Notifications({ tab }: { tab: Tab }) {
               <ul>
                 {discussions.map((thread) => (
                   <li key={thread.id}>
-                    <Link
-                      className="thread thread--plain"
-                      href={discussionPath(thread.club.id, thread.id)}
-                    >
+                    <Link className="thread" href={discussionPath(thread.club.id, thread.id)}>
+                      <ClubBanner types={thread.club.mediaTypes} picture={thread.club.picture} />
                       <div>
                         <div className="thread__t">{thread.title}</div>
                         <div className="thread__s">
@@ -295,14 +335,10 @@ async function Notifications({ tab }: { tab: Tab }) {
                             <span className="sr-only">In the club </span>
                             {thread.club.name}
                           </span>
-                          last post {midSentence(agoLabel(dayOf(new Date(thread.activeAt))))}
+                          Last post {midSentence(agoLabel(dayOf(new Date(thread.activeAt))))}
                         </div>
                       </div>
-                      {thread.newPosts > 0 && (
-                        <span className="chip">
-                          <span className="mono">{thread.newPosts}</span> new
-                        </span>
-                      )}
+                      <NewChip isNew={thread.newPosts > 0} count={thread.newPosts} />
                     </Link>
                   </li>
                 ))}
@@ -326,17 +362,35 @@ async function Notifications({ tab }: { tab: Tab }) {
                 <li key={each.id} className="invite">
                   <Thumb title={each} decorative />
                   <div className="min-w-0">
+                    <div className="from">
+                      <Avatar
+                        username={each.from}
+                        name={each.fromName}
+                        picture={each.fromPicture}
+                        size={28}
+                        linked
+                      />
+                      <span>
+                        Recommended by <MemberName username={each.from} /> ·{" "}
+                        {midSentence(agoLabel(dayOf(new Date(each.createdAt))))}
+                      </span>
+                      <NewChip isNew={each.isNew} />
+                    </div>
                     <Link className="row__title block" href={mediaPath(each.type, each.providerId)}>
                       {each.title}
                     </Link>
-                    <div className="row__sub">
-                      <span>
-                        Recommended by <MemberName username={each.from} />
-                      </span>
-                      <span>{midSentence(agoLabel(dayOf(new Date(each.createdAt))))}</span>
-                      {each.isNew && <span className="chip">New</span>}
-                    </div>
-                    {each.note && <p className="act__quote">“{each.note}”</p>}
+                    {each.note && (
+                      <p className="act__quote">
+                        “{each.note}”{" "}
+                        <ReportButton
+                          about={{
+                            subject: "note",
+                            recommendationId: each.id,
+                            author: each.fromName ?? each.from,
+                          }}
+                        />
+                      </p>
+                    )}
                   </div>
                   <div className="row__end">
                     <StatusMenu
@@ -344,6 +398,7 @@ async function Notifications({ tab }: { tab: Tab }) {
                       type={each.type}
                       title={each.title}
                       releaseDate={each.releaseDate}
+                      releaseYear={each.releaseYear}
                       status={each.status}
                       variant="button"
                     />
@@ -365,66 +420,33 @@ async function Notifications({ tab }: { tab: Tab }) {
             </div>
           ) : (
             <div className="reply-groups">
-              {Object.values(
-                (() => {
-                  type Reply = (typeof replies)[number];
-                  type ReplyGroup = {
-                    mediaId: string;
-                    title: string;
-                    type: Reply["type"];
-                    providerId: string;
-                    releaseYear: number | null;
-                    posterUrl: string | null;
-                    backdropUrl: string | null;
-                    artHue: number | null;
-                    artSaturation: number | null;
-                    posterAspect: number | null;
-                    items: Reply[];
-                  };
-                  const groups: Record<string, ReplyGroup> = {};
-                  for (const reply of replies) {
-                    const current = groups[reply.mediaId] ?? {
-                      mediaId: reply.mediaId,
-                      title: reply.title,
-                      type: reply.type,
-                      providerId: reply.providerId,
-                      releaseYear: reply.releaseYear,
-                      posterUrl: reply.posterUrl,
-                      backdropUrl: reply.backdropUrl,
-                      artHue: reply.artHue,
-                      artSaturation: reply.artSaturation,
-                      posterAspect: reply.posterAspect,
-                      items: [],
-                    };
-                    current.items.push(reply);
-                    groups[reply.mediaId] = current;
-                  }
-                  return groups;
-                })(),
-              ).map((group) => (
-                <article key={group.mediaId} className="reply-group">
+              {repliesByReview(replies).map(({ about, items }) => (
+                <article key={about.reviewId} className="reply-group">
                   <header className="reply-group__head">
-                    <Thumb title={group} decorative />
+                    <Thumb title={about} decorative />
                     <div className="min-w-0 flex-1">
                       <Link
                         className="row__title block truncate"
-                        href={mediaPath(group.type, group.providerId)}
+                        href={reviewPath(about, about.reviewId, true)}
                       >
-                        {group.title}
+                        {about.title}
                       </Link>
                       <span className="hint">
-                        {pluralize(group.items.length, "reply", "replies")}
+                        {about.seasonNumber !== null &&
+                          about.episodeNumber !== null &&
+                          `${episodeLabel(about.seasonNumber, about.episodeNumber)} · `}
+                        {pluralize(items.length, "reply", "replies")}
                       </span>
                     </div>
                   </header>
                   <ul className="reply-group__list">
-                    {group.items.map((reply) => (
+                    {items.map((reply) => (
                       <li key={reply.id} className="reply-group__item">
                         <Avatar
                           username={reply.author}
                           name={reply.authorName}
                           picture={reply.authorPicture}
-                          size={36}
+                          size={40}
                           linked
                         />
                         <div className="min-w-0 flex-1">
@@ -438,7 +460,7 @@ async function Notifications({ tab }: { tab: Tab }) {
                             <span className="hint">
                               {midSentence(agoLabel(dayOf(new Date(reply.createdAt))))}
                             </span>
-                            {reply.isNew && <span className="chip">New</span>}
+                            <NewChip isNew={reply.isNew} />
                           </div>
                           <p className="act__quote">“{reply.body}”</p>
                         </div>
@@ -451,6 +473,19 @@ async function Notifications({ tab }: { tab: Tab }) {
           )}
           {fresh.replies > 0 && <MarkSeen kind="replies" />}
         </section>
+      )}
+
+      {tab === "likes" && (
+        <div className="section--tight">
+          {likes.length === 0 ? (
+            <div className="empty">
+              <p>No likes yet</p>
+            </div>
+          ) : (
+            <LikeNews likes={likes} />
+          )}
+          {fresh.likes > 0 && <MarkSeen kind="likes" />}
+        </div>
       )}
     </div>
   );

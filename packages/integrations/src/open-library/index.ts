@@ -1,5 +1,6 @@
 import type { z } from "zod";
 import type { CatalogBook, CatalogCreator, CatalogSearchResult, ShelfKind } from "../catalog";
+import { env } from "../env";
 import { ProviderError } from "../errors";
 import { requestJson } from "../http";
 import { isLatin } from "../words";
@@ -21,6 +22,8 @@ import {
 import { inEnglish, latinName, plainDescription, readableSubjects } from "./text";
 
 const API_URL = "https://openlibrary.org";
+// Open Library allows more to an app that says how to reach its owner.
+const USER_AGENT = `Yousiverse/1.0 (+https://yousiverse.com${env.CONTACT_EMAIL ? `; ${env.CONTACT_EMAIL}` : ""})`;
 const COVER_URL = "https://covers.openlibrary.org/b/id";
 const AUTHOR_PHOTO_URL = "https://covers.openlibrary.org/a/id";
 const WORK_ID = /^OL\d+W$/;
@@ -48,18 +51,26 @@ function request<Schema extends Parameters<typeof requestJson>[2]>(
     "open_library",
     url,
     schema,
-    { headers: { "User-Agent": "Yousiverse/1.0 (+https://yousiverse.com)" } },
+    { headers: { "User-Agent": USER_AGENT } },
     { timeoutMs },
   );
 }
 
 const SEARCH_TIMEOUT_MS = 5_000;
 
-export async function search(query: string): Promise<CatalogSearchResult[]> {
+export const FOUND_AT_ONCE = 20;
+
+export async function search(query: string, page = 1): Promise<CatalogSearchResult[]> {
   const { docs } = await request(
     "/search.json",
     searchResponse,
-    { q: query, fields: NAMED_FIELDS, limit: "20", ...ENGLISH },
+    {
+      q: query,
+      fields: NAMED_FIELDS,
+      limit: String(FOUND_AT_ONCE),
+      ...(page > 1 ? { page: String(page) } : {}),
+      ...ENGLISH,
+    },
     SEARCH_TIMEOUT_MS,
   );
 
@@ -87,6 +98,7 @@ const SHELF_SIZE = "20";
 const ACCLAIMED_RATINGS = 500;
 const ACCLAIMED_RATINGS_IN_SUBJECT = 200;
 const LAST_YEAR_STILL_NEW_UNTIL_MONTH = 3;
+const FEWEST_READERS = 25;
 
 export async function getShelf(
   kind: Exclude<ShelfKind, "soon">,
@@ -124,7 +136,10 @@ export async function getShelf(
       ),
   };
   const genres = subject === undefined ? [] : [subject];
-  return (await asked[kind]()).map((doc) => ({ ...found(doc), genres }));
+  const docs = await asked[kind]();
+  const shown =
+    kind === "new" ? docs.filter((doc) => (doc.readinglog_count ?? 0) >= FEWEST_READERS) : docs;
+  return shown.map((doc) => ({ ...found(doc), genres }));
 }
 
 const MAX_AUTHORS_FOR_OWN_WORK = 3;

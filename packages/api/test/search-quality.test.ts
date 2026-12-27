@@ -4,13 +4,13 @@ import * as igdb from "@yousiverse/integrations/igdb";
 import * as tmdb from "@yousiverse/integrations/tmdb";
 import { shortened } from "@yousiverse/integrations/words";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { forgetSearches } from "../src/catalog/search";
+import { forgetSearches } from "../src/catalog/answers";
 import { signedIn as caller } from "./helpers";
 
 beforeEach(async () => {
   await db.delete(media);
   await db.delete(users);
-  forgetSearches();
+  await forgetSearches();
 });
 
 afterEach(() => {

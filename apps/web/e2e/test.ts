@@ -17,7 +17,8 @@ async function prepare(page: Page): Promise<Page> {
     (url) => url.hostname !== "localhost",
     (route) => route.abort(),
   );
-  if (cpuSlowdown > 1) {
+  const isChromium = page.context().browser()?.browserType().name() === "chromium";
+  if (cpuSlowdown > 1 && isChromium) {
     const session = await page.context().newCDPSession(page);
     await session.send("Emulation.setCPUThrottlingRate", { rate: cpuSlowdown });
   }

@@ -1,0 +1,120 @@
+@layer components {
+  .btn:disabled,
+  .btn[aria-disabled="true"],
+  .iconbtn:disabled {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+  .btn--danger {
+    color: var(--warn);
+  }
+  .flabel {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: var(--fs-meta);
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--fg-2);
+  }
+  .select {
+    appearance: none;
+    padding-right: 36px;
+
+    background-image:
+      linear-gradient(45deg, transparent 40%, var(--fg-3) 40% 60%, transparent 60%),
+      linear-gradient(-45deg, transparent 40%, var(--fg-3) 40% 60%, transparent 60%);
+    background-repeat: no-repeat;
+    background-position:
+      right 21px center,
+      right 16px center;
+    background-size: 5px 5px;
+  }
+  @media (hover: hover) {
+    .select:hover {
+      border-color: var(--fg-3);
+    }
+  }
+  .input:disabled,
+  .textarea:disabled,
+  .select:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  .input[aria-invalid="true"],
+  .textarea[aria-invalid="true"] {
+    border-color: var(--warn);
+  }
+  .error {
+    font-size: var(--fs-meta);
+    font-weight: 500;
+    color: var(--warn);
+  }
+
+  .art--blank,
+  .art:has(> .art__lost) {
+    container-type: inline-size;
+    background: linear-gradient(
+      160deg,
+      hsl(var(--h) calc(var(--s) * 1%) 32%),
+      hsl(var(--h) calc(var(--s) * 0.6%) 14%)
+    );
+  }
+  .art--blank .art__title,
+  .art:has(> .art__lost) .art__title {
+    background: none;
+  }
+
+  .art--generic {
+    --m: var(--movie);
+    background:
+      radial-gradient(circle at 24% 20%, var(--movie) 0 1.5px, transparent 2.5px),
+      radial-gradient(circle at 72% 13%, var(--tv) 0 1px, transparent 2px),
+      radial-gradient(circle at 84% 44%, var(--game) 0 1.5px, transparent 2.5px),
+      radial-gradient(circle at 40% 50%, var(--book) 0 1px, transparent 2px),
+      radial-gradient(circle at 12% 62%, var(--ink-light) 0 0.5px, transparent 1.5px),
+      radial-gradient(circle at 58% 30%, var(--ink-light) 0 0.5px, transparent 1.5px),
+      radial-gradient(
+        130% 90% at 100% 0%,
+        color-mix(in srgb, var(--m) 46%, transparent),
+        transparent 72%
+      ),
+      linear-gradient(160deg, color-mix(in srgb, var(--m) 16%, var(--ink-dark)), var(--ink-dark));
+  }
+  .art--generic.art--tv {
+    --m: var(--tv);
+  }
+  .art--generic.art--game {
+    --m: var(--game);
+  }
+  .art--generic.art--book {
+    --m: var(--book);
+  }
+
+  .skel {
+    border-radius: var(--r-sm);
+    background: var(--surface-2);
+    animation: skel 1.4s ease-in-out infinite;
+  }
+  @keyframes skel {
+    50% {
+      opacity: 0.45;
+    }
+  }
+
+  .svc__mark {
+    overflow: hidden;
+  }
+  .svc__mark--logo {
+    background: var(--surface-3);
+  }
+  .svc__mark img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .svc__mark svg {
+    width: 14px;
+    height: 14px;
+  }
+}

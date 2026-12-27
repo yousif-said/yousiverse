@@ -1,43 +1,41 @@
 import { TRPCError } from "@trpc/server";
 import {
-  books,
   hiddenRecommendationSeeds,
   hiddenSuggestions,
-  libraryEntries,
   media,
   mediaTypes,
   profiles,
-  ratings,
 } from "@yousiverse/db/schema";
-import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { genreInput, genreOfSlug, genresAmong, genresOf } from "../genres";
+import { genreInput, genreOfSlug } from "../genres";
 import { findCrossPicks } from "../recommendations/cross";
 import {
-  DISLIKED_BELOW,
-  dealByMedium,
-  LIKED_FROM,
-  onePerAuthor,
-  type Scored,
-  scoreSimilar,
-  topPicks,
-} from "../recommendations/score";
+  hiddenBy,
+  keyOf,
+  suggestionsFor,
+  TITLES_PER_ROW,
+  takenBy,
+  withAverages,
+} from "../recommendations/for-you";
 import { ensureSimilarAll, readSimilar } from "../recommendations/similar";
 import { friendsOf, MAX_GROUP, titlesForUs } from "../recommendations/together";
 import { titleSummary, withPages } from "../titles";
-import { protectedProcedure, router } from "../trpc";
+import { askingProcedure, protectedProcedure, router } from "../trpc";
 import { notBlocked } from "../visibility";
-import { ERA_SLUGS, inEra } from "../words";
+import { ERA_SLUGS } from "../words";
 import { withStatus } from "./catalog";
 
-const MAX_LIKED_TITLES = 12;
-const MAX_DISLIKED_TITLES = 2;
-const TITLES_PER_ROW = 6;
-const MAX_PICKS = 10;
-
-const MAX_ALIKE = 12;
 const MAX_LINKED = 12;
-const MAX_TITLE_CROSS = 8;
+const MAX_TITLE_CROSS = 24;
+const PAGE_SIZE = 24;
+const MAX_PAGE = 20;
+
+const narrowing = {
+  types: z.array(z.enum(mediaTypes)).max(mediaTypes.length).default([]),
+  genre: genreInput,
+  era: z.enum(ERA_SLUGS).optional(),
+};
 
 const shownTitle = z.object({
   type: z.enum(mediaTypes),
@@ -48,191 +46,96 @@ const shownTitle = z.object({
   backdropUrl: z.url().startsWith("https://").max(500).nullable(),
 });
 
-const keyOf = (title: { type: string; providerId: string | null }) =>
-  `${title.type}:${title.providerId}`;
+const pageOf = <Item>(items: Item[], page: number) => ({
+  titles: items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE),
+  more: items.length > page * PAGE_SIZE,
+});
 
 export const recommendationsRouter = router({
   forYou: protectedProcedure
-    .input(
-      z
-        .object({
-          types: z.array(z.enum(mediaTypes)).max(mediaTypes.length).default([]),
-          genre: genreInput,
-          era: z.enum(ERA_SLUGS).optional(),
-        })
-        .default({ types: [] }),
-    )
+    .input(z.object(narrowing).default({ types: [] }))
     .query(async ({ ctx, input }) => {
-      const userId = ctx.session.user.id;
-      const felt = withPages(
-        await ctx.db
-          .select({ ...titleSummary, rating: ratings.value })
-          .from(ratings)
-          .innerJoin(media, eq(media.id, ratings.mediaId))
-          .where(
-            and(
-              eq(ratings.userId, userId),
-              isNull(ratings.episodeId),
-              or(gte(ratings.value, LIKED_FROM), lt(ratings.value, DISLIKED_BELOW)),
-              isNotNull(media.providerId),
-            ),
-          )
-          .orderBy(desc(ratings.value), desc(ratings.updatedAt), asc(media.id)),
-      );
-      const liked = dealByMedium(
-        felt.filter((title) => title.rating >= LIKED_FROM),
-        (title) => title.type,
-        MAX_LIKED_TITLES,
-      ).sort((a, b) => b.rating - a.rating);
-      if (liked.length === 0) {
+      const found = await suggestionsFor(ctx.db, ctx.session.user.id, {
+        types: input.types,
+        genre: genreOfSlug(input.genre),
+        era: input.era,
+      });
+      if (!found) {
         return {
           picks: [],
+          morePicks: false,
           rows: [],
           linked: [],
+          moreLinked: false,
           genres: [],
           types: [],
           hasLikedTitles: false,
           incomplete: false,
         };
       }
-      const disliked = felt
-        .filter((title) => title.rating < DISLIKED_BELOW)
-        .slice(-MAX_DISLIKED_TITLES);
-      const seeds = [...liked, ...disliked];
-
-      const loved = new Map(
-        felt.filter((title) => title.rating >= LIKED_FROM).map((title) => [title.mediaId, title]),
-      );
-      const complete = await ensureSimilarAll(
-        ctx.db,
-        seeds.map((seed) => ({ id: seed.mediaId, type: seed.type, providerId: seed.providerId })),
-      );
-
-      const seedIds = seeds.map((seed) => seed.mediaId);
-      const [listed, known, written, hidden, hiddenSeeds] = await Promise.all([
-        readSimilar(ctx.db, seedIds),
-        ctx.db
-          .select({ type: media.type, providerId: media.providerId })
-          .from(media)
-          .where(
-            or(
-              inArray(
-                media.id,
-                ctx.db
-                  .select({ mediaId: libraryEntries.mediaId })
-                  .from(libraryEntries)
-                  .where(eq(libraryEntries.userId, userId)),
-              ),
-              inArray(
-                media.id,
-                ctx.db
-                  .select({ mediaId: ratings.mediaId })
-                  .from(ratings)
-                  .where(eq(ratings.userId, userId)),
-              ),
-            ),
-          ),
-        ctx.db
-          .select({ mediaId: books.mediaId, authors: books.authors })
-          .from(books)
-          .where(inArray(books.mediaId, seedIds)),
-        ctx.db
-          .select({ type: hiddenSuggestions.type, providerId: hiddenSuggestions.providerId })
-          .from(hiddenSuggestions)
-          .where(eq(hiddenSuggestions.userId, userId)),
-        ctx.db
-          .select({ mediaId: hiddenRecommendationSeeds.mediaId })
-          .from(hiddenRecommendationSeeds)
-          .where(eq(hiddenRecommendationSeeds.userId, userId)),
+      const best = found.picks.slice(0, found.topPicks);
+      const rows = found.rows.map(({ seed, titles }) => ({
+        seed,
+        titles: titles.slice(0, TITLES_PER_ROW),
+        more: titles.length > TITLES_PER_ROW,
+      }));
+      const [rated, linked] = await Promise.all([
+        withAverages(ctx.db, [...best, ...rows.flatMap((row) => row.titles)]),
+        found.across(MAX_LINKED + 1),
       ]);
-
-      const hiddenSeedIds = new Set(hiddenSeeds.map((row) => row.mediaId));
-      const taken = new Set([...known, ...hidden].map(keyOf));
-      const authorOf = new Map(written.map((book) => [book.mediaId, book.authors[0] ?? null]));
-      const open = listed.filter((title) => !taken.has(keyOf(title)));
-      const genre = genreOfSlug(input.genre);
-      const asked = (title: { type: (typeof mediaTypes)[number]; genres: string[] }) =>
-        (input.types.length === 0 || input.types.includes(title.type)) &&
-        (!genre || genresOf(title.genres).includes(genre));
-      const scored = scoreSimilar(
-        [...onePerAuthor(liked, authorOf), ...disliked],
-        open
-          .filter((title) => asked(title) && inEra(title.releaseYear, input.era))
-          .map(({ seedId, position, genres: _genres, ...title }) => ({ seedId, position, title })),
-        (seed) => seed.rating,
-        keyOf,
-      );
-      const ranked = [...scored.values()]
-        .filter((entry) => entry.score > 0)
-        .sort((a, b) => b.score - a.score || keyOf(a.title).localeCompare(keyOf(b.title)));
-      const best = liked.length > 1 ? topPicks(ranked, MAX_PICKS) : [];
-      const picked = new Set(best.map((entry) => keyOf(entry.title)));
-      const rowOf = new Map<
-        string,
-        Scored<(typeof ranked)[number]["title"], (typeof seeds)[number]>[]
-      >();
-      for (const entry of ranked) {
-        const strongest = entry.vouches[0]?.seed.mediaId;
-        if (picked.has(keyOf(entry.title)) || !strongest) continue;
-        rowOf.set(strongest, [...(rowOf.get(strongest) ?? []), entry]);
-      }
-
-      const suggested = liked.flatMap((seed) => {
-        if (hiddenSeedIds.has(seed.mediaId)) return [];
-        const titles = (rowOf.get(seed.mediaId) ?? [])
-          .slice(0, TITLES_PER_ROW)
-          .map((entry) => entry.title);
-        const author = authorOf.get(seed.mediaId) ?? null;
-        return titles.length > 0 ? { seed: { ...seed, author }, titles } : [];
-      });
-
-      const providerIds = [
-        ...best.map((entry) => entry.title.providerId),
-        ...suggested.flatMap((row) => row.titles.map((title) => title.providerId)),
-      ];
-      const rated =
-        providerIds.length === 0
-          ? []
-          : await ctx.db
-              .select({
-                type: media.type,
-                providerId: media.providerId,
-                average: sql<number>`avg(${ratings.value})::float`,
-              })
-              .from(ratings)
-              .innerJoin(media, eq(media.id, ratings.mediaId))
-              .where(and(isNull(ratings.episodeId), inArray(media.providerId, providerIds)))
-              .groupBy(media.type, media.providerId);
       const averageOf = new Map(rated.map((title) => [keyOf(title), title.average]));
       const withAverage = <Title extends { type: string; providerId: string }>(title: Title) => ({
         ...title,
         average: averageOf.get(keyOf(title)) ?? null,
       });
-
-      const picks = best.map((entry) => ({
-        ...withAverage(entry.title),
-        because: entry.vouches.map(({ seed }) => seed.title),
-      }));
-      const rows = suggested.map(({ seed, titles }) => ({ seed, titles: titles.map(withAverage) }));
-
-      const linked = await findCrossPicks(ctx.db, [...loved.values()], {
-        limit: MAX_LINKED,
-        excludeKeys: taken,
-        filter: (title) => asked(title) && inEra(title.releaseYear, input.era),
-        tasteSeeds: liked,
-        hiddenSeedIds,
-        minTasteWeight: 4,
-        includeCatalogPool: true,
-      });
-
       return {
-        picks,
-        rows,
-        linked,
-        genres: genresAmong(open),
-        types: mediaTypes.filter((type) => open.some((title) => title.type === type)),
+        picks: best.map(withAverage),
+        morePicks: found.picks.length > best.length,
+        rows: rows.map((row) => ({ ...row, titles: row.titles.map(withAverage) })),
+        linked: linked.slice(0, MAX_LINKED),
+        moreLinked: linked.length > MAX_LINKED,
+        genres: found.genres,
+        types: found.types,
         hasLikedTitles: true,
-        incomplete: !complete,
+        incomplete: !found.complete,
+      };
+    }),
+
+  /** One part of For you in full, a page at a time: the picks, Across media, or a title's row. */
+  forYouAll: protectedProcedure
+    .input(
+      z.object({
+        ...narrowing,
+        of: z.union([z.enum(["picks", "across"]), z.uuid()]),
+        page: z.number().int().min(1).max(MAX_PAGE).default(1),
+      }),
+    )
+    .query(async ({ ctx, input: { of, page, types, genre, era } }) => {
+      const found = await suggestionsFor(ctx.db, ctx.session.user.id, {
+        types,
+        genre: genreOfSlug(genre),
+        era,
+      });
+      const nothing = { picks: [], linked: [], seed: null, more: false, incomplete: false };
+      if (!found) return nothing;
+      const incomplete = !found.complete;
+      if (of === "across") {
+        const { titles, more } = pageOf(await found.across(page * PAGE_SIZE + 1), page);
+        return { ...nothing, linked: titles, more, incomplete };
+      }
+      const row = of === "picks" ? undefined : found.rows.find(({ seed }) => seed.mediaId === of);
+      const { titles, more } = pageOf(
+        of === "picks"
+          ? found.picks
+          : (row?.titles ?? []).map((title) => ({ ...title, because: [] })),
+        page,
+      );
+      return {
+        ...nothing,
+        picks: await withAverages(ctx.db, titles),
+        seed: row?.seed ?? null,
+        more,
+        incomplete,
       };
     }),
 
@@ -244,21 +147,28 @@ export const recommendationsRouter = router({
         .where(eq(media.id, input.mediaId)),
     );
     if (!title) throw new TRPCError({ code: "NOT_FOUND", message: "Title not found" });
-    const [complete, crossRaw] = await Promise.all([
+    const userId = ctx.session.user.id;
+    const [hidden, begun] = await Promise.all([
+      hiddenBy(ctx.db, userId),
+      takenBy(ctx.db, userId, { exceptWanted: true }),
+    ]);
+    const [complete, crossFound] = await Promise.all([
       ensureSimilarAll(ctx.db, [
         { id: title.mediaId, type: title.type, providerId: title.providerId },
       ]),
       findCrossPicks(ctx.db, [title], {
         limit: MAX_TITLE_CROSS,
-        excludeKeys: new Set([keyOf(title)]),
-        minTasteWeight: 3,
-        includeCatalogPool: true,
+        exclude: new Set([...hidden, keyOf(title)]),
+        excludeAlike: begun,
       }),
     ]);
     const alike = (await readSimilar(ctx.db, [title.mediaId]))
-      .slice(0, MAX_ALIKE)
+      .filter((other) => !hidden.has(keyOf(other)))
       .map(({ seedId: _seed, position: _position, genres: _genres, ...other }) => other);
-    const [titles, cross] = await Promise.all([withStatus(ctx, alike), withStatus(ctx, crossRaw)]);
+    const [titles, cross] = await Promise.all([
+      withStatus(ctx, alike),
+      withStatus(ctx, crossFound),
+    ]);
     return { titles, cross, incomplete: !complete };
   }),
 
@@ -342,7 +252,7 @@ export const recommendationsRouter = router({
     })),
   ),
 
-  forUs: protectedProcedure
+  forUs: askingProcedure
     .input(
       z.object({
         usernames: z
@@ -354,6 +264,8 @@ export const recommendationsRouter = router({
         genre: genreInput,
         seen: z.boolean().default(false),
         era: z.enum(ERA_SLUGS).optional(),
+        all: z.enum(["suggested", "wanted"]).optional(),
+        page: z.number().int().min(1).max(MAX_PAGE).default(1),
       }),
     )
     .query(async ({ ctx, input }) => {
@@ -385,6 +297,8 @@ export const recommendationsRouter = router({
         genre: genreOfSlug(input.genre),
         seen: input.seen,
         era: input.era,
+        all: input.all,
+        page: input.page,
       });
     }),
 });

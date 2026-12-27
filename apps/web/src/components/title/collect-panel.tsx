@@ -8,8 +8,6 @@ import { AddToList } from "./add-to-list";
 import { PickForClub } from "./pick-for-club";
 import { RecommendButton } from "./recommend-button";
 
-const ROW = { padding: "7px 8px", margin: "0 -8px" };
-
 type Props = {
   title: TitleArt & { mediaId: string };
 };
@@ -56,23 +54,13 @@ export async function CollectPanel({ title }: Props) {
   return (
     <Panel>
       {on.map((list) => (
-        <Link
-          key={list.id}
-          className="row"
-          href={`/lists/${list.id}`}
-          style={{ ...ROW, gridTemplateColumns: "auto minmax(0, 1fr)" }}
-        >
+        <Link key={list.id} className="row row--tight" href={`/lists/${list.id}`}>
           <Icon name="list" />
           <span className="row__title">{list.name}</span>
         </Link>
       ))}
       {pickedBy.map((club) => (
-        <Link
-          key={club.id}
-          className="row"
-          href={`/clubs/${club.id}`}
-          style={{ ...ROW, gridTemplateColumns: "auto minmax(0, 1fr) auto" }}
-        >
+        <Link key={club.id} className="row row--tight" href={`/clubs/${club.id}`}>
           <Icon name="clubs" />
           <span className="row__title">{club.name}</span>
           <Average value={club.average} />
@@ -88,7 +76,7 @@ function Panel({ children }: { children: React.ReactNode }) {
       <div className="panel__head">
         <h3 className="panel__title">Lists and clubs</h3>
       </div>
-      <div className="flex flex-col gap-2">{children}</div>
+      <div className="rows rows--panel">{children}</div>
     </div>
   );
 }

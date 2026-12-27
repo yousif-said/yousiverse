@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  alertCondition,
-  parseDollars,
-  priceBarPositions,
-  removeAlertLabel,
-  sentenceCase,
-} from "./alerts";
+import { alertCondition, parseDollars, removeAlertLabel, shortOutcome } from "./alerts";
 
 describe("alertCondition", () => {
   it("says what each kind of alert waits for", () => {
@@ -27,32 +21,6 @@ describe("removeAlertLabel", () => {
   });
 });
 
-describe("priceBarPositions", () => {
-  it("places the lowest price, the target, and today's price from left to right", () => {
-    const at = priceBarPositions({ nowCents: 4799, regularCents: 5999, lowestCents: 4199 }, 3999);
-
-    expect(at.target).toBeLessThan(at.lowest ?? 0);
-    expect(at.lowest ?? 0).toBeLessThan(at.now);
-    expect(at.target).toBeCloseTo(((3999 - 3599.1) / (5999 - 3599.1)) * 100);
-    expect(at.now).toBeCloseTo(((4799 - 3599.1) / (5999 - 3599.1)) * 100);
-  });
-
-  it("keeps every mark off the very ends of the bar", () => {
-    const at = priceBarPositions({ nowCents: 5999, regularCents: 5999, lowestCents: 100 }, 50);
-
-    expect(at.now).toBe(96);
-    expect(at.target).toBe(4);
-  });
-
-  it("leaves out the lowest price when it is not known, and never divides by nothing", () => {
-    expect(
-      priceBarPositions({ nowCents: 1000, regularCents: 1000, lowestCents: null }, 500),
-    ).toEqual({ now: 96, target: expect.closeTo(9.09, 1), lowest: null });
-    const flat = priceBarPositions({ nowCents: 0, regularCents: 0, lowestCents: 0 }, 0);
-    expect(Object.values(flat).every(Number.isFinite)).toBe(true);
-  });
-});
-
 describe("parseDollars", () => {
   it("reads whole and decimal amounts, with or without a dollar sign", () => {
     expect(parseDollars("9.99")).toBe(999);
@@ -69,9 +37,10 @@ describe("parseDollars", () => {
   });
 });
 
-describe("sentenceCase", () => {
-  it("capitalises the first letter only", () => {
-    expect(sentenceCase("now $9.99 at Steam")).toBe("Now $9.99 at Steam");
-    expect(sentenceCase("")).toBe("");
+describe("shortOutcome", () => {
+  it('says where or for how much, without the email\'s "now"', () => {
+    expect(shortOutcome("now on Netflix and Hulu")).toBe("On Netflix and Hulu");
+    expect(shortOutcome("now $9.99 at Steam")).toBe("$9.99 at Steam");
+    expect(shortOutcome("")).toBe("");
   });
 });

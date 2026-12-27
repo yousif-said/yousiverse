@@ -19,7 +19,7 @@
   }
   .offers__now p.offers__says {
     margin-top: 6px;
-    font-size: 15px;
+    font-size: var(--fs-body);
     color: var(--fg);
   }
 
@@ -32,7 +32,12 @@
     flex-basis: 100%;
   }
   .tmain > .tabs {
-    margin-bottom: -22px;
+    margin-bottom: -20px;
+  }
+  .tmain > :is(section, .verdict) + section {
+    margin-top: -20px;
+    padding-top: 36px;
+    border-top: var(--rule);
   }
   .hero__more {
     flex-basis: 100%;
@@ -41,9 +46,23 @@
     align-items: center;
     gap: 8px;
   }
+  .hero__more .btn {
+    height: 32px;
+    gap: 6px;
+    padding-inline: 10px;
+  }
+  /* Dark enough to read as buttons over any picture. */
+  .hero__more .btn--soft {
+    background: color-mix(in srgb, var(--ink-dark) 82%, transparent);
+    border-color: var(--line-strong);
+  }
+  @media (hover: hover) {
+    .hero__more .btn--soft:hover {
+      background: color-mix(in srgb, var(--ink-dark) 60%, var(--ink-light) 12%);
+    }
+  }
   .hero__vis {
     margin-left: 6px;
-    padding-inline: 10px;
     color: var(--fg-2);
   }
 
@@ -55,7 +74,7 @@
     margin-top: 18px;
   }
   .hero__progress > span {
-    font-size: 14px;
+    font-size: var(--fs-ui);
     font-weight: 600;
     white-space: nowrap;
   }
@@ -74,8 +93,10 @@
     opacity: 0.55;
     cursor: not-allowed;
   }
-  .row[role="checkbox"]:disabled:hover {
-    background: none;
+  @media (hover: hover) {
+    .row[role="checkbox"]:disabled:hover {
+      background: none;
+    }
   }
   .row[role="checkbox"] .tick {
     width: 26px;
@@ -116,7 +137,7 @@
     align-items: center;
     padding-block: 12px;
     color: var(--fg-3);
-    font-size: 15px;
+    font-size: var(--fs-body);
     cursor: default;
     user-select: none;
   }
@@ -148,7 +169,7 @@
     display: inline-flex;
     align-items: center;
     gap: 8px;
-    font-size: 20px;
+    font-size: var(--fs-sub);
     line-height: 1.1;
   }
   .ratings-people {
@@ -163,7 +184,7 @@
     border-bottom: 1px solid var(--line);
   }
   .facts__about-text {
-    font-size: 14px;
+    font-size: var(--fs-ui);
     line-height: 1.55;
     color: var(--fg-2);
     white-space: pre-line;
@@ -176,7 +197,7 @@
   }
   .facts__more-btn {
     margin-top: 6px;
-    font-size: 13px;
+    font-size: var(--fs-meta);
     font-weight: 550;
   }
   .facts--after {
@@ -197,6 +218,7 @@
   }
 
   .season-cards {
+    position: relative;
     display: flex;
     gap: 8px;
     overflow-x: auto;
@@ -219,9 +241,11 @@
       border-color 0.15s,
       color 0.15s;
   }
-  .season-card:hover {
-    background: var(--surface-2);
-    color: var(--fg);
+  @media (hover: hover) {
+    .season-card:hover {
+      background: var(--surface-2);
+      color: var(--fg);
+    }
   }
   .season-card.is-active {
     background: var(--fg);
@@ -235,11 +259,11 @@
     gap: 8px;
   }
   .season-card__name {
-    font-size: 13.5px;
+    font-size: var(--fs-ui);
     font-weight: 600;
   }
   .season-card__meta {
-    font-size: 12px;
+    font-size: var(--fs-note);
     opacity: 0.72;
   }
   .season-head--card {
@@ -251,7 +275,7 @@
   }
   .ep__n--pill {
     font-family: var(--mono);
-    font-size: 11.5px;
+    font-size: var(--fs-note);
     font-weight: 600;
     color: var(--fg-2);
     background: var(--surface-2);
@@ -320,7 +344,7 @@
     height: 34px;
     padding-left: 10px;
     border-radius: var(--r-sm);
-    font-size: 13px;
+    font-size: var(--fs-meta);
   }
   .review__acts {
     grid-column: 2 / -1;
@@ -346,6 +370,7 @@
     margin-top: 8px;
   }
   .replies {
+    scroll-margin-top: 40vh;
     flex: 1 1 100%;
     min-width: 0;
   }
@@ -368,12 +393,12 @@
     flex-wrap: wrap;
     align-items: baseline;
     gap: 8px;
-    font-size: 13.5px;
+    font-size: var(--fs-ui);
     font-weight: 600;
   }
   .reply__body {
     margin-top: 2px;
-    font-size: 14px;
+    font-size: var(--fs-ui);
     color: var(--fg-2);
     white-space: pre-line;
     overflow-wrap: anywhere;
@@ -397,7 +422,7 @@
     min-height: 44px;
     height: auto;
     padding: 10px 14px;
-    font-size: 14px;
+    font-size: var(--fs-ui);
   }
 
   .rows--boxed {
@@ -438,19 +463,21 @@
     text-align: center;
     transition: background 0.15s;
   }
-  .maker:hover {
-    background: var(--surface);
+  @media (hover: hover) {
+    .maker:hover {
+      background: var(--surface);
+    }
   }
   .maker .av {
     margin-bottom: 6px;
   }
   .maker__name {
-    font-size: 13.5px;
+    font-size: var(--fs-ui);
     font-weight: 600;
     line-height: 1.25;
   }
   .maker__did {
-    font-size: 12.5px;
+    font-size: var(--fs-meta);
     line-height: 1.3;
     color: var(--fg-3);
   }

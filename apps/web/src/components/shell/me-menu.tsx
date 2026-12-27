@@ -35,17 +35,13 @@ export function MeMenu({ name, username, picture }: Props) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        className="me"
-        aria-label={
-          name ? `${name}: your profile, settings, and more` : "Your profile, settings, and more"
-        }
-      >
-        <Avatar username={username} name={name} picture={picture} size={34} />
+      <DropdownMenuTrigger className="me">
+        <Avatar username={username} name={name} picture={picture} size={40} />
         <span className="me__text">
           <span className="me__name block">{name || "Your account"}</span>
           <span className="me__user block">{username ? `@${username}` : "No username yet"}</span>
         </span>
+        <span className="sr-only">, your profile, settings, and more</span>
         <Icon name="more" />
       </DropdownMenuTrigger>
       <DropdownMenuContent side="top" align="start">

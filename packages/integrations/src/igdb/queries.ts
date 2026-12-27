@@ -5,8 +5,11 @@ const FOUND_FIELDS =
 
 const quoted = (text: string) => `"${text.replace(/[\\"]/g, "\\$&")}"`;
 
-export function searchQuery(query: string): string {
-  return `search ${quoted(query)}; fields ${FOUND_FIELDS}; where game_type = ${SEARCHABLE_GAME_TYPES}; limit 20;`;
+export const FOUND_AT_ONCE = 20;
+
+export function searchQuery(query: string, page = 1): string {
+  const offset = page > 1 ? ` offset ${(page - 1) * FOUND_AT_ONCE};` : "";
+  return `search ${quoted(query)}; fields ${FOUND_FIELDS}; where game_type = ${SEARCHABLE_GAME_TYPES}; limit ${FOUND_AT_ONCE};${offset}`;
 }
 
 export function namesHoldingQuery(text: string): string {

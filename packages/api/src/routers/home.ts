@@ -4,9 +4,7 @@ import {
   clubInvites,
   clubMembers,
   clubPicks,
-  clubReplies,
   clubs,
-  clubThreads,
   episodes,
   follows,
   libraryEntries,
@@ -15,6 +13,7 @@ import {
   mediaTypes,
   profiles,
   ratings,
+  reactions,
   reports,
   reviewReplies,
   reviews,
@@ -41,13 +40,14 @@ import {
 } from "drizzle-orm";
 import { addDays, usToday } from "../calendar/dates";
 import { PROVIDER_FOR } from "../catalog/import";
-import { countClubNews, findCurrentPickNews } from "../club-news";
+import { countClubNews, findClubNews, findCurrentPickNews } from "../club-news";
 import { shownName, shownPicture } from "../people";
 import { progressFor } from "../progress";
+import { findLikeNews, newLikeFor } from "../reactions";
 import { remembered } from "../shared-cache";
 import { spoilerKeptFrom } from "../spoilers";
 import { hasPage, titleSummary, withPages } from "../titles";
-import { isOwner, protectedProcedure, publicProcedure, router } from "../trpc";
+import { type Context, isOwner, protectedProcedure, publicProcedure, router } from "../trpc";
 import { notBlocked, visibleToOthers } from "../visibility";
 import { WALL_TITLES } from "../wall";
 import { SAME_ACT_MS } from "./feed";
@@ -63,8 +63,6 @@ const READY_SHOWN = 12;
 const ACTIVITY_SHOWN = 3;
 const ACTIVITY_READ = ACTIVITY_SHOWN * 2;
 const CAME_THROUGH_SHOWN = 3;
-const DISCUSSIONS_SHOWN = 3;
-const NEW_FOLLOWERS_SHOWN = 3;
 const NEWS_SHOWN = 3;
 
 const newestPickHue = sql<number | null>`(
@@ -363,51 +361,72 @@ async function findCameThrough(db: Database, userId: string) {
       outcome: alerts.outcome,
       triggeredAt: alerts.triggeredAt,
       title: titleSummary,
+      total: sql<number>`count(*) over ()::int`,
     })
     .from(alerts)
     .innerJoin(media, eq(media.id, alerts.mediaId))
     .where(
-      and(eq(alerts.userId, userId), isNotNull(alerts.triggeredAt), isNotNull(media.providerId)),
+      and(
+        eq(alerts.userId, userId),
+        isNotNull(alerts.triggeredAt),
+        isNull(alerts.seenAt),
+        isNotNull(media.providerId),
+      ),
     )
     .orderBy(desc(alerts.triggeredAt), desc(alerts.id))
     .limit(CAME_THROUGH_SHOWN);
-  return withTitlePages(fired);
+  return {
+    count: fired[0]?.total ?? 0,
+    shown: withTitlePages(fired).map(({ total: _, ...alert }) => alert),
+  };
 }
 
-function findClubDiscussions(db: Database, userId: string) {
-  return db
+type SignedIn = Context & { session: NonNullable<Context["session"]> };
+
+async function findMe({ db, session }: SignedIn) {
+  const [me] = await db
     .select({
-      id: clubThreads.id,
-      title: clubThreads.title,
-      activeAt: clubThreads.activeAt,
-      replyCount: sql<number>`(select count(*)::int from ${clubReplies} where ${clubReplies.threadId} = ${clubThreads.id})`,
-      club: { id: clubs.id, name: clubs.name },
+      name: sql<string>`coalesce(${shownName}, ${users.name})`,
+      username: profiles.username,
+      firstName: profiles.firstName,
+      defaultVisibility: profiles.defaultVisibility,
+      role: profiles.role,
+      collapsed: profiles.collapsed,
+      picture: shownPicture,
     })
-    .from(clubThreads)
-    .innerJoin(clubs, eq(clubs.id, clubThreads.clubId))
-    .innerJoin(clubMembers, and(eq(clubMembers.clubId, clubs.id), eq(clubMembers.userId, userId)))
-    .orderBy(desc(clubThreads.activeAt), desc(clubThreads.id))
-    .limit(DISCUSSIONS_SHOWN);
+    .from(users)
+    .leftJoin(profiles, eq(profiles.userId, users.id))
+    .where(eq(users.id, session.user.id));
+  const owner = isOwner(session);
+  return {
+    name: me?.name ?? "",
+    username: me?.username ?? null,
+    picture: me?.picture ?? null,
+    needsSetup: !me?.username || !me.firstName,
+    defaultVisibility: me?.defaultVisibility ?? null,
+    collapsed: me?.collapsed ?? [],
+    isReviewer: owner || me?.role === "reviewer",
+    isOwner: owner,
+  };
 }
 
 export const homeRouter = router({
+  /** What every page waits for. The rest of the sidebar is in `shell`, which the web app streams in after. */
+  me: protectedProcedure.query(({ ctx }) => findMe(ctx)),
+
   shell: protectedProcedure.query(async ({ ctx }) => {
     const userId = ctx.session.user.id;
-    const [[me], joined, own] = await Promise.all([
+    const [me, [news], joined, own] = await Promise.all([
+      findMe(ctx),
       ctx.db
         .select({
-          name: users.name,
-          username: profiles.username,
-          firstName: profiles.firstName,
-          defaultVisibility: profiles.defaultVisibility,
-          role: profiles.role,
           clubPostsSeenAt: profiles.clubPostsSeenAt,
-          picture: shownPicture,
           alertsCameThrough: sql<number>`(select count(*)::int from ${alerts} where ${alerts.userId} = ${userId} and ${alerts.triggeredAt} is not null and ${alerts.seenAt} is null and exists (select 1 from ${media} where ${media.id} = ${alerts.mediaId} and ${media.providerId} is not null))`,
           newFollowers: sql<number>`(select count(*)::int from ${follows} where ${follows.followedId} = ${userId} and ${follows.seenAt} is null)`,
           clubInvitations: sql<number>`(select count(*)::int from ${clubInvites} where ${clubInvites.userId} = ${userId})`,
           newRecommendations: sql<number>`(select count(*)::int from ${titleRecommendations} where ${titleRecommendations.toId} = ${userId} and ${titleRecommendations.seenAt} is null and ${titleRecommendations.dismissedAt} is null and ${notBlocked(userId, titleRecommendations.fromId)})`,
           newReplies: sql<number>`(select count(*)::int from ${reviewReplies} inner join ${reviews} on ${reviews.id} = ${reviewReplies.reviewId} where ${reviews.userId} = ${userId} and ${reviewReplies.seenAt} is null and ${reviewReplies.userId} <> ${userId} and ${notBlocked(userId, reviewReplies.userId)})`,
+          newLikes: sql<number>`(select count(*)::int from ${reactions} where ${newLikeFor(userId)})`,
         })
         .from(users)
         .leftJoin(profiles, eq(profiles.userId, users.id))
@@ -424,29 +443,22 @@ export const homeRouter = router({
         .where(eq(lists.userId, userId))
         .orderBy(asc(lists.name)),
     ]);
-    const owner = isOwner(ctx.session);
-    const isReviewer = owner || me?.role === "reviewer";
     const [openReports, newClubPosts] = await Promise.all([
-      isReviewer ? ctx.db.$count(reports, isNull(reports.resolvedAt)) : 0,
-      joined.length > 0 ? countClubNews(ctx.db, userId, me?.clubPostsSeenAt ?? null) : 0,
+      me.isReviewer ? ctx.db.$count(reports, isNull(reports.resolvedAt)) : 0,
+      joined.length > 0 ? countClubNews(ctx.db, userId, news?.clubPostsSeenAt ?? null) : 0,
     ]);
     return {
-      name: me?.name ?? "",
-      username: me?.username ?? null,
-      picture: me?.picture ?? null,
-      needsSetup: !me?.username || !me.firstName,
-      defaultVisibility: me?.defaultVisibility ?? null,
-      isReviewer,
-      isOwner: owner,
+      ...me,
       openReports,
       clubs: joined,
       lists: own,
-      alertsCameThrough: me?.alertsCameThrough ?? 0,
-      newFollowers: me?.newFollowers ?? 0,
-      clubInvitations: me?.clubInvitations ?? 0,
+      alertsCameThrough: news?.alertsCameThrough ?? 0,
+      newFollowers: news?.newFollowers ?? 0,
+      clubInvitations: news?.clubInvitations ?? 0,
       newClubPosts,
-      newRecommendations: me?.newRecommendations ?? 0,
-      newReplies: me?.newReplies ?? 0,
+      newRecommendations: news?.newRecommendations ?? 0,
+      newReplies: news?.newReplies ?? 0,
+      newLikes: news?.newLikes ?? 0,
     };
   }),
 
@@ -466,6 +478,7 @@ export const homeRouter = router({
       currentPicks,
       recommended,
       replies,
+      likes,
     ] = await Promise.all([
       ctx.db.$count(libraryEntries, eq(libraryEntries.userId, userId)),
       ctx.db.$count(follows, eq(follows.followerId, userId)),
@@ -474,12 +487,18 @@ export const homeRouter = router({
       findReadyToWatch(ctx.db, userId),
       findFollowedActivity(ctx.db, userId),
       findCameThrough(ctx.db, userId),
-      findClubDiscussions(ctx.db, userId),
+      findClubNews(ctx.db, userId),
       findLatestFollowers(ctx.db, userId),
       findCurrentPickNews(ctx.db, userId),
       findRecommended(ctx.db, userId),
       findReplyNews(ctx.db, userId),
+      findLikeNews(ctx.db, userId),
     ]);
+    const newFollowers = latestFollowers.filter((follower) => follower.isNew);
+    const newDiscussions = discussions.filter((thread) => thread.newPosts > 0);
+    const newCurrentPicks = currentPicks.filter((pick) => pick.isNew);
+    const newRecommendations = recommended.filter((each) => each.isNew);
+    const newReplies = replies.filter((reply) => reply.isNew);
     return {
       today,
       librarySize,
@@ -488,14 +507,21 @@ export const homeRouter = router({
       comingUp,
       ready,
       activity,
-      cameThrough,
-      discussions,
-      newFollowers: latestFollowers
-        .filter((follower) => follower.isNew)
-        .slice(0, NEW_FOLLOWERS_SHOWN),
-      newCurrentPicks: currentPicks.filter((pick) => pick.isNew).slice(0, NEWS_SHOWN),
-      newRecommendations: recommended.filter((each) => each.isNew).slice(0, NEWS_SHOWN),
-      newReplies: replies.filter((reply) => reply.isNew).slice(0, NEWS_SHOWN),
+      cameThrough: cameThrough.shown,
+      discussions: newDiscussions.slice(0, NEWS_SHOWN),
+      newFollowers: newFollowers.slice(0, NEWS_SHOWN),
+      newCurrentPicks: newCurrentPicks.slice(0, NEWS_SHOWN),
+      newRecommendations: newRecommendations.slice(0, NEWS_SHOWN),
+      newReplies: newReplies.slice(0, NEWS_SHOWN),
+      news: {
+        alerts: cameThrough.count,
+        followers: newFollowers.length,
+        clubs: newDiscussions.length + newCurrentPicks.length,
+        recommended: newRecommendations.length,
+        replies: newReplies.length,
+        likes: likes.reduce((sum, liked) => sum + liked.newLikes, 0),
+      },
+      newLikes: likes.filter((liked) => liked.newLikes > 0).slice(0, NEWS_SHOWN),
     };
   }),
 

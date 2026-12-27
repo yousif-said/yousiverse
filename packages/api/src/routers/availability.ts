@@ -11,7 +11,7 @@ import { z } from "zod";
 import { ensureGamePrices, findGame } from "../availability/game-prices";
 import { ensureServiceList } from "../availability/services";
 import { ensureStreamingOffers, findStreamableTitle } from "../availability/streaming";
-import { type Context, protectedProcedure, router } from "../trpc";
+import { askingProcedure, type Context, router } from "../trpc";
 
 async function subscriptionsOf(db: Context["db"], userId: string): Promise<Set<string>> {
   const rows = await db
@@ -22,13 +22,15 @@ async function subscriptionsOf(db: Context["db"], userId: string): Promise<Set<s
 }
 
 export const availabilityRouter = router({
-  streaming: protectedProcedure
+  streaming: askingProcedure
     .input(z.object({ mediaId: z.uuid() }))
     .query(async ({ ctx, input }) => {
       const title = await findStreamableTitle(ctx.db, input.mediaId);
       if (!title) throw new TRPCError({ code: "NOT_FOUND" });
 
-      const check = await ensureStreamingOffers(ctx.db, title);
+      const check = await ensureStreamingOffers(ctx.db, title, {
+        askedBy: ctx.session.user.id,
+      });
       if (!check) return { offers: null };
       await ensureServiceList(ctx.db);
 
@@ -66,7 +68,7 @@ export const availabilityRouter = router({
       };
     }),
 
-  gamePrices: protectedProcedure
+  gamePrices: askingProcedure
     .input(z.object({ mediaId: z.uuid() }))
     .query(async ({ ctx, input }) => {
       const game = await findGame(ctx.db, input.mediaId);

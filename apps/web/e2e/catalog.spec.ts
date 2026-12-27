@@ -6,10 +6,9 @@ const OWNER = "e2e-reviewer@example.com";
 
 async function searchFromPalette(page: Page, query: string) {
   await page.getByRole("button", { name: "Search" }).click();
-  await page
-    .getByRole("dialog", { name: "Search" })
-    .getByRole("combobox", { name: "Search" })
-    .fill(query);
+  const palette = page.getByRole("dialog", { name: "Search" });
+  await palette.getByRole("button", { name: "All titles" }).click();
+  await palette.getByRole("combobox", { name: "Search" }).fill(query);
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(`/search?q=${query}`);
 }
@@ -103,7 +102,7 @@ test("says so when nothing matches a search", async ({ page }) => {
   await signIn(page);
   await page.goto("/search?q=zzzzqqqqxxxx");
 
-  await expect(page.getByText("Nothing matches “zzzzqqqqxxxx”")).toBeVisible();
+  await expect(page.getByText("No titles match “zzzzqqqqxxxx”")).toBeVisible();
 
   for (const [type, plural] of [
     ["movie", "movies"],
@@ -156,17 +155,14 @@ test("sends a merged book to the page of the book it was merged into", async ({ 
 test("narrows a search to one media type and keeps the filter while typing", async ({ page }) => {
   await signIn(page);
   await page.goto("/search?q=hades");
-  await expect(page.getByRole("heading", { level: 2 })).toHaveText([
-    "Movies",
-    "TV",
-    "Games",
-    "Books",
-  ]);
+  for (const name of ["Movies", "TV", "Games", "Books"]) {
+    await expect(page.getByRole("region", { name, exact: true })).toBeVisible();
+  }
+  const best = page.getByRole("region", { name: /^Best match/ });
+  await expect(best.getByRole("link", { name: "Hades", exact: true }).first()).toBeVisible();
 
-  await page
-    .getByRole("navigation", { name: "Filter titles by type" })
-    .getByRole("link", { name: "Games" })
-    .click();
+  const kinds = page.getByRole("group", { name: "What are you searching for?" });
+  await kinds.getByRole("button", { name: "Games" }).click();
 
   await expect(page).toHaveURL("/search?q=hades&type=game");
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Games"]);
@@ -177,8 +173,37 @@ test("narrows a search to one media type and keeps the filter while typing", asy
       .first(),
   ).toBeVisible();
 
-  await page.getByRole("searchbox", { name: "Search the catalog" }).fill("severance");
+  await page.getByRole("searchbox", { name: "Search games" }).fill("severance");
   await expect(page).toHaveURL("/search?q=severance&type=game");
+});
+
+test("asks what to search for first, and brings a search back from its result", async ({
+  page,
+}) => {
+  await signIn(page);
+  await page.goto("/search");
+  await expect(
+    page.getByRole("heading", { level: 1, name: "What are you searching for?" }),
+  ).toBeVisible();
+  await expect(page.getByRole("searchbox")).toBeDisabled();
+
+  await page.getByRole("button", { name: "Games" }).click();
+  await page.getByRole("searchbox", { name: "Search games" }).fill("hades");
+  await expect(page).toHaveURL("/search?q=hades&type=game");
+  await page
+    .getByRole("link", { name: "Hades", exact: true })
+    .and(page.locator('[href="/games/113112"]'))
+    .first()
+    .click();
+  await expect(page).toHaveURL("/games/113112");
+
+  await page.goBack();
+  await expect(page).toHaveURL("/search?q=hades&type=game");
+  await expect(page.getByRole("searchbox", { name: "Search games" })).toHaveValue("hades");
+  await expect(page.getByRole("region", { name: "Games" })).toBeVisible();
+
+  await page.goto("/search");
+  await expect(page.getByRole("searchbox", { name: "Search games" })).toBeEnabled();
 });
 
 test("finds a director by name and opens what they made", async ({ page }) => {
@@ -186,8 +211,8 @@ test("finds a director by name and opens what they made", async ({ page }) => {
   await page.goto("/search?q=lana+wachowski");
   await expect(page.getByRole("region", { name: "Creators" })).toHaveCount(0);
   await page
-    .getByRole("navigation", { name: "Search for" })
-    .getByRole("link", { name: /^Creators/ })
+    .getByRole("group", { name: "What are you searching for?" })
+    .getByRole("button", { name: "Creators" })
     .click();
   await expect(page).toHaveURL("/search?q=lana+wachowski&type=creators");
 
@@ -212,7 +237,7 @@ test("finds a director by name and opens what they made", async ({ page }) => {
     .filter({ has: page.getByRole("link", { name: "The Matrix", exact: true }) });
   await expect(matrix).toContainText("Director");
 
-  await matrix.getByRole("button", { name: "Add The Matrix to library" }).click();
+  await matrix.getByRole("button", { name: "Add The Matrix to your library" }).click();
   await page.getByRole("menuitemradio", { name: "Want to watch" }).click();
   await expect(matrix.getByRole("button", { name: /Want to watch.*The Matrix/ })).toBeVisible();
 

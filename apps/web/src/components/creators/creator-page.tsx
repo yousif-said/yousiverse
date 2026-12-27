@@ -6,8 +6,9 @@ import { StatusMenu } from "@/components/media/status-menu";
 import { TitleCard, Wall } from "@/components/media/title-card";
 import { TitleRow } from "@/components/media/title-row";
 import { Avatar } from "@/components/ui/avatar";
-import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
+import { LinkSegmented, MediumPills } from "@/components/ui/link-tabs";
 import { Crumb } from "@/components/ui/page-header";
+import { ShowMore } from "@/components/ui/show-more";
 import { SortMenu } from "@/components/ui/sort-menu";
 import { creatorPath, lineOfWork, ROLES, type Role, tradeOf } from "@/lib/creators";
 import { formatRating, pluralize } from "@/lib/format";
@@ -32,12 +33,15 @@ type Props = {
   role?: string;
   sort?: string;
   view?: string;
+  show?: string;
 };
+
+const WORKS_STEP = 60;
 
 const whenOut = (credit: Creator["credits"][number]) =>
   credit.releaseDate ?? (credit.releaseYear ? `${credit.releaseYear}-01-01` : "9999");
 
-export function CreatorPage({ creator, type, role, sort, view }: Props) {
+export function CreatorPage({ creator, type, role, sort, view, show }: Props) {
   const { credits } = creator;
   const media = MEDIA_TYPES.filter((one) => credits.some((credit) => credit.type === one));
   const roles = ROLES.filter(({ slug }) =>
@@ -69,6 +73,9 @@ export function CreatorPage({ creator, type, role, sort, view }: Props) {
     return whenOut(b).localeCompare(whenOut(a)) || a.title.localeCompare(b.title);
   });
 
+  const limit = Math.max(WORKS_STEP, Math.trunc(Number(show)) || 0);
+  const works = shown.slice(0, limit);
+
   const finished = credits.filter((c) => c.status === "finished").length;
   const rated = credits.flatMap((c) =>
     c.rating !== null
@@ -86,12 +93,14 @@ export function CreatorPage({ creator, type, role, sort, view }: Props) {
     nextRole: Role | undefined,
     nextSort: CreatorSort = chosenSort,
     nextView: "grid" | "list" = chosenView,
+    nextShow?: number,
   ) => {
     const params = new URLSearchParams();
     if (nextType) params.set("type", nextType);
     if (nextRole) params.set("role", nextRole);
     if (nextSort !== "newest") params.set("sort", nextSort);
     if (nextView === "list") params.set("view", "list");
+    if (nextShow) params.set("show", String(nextShow));
     const query = params.toString();
     return `${creatorPath(creator.kind, creator.id)}${query ? `?${query}` : ""}`;
   };
@@ -106,7 +115,7 @@ export function CreatorPage({ creator, type, role, sort, view }: Props) {
             name={creator.name}
             picture={creator.photoUrl}
             title={creator.name}
-            size={88}
+            size={96}
           />
           <div className="min-w-0">
             <h1 className="d2">{creator.name}</h1>
@@ -157,8 +166,7 @@ export function CreatorPage({ creator, type, role, sort, view }: Props) {
       ) : (
         <>
           {media.length > 1 && (
-            <LinkTabs
-              label="Medium"
+            <MediumPills
               choices={[
                 {
                   href: href(undefined, chosenRole),
@@ -230,7 +238,7 @@ export function CreatorPage({ creator, type, role, sort, view }: Props) {
 
           {chosenView === "grid" ? (
             <Wall>
-              {shown.map((credit) => (
+              {works.map((credit) => (
                 <TitleCard
                   key={`${credit.type}:${credit.providerId}`}
                   title={credit}
@@ -246,8 +254,8 @@ export function CreatorPage({ creator, type, role, sort, view }: Props) {
                           providerId={credit.providerId}
                           title={credit.title}
                           releaseDate={credit.releaseDate}
+                          releaseYear={credit.releaseYear}
                           status={credit.status}
-                          rating={credit.rating}
                         />
                       </span>
                     </>
@@ -257,7 +265,7 @@ export function CreatorPage({ creator, type, role, sort, view }: Props) {
             </Wall>
           ) : (
             <ul className="rows works section--tight">
-              {shown.map((credit) => (
+              {works.map((credit) => (
                 <li key={`${credit.type}:${credit.providerId}`}>
                   <TitleRow
                     title={credit}
@@ -276,8 +284,8 @@ export function CreatorPage({ creator, type, role, sort, view }: Props) {
                           providerId={credit.providerId}
                           title={credit.title}
                           releaseDate={credit.releaseDate}
+                          releaseYear={credit.releaseYear}
                           status={credit.status}
-                          rating={credit.rating}
                           variant="button"
                         />
                       </>
@@ -286,6 +294,11 @@ export function CreatorPage({ creator, type, role, sort, view }: Props) {
                 </li>
               ))}
             </ul>
+          )}
+          {shown.length > limit && (
+            <ShowMore
+              href={href(chosenType, chosenRole, chosenSort, chosenView, limit + WORKS_STEP)}
+            />
           )}
         </>
       )}

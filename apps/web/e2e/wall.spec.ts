@@ -4,6 +4,7 @@ import { expect, test } from "./test";
 const SOME_ID = "0b0e7a52-2d0a-4d3e-9a43-0d6f3f1f6a11";
 
 const INSIDE = [
+  "/suspended",
   "/library",
   "/calendar",
   "/search?q=matrix",
@@ -74,6 +75,37 @@ test("keeps the privacy, help, credits, and unsubscribe pages open", async ({ pa
   await page.goto("/credits");
   await expect(page.getByRole("heading", { level: 1, name: "Credits" })).toBeVisible();
   await expect(page.getByText("This product uses the TMDB API")).toBeVisible();
+});
+
+test("signs someone in from the phone app, once they say the account is theirs", async ({
+  page,
+  browser,
+}) => {
+  const username = `phone_${Date.now().toString(36)}`;
+  await signIn(page, undefined, { username, name: "Phone Person" });
+  const started = await page.request.post("/api/auth/from-app/start", {
+    headers: { Origin: new URL(page.url()).origin },
+    data: {},
+  });
+  const { token } = await started.json();
+  const address = `/from-app#${new URLSearchParams({ token, to: "/settings" })}`;
+
+  const website = await browser.newPage();
+  await website.goto(address);
+  await expect(website.getByRole("heading", { name: `Continue as @${username}` })).toBeVisible();
+  expect(website.url()).not.toContain(token);
+  await website.getByRole("button", { name: "Continue" }).click();
+  await expect(website).toHaveURL("/settings");
+  await website.close();
+
+  const late = await browser.newPage();
+  await late.goto(address);
+  await expect(late.getByRole("heading", { name: "This link no longer works" })).toBeVisible();
+  await expect(late.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+    "href",
+    "/sign-in?next=%2Fsettings",
+  );
+  await late.close();
 });
 
 test("sends the old Account addresses on to Settings", async ({ page }) => {

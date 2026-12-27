@@ -109,4 +109,48 @@ describe("likes and dislikes", () => {
       replies: [{ likes: 0, dislikes: 1, liked: null, mine: true }],
     });
   });
+
+  it("tells a writer about new likes, how many and never whose, until they are seen", async () => {
+    const ada = await signedInAs("Ada");
+    const linus = await signedInAs("Linus");
+    const grace = await signedInAs("Grace");
+    const { reviewId } = await reviewBy(ada);
+    const { id: clubId } = await ada.caller.clubs.create({
+      name: "Slow Readers",
+      access: "public",
+      mediaTypes: ["book"],
+    });
+    await linus.caller.clubs.join({ id: clubId });
+    const thread = await ada.caller.discussions.start({ clubId, title: "One", body: "Thoughts?" });
+
+    await linus.caller.reactions.set({ kind: "review", id: reviewId, liked: true });
+    await grace.caller.reactions.set({ kind: "review", id: reviewId, liked: false });
+    await linus.caller.reactions.set({ kind: "discussion", id: thread.id, liked: true });
+
+    expect((await ada.caller.home.shell()).newLikes).toBe(2);
+    expect((await linus.caller.home.shell()).newLikes).toBe(0);
+    const news = await ada.caller.reactions.news();
+    expect(news).toHaveLength(2);
+    expect(news).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ kind: "review", title: "The Matrix", likes: 1, newLikes: 1 }),
+        expect.objectContaining({ kind: "discussion", threadTitle: "One", likes: 1, newLikes: 1 }),
+      ]),
+    );
+    expect(JSON.stringify(news)).not.toMatch(/linus|grace/i);
+    expect((await ada.caller.home.summary()).newLikes).toHaveLength(2);
+
+    await ada.caller.reactions.markSeen();
+    await linus.caller.reactions.set({ kind: "review", id: reviewId, liked: true });
+    expect((await ada.caller.home.shell()).newLikes).toBe(0);
+    expect(await ada.caller.reactions.news()).toEqual(
+      expect.arrayContaining([expect.objectContaining({ kind: "review", newLikes: 0 })]),
+    );
+
+    await grace.caller.reactions.set({ kind: "review", id: reviewId, liked: true });
+    expect((await ada.caller.home.shell()).newLikes).toBe(1);
+
+    await ada.caller.safety.block({ username: "grace" });
+    expect((await ada.caller.home.shell()).newLikes).toBe(0);
+  });
 });

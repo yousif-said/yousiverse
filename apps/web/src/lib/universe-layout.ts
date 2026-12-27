@@ -70,6 +70,7 @@ export type Series = {
 };
 
 const CONNECTORS = new Set(["and", "the", "of", "a", "an", "in"]);
+const NUMBERED = new Set(["part", "volume", "vol.", "episode", "chapter"]);
 const bare = (word: string) => word.toLowerCase().replace(/[:,–—-]+$/, "");
 
 export function sharedStart(names: string[]): string {
@@ -82,7 +83,9 @@ export function sharedStart(names: string[]): string {
     length = same;
   }
   const words = first.slice(0, length);
-  while (words.length > 0 && CONNECTORS.has(bare(words.at(-1) ?? ""))) words.pop();
+  const isLeftOver = (word: string) =>
+    CONNECTORS.has(word) || (NUMBERED.has(word) && words.length > 1);
+  while (words.length > 0 && isLeftOver(bare(words.at(-1) ?? ""))) words.pop();
   const shared = words.join(" ").replace(/[:,–—-]+$/, "");
   return shared.length >= 3 ? shared : "";
 }
@@ -139,7 +142,7 @@ export function placesOf(universe: Universe): Map<string, Place> {
 }
 
 const SERIES_WORDS: Record<MediaType, { one: string; many: string }> = {
-  movie: { one: "Film", many: "films" },
+  movie: { one: "Movie", many: "movies" },
   tv: { one: "Show", many: "shows" },
   game: { one: "Game", many: "games" },
   book: { one: "Book", many: "books" },

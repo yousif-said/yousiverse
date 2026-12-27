@@ -28,7 +28,11 @@ import { type Later, laterOnce } from "../later";
 import { measurePoster } from "./artwork";
 import { keepCover, keptCover } from "./covers";
 
-const REFRESH_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const REFRESH_AFTER_MS = 7 * DAY_MS;
+const SETTLED_REFRESH_AFTER_MS = 30 * DAY_MS;
+const SETTLES_AFTER_MS = 365 * DAY_MS;
+const FINISHED_SHOWS = ["Ended", "Canceled"];
 
 export type CatalogRef = { type: MediaType; providerId: string };
 
@@ -223,21 +227,33 @@ async function refresh(
   return mediaId;
 }
 
+type Stored = { type: MediaType; releaseDate: string | null; showStatus: string | null };
+
+function isSettled({ type, releaseDate, showStatus }: Stored): boolean {
+  if (type === "book") return true;
+  if (type === "tv") return showStatus !== null && FINISHED_SHOWS.includes(showStatus);
+  return releaseDate !== null && Date.now() - Date.parse(releaseDate) > SETTLES_AFTER_MS;
+}
+
 export async function ensureImported(
   db: Database,
   ref: CatalogRef,
-  { maxAgeMs = REFRESH_AFTER_MS, later }: { maxAgeMs?: number; later?: Later } = {},
+  { maxAgeMs, later }: { maxAgeMs?: number; later?: Later } = {},
 ): Promise<string> {
   const provider = PROVIDER_FOR[ref.type];
   const [stored] = await db
     .select({
       id: media.id,
+      type: media.type,
+      releaseDate: media.releaseDate,
+      showStatus: tvShows.status,
       syncedAt: media.syncedAt,
       posterUrl: media.posterUrl,
       artHue: media.artHue,
       creditedAt: media.creditedAt,
     })
     .from(media)
+    .leftJoin(tvShows, eq(tvShows.mediaId, media.id))
     .where(
       and(
         eq(media.provider, provider),
@@ -247,8 +263,10 @@ export async function ensureImported(
     );
   const backgroundKey = `${ref.type}:${ref.providerId}`;
 
+  const keptFor =
+    maxAgeMs ?? (stored && isSettled(stored) ? SETTLED_REFRESH_AFTER_MS : REFRESH_AFTER_MS);
   const owesCredits = later && ref.type !== "game" && stored?.creditedAt === null;
-  if (stored?.syncedAt && Date.now() - stored.syncedAt.getTime() < maxAgeMs && !owesCredits) {
+  if (stored?.syncedAt && Date.now() - stored.syncedAt.getTime() < keptFor && !owesCredits) {
     const { id, posterUrl } = stored;
     if (posterUrl && stored.artHue === null) {
       const measure = () => measurePoster(db, id, provider, posterUrl);

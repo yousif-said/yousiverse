@@ -7,19 +7,30 @@ import {
   media,
   mediaTypes,
   ratings,
+  reviewReplies,
   reviews,
   seasons,
   visibilities,
 } from "@yousiverse/db/schema";
 import { and, asc, count, desc, eq, inArray, isNull, lte, sql } from "drizzle-orm";
 import { z } from "zod";
+import { isUnreleased } from "../calendar/dates";
 import { ensureImported } from "../catalog/import";
 import { eachWord, genreInput, genreOfSlug, genresOf, holdsGenre } from "../genres";
 import { progressFor } from "../progress";
-import { MAX_REVIEW_LENGTH, ratingValue, usualVisibility } from "../saving";
+import {
+  deleteVerdict,
+  MAX_REVIEW_LENGTH,
+  notOutYet,
+  ratingValue,
+  titleRatingOf,
+  titleReviewOf,
+  usualVisibility,
+} from "../saving";
 import { resolveTarget } from "../targets";
-import { hasPage, titleSummary, withPages } from "../titles";
+import { hasPage, releasedIn, titleSummary, withPages } from "../titles";
 import { protectedProcedure, router } from "../trpc";
+import { ERA_SLUGS, keepsVerdict } from "../words";
 
 const mediaId = z.uuid();
 const MAX_TITLES_ASKED = 300;
@@ -27,10 +38,10 @@ const MAX_TITLES_ADDED = 60;
 const PER_STATUS = 60;
 const MAX_PER_STATUS = 3000;
 
-const reviewInTheWay = () =>
-  new TRPCError({ code: "CONFLICT", message: "Removing this will also delete your review" });
+const verdictInTheWay = () =>
+  new TRPCError({ code: "CONFLICT", message: "This will also delete your rating and review" });
 
-export const librarySorts = ["recent", "title", "rating", "year"] as const;
+export const librarySorts = ["recent", "title", "rating", "lowest", "year"] as const;
 
 export const libraryRouter = router({
   entry: protectedProcedure.input(z.object({ mediaId })).query(async ({ ctx, input }) => {
@@ -46,6 +57,23 @@ export const libraryRouter = router({
     return { ...entry, progress: progress.get(input.mediaId) ?? null };
   }),
 
+  verdict: protectedProcedure.input(z.object({ mediaId })).query(async ({ ctx, input }) => {
+    const userId = ctx.session.user.id;
+    const [[rated], [review]] = await Promise.all([
+      ctx.db
+        .select({ value: ratings.value })
+        .from(ratings)
+        .where(titleRatingOf(userId, input.mediaId)),
+      ctx.db
+        .select({
+          replies: sql<number>`(select count(*)::int from ${reviewReplies} where ${reviewReplies.reviewId} = ${reviews.id})`,
+        })
+        .from(reviews)
+        .where(titleReviewOf(userId, input.mediaId)),
+    ]);
+    return { rated: rated !== undefined, review: review ?? null };
+  }),
+
   save: protectedProcedure
     .input(
       z.object({
@@ -53,12 +81,16 @@ export const libraryRouter = router({
         status: z.enum(libraryStatuses),
         visibility: z.enum(visibilities).optional(),
         rating: ratingValue.optional(),
+        deleteVerdict: z.boolean().default(false),
       }),
     )
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id;
       const [title] = await ctx.db
-        .select({ id: media.id })
+        .select({
+          releaseDate: media.releaseDate,
+          releaseYear: media.releaseYear,
+        })
         .from(media)
         .where(eq(media.id, input.mediaId));
       if (!title) throw new TRPCError({ code: "NOT_FOUND" });
@@ -66,11 +98,32 @@ export const libraryRouter = router({
       if (input.rating !== undefined && input.status !== "finished" && input.status !== "dropped") {
         throw new TRPCError({
           code: "BAD_REQUEST",
-          message: "Only finished or dropped titles can be rated",
+          message: "Only titles you finished or didn't finish can be rated",
         });
       }
 
       return ctx.db.transaction(async (tx) => {
+        const [before] = await tx
+          .select({
+            status: libraryEntries.status,
+            visibility: libraryEntries.visibility,
+            finishedAt: libraryEntries.finishedAt,
+          })
+          .from(libraryEntries)
+          .where(and(eq(libraryEntries.userId, userId), eq(libraryEntries.mediaId, input.mediaId)))
+          .for("update");
+        const moving = before?.status !== input.status;
+        if (moving && input.status !== "want" && isUnreleased(title)) throw notOutYet();
+
+        let removed = null;
+        if (moving && !keepsVerdict(input.status)) {
+          const verdict = await deleteVerdict(tx, userId, input.mediaId);
+          if ((verdict.rating !== null || verdict.review) && !input.deleteVerdict) {
+            throw verdictInTheWay();
+          }
+          if (before) removed = { ...before, ...verdict };
+        }
+
         if (input.rating !== undefined) {
           await tx
             .insert(ratings)
@@ -80,12 +133,7 @@ export const libraryRouter = router({
               set: { value: input.rating, updatedAt: new Date() },
             });
         } else if (input.status === "finished") {
-          const ofTitle = and(
-            eq(ratings.userId, userId),
-            eq(ratings.mediaId, input.mediaId),
-            isNull(ratings.episodeId),
-          );
-          if ((await tx.$count(ratings, ofTitle)) === 0) {
+          if ((await tx.$count(ratings, titleRatingOf(userId, input.mediaId))) === 0) {
             throw new TRPCError({
               code: "PRECONDITION_FAILED",
               message: "Rate to mark it finished",
@@ -116,7 +164,7 @@ export const libraryRouter = router({
           })
           .returning({ status: libraryEntries.status, visibility: libraryEntries.visibility });
         if (!entry) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
-        return entry;
+        return { ...entry, removed };
       });
     }),
 
@@ -174,21 +222,12 @@ export const libraryRouter = router({
     }),
 
   remove: protectedProcedure
-    .input(z.object({ mediaId, deleteReview: z.boolean().default(false) }))
+    .input(z.object({ mediaId, deleteVerdict: z.boolean().default(false) }))
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id;
       return ctx.db.transaction(async (tx) => {
-        const [review] = await tx
-          .delete(reviews)
-          .where(
-            and(
-              eq(reviews.userId, userId),
-              eq(reviews.mediaId, input.mediaId),
-              isNull(reviews.episodeId),
-            ),
-          )
-          .returning({ body: reviews.body, visibility: reviews.visibility });
-        if (review && !input.deleteReview) throw reviewInTheWay();
+        const verdict = await deleteVerdict(tx, userId, input.mediaId);
+        if (verdict.review && !input.deleteVerdict) throw verdictInTheWay();
         const [entry] = await tx
           .delete(libraryEntries)
           .where(and(eq(libraryEntries.userId, userId), eq(libraryEntries.mediaId, input.mediaId)))
@@ -197,17 +236,7 @@ export const libraryRouter = router({
             visibility: libraryEntries.visibility,
             finishedAt: libraryEntries.finishedAt,
           });
-        const [rated] = await tx
-          .delete(ratings)
-          .where(
-            and(
-              eq(ratings.userId, userId),
-              eq(ratings.mediaId, input.mediaId),
-              isNull(ratings.episodeId),
-            ),
-          )
-          .returning({ value: ratings.value });
-        return entry ? { ...entry, rating: rated?.value ?? null, review: review ?? null } : null;
+        return entry ? { ...entry, ...verdict } : null;
       });
     }),
 
@@ -223,6 +252,7 @@ export const libraryRouter = router({
           .object({
             body: z.string().trim().min(1).max(MAX_REVIEW_LENGTH),
             visibility: z.enum(visibilities),
+            spoiler: z.boolean().default(false),
           })
           .nullable(),
       }),
@@ -231,11 +261,17 @@ export const libraryRouter = router({
       const { status, visibility, finishedAt, rating, review } = input;
       const { mediaId: titleId } = await resolveTarget(ctx.db, { mediaId: input.mediaId });
       const own = { userId: ctx.session.user.id, mediaId: titleId };
+      if (status === "finished" && rating === null) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Rate to mark it finished" });
+      }
       await ctx.db.transaction(async (tx) => {
         await tx
           .insert(libraryEntries)
           .values({ ...own, status, visibility, finishedAt })
-          .onConflictDoNothing();
+          .onConflictDoUpdate({
+            target: [libraryEntries.userId, libraryEntries.mediaId],
+            set: { status, visibility, finishedAt: finishedAt ?? null, updatedAt: new Date() },
+          });
         if (rating !== null) {
           await tx
             .insert(ratings)
@@ -303,6 +339,7 @@ export const libraryRouter = router({
           status: z.enum(libraryStatuses).optional(),
           sort: z.enum(librarySorts).optional(),
           genre: genreInput,
+          era: z.enum(ERA_SLUGS).optional(),
           perStatus: z.number().int().min(1).max(MAX_PER_STATUS).optional(),
         })
         .optional(),
@@ -314,12 +351,13 @@ export const libraryRouter = router({
         recent,
         title: [asc(media.title)],
         rating: [sql`${ratings.value} desc nulls last`, ...recent],
+        lowest: [sql`${ratings.value} asc nulls last`, ...recent],
         year: [sql`${media.releaseYear} desc nulls last`, asc(media.title)],
       }[input?.sort ?? "recent"];
 
       const perStatus = input?.perStatus ?? PER_STATUS;
       const genre = genreOfSlug(input?.genre);
-      const ofGenre = genre && holdsGenre(media.genres, genre);
+      const narrowed = and(genre && holdsGenre(media.genres, genre), releasedIn(input?.era));
       const ranked = ctx.db
         .select({
           position:
@@ -351,7 +389,7 @@ export const libraryRouter = router({
             hasPage,
             input?.type && eq(media.type, input.type),
             input?.status && eq(libraryEntries.status, input.status),
-            ofGenre,
+            narrowed,
           ),
         )
         .as("ranked");
@@ -366,7 +404,7 @@ export const libraryRouter = router({
           .select({ type: media.type, status: libraryEntries.status, count: count() })
           .from(libraryEntries)
           .innerJoin(media, eq(media.id, libraryEntries.mediaId))
-          .where(and(eq(libraryEntries.userId, userId), hasPage, ofGenre))
+          .where(and(eq(libraryEntries.userId, userId), hasPage, narrowed))
           .groupBy(media.type, libraryEntries.status),
       ]);
 

@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   approvingDoes,
+  byTitle,
   QUEUE_RELATIONS,
   queueOrder,
+  relationToTitle,
   type Side,
   sideLabel,
   youniverseOf,
@@ -54,6 +56,27 @@ describe("queueOrder", () => {
     expect(
       queueOrder({ kind: "same_franchise", reversed: false, title: book, target: film }),
     ).toEqual([book, film]);
+  });
+});
+
+describe("suggestions under one title", () => {
+  it("are grouped in the order they came", () => {
+    const [first, second, third] = [
+      { title: film, id: 1 },
+      { title: book, id: 2 },
+      { title: film, id: 3 },
+    ];
+
+    expect(byTitle([first, second, third]).map(({ suggestions }) => suggestions)).toEqual([
+      [first, third],
+      [second],
+    ]);
+  });
+
+  it("say what the other title is to it, whichever way round the link runs", () => {
+    expect(relationToTitle({ kind: "adaptation_of", reversed: false })).toBe("What it is based on");
+    expect(relationToTitle({ kind: "adaptation_of", reversed: true })).toBe("Based on it");
+    expect(relationToTitle({ kind: "sequel_of", reversed: true })).toBe("Its sequel");
   });
 });
 

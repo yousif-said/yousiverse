@@ -5,6 +5,9 @@
   "type": "module",
   "exports": {
     "./globals.css": "./src/styles/globals.css",
+    "./help.css": "./src/styles/pages/help.css",
+    "./door.css": "./src/styles/pages/door.css",
+    "./moderation.css": "./src/styles/pages/moderation.css",
     "./components/*": "./src/components/*.tsx"
   },
   "scripts": {

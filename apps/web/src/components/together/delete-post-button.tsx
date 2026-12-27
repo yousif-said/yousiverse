@@ -2,7 +2,6 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { confirmAction } from "@/components/ui/confirm";
 import { toast } from "@/components/ui/toast";
 import { clubPath } from "@/lib/clubs";
@@ -10,12 +9,11 @@ import { useTRPC } from "@/trpc/client";
 
 type Props =
   | { kind: "discussion"; id: string; clubId: string }
-  | { kind: "reply"; id: string; author: string | null };
+  | { kind: "reply"; id: string; author: string | null; answered?: boolean };
 
 export function DeletePostButton(props: Props) {
   const trpc = useTRPC();
   const router = useRouter();
-  const [failed, setFailed] = useState(false);
   const removeDiscussion = useMutation(trpc.discussions.remove.mutationOptions());
   const removeReply = useMutation(trpc.discussions.removeReply.mutationOptions());
 
@@ -23,11 +21,12 @@ export function DeletePostButton(props: Props) {
     const title =
       props.kind === "discussion"
         ? "Delete this discussion and all its replies?"
-        : "Delete this reply?";
-    if (!(await confirmAction({ title, body: "This cannot be undone.", confirm: "Delete" }))) {
+        : props.answered
+          ? "Delete this message and the replies under it?"
+          : "Delete this message?";
+    if (!(await confirmAction({ title, body: "This can't be undone.", confirm: "Delete" }))) {
       return;
     }
-    setFailed(false);
     try {
       if (props.kind === "discussion") {
         await removeDiscussion.mutateAsync({ id: props.id });
@@ -35,33 +34,26 @@ export function DeletePostButton(props: Props) {
       } else {
         await removeReply.mutateAsync({ id: props.id });
       }
-      toast("Post deleted");
+      toast(props.kind === "discussion" ? "Discussion deleted" : "Message deleted");
       router.refresh();
     } catch {
-      setFailed(true);
+      toast("Couldn't delete it. Try again.", { failed: true });
     }
   }
 
   return (
-    <>
-      <button
-        type="button"
-        className="btn btn--sm btn--soft btn--danger"
-        onClick={remove}
-        disabled={removeDiscussion.isPending || removeReply.isPending}
-        aria-label={
-          props.kind === "discussion"
-            ? "Delete this discussion"
-            : `Delete the reply by ${props.author ?? "a former member"}`
-        }
-      >
-        Delete
-      </button>
-      {failed && (
-        <span className="error" role="alert">
-          Couldn't delete it. Try again.
-        </span>
-      )}
-    </>
+    <button
+      type="button"
+      className="btn btn--sm btn--soft btn--danger"
+      onClick={remove}
+      disabled={removeDiscussion.isPending || removeReply.isPending}
+      aria-label={
+        props.kind === "discussion"
+          ? "Delete this discussion"
+          : `Delete the message by ${props.author ?? "a Yousiverse member"}`
+      }
+    >
+      Delete
+    </button>
   );
 }

@@ -4,6 +4,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@yousiverse/ui/components/dropdown-menu";
 import Link from "next/link";
@@ -15,34 +16,49 @@ type Choice = {
   href: string;
 };
 
+type Order = { label: string; href: string; current: boolean };
+
 type Props = {
   choices: Choice[];
   chosen: string;
-  label?: string;
+  /** The two ways round the chosen sort can go, such as "Highest first" and "Lowest first". */
+  orders?: [Order, Order];
 };
 
-export function SortMenu({ choices, chosen, label = "Sort" }: Props) {
+function Item({ label, href, current }: Order) {
+  return (
+    <DropdownMenuItem asChild>
+      <Link href={href} scroll={false} aria-current={current ? "true" : undefined}>
+        {label}
+        {current && <Icon name="check" size="sm" className="ml-auto" />}
+      </Link>
+    </DropdownMenuItem>
+  );
+}
+
+export function SortMenu({ choices, chosen, orders }: Props) {
   const current = choices.find((choice) => choice.value === chosen);
+  const [usual, reversed] = orders ?? [];
+  const order = reversed?.current ? reversed.label : undefined;
+  const words = [current?.label, order].filter(Boolean).join(", ");
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="btn btn--soft btn--sm" aria-label={label}>
+      <DropdownMenuTrigger className="btn btn--soft btn--sm">
         <Icon name="sort" size="sm" />
-        {current ? `Sort · ${current.label}` : "Sort"}
+        {words ? `Sort · ${words}` : "Sort"}
         <Icon name="chev-d" size="sm" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="menu--tall">
-        {choices.map((choice) => (
-          <DropdownMenuItem key={choice.value} asChild>
-            <Link
-              href={choice.href}
-              scroll={false}
-              aria-current={choice.value === chosen ? "true" : undefined}
-            >
-              {choice.label}
-              {choice.value === chosen && <Icon name="check" size="sm" className="ml-auto" />}
-            </Link>
-          </DropdownMenuItem>
+        {choices.map(({ value, ...choice }) => (
+          <Item key={value} {...choice} current={value === chosen} />
         ))}
+        {usual && reversed && (
+          <>
+            <DropdownMenuSeparator />
+            <Item {...usual} />
+            <Item {...reversed} />
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

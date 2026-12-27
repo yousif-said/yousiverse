@@ -4,26 +4,26 @@ import {
   HeaderBones,
   LoadingPage,
   PanelBones,
+  PillBones,
   RowBones,
   ShelfBones,
   TabsBones,
   times,
-  WallBones,
 } from "./skeleton";
 
 export function LibrarySkeleton() {
   return (
     <LoadingPage>
-      <HeaderBones actions={<Bone as="seg" width={190} />} />
-      <TabsBones />
+      <HeaderBones lede={false} />
+      <PillBones />
       <div className="toolbar">
         <Bone as="seg" width={380} />
-        <Bone as="seg" width={250} />
+        <Bone as="seg" width={120} />
       </div>
-      {times(2).map((group) => (
+      {times(3).map((group) => (
         <section key={group} className="lgroup">
-          <HeadBones sub />
-          <WallBones />
+          <HeadBones />
+          <ShelfBones />
         </section>
       ))}
     </LoadingPage>
@@ -33,8 +33,8 @@ export function LibrarySkeleton() {
 export function CalendarSkeleton() {
   return (
     <LoadingPage>
-      <HeaderBones actions={<Bone as="seg" width={230} />} />
-      <TabsBones count={4} />
+      <HeaderBones />
+      <PillBones count={4} />
       <div className="cal section--tight">
         <div>
           <div className="cal__weekhead">
@@ -82,28 +82,19 @@ export function PeopleBones() {
 export function AlertsSkeleton() {
   return (
     <LoadingPage>
-      <HeaderBones />
-      <div className="split">
-        <div>
-          <HeadBones sub />
-          <PanelBones height={108} />
-          <section className="section">
-            <HeadBones sub />
-            {times(4).map((alert) => (
-              <div key={alert} className="wait">
-                <Bone as="thumb" style={{ justifySelf: "center" }} />
-                <div className="min-w-0">
-                  <Bone as="text" width="58%" />
-                  <Bone as="text" width="80%" className="mt-2" />
-                </div>
-              </div>
-            ))}
-          </section>
-        </div>
-        <aside className="flex flex-col gap-4.5">
-          <PanelBones height={104} />
-          <PanelBones height={84} />
-        </aside>
+      <HeaderBones lede={false} />
+      <TabsBones count={6} />
+      <div className="section--tight">
+        <HeadBones />
+        {times(5).map((row) => (
+          <div key={row} className="person">
+            <Bone as="round" width={40} height={40} />
+            <div>
+              <Bone as="text" width={150} />
+              <Bone as="text" width={230} className="mt-2" />
+            </div>
+          </div>
+        ))}
       </div>
     </LoadingPage>
   );

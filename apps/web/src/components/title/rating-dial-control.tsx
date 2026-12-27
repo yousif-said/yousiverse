@@ -37,7 +37,7 @@ const HALF_POINTS = Array.from({ length: MAX_RATING / 2 + 1 }, (_, index) => ind
 function Histogram({ bars, value }: { bars: number[]; value: number | null }) {
   const peak = Math.max(...bars, 1);
   return (
-    <div className="dial__hist" style={{ left: "-2.5%", right: "-2.5%" }}>
+    <div className="dial__hist">
       {HALF_POINTS.map((halfPoint) => (
         <i
           key={halfPoint}
@@ -151,7 +151,7 @@ export function RatingDialControl({
               disabled={busy}
               onClick={saveRating}
             >
-              Save rating
+              Save
             </button>
             <button
               type="button"
@@ -193,26 +193,27 @@ export function RatingDialControl({
         onChange={move}
         onEnter={saveRating}
         onEscape={putBack}
+        above={
+          <div className="dial__friends">
+            {following.map(({ username, name, picture, value: theirs }) => (
+              <Link
+                key={username}
+                href={profilePath(username)}
+                tabIndex={-1}
+                aria-hidden="true"
+                style={{ left: percentAlong(theirs) }}
+              >
+                <Avatar
+                  username={username}
+                  name={name}
+                  picture={picture}
+                  title={`${name ?? `@${username}`} rated it ${formatRating(theirs)}`}
+                />
+              </Link>
+            ))}
+          </div>
+        }
       >
-        <div className="dial__friends">
-          {following.map(({ username, name, picture, value: theirs }) => (
-            <Link
-              key={username}
-              href={profilePath(username)}
-              tabIndex={-1}
-              aria-hidden="true"
-              style={{ position: "absolute", left: percentAlong(theirs) }}
-              onPointerDown={(event) => event.stopPropagation()}
-            >
-              <Avatar
-                username={username}
-                name={name}
-                picture={picture}
-                title={`${name ?? `@${username}`} rated it ${formatRating(theirs)}`}
-              />
-            </Link>
-          ))}
-        </div>
         <Histogram bars={bars} value={value} />
       </RatingScale>
 
@@ -228,7 +229,7 @@ export function RatingDialControl({
             ? keptBy === "review"
               ? "To clear your rating, delete your review first"
               : "To clear your rating, change the status first"
-            : "Drag, click, or use the arrow keys, then save"}
+            : "Drag or click, then save"}
         </span>
       </div>
     </section>
@@ -251,7 +252,7 @@ export function RatingDialControl({
           disabled={!unsaved || value === null || busy}
           onClick={saveRating}
         >
-          Save rating
+          Save
         </button>
       </DialogFooter>
     </>

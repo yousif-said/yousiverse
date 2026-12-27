@@ -2,7 +2,6 @@
 
 import { useMutation } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
@@ -12,12 +11,10 @@ type Item = { listId: string; mediaId: string; title: string };
 export function RemoveListItemButton({ listId, mediaId, title }: Item) {
   const trpc = useTRPC();
   const router = useRouter();
-  const [failed, setFailed] = useState(false);
   const removeItem = useMutation(trpc.lists.removeItem.mutationOptions());
   const addItem = useMutation(trpc.lists.addItem.mutationOptions());
 
   async function remove() {
-    setFailed(false);
     try {
       await removeItem.mutateAsync({ listId, mediaId });
       toast(
@@ -28,34 +25,31 @@ export function RemoveListItemButton({ listId, mediaId, title }: Item) {
           action: {
             label: "Undo",
             run: async () => {
-              await addItem.mutateAsync({ listId, mediaId });
-              router.refresh();
+              try {
+                await addItem.mutateAsync({ listId, mediaId });
+                router.refresh();
+              } catch {
+                toast("Couldn't put it back. Add it again from its page.", { failed: true });
+              }
             },
           },
         },
       );
       router.refresh();
     } catch {
-      setFailed(true);
+      toast("Couldn't remove it. Try again.", { failed: true });
     }
   }
 
   return (
-    <>
-      {failed && (
-        <span className="error" role="alert">
-          Not removed. Try again.
-        </span>
-      )}
-      <button
-        type="button"
-        className="iconbtn iconbtn--sm"
-        onClick={remove}
-        disabled={removeItem.isPending}
-        aria-label={`Remove ${title} from this list`}
-      >
-        <Icon name="x" size="sm" />
-      </button>
-    </>
+    <button
+      type="button"
+      className="iconbtn iconbtn--sm"
+      onClick={remove}
+      disabled={removeItem.isPending}
+      aria-label={`Remove ${title} from this list`}
+    >
+      <Icon name="x" size="sm" />
+    </button>
   );
 }

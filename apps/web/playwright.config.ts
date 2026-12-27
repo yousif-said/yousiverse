@@ -2,6 +2,17 @@ import { defineConfig, devices } from "@playwright/test";
 import { serverLogPath } from "./e2e/server-log";
 
 const baseURL = "http://localhost:3000";
+const PHONE_TESTS = /phone\.spec\.ts/;
+
+function ownDatabase(): string {
+  const { DATABASE_URL } = process.env;
+  if (!DATABASE_URL) {
+    throw new Error("DATABASE_URL is not set. Copy .env.example to .env at the repo root.");
+  }
+  const url = new URL(DATABASE_URL);
+  url.pathname = `${url.pathname}_e2e_test`;
+  return url.href;
+}
 
 export default defineConfig({
   testDir: "./e2e",
@@ -16,14 +27,16 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: /phone\.spec\.ts/ },
-    { name: "phone", use: { ...devices["Pixel 7"] }, testMatch: /phone\.spec\.ts/ },
+    { name: "chromium", use: { ...devices["Desktop Chrome"] }, testIgnore: PHONE_TESTS },
+    { name: "phone", use: { ...devices["Pixel 7"] }, testMatch: PHONE_TESTS },
+    { name: "iphone", use: { ...devices["iPhone 15"] }, testMatch: PHONE_TESTS },
   ],
   webServer: {
-    command: `bun run dev 2>&1 | tee "${serverLogPath}"`,
+    command: `bun run --cwd ../../packages/db db:e2e && bun run dev 2>&1 | tee "${serverLogPath}"`,
     url: baseURL,
     reuseExistingServer: false,
     env: {
+      DATABASE_URL: ownDatabase(),
       PROVIDER_FIXTURES: "true",
       TMDB_API_TOKEN: "e2e-token",
       IGDB_CLIENT_ID: "e2e-id",

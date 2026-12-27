@@ -69,14 +69,14 @@ function ListForm({ list, onSaved }: FormProps) {
       }
       onSaved();
     } catch (error) {
-      setProblem(problemFrom(error, "The list could not be saved. Check the name and try again."));
+      setProblem(problemFrom(error, "Couldn't save the list. Try again."));
     }
   }
 
   async function deleteList(listId: string, name: string) {
     const sure = await confirmAction({
       title: `Delete “${name}”?`,
-      body: "This cannot be undone.",
+      body: "This can't be undone.",
       confirm: "Delete list",
     });
     if (!sure) return;
@@ -87,7 +87,7 @@ function ListForm({ list, onSaved }: FormProps) {
       router.push("/lists");
       router.refresh();
     } catch {
-      setProblem("The list could not be deleted. Check your connection and try again.");
+      setProblem("Couldn't delete the list. Try again.");
     }
   }
 
@@ -161,7 +161,7 @@ function ListForm({ list, onSaved }: FormProps) {
           className="btn btn--primary"
           disabled={create.isPending || update.isPending}
         >
-          {list ? "Save changes" : "Create list"}
+          {list ? "Save" : "Create list"}
         </button>
       </DialogFooter>
     </form>

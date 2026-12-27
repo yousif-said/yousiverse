@@ -1,9 +1,9 @@
 import type { RouterOutputs } from "@yousiverse/api";
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
-import { pluralize } from "@/lib/format";
+import { formatAverage, pluralize } from "@/lib/format";
 import { MEDIA } from "@/lib/media";
-import { averageLabel, histogramLabel, profilePath } from "@/lib/profile";
+import { histogramLabel, profilePath } from "@/lib/profile";
 
 type Props = {
   stats: RouterOutputs["profiles"]["stats"];
@@ -20,16 +20,13 @@ export function TasteStrip({ stats, rater, username, asOthers }: Props) {
   return (
     <div className="taste">
       {stats.media.map((medium) => (
-        <Link
-          key={medium.type}
-          href={profilePath(username, medium.type, undefined, undefined, asOthers)}
-        >
+        <Link key={medium.type} href={profilePath(username, { type: medium.type, asOthers })}>
           <span className={`med med--${medium.type}`}>
             <Icon name={MEDIA[medium.type].icon} size="sm" />
             {MEDIA[medium.type].label}
           </span>
           <b>{medium.titles.toLocaleString("en-US")}</b>
-          <small>average {averageLabel(medium.average)}</small>
+          <small>average {formatAverage(medium.average)}</small>
         </Link>
       ))}
       <div>
@@ -45,7 +42,7 @@ export function TasteStrip({ stats, rater, username, asOthers }: Props) {
           <span>10</span>
         </div>
         <small>
-          {pluralize(count, "rating")}, average {averageLabel(average)}
+          {pluralize(count, "rating")}, average {formatAverage(average)}
         </small>
       </div>
     </div>

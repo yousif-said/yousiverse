@@ -1,19 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
-import { formatRating } from "@yousiverse/api/words";
+import { isAwaited } from "@yousiverse/api/dates";
+import { crossReason, formatAverage } from "@yousiverse/api/words";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from "react-native";
+import { Linking, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Artwork } from "@/components/artwork";
 import { LibraryActions } from "@/components/library-actions";
+import { usePullToRefresh, useRefreshOnFocus } from "@/components/screen";
 import { Section } from "@/components/section";
 import { Empty, Failed, Loading } from "@/components/states";
 import { Text } from "@/components/text";
 import { TitleRow } from "@/components/title-row";
 import { useTRPC } from "@/lib/api";
+import { usToday } from "@/lib/days";
 import { GUTTER, RADIUS, useTheme } from "@/lib/theme";
-import { isMediaType, MEDIUM_LABELS, type MediaType } from "@/lib/titles";
+import { counted, isMediaType, MEDIUM_LABELS, type MediaType, yearOf } from "@/lib/titles";
 
-const todayIso = () => new Date().toISOString().slice(0, 10);
 const OVERVIEW_LIMIT = 220;
 const formatPrice = (cents: number | null) => (cents == null ? "" : `$${(cents / 100).toFixed(2)}`);
 
@@ -25,7 +27,6 @@ export default function TitleScreen() {
 
 function Title({ type, providerId }: { type: MediaType; providerId: string }) {
   const trpc = useTRPC();
-  const theme = useTheme();
   const [expanded, setExpanded] = useState(false);
   const input = { providerId };
   const movie = useQuery(trpc.media.movie.queryOptions(input, { enabled: type === "movie" }));
@@ -33,6 +34,8 @@ function Title({ type, providerId }: { type: MediaType; providerId: string }) {
   const game = useQuery(trpc.media.game.queryOptions(input, { enabled: type === "game" }));
   const book = useQuery(trpc.media.book.queryOptions(input, { enabled: type === "book" }));
   const asked = { movie, tv: show, game, book }[type];
+  const refreshControl = usePullToRefresh(asked.refetch);
+  useRefreshOnFocus();
 
   if (asked.isPending) return <Loading />;
   if (asked.isError) {
@@ -45,10 +48,10 @@ function Title({ type, providerId }: { type: MediaType; providerId: string }) {
 
   const title = asked.data;
   if (!title.providerId) return <Empty title="Not found" />;
-  const unreleased = Boolean(title.releaseDate && title.releaseDate > todayIso());
+  const awaited = isAwaited({ ...title, type }, usToday());
   const facts = [
     MEDIUM_LABELS[type],
-    title.releaseYear,
+    yearOf({ ...title, type }),
     book.data?.authors.join(", "),
     title.genres.slice(0, 2).join(", "),
   ].filter(Boolean);
@@ -59,15 +62,7 @@ function Title({ type, providerId }: { type: MediaType; providerId: string }) {
     <ScrollView
       contentContainerStyle={styles.content}
       contentInsetAdjustmentBehavior="automatic"
-      refreshControl={
-        <RefreshControl
-          refreshing={asked.isRefetching}
-          onRefresh={() => {
-            void asked.refetch();
-          }}
-          tintColor={theme.fg2}
-        />
-      }
+      refreshControl={refreshControl}
     >
       <View style={styles.art}>
         <Artwork
@@ -84,8 +79,8 @@ function Title({ type, providerId }: { type: MediaType; providerId: string }) {
           {facts.join(" · ")}
         </Text>
       </View>
-      <LibraryActions mediaId={title.id} type={type} unreleased={unreleased} />
-      <RatingsSummary mediaId={title.id} />
+      <LibraryActions mediaId={title.id} type={type} awaited={awaited} />
+      {!awaited && <RatingsSummary mediaId={title.id} />}
       {overview.length > 0 && (
         <View style={styles.overview}>
           <Text tone="fg2" numberOfLines={isLong && !expanded ? 4 : undefined}>
@@ -98,7 +93,7 @@ function Title({ type, providerId }: { type: MediaType; providerId: string }) {
           )}
         </View>
       )}
-      {(type === "movie" || type === "tv") && <WhereToWatch mediaId={title.id} />}
+      {(type === "movie" || type === "tv") && !awaited && <WhereToWatch mediaId={title.id} />}
       {type === "game" && <GamePrices mediaId={title.id} />}
       <MoreLikeThis mediaId={title.id} />
     </ScrollView>
@@ -115,35 +110,63 @@ function RatingsSummary({ mediaId }: { mediaId: string }) {
   const followValues = following.data ?? [];
   if (allCount === 0 && followValues.length === 0) return null;
 
-  const followAvg =
+  const followAverage =
     followValues.length > 0
-      ? Math.round(followValues.reduce((sum, item) => sum + item.value, 0) / followValues.length)
+      ? followValues.reduce((sum, item) => sum + item.value, 0) / followValues.length
       : null;
 
   return (
     <View style={[styles.ratingCard, { backgroundColor: theme.surface, borderColor: theme.line }]}>
-      <View style={styles.ratingCol}>
-        <Text kind="label" tone="fg3">
-          Everyone
-        </Text>
-        <Text kind="heading">
-          {summary.data?.average != null ? formatRating(summary.data.average) : "—"}
-        </Text>
-        <Text kind="mono" tone="fg3">
-          {allCount} {allCount === 1 ? "rating" : "ratings"}
-        </Text>
-      </View>
+      <Average label="Community" average={summary.data?.average ?? null} count={allCount} />
       <View style={[styles.ratingDivider, { backgroundColor: theme.line }]} />
-      <View style={styles.ratingCol}>
-        <Text kind="label" tone="fg3">
-          Following
-        </Text>
-        <Text kind="heading">{followAvg != null ? formatRating(followAvg) : "—"}</Text>
-        <Text kind="mono" tone="fg3">
-          {followValues.length} {followValues.length === 1 ? "rating" : "ratings"}
-        </Text>
-      </View>
+      <Average label="Following" average={followAverage} count={followValues.length} />
     </View>
+  );
+}
+
+function Average({
+  label,
+  average,
+  count,
+}: {
+  label: string;
+  average: number | null;
+  count: number;
+}) {
+  const shown = average === null ? "–" : formatAverage(average);
+  return (
+    <View
+      style={styles.ratingCol}
+      accessible
+      accessibilityLabel={
+        average === null
+          ? `${label}: no ratings`
+          : `${label}: average ${shown} out of 10, ${counted(count, "rating")}`
+      }
+    >
+      <Text kind="label" tone="fg3">
+        {label}
+      </Text>
+      <Text kind="heading">{shown}</Text>
+      <Text kind="mono" tone="fg3">
+        {counted(count, "rating")}
+      </Text>
+    </View>
+  );
+}
+
+function DataFrom({ name, url }: { name: string; url: string }) {
+  return (
+    <Pressable
+      accessibilityRole="link"
+      hitSlop={10}
+      style={styles.credit}
+      onPress={() => void Linking.openURL(url)}
+    >
+      <Text kind="small" tone="fg3">
+        Data from {name}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -151,8 +174,15 @@ function WhereToWatch({ mediaId }: { mediaId: string }) {
   const trpc = useTRPC();
   const theme = useTheme();
   const streaming = useQuery(trpc.availability.streaming.queryOptions({ mediaId }));
+  if (streaming.isPending) return null;
   const offers = streaming.data?.offers;
-  if (!offers) return null;
+  if (!offers) {
+    return (
+      <Section title="Where to watch">
+        <Text tone="fg2">Couldn't check where to watch</Text>
+      </Section>
+    );
+  }
   const subs = offers.filter((offer) => offer.kind === "subscription");
   const mine = subs.filter((offer) => offer.included);
   if (subs.length === 0) return null;
@@ -171,17 +201,24 @@ function WhereToWatch({ mediaId }: { mediaId: string }) {
               },
             ]}
           >
-            <Text kind="small" style={{ color: offer.included ? theme.bg : theme.fg }}>
+            <Text
+              kind="small"
+              accessibilityLabel={
+                offer.included ? `${offer.service}, one of your subscriptions` : offer.service
+              }
+              style={{ color: offer.included ? theme.bg : theme.fg }}
+            >
               {offer.service}
             </Text>
           </View>
         ))}
       </View>
-      {mine.length === 0 && streaming.data?.subscriptionCount ? (
-        <Text kind="small" tone="fg3" style={{ marginTop: 6 }}>
-          Not on your subscriptions
+      {streaming.data && streaming.data.subscriptionCount > 0 && (
+        <Text kind="small" tone="fg2" style={styles.credit}>
+          {mine.length > 0 ? "Included with your subscriptions" : "Not on your subscriptions"}
         </Text>
-      ) : null}
+      )}
+      <DataFrom name="Watchmode" url="https://www.watchmode.com" />
     </Section>
   );
 }
@@ -191,6 +228,13 @@ function GamePrices({ mediaId }: { mediaId: string }) {
   const theme = useTheme();
   const prices = useQuery(trpc.availability.gamePrices.queryOptions({ mediaId }));
   const deals = prices.data?.deals;
+  if (prices.isError) {
+    return (
+      <Section title="PC prices">
+        <Text tone="fg2">Couldn't check prices</Text>
+      </Section>
+    );
+  }
   if (!deals || deals.length === 0) return null;
 
   return (
@@ -213,16 +257,12 @@ function GamePrices({ mediaId }: { mediaId: string }) {
           </Pressable>
         ))}
       </View>
+      <DataFrom name="IsThereAnyDeal" url="https://isthereanydeal.com" />
     </Section>
   );
 }
 
 const ALIKE_SHOWN = 6;
-const CROSS_REASONS = {
-  universe: "Same youniverse",
-  creator: "Same creator",
-  taste: "Similar taste",
-} as const;
 
 function MoreLikeThis({ mediaId }: { mediaId: string }) {
   const trpc = useTRPC();
@@ -245,11 +285,7 @@ function MoreLikeThis({ mediaId }: { mediaId: string }) {
             <TitleRow
               key={`${title.type}:${title.providerId}`}
               title={title}
-              note={
-                <Text kind="small" tone="fg3">
-                  {CROSS_REASONS[title.matchKind]}
-                </Text>
-              }
+              note={crossReason(title)}
             />
           ))}
         </Section>
@@ -262,6 +298,7 @@ const styles = StyleSheet.create({
   content: { padding: GUTTER, paddingBottom: 48, gap: 22 },
   art: { alignItems: "center" },
   head: { gap: 8 },
+  credit: { marginTop: 8, alignSelf: "flex-start" },
   overview: { gap: 8, alignItems: "flex-start" },
   ratingCard: {
     flexDirection: "row",

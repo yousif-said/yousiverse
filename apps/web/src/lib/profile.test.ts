@@ -1,28 +1,28 @@
 import { describe, expect, it } from "vitest";
 import {
-  averageLabel,
   histogramLabel,
   isProfilePeopleSide,
   isProfileTab,
   profilePath,
   profilePeoplePath,
-  profileTabPath,
   shownFrom,
 } from "./profile";
 
 describe("profilePath", () => {
   it("leads to a profile, with its library filtered when asked", () => {
     expect(profilePath("ada")).toBe("/u/ada");
-    expect(profilePath("ada", "game")).toBe("/u/ada?type=game");
-    expect(profilePath("ada", "movie", "finished")).toBe("/u/ada?type=movie&status=finished");
+    expect(profilePath("ada", { type: "game" })).toBe("/u/ada?type=game");
+    expect(profilePath("ada", { type: "movie", status: "finished" })).toBe(
+      "/u/ada?type=movie&status=finished",
+    );
   });
 });
 
-describe("profileTabPath", () => {
+describe("a tab of a profile", () => {
   it("keeps the library at the profile's own address and names every other tab", () => {
-    expect(profileTabPath("ada", "library")).toBe("/u/ada");
-    expect(profileTabPath("ada", "reviews")).toBe("/u/ada?tab=reviews");
-    expect(profileTabPath("ada", "reviews", 120)).toBe("/u/ada?tab=reviews&show=120");
+    expect(profilePath("ada", { tab: "library" })).toBe("/u/ada");
+    expect(profilePath("ada", { tab: "reviews" })).toBe("/u/ada?tab=reviews");
+    expect(profilePath("ada", { tab: "reviews", show: 120 })).toBe("/u/ada?tab=reviews&show=120");
   });
 });
 
@@ -58,14 +58,6 @@ describe("isProfileTab", () => {
     expect(isProfileTab("followers")).toBe(false);
     expect(isProfileTab(undefined)).toBe(false);
     expect(isProfileTab(["reviews"])).toBe(false);
-  });
-});
-
-describe("averageLabel", () => {
-  it("shows quarter points out of ten to one decimal, and a dash for no ratings", () => {
-    expect(averageLabel(33.5)).toBe("8.4");
-    expect(averageLabel(40)).toBe("10.0");
-    expect(averageLabel(null)).toBe("–");
   });
 });
 

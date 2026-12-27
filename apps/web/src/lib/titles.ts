@@ -34,7 +34,7 @@ export function ratioOf(title: Pick<TitleArt, "type" | "posterAspect">): number 
   }
 }
 
-type Tone = Pick<TitleArt, "artHue" | "artSaturation">;
+export type Tone = Pick<TitleArt, "artHue" | "artSaturation">;
 
 export function toneStyle(title: Tone | null | undefined): CSSProperties {
   if (!title || title.artHue == null) return {};

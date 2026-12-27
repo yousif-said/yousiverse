@@ -1,11 +1,11 @@
 import { errorReports } from "./error-reports";
 
-let reporter: Promise<typeof import("@sentry/nextjs")> | undefined;
+let reporter: Promise<typeof import("./error-client")> | undefined;
 
 function loadReporter() {
-  reporter ??= import("@sentry/nextjs").then((Sentry) => {
-    Sentry.init(errorReports);
-    return Sentry;
+  reporter ??= import("./error-client").then((client) => {
+    client.startClient();
+    return client;
   });
   return reporter;
 }
@@ -24,10 +24,10 @@ export function startErrorReports(): void {
   addEventListener("unhandledrejection", keepRejection);
 
   const start = async () => {
-    const Sentry = await loadReporter();
+    const { captureException } = await loadReporter();
     removeEventListener("error", keepError);
     removeEventListener("unhandledrejection", keepRejection);
-    for (const error of early) Sentry.captureException(error);
+    for (const error of early) captureException(error);
   };
   const whenIdle = () =>
     "requestIdleCallback" in window ? requestIdleCallback(start) : setTimeout(start, 1500);

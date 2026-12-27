@@ -5,6 +5,7 @@ import type { RouterOutputs } from "@yousiverse/api";
 import { Fragment, useState } from "react";
 import { byDay } from "@/components/together/by-day";
 import { Post } from "@/components/together/post";
+import { ShowMore } from "@/components/ui/show-more";
 import { agoLabel } from "@/lib/days";
 import { useTRPC } from "@/trpc/client";
 
@@ -51,20 +52,10 @@ export function OlderActivity({ initialCursor }: Props) {
           </ul>
         </Fragment>
       ))}
-      {cursor && (
-        <button
-          type="button"
-          className="btn btn--soft mt-6"
-          onClick={loadMore}
-          disabled={loading}
-          aria-busy={loading}
-        >
-          {loading ? "Loading…" : "Older activity"}
-        </button>
-      )}
+      {cursor && <ShowMore onClick={loadMore} loading={loading} />}
       {failed && (
         <p role="alert" className="error">
-          Couldn't load older activity. Try again.
+          Couldn't load more activity. Try again.
         </p>
       )}
     </>

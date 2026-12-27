@@ -2,7 +2,7 @@ import { cn } from "cn";
 import Link from "next/link";
 import { Thumb } from "@/components/media/artwork";
 import { Icon } from "@/components/ui/icon";
-import { removeAlertLabel, sentenceCase } from "@/lib/alerts";
+import { removeAlertLabel, shortOutcome } from "@/lib/alerts";
 import { agoLabel, dayOf, midSentence } from "@/lib/days";
 import { mediaPath } from "@/lib/media";
 import { type TitleArt, tonedClass, toneStyle } from "@/lib/titles";
@@ -41,7 +41,11 @@ export function CameCard({ alert, removable = false }: Props) {
           <Link href={href}>{title.title}</Link>
         </div>
         <div className="came__s">
-          {alert.outcome ? sentenceCase(alert.outcome) : "Available now"}
+          {alert.outcome
+            ? shortOutcome(alert.outcome)
+            : isPrice
+              ? "Price dropped"
+              : "Available now"}
           {when && (
             <>
               {" · "}
@@ -49,18 +53,11 @@ export function CameCard({ alert, removable = false }: Props) {
             </>
           )}
         </div>
-        {removable ? (
-          <div className="came__acts">
-            {open}
-            <RemoveAlertButton
-              alertId={alert.id}
-              label={removeAlertLabel(title.title, kind, null)}
-            />
-          </div>
-        ) : (
-          open
-        )}
+        {open}
       </div>
+      {removable && (
+        <RemoveAlertButton alertId={alert.id} label={removeAlertLabel(title.title, kind, null)} />
+      )}
     </div>
   );
 }

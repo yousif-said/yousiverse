@@ -1,6 +1,6 @@
-import { usToday } from "@yousiverse/api/dates";
+import { isAwaited, isUnreleased, usToday } from "@yousiverse/api/dates";
 
-export { usToday };
+export { isAwaited, isUnreleased, usToday };
 
 const asDate = (isoDate: string) => new Date(`${isoDate}T00:00:00Z`);
 const format = (isoDate: string, options: Intl.DateTimeFormatOptions) =>
@@ -12,10 +12,6 @@ export function dayOf(moment: Date): string {
 
 export function daysBetween(from: string, to: string): number {
   return Math.round((asDate(to).getTime() - asDate(from).getTime()) / 86_400_000);
-}
-
-export function isUnreleased(releaseDate: string | null | undefined, today = usToday()): boolean {
-  return Boolean(releaseDate && releaseDate > today);
 }
 
 export function shortDate(isoDate: string): string {

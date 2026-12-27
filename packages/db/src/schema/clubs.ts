@@ -106,7 +106,11 @@ export const clubThreads = pgTable(
     editedAt: timestamp({ withTimezone: true }),
     activeAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [index().on(table.clubId, table.activeAt), index().on(table.mediaId)],
+  (table) => [
+    index().on(table.clubId, table.activeAt),
+    index().on(table.mediaId),
+    index().on(table.authorId),
+  ],
 );
 
 export const clubReplies = pgTable(
@@ -116,10 +120,15 @@ export const clubReplies = pgTable(
     threadId: uuid()
       .notNull()
       .references(() => clubThreads.id, { onDelete: "cascade" }),
+    parentId: uuid().references((): AnyPgColumn => clubReplies.id, { onDelete: "cascade" }),
     authorId: text().references(() => users.id, { onDelete: "set null" }),
     body: text().notNull(),
     createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
     editedAt: timestamp({ withTimezone: true }),
   },
-  (table) => [index().on(table.threadId, table.createdAt)],
+  (table) => [
+    index().on(table.threadId, table.createdAt),
+    index().on(table.parentId),
+    index().on(table.authorId),
+  ],
 );

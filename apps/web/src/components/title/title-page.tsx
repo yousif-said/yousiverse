@@ -4,7 +4,7 @@ import { Ambient } from "@/components/ui/ambient";
 import { LinkTabs } from "@/components/ui/link-tabs";
 import { SectionHead } from "@/components/ui/section-head";
 import { UniverseStrip } from "@/components/universe/universe-strip";
-import { usToday } from "@/lib/days";
+import { isAwaited, isUnreleased } from "@/lib/days";
 import { statusLabel } from "@/lib/library";
 import { mediaPath } from "@/lib/media";
 import { ambientOf, type TitleArt, tonedClass, toneStyle } from "@/lib/titles";
@@ -26,9 +26,9 @@ import { WhereToWatch } from "./where-to-watch";
 export const NO_DATE = "TBA";
 
 const TABS = [
-  { tab: "overview", label: "Overview" },
-  { tab: "episodes", label: "Episodes" },
-  { tab: "related", label: "Related" },
+  { tab: "overview", label: "Overview", icon: "info" },
+  { tab: "episodes", label: "Episodes", icon: "list" },
+  { tab: "related", label: "Related", icon: "orbit" },
 ] as const;
 type Tab = (typeof TABS)[number]["tab"];
 
@@ -53,31 +53,35 @@ export function TitlePage({ title, meta, by, tagline, facts, tab, season }: Prop
   const asked = season === undefined ? tab : "episodes";
   const shown: Tab = tabs.find((each) => each.tab === asked)?.tab ?? "overview";
   const path = mediaPath(type, title.providerId);
-  const comingOn = title.releaseDate && title.releaseDate > usToday() ? title.releaseDate : null;
+  const awaited = isAwaited(title);
+  const comingOn = isUnreleased(title) ? title.releaseDate : null;
 
   return (
     <>
-      <Ambient src={ambientOf(title)} />
+      <Ambient src={ambientOf(title)} tone={title} />
       <TitleHero
         title={title}
         meta={meta.flatMap((item) => (item ? String(item) : []))}
         by={by || null}
         tagline={tagline || null}
         comingOn={comingOn}
+        awaited={awaited}
       />
       <div className={cn("tgrid", tonedClass(title))} style={toneStyle(title)}>
         <div className="tmain">
           <LinkTabs
             label="Parts of this page"
-            choices={tabs.map(({ tab: each, label }) => ({
+            className="tabs--parts"
+            choices={tabs.map(({ tab: each, label, icon }) => ({
               href: each === "overview" ? path : `${path}?tab=${each}`,
               label,
+              icon,
               current: each === shown,
             }))}
           />
           {shown === "overview" && (
             <>
-              {!comingOn && (
+              {!awaited && (
                 <RatingDraft>
                   <div className="verdict">
                     <RatingDial
@@ -138,26 +142,16 @@ export function TitlePage({ title, meta, by, tagline, facts, tab, season }: Prop
 }
 
 type HeroProps = Pick<Props, "title"> &
-  Pick<ComponentProps<typeof Hero>, "meta" | "by" | "tagline" | "comingOn">;
+  Pick<ComponentProps<typeof Hero>, "meta" | "by" | "tagline" | "comingOn" | "awaited">;
 
 async function TitleHero({ title, ...shown }: HeroProps) {
   const { mediaId } = title;
-  const target = { mediaId };
   const queryClient = getQueryClient();
-  const [summary, universe, entry] = await Promise.all([
-    queryClient.fetchQuery(trpc.ratings.summary.queryOptions({ target })),
+  const [universe, entry] = await Promise.all([
     getUniverseOf(mediaId),
     queryClient.fetchQuery(trpc.library.entry.queryOptions({ mediaId })),
   ]);
-  return (
-    <Hero
-      title={title}
-      {...shown}
-      universe={universe}
-      entry={entry}
-      rated={summary.mine !== null}
-    />
-  );
+  return <Hero title={title} {...shown} universe={universe} entry={entry} />;
 }
 
 async function Ratings({ mediaId }: { mediaId: string }) {

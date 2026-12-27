@@ -1,9 +1,9 @@
 import { TRPCError } from "@trpc/server";
 import type { Database } from "@yousiverse/db";
 import { clubReplies, clubThreads, reactions, reviewReplies } from "@yousiverse/db/schema";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
-import type { ReactionSubject } from "../reactions";
+import { findLikeNews, type ReactionSubject, toTheirWriting } from "../reactions";
 import { protectedProcedure, router } from "../trpc";
 import { isBlockedBetween } from "../visibility";
 import { requireMembership } from "./clubs";
@@ -63,7 +63,8 @@ export const reactionsRouter = router({
     )
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id;
-      if ((await writerOf(ctx.db, userId, input.kind, input.id)) === userId) {
+      const recipientId = await writerOf(ctx.db, userId, input.kind, input.id);
+      if (recipientId === userId) {
         throw new TRPCError({
           code: "BAD_REQUEST",
           message: "You can't like or dislike what you wrote",
@@ -77,9 +78,23 @@ export const reactionsRouter = router({
           .where(and(eq(reactions[column], input.id), eq(reactions.userId, userId)));
         return;
       }
+      // A choice that changes is news again; pressing the same one twice is not.
       await ctx.db
         .insert(reactions)
-        .values({ userId, [column]: input.id, liked })
-        .onConflictDoUpdate({ target: [reactions[column], reactions.userId], set: { liked } });
+        .values({ userId, recipientId, [column]: input.id, liked })
+        .onConflictDoUpdate({
+          target: [reactions[column], reactions.userId],
+          set: { liked, seenAt: null, createdAt: new Date() },
+          setWhere: ne(reactions.liked, liked),
+        });
     }),
+
+  news: protectedProcedure.query(({ ctx }) => findLikeNews(ctx.db, ctx.session.user.id)),
+
+  markSeen: protectedProcedure.mutation(async ({ ctx }) => {
+    await ctx.db
+      .update(reactions)
+      .set({ seenAt: new Date() })
+      .where(and(isNull(reactions.seenAt), toTheirWriting(ctx.session.user.id)));
+  }),
 });

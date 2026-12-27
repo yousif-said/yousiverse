@@ -1,9 +1,9 @@
+import { Score } from "@/components/media/score";
 import { StatusMenu } from "@/components/media/status-menu";
 import { Shelf, TitleCard, YearMeta } from "@/components/media/title-card";
 import { TitleNames } from "@/components/media/title-names";
 import { HideSuggestion } from "@/components/suggest/hide-suggestion";
 import { SectionHead } from "@/components/ui/section-head";
-import { formatRating } from "@/lib/format";
 import { getQueryClient, trpc } from "@/trpc/server";
 
 export async function BecauseYouRated() {
@@ -32,6 +32,7 @@ export async function BecauseYouRated() {
                       providerId={title.providerId}
                       title={title.title}
                       releaseDate={title.releaseDate}
+                      releaseYear={title.releaseYear}
                     />
                     <HideSuggestion title={title} />
                   </span>
@@ -57,9 +58,10 @@ export async function BecauseYouRated() {
         id="rec-h"
         title={
           <>
-            Because you rated <cite>{row.seed.title}</cite> {formatRating(row.seed.rating)}
+            Because you rated <cite>{row.seed.title}</cite>
           </>
         }
+        action={<Score value={row.seed.rating} />}
         more={{ href: "/recommendations", label: "For you" }}
       />
       <Shelf>
@@ -76,6 +78,7 @@ export async function BecauseYouRated() {
                     providerId={title.providerId}
                     title={title.title}
                     releaseDate={title.releaseDate}
+                    releaseYear={title.releaseYear}
                   />
                   <HideSuggestion title={title} />
                 </span>

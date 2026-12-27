@@ -1,6 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import { createTRPCOptionsProxy } from "@trpc/tanstack-react-query";
-import { appRouter, createTRPCContext } from "@yousiverse/api";
+import { appRouter, createTRPCContext, SUSPENDED_MESSAGE } from "@yousiverse/api";
 import { headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { after } from "next/server";
@@ -29,6 +29,7 @@ export async function orNotFound<Data>(
     if (error instanceof TRPCError && error.code === "UNAUTHORIZED") {
       redirect(`/sign-in?next=${encodeURIComponent(signInReturnTo)}`);
     }
+    if (error instanceof TRPCError && error.message === SUSPENDED_MESSAGE) redirect("/suspended");
     if (
       error instanceof TRPCError &&
       (error.code === "NOT_FOUND" || error.code === "BAD_REQUEST")

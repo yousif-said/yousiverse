@@ -6,55 +6,61 @@ import { FONT, useTheme } from "@/lib/theme";
 import { Text } from "./text";
 
 type Props = {
-  value: number;
+  /** Null until the person sets one: nothing is rated by leaving the control alone. */
+  value: number | null;
   onChange: (value: number) => void;
 };
 
 const STEP = 4;
+const FIRST_STOP = 28;
 
 export function RatingControl({ value, onChange }: Props) {
   const theme = useTheme();
   const [width, setWidth] = useState(0);
+  const nudge = (by: number) => onChange(value === null ? FIRST_STOP : nudged(value, by));
   const follow = (position: number) => onChange(ratingAt(position, width));
 
   return (
     <View style={styles.control}>
       <Text style={[styles.number, { color: theme.fg }]} accessible={false}>
-        {formatRating(value)}
+        {value === null ? "–" : formatRating(value)}
         <Text kind="mono" tone="fg3">
           {" "}
           / 10
         </Text>
       </Text>
       <View style={styles.line}>
-        <Step label="Lower by a quarter" sign="−" onPress={() => onChange(nudged(value, -1))} />
+        <Step label="Lower by a quarter" sign="−" onPress={() => nudge(-1)} />
         <View
           style={styles.track}
           pointerEvents="box-only"
           onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
           onStartShouldSetResponder={() => true}
           onMoveShouldSetResponder={() => true}
+          onResponderTerminationRequest={() => false}
           onResponderGrant={(event) => follow(event.nativeEvent.locationX)}
           onResponderMove={(event) => follow(event.nativeEvent.locationX)}
           accessible
           accessibilityRole="adjustable"
           accessibilityLabel="Your rating"
-          accessibilityValue={{ text: `${formatRating(value)} out of 10` }}
+          accessibilityValue={{
+            text: value === null ? "Not rated" : `${formatRating(value)} out of 10`,
+          }}
           accessibilityActions={[{ name: "increment" }, { name: "decrement" }]}
           onAccessibilityAction={(event) =>
-            onChange(nudged(value, event.nativeEvent.actionName === "increment" ? STEP : -STEP))
+            nudge(event.nativeEvent.actionName === "increment" ? STEP : -STEP)
           }
         >
           <View style={[styles.rail, { backgroundColor: theme.surface2 }]}>
             <View
               style={[
                 styles.fill,
-                { backgroundColor: theme.fg, width: `${(value / MAX_RATING) * 100}%` },
+                { backgroundColor: theme.fg, width: `${((value ?? 0) / MAX_RATING) * 100}%` },
               ]}
             />
           </View>
         </View>
-        <Step label="Raise by a quarter" sign="+" onPress={() => onChange(nudged(value, 1))} />
+        <Step label="Raise by a quarter" sign="+" onPress={() => nudge(1)} />
       </View>
     </View>
   );

@@ -5,7 +5,6 @@ export type TitleAlerts = RouterOutputs["alerts"]["forTitle"];
 export type Alert = TitleAlerts["alerts"][number];
 export type AlertKind = Alert["kind"];
 export type MyAlert = RouterOutputs["alerts"]["mine"]["alerts"][number];
-export type StoredPrice = NonNullable<MyAlert["price"]>;
 
 export function alertCondition(kind: AlertKind, targetCents: number | null): string {
   switch (kind) {
@@ -28,19 +27,6 @@ export function removeAlertLabel(
   return `Remove the alert on ${title} for when ${alertCondition(kind, targetCents)}`;
 }
 
-const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
-
-export function priceBarPositions(price: StoredPrice, targetCents: number) {
-  const start = Math.min(price.lowestCents ?? targetCents, targetCents) * 0.9;
-  const span = Math.max(1, Math.max(price.regularCents, price.nowCents) - start);
-  const at = (cents: number) => clamp(((cents - start) / span) * 100, 4, 96);
-  return {
-    now: at(price.nowCents),
-    target: at(targetCents),
-    lowest: price.lowestCents === null ? null : at(price.lowestCents),
-  };
-}
-
 export function parseDollars(text: string): number | null {
   const match = /^\$?\s*(\d{1,4})(?:\.(\d{1,2}))?$/.exec(text.trim());
   if (!match) return null;
@@ -48,6 +34,15 @@ export function parseDollars(text: string): number | null {
   return cents > 0 ? cents : null;
 }
 
-export function sentenceCase(text: string): string {
-  return text.charAt(0).toUpperCase() + text.slice(1);
+/** An alert's outcome as a card says it: "On Netflix", "$9.99 at Steam". */
+export function shortOutcome(outcome: string): string {
+  const said = outcome.replace(/^now /, "");
+  return said.charAt(0).toUpperCase() + said.slice(1);
+}
+
+/** What to call alerts that came through: a price that dropped is not something newly available. */
+export function cameThroughHeading(alerts: { kind: AlertKind }[]): string {
+  const drops = alerts.filter((alert) => alert.kind === "price_at_most").length;
+  if (drops === 0) return "Available now";
+  return drops === alerts.length ? "Price drops" : "Available now and price drops";
 }

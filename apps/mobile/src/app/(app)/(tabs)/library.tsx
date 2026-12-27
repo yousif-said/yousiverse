@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { formatRating, SHELF_ORDER, STATUS_LABELS } from "@yousiverse/api/words";
 import { useRouter } from "expo-router";
 import { useState } from "react";
@@ -8,7 +8,6 @@ import { Screen } from "@/components/screen";
 import { Section } from "@/components/section";
 import { Sheet } from "@/components/sheet";
 import { Empty, Failed, Loading } from "@/components/states";
-import { Text } from "@/components/text";
 import { TitleRow } from "@/components/title-row";
 import { useTRPC } from "@/lib/api";
 import type { MediaType } from "@/lib/titles";
@@ -23,7 +22,8 @@ const TYPES: { value: MediaType | undefined; label: string }[] = [
 
 const SORTS = [
   { value: "recent", label: "Recent" },
-  { value: "rating", label: "Rating" },
+  { value: "rating", label: "Highest rated" },
+  { value: "lowest", label: "Lowest rated" },
   { value: "title", label: "A–Z" },
 ] as const;
 
@@ -37,7 +37,12 @@ export default function Library() {
   const [sortOpen, setSortOpen] = useState(false);
   const [perStatus, setPerStatus] = useState(60);
 
-  const library = useQuery(trpc.library.list.queryOptions({ type, sort, perStatus }));
+  const library = useQuery(
+    trpc.library.list.queryOptions(
+      { type, sort, perStatus },
+      { placeholderData: keepPreviousData },
+    ),
+  );
 
   if (library.isPending) return <Loading />;
   if (library.isError) {
@@ -53,7 +58,7 @@ export default function Library() {
   const sortLabel = SORTS.find((option) => option.value === sort)?.label ?? "Recent";
 
   return (
-    <Screen title="Library" refreshing={library.isRefetching} onRefresh={() => library.refetch()}>
+    <Screen title="Library" onRefresh={() => library.refetch()}>
       {total === 0 ? (
         <Empty title="Your library is empty">
           <Button
@@ -94,13 +99,8 @@ export default function Library() {
                     <TitleRow
                       key={entry.mediaId}
                       title={entry}
-                      note={
-                        entry.rating != null && (
-                          <Text kind="mono" tone="fg2">
-                            Rated {formatRating(entry.rating)}
-                          </Text>
-                        )
-                      }
+                      note={entry.rating != null ? `Rated ${formatRating(entry.rating)}` : null}
+                      figures
                     />
                   ))}
                   {more.includes(status) && (

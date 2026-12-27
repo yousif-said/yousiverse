@@ -97,7 +97,7 @@ export function CreatorSearchGrid({ items }: { items: CreatorItem[] }) {
                     name={creator.name}
                     picture={creator.photoUrl}
                     title={creator.name}
-                    size={72}
+                    size={64}
                   />
                   <span className="min-w-0">
                     <span className="row__title block">{creator.name}</span>

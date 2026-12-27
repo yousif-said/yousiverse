@@ -44,6 +44,13 @@ test("makes a list, fills it from title pages, shares it, then hides and deletes
   await expect(titles.first()).toContainText("Hades");
   await expect(titles.last()).toContainText("The Matrix");
 
+  const moved = page.waitForResponse(/lists\.reorder/);
+  await page.getByRole("button", { name: "Move The Matrix, number 2" }).press("ArrowUp");
+  await moved;
+  await expect(titles.first()).toContainText("The Matrix");
+  await page.reload();
+  await expect(titles.first()).toContainText("The Matrix");
+
   const visitor = await browser.newPage();
   await signIn(visitor);
   await visitor.goto(listUrl);
@@ -63,7 +70,7 @@ test("makes a list, fills it from title pages, shares it, then hides and deletes
     .getByRole("group", { name: "Who can see it" })
     .getByRole("button", { name: "Only you" })
     .click();
-  await page.getByRole("button", { name: "Save changes" }).click();
+  await editor.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Saturday picks" })).toBeVisible();
   await expect(page.getByText("Your list")).toBeVisible();
   await expect(page.getByRole("main").locator(".chip", { hasText: "Only you" })).toBeVisible();

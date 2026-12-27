@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { CalendarDay } from "@/components/find/calendar-day";
 import { MonthGrid } from "@/components/find/month-grid";
 import { CalendarSkeleton } from "@/components/states/page-skeletons";
-import { LinkTabs } from "@/components/ui/link-tabs";
+import { MediumPills } from "@/components/ui/link-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { byWeek, calendarPath, monthGrids } from "@/lib/calendar";
 import { getMarks } from "@/lib/marks";
@@ -40,8 +40,7 @@ async function Calendar({ type }: { type: Exclude<MediaType, "book"> | undefined
   return (
     <div className="page">
       <PageHeader title="Calendar" lede="Next 90 days from your library (US dates)" />
-      <LinkTabs
-        label="Filter by type"
+      <MediumPills
         choices={[
           {
             href: calendarPath(),
@@ -75,13 +74,7 @@ async function Calendar({ type }: { type: Exclude<MediaType, "book"> | undefined
                 </h2>
               </div>
               {days.map((day) => (
-                <CalendarDay
-                  key={day.date}
-                  day={day}
-                  today={today}
-                  statuses={marks.status}
-                  ratings={marks.rating}
-                />
+                <CalendarDay key={day.date} day={day} today={today} statuses={marks.status} />
               ))}
             </section>
           ))}

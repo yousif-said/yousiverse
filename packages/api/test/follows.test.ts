@@ -315,6 +315,20 @@ describe("profiles.search", () => {
     });
   });
 
+  it("counts friends, following, and followers, and lists friends alone when asked", async () => {
+    const ada = await signedInAs("Ada");
+    const grace = await signedInAs("Grace");
+    const linus = await signedInAs("Linus");
+    await signedInAs("Marie");
+    await ada.caller.follows.follow({ username: "grace" });
+    await ada.caller.follows.follow({ username: "marie" });
+    await grace.caller.follows.follow({ username: "ada" });
+    await linus.caller.follows.follow({ username: "ada" });
+
+    expect(await ada.caller.follows.counts()).toEqual({ friends: 1, following: 2, followers: 2 });
+    expect(await ada.caller.follows.mine({ friends: true })).toMatchObject([{ username: "grace" }]);
+  });
+
   it("returns as many followers as are asked for", async () => {
     const ada = await signedInAs("Ada");
     for (const name of ["Grace", "Linus", "Marie"]) {

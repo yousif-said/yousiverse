@@ -2,29 +2,23 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LinkForm } from "@/components/review/link-form";
-import { PairTitle } from "@/components/review/pair-title";
 import { RemoveLinkButton } from "@/components/review/remove-link-button";
-import { ReviewKeys } from "@/components/review/review-keys";
-import {
-  approvingDoes,
-  QUEUE_RELATIONS,
-  queueOrder,
-  type Side,
-  sideLabel,
-  youniverseOf,
-} from "@/components/review/sides";
-import { SuggestionCard } from "@/components/review/suggestion-card";
+import { byTitle, type Side, sideLabel } from "@/components/review/sides";
 import { SuggestionFinder } from "@/components/review/suggestion-finder";
-import { Icon } from "@/components/ui/icon";
+import { SuggestionGroup } from "@/components/review/suggestion-group";
+import { LinkTabs } from "@/components/ui/link-tabs";
 import { Crumb, PageHeader } from "@/components/ui/page-header";
 import { SectionHead } from "@/components/ui/section-head";
-import { pluralize } from "@/lib/format";
 import { LINK_PHRASES } from "@/lib/links";
 import { mediaPath } from "@/lib/media";
 import { requireSession } from "@/lib/session";
 import { getQueryClient, trpc } from "@/trpc/server";
 
-export const metadata: Metadata = { title: "Franchise links" };
+export const metadata: Metadata = { title: "Youniverse links" };
+
+const VIEWS = ["waiting", "add", "verified"] as const;
+type View = (typeof VIEWS)[number];
+const isView = (value: unknown): value is View => VIEWS.includes(value as View);
 
 function TitleLink({ side }: { side: Side }) {
   return (
@@ -34,130 +28,114 @@ function TitleLink({ side }: { side: Side }) {
   );
 }
 
-export default async function FranchiseLinksPage() {
+async function Waiting() {
+  const { pending, pendingCount, uncheckedTitles } = await getQueryClient().fetchQuery(
+    trpc.links.suggestions.queryOptions(),
+  );
+  return (
+    <>
+      {pending.length === 0 && (
+        <div className="empty">
+          <p>No suggestions waiting</p>
+        </div>
+      )}
+      {byTitle(pending).map(({ key, suggestions }) => (
+        <SuggestionGroup key={key} suggestions={suggestions} />
+      ))}
+      {pendingCount > pending.length && (
+        <p className="hint mt-4">
+          Showing the first {pending.length}. More appear as you review these.
+        </p>
+      )}
+      <section className="section" aria-labelledby="find-h">
+        <SectionHead
+          id="find-h"
+          title="Find suggestions"
+          sub="Looks up titles on Wikidata, which can contain errors"
+        />
+        <SuggestionFinder uncheckedTitles={uncheckedTitles} />
+      </section>
+    </>
+  );
+}
+
+async function Verified() {
+  const verified = await getQueryClient().fetchQuery(trpc.links.verified.queryOptions());
+  return (
+    <section aria-labelledby="verified-h">
+      <SectionHead
+        id="verified-h"
+        title="Recently verified"
+        sub="Removing a link takes it off both titles' pages"
+      />
+      {verified.length > 0 ? (
+        <ul>
+          {verified.map((link) => {
+            const phrase = LINK_PHRASES[link.kind];
+            return (
+              <li key={link.id} className="kv">
+                <div className="min-w-0">
+                  <TitleLink side={link.from} /> {phrase} <TitleLink side={link.to} />
+                </div>
+                <RemoveLinkButton
+                  linkId={link.id}
+                  summary={`${sideLabel(link.from)} ${phrase} ${sideLabel(link.to)}`}
+                />
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <div className="empty">
+          <p>No verified links yet</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+export default async function YouniverseLinksPage({ searchParams }: PageProps<"/admin/links">) {
+  const asked = (await searchParams).view;
+  const view = isView(asked) ? asked : "waiting";
   await requireSession("/admin/links");
   const queryClient = getQueryClient();
   if (!(await queryClient.fetchQuery(trpc.links.canReview.queryOptions()))) notFound();
-
-  const [{ pending, pendingCount, uncheckedTitles }, verified] = await Promise.all([
-    queryClient.fetchQuery(trpc.links.suggestions.queryOptions()),
-    queryClient.fetchQuery(trpc.links.verified.queryOptions()),
-  ]);
+  const { pendingCount } = await queryClient.fetchQuery(trpc.links.suggestions.queryOptions());
 
   return (
     <div className="page page--narrow">
       <Crumb href="/admin">Moderation</Crumb>
       <PageHeader
-        title="Franchise links"
-        eyebrow={
-          <span className="label">
-            <Icon name="shield" size="sm" /> Reviewers only
-          </span>
-        }
-        lede="Suggestions come from Wikidata and stay hidden until a reviewer approves them. A rejected suggestion is not raised again."
-        actions={
-          <a className="btn btn--soft" href="#by-hand">
-            <Icon name="link" />
-            Link two titles
-          </a>
-        }
+        title="Youniverse links"
+        lede="A suggestion stays hidden until a reviewer approves it. A rejected one is not raised again."
       />
-
-      <section aria-labelledby="queue-h">
-        <SectionHead
-          id="queue-h"
-          title={`${pluralize(pendingCount, "suggestion")} waiting`}
-          action={
-            <span className="hint">
-              <span className="kbd">A</span> approve &nbsp; <span className="kbd">R</span> reject
-            </span>
-          }
-        />
-        {pending.length > 0 ? (
-          <ReviewKeys>
-            {pending.map((suggestion) => {
-              const [first, second] = queueOrder(suggestion);
-              const relation = QUEUE_RELATIONS[suggestion.kind];
-              return (
-                <SuggestionCard
-                  key={suggestion.id}
-                  suggestionId={suggestion.id}
-                  summary={`${sideLabel(first)} ${relation} ${sideLabel(second)}`}
-                >
-                  <p className="pair__of">
-                    <Icon name="orbit" size="sm" />
-                    <b>{youniverseOf(suggestion)}</b>
-                    <span>{approvingDoes(suggestion)}</span>
-                  </p>
-                  <PairTitle side={first} />
-                  <div className="pair__rel">
-                    <Icon name="arrow-r" />
-                    <span>{relation}</span>
-                  </div>
-                  <PairTitle side={second} />
-                </SuggestionCard>
-              );
-            })}
-          </ReviewKeys>
-        ) : (
-          <div className="empty">
-            <p>No pending links. New suggestions appear as titles are searched.</p>
-          </div>
+      <LinkTabs
+        label="Youniverse links"
+        choices={[
+          {
+            href: "/admin/links",
+            label: "Waiting",
+            current: view === "waiting",
+            count: pendingCount,
+          },
+          { href: "/admin/links?view=add", label: "Link two titles", current: view === "add" },
+          { href: "/admin/links?view=verified", label: "Verified", current: view === "verified" },
+        ]}
+      />
+      <div className="section--tight">
+        {view === "waiting" && <Waiting />}
+        {view === "verified" && <Verified />}
+        {view === "add" && (
+          <section aria-labelledby="by-hand-h">
+            <SectionHead
+              id="by-hand-h"
+              title="Link two titles yourself"
+              sub="Open each title's page and copy its URL from the browser"
+            />
+            <LinkForm />
+          </section>
         )}
-        {pendingCount > pending.length && (
-          <p className="hint mt-4">
-            Showing the first {pending.length}. More appear as you review these.
-          </p>
-        )}
-      </section>
-
-      <section className="section" aria-labelledby="find-h">
-        <SectionHead
-          id="find-h"
-          title="Find suggestions"
-          sub="Wikidata can contain errors. Check each title before approving."
-        />
-        <SuggestionFinder uncheckedTitles={uncheckedTitles} />
-      </section>
-
-      <section className="section" id="by-hand" aria-labelledby="by-hand-h">
-        <SectionHead
-          id="by-hand-h"
-          title="Link two titles yourself"
-          sub="Open each title's page and copy its URL from the browser"
-        />
-        <LinkForm />
-      </section>
-
-      <section className="section" aria-labelledby="verified-h">
-        <SectionHead
-          id="verified-h"
-          title="Recently verified"
-          sub="Removing a link takes it off both titles' pages"
-        />
-        {verified.length > 0 ? (
-          <ul>
-            {verified.map((link) => {
-              const phrase = LINK_PHRASES[link.kind];
-              return (
-                <li key={link.id} className="kv">
-                  <div className="min-w-0">
-                    <TitleLink side={link.from} /> {phrase} <TitleLink side={link.to} />
-                  </div>
-                  <RemoveLinkButton
-                    linkId={link.id}
-                    summary={`${sideLabel(link.from)} ${phrase} ${sideLabel(link.to)}`}
-                  />
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <div className="empty">
-            <p>No verified links yet</p>
-          </div>
-        )}
-      </section>
+      </div>
     </div>
   );
 }

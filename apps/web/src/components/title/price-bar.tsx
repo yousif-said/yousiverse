@@ -1,7 +1,11 @@
 import { cn } from "cn";
-import { anchor } from "@/components/alerts/price-bar";
 import { formatPrice } from "@/lib/format";
 import { priceScale } from "./offers-prices";
+
+function anchor(position: number): string | undefined {
+  if (position < 34) return "pricebar__pt--start";
+  return position > 66 ? "pricebar__pt--end" : undefined;
+}
 
 type Props = {
   nowCents: number;
@@ -9,8 +13,6 @@ type Props = {
   lowestEverCents: number | null;
   targetCents: number | null;
 };
-
-const ABOVE_THE_LINE = { top: -13, flexDirection: "column-reverse" } as const;
 
 export function PriceBar({ nowCents, regularCents, lowestEverCents, targetCents }: Props) {
   if (lowestEverCents === null && targetCents === null) return null;
@@ -31,15 +33,15 @@ export function PriceBar({ nowCents, regularCents, lowestEverCents, targetCents 
         )}
         {targetCents !== null ? (
           <span
-            className={point(targetCents, "goal")}
-            style={{ left: at(targetCents), ...ABOVE_THE_LINE }}
+            className={point(targetCents, "goal pricebar__pt--above")}
+            style={{ left: at(targetCents) }}
           >
             Your alert {formatPrice(targetCents)}
           </span>
         ) : (
           <span
-            className={point(nowCents, "now")}
-            style={{ left: at(nowCents), ...ABOVE_THE_LINE }}
+            className={point(nowCents, "now pricebar__pt--above")}
+            style={{ left: at(nowCents) }}
           >
             Now {formatPrice(nowCents)}
           </span>

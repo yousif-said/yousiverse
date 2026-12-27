@@ -38,7 +38,7 @@ export function ReplyComposer({ threadId, username, name, picture }: Props) {
       <Avatar username={username} name={name} picture={picture} size={40} />
       <div className="min-w-0 flex-1">
         <label className="sr-only" htmlFor={id}>
-          Your reply
+          Your message
         </label>
         <textarea
           id={id}
@@ -50,7 +50,7 @@ export function ReplyComposer({ threadId, username, name, picture }: Props) {
         />
         {failed && (
           <p className="error" role="alert">
-            Couldn't post your reply. Try again.
+            Couldn't post your message. Try again.
           </p>
         )}
         <div className="composer__bar">
@@ -59,7 +59,7 @@ export function ReplyComposer({ threadId, username, name, picture }: Props) {
             type="submit"
             disabled={reply.isPending}
           >
-            Reply
+            Post
           </button>
         </div>
       </div>

@@ -1,13 +1,19 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { Dialog, DialogContent, DialogFooter, DialogTitle } from "@yousiverse/ui/components/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogTitle,
+} from "@yousiverse/ui/components/dialog";
 import { cn } from "cn";
 import { useId, useState } from "react";
 import { beforeFirstSave } from "@/components/ui/first-save";
 import { toast } from "@/components/ui/toast";
 import { formatRating } from "@/lib/format";
-import { statusLabel } from "@/lib/library";
+import { type LibraryStatus, statusLabel } from "@/lib/library";
 import type { MediaType } from "@/lib/media";
 import { useTRPC } from "@/trpc/client";
 import { RatingScale } from "./rating-scale";
@@ -21,32 +27,33 @@ type FinishTarget = {
   title: string;
 };
 
+/** The two statuses a title can be rated and reviewed in. */
+export type Verdictable = Extract<LibraryStatus, "finished" | "dropped">;
+
 type Props = {
-  title: FinishTarget | null;
+  title: FinishTarget;
+  status: Verdictable;
   onClose: (finished: boolean, mediaId?: string) => void;
 };
 
-export function FinishDialog({ title, onClose }: Props) {
+export function FinishDialog({ title, status, onClose }: Props) {
   const trpc = useTRPC();
   const reviewId = useId();
   const [rating, setRating] = useState<number | null>(null);
+  const [body, setBody] = useState("");
   const [failed, setFailed] = useState(false);
   const ensure = useMutation(trpc.library.ensure.mutationOptions());
   const finish = useMutation(trpc.library.save.mutationOptions());
   const review = useMutation(trpc.reviews.save.mutationOptions());
   const busy = ensure.isPending || finish.isPending || review.isPending;
-  const done = title ? statusLabel("finished", title.type).toLowerCase() : "";
-
-  function close(finished: boolean, mediaId?: string) {
-    setRating(null);
-    setFailed(false);
-    onClose(finished, mediaId);
-  }
+  const done = statusLabel(status, title.type).toLowerCase();
+  const optional = status === "dropped";
+  const words = body.trim();
+  const unrated = rating === null && (!optional || words !== "");
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!title || rating === null) return;
-    const body = String(new FormData(event.currentTarget).get("review")).trim();
+    if (unrated) return;
     if (!(await beforeFirstSave())) return;
     setFailed(false);
     let id: string | null = title.mediaId ?? null;
@@ -58,31 +65,31 @@ export function FinishDialog({ title, onClose }: Props) {
         setFailed(true);
         return;
       }
-      await finish.mutateAsync({ mediaId: id, status: "finished", rating });
-      if (body) await review.mutateAsync({ target: { mediaId: id }, body });
+      await finish.mutateAsync({ mediaId: id, status, rating: rating ?? undefined });
+      if (words) await review.mutateAsync({ target: { mediaId: id }, body: words });
     } catch {
       setFailed(true);
       return;
     }
     toast(
       <>
-        <cite>{title.title}</cite>: {done}, rated {formatRating(rating)}
+        <cite>{title.title}</cite>: {done}
+        {rating !== null && `, rated ${formatRating(rating)}`}
       </>,
     );
-    close(true, id);
+    onClose(true, id);
   }
 
   return (
-    <Dialog open={title !== null} onOpenChange={(open) => !open && close(false)}>
+    <Dialog open onOpenChange={(open) => !open && onClose(false)}>
       <DialogContent>
         <form onSubmit={submit} className="contents">
           <div>
-            <DialogTitle>Rate to mark as {done}</DialogTitle>
-            {title && (
-              <p className="hint mt-1">
-                <cite>{title.title}</cite>
-              </p>
-            )}
+            <DialogTitle>{optional ? "Rate it anyway?" : `Rate to mark as ${done}`}</DialogTitle>
+            <DialogDescription>
+              <cite>{title.title}</cite>
+              {optional && ": a rating and a review are both optional"}
+            </DialogDescription>
           </div>
           <div className="finish">
             <div className={cn("dial__num", rating === null && "is-empty")}>
@@ -97,10 +104,11 @@ export function FinishDialog({ title, onClose }: Props) {
             <textarea
               className="textarea"
               id={reviewId}
-              name="review"
+              value={body}
               maxLength={MAX_REVIEW_LENGTH}
-              style={{ minHeight: 84 }}
+              onChange={(event) => setBody(event.target.value)}
             />
+            {optional && unrated && <p className="hint">Rate it to post a review</p>}
           </div>
           {failed && (
             <p role="alert" className="error">
@@ -108,11 +116,11 @@ export function FinishDialog({ title, onClose }: Props) {
             </p>
           )}
           <DialogFooter>
-            <button type="button" className="btn btn--ghost" onClick={() => close(false)}>
+            <button type="button" className="btn btn--ghost" onClick={() => onClose(false)}>
               Cancel
             </button>
-            <button type="submit" className="btn btn--primary" disabled={rating === null || busy}>
-              Save and mark as {done}
+            <button type="submit" className="btn btn--primary" disabled={unrated || busy}>
+              Save
             </button>
           </DialogFooter>
         </form>
