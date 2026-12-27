@@ -1,6 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import * as WebBrowser from "expo-web-browser";
-import { Share, StyleSheet } from "react-native";
+import { Share } from "react-native";
 import { Button } from "@/components/button";
 import { DeleteAccount, SignOut } from "@/components/leaving-account";
 import { Card, Row } from "@/components/row";
@@ -9,6 +8,7 @@ import { Section } from "@/components/section";
 import { Text } from "@/components/text";
 import { useTRPC } from "@/lib/api";
 import { API_URL } from "@/lib/config";
+import { openWeb, openWebSignedIn } from "@/lib/open-web";
 
 const PAGES = [
   { label: "Lists", href: "/lists" },
@@ -32,7 +32,6 @@ export default function You() {
 
   const username = shell.data?.username;
   const share = () => Share.share({ url: `${API_URL}/u/${username}` }).catch(() => undefined);
-  const openWeb = (path: string) => void WebBrowser.openBrowserAsync(`${API_URL}${path}`);
 
   return (
     <Screen title={shell.data?.name || "You"}>
@@ -50,18 +49,15 @@ export default function You() {
       <Section title="On the web">
         <Card>
           {WEB_LINKS.map(({ label, path }) => (
-            <Row key={path} name={label} end="↗" onPress={() => openWeb(path)} />
+            <Row key={path} name={label} end="↗" onPress={() => void openWebSignedIn(path)} />
           ))}
         </Card>
-        <Text kind="small" tone="fg3" style={styles.hint}>
-          The first time, sign in there with the same email
-        </Text>
       </Section>
       <Section title="About">
         <Card>
           <Row name="Credits" end="›" href="/credits" />
           {LEGAL_LINKS.map(({ label, path }) => (
-            <Row key={path} name={label} end="↗" onPress={() => openWeb(path)} />
+            <Row key={path} name={label} end="↗" onPress={() => void openWeb(path)} />
           ))}
         </Card>
       </Section>
@@ -70,5 +66,3 @@ export default function You() {
     </Screen>
   );
 }
-
-const styles = StyleSheet.create({ hint: { marginTop: 8 } });

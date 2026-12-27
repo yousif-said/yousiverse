@@ -1,6 +1,5 @@
-import * as WebBrowser from "expo-web-browser";
 import { View } from "react-native";
-import { API_URL } from "@/lib/config";
+import { openWebSignedIn } from "@/lib/open-web";
 import { useTheme } from "@/lib/theme";
 import { Button } from "./button";
 import { DeleteAccount, SignOut } from "./leaving-account";
@@ -19,14 +18,10 @@ export function Suspended({ onRefresh }: { onRefresh: () => Promise<unknown> }) 
         </Text>
         <Section title="Your data">
           <Text tone="fg2">
-            It is still yours to keep or delete. Downloading it is done on the website, where you
-            sign in with the same email.
+            It is still yours to keep or delete. Downloading it is done on the website.
           </Text>
         </Section>
-        <Button
-          label="Open the website"
-          onPress={() => void WebBrowser.openBrowserAsync(`${API_URL}/suspended`)}
-        />
+        <Button label="Open the website" onPress={() => void openWebSignedIn("/suspended")} />
         <SignOut />
         <DeleteAccount />
       </Screen>

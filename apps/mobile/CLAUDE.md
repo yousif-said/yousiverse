@@ -20,7 +20,7 @@ The iPhone app, built with Expo (SDK 58) and Expo Router. iOS only for now (`pla
 - **Freshness:** a `Screen` asks again for whatever is out of date when it is looked at again, as does the whole app when it is opened again or comes back online (`src/lib/api.tsx`). `onRefresh` is only for a pull.
 - **News is seen when it is looked at:** Notifications marks a kind as seen through `useSeen`, which waits until the tab is in front.
 - **Today** is the US day (`usToday` in `src/lib/days.ts`), never the phone's.
-- **Links to the web** open in a browser that does not share the app's session. Build a screen in the app rather than link to a page from a notification.
+- **Links to the web** open in a browser that does not share the app's session, so a page that needs an account is opened with `openWebSignedIn` (`src/lib/open-web.ts`), which carries the sign-in; `openWeb` is for the rest. Build a screen in the app rather than link to a page from a notification.
 - **A suspended account:** `home.shell` answers FORBIDDEN for nobody else, so the app shows `Suspended` for it and nothing more.
 - **Accessibility:** every control has a role and a label that names what it acts on. A row that opens something is read as one thing, so a control of its own goes under it (`TitleRow`'s `below`), where VoiceOver can reach it. The rating can be changed with VoiceOver (it is an `adjustable`).
 

@@ -235,9 +235,6 @@ export function LibraryActions({ mediaId, type, awaited }: Props) {
           }}
         />
       )}
-      {status && (
-        <Button label="Remove from library" disabled={working} onPress={() => void takeOut()} />
-      )}
       {notice && (
         <View style={styles.notice}>
           <Text kind="small" tone="fg2" style={styles.noticeWords}>

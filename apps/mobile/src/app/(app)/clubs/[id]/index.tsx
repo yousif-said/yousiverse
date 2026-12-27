@@ -50,7 +50,7 @@ export default function ClubScreen() {
   return (
     <Screen title={name} pushed onRefresh={refresh}>
       <Text kind="mono" tone="fg2">
-        {counted(memberCount, "member")} · {access === "public" ? "Public" : "Invite only"}
+        {counted(memberCount, "member")} · {access === "public" ? "Public" : "Private"}
       </Text>
       {description && <Text tone="fg2">{description}</Text>}
       {canJoin && (
