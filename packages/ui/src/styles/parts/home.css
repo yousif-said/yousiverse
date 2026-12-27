@@ -1,11 +1,4 @@
 @layer components {
-  /* The faint line Library draws between its shelves, between Home's sections too. */
-  .home > .section ~ .section {
-    margin-top: 30px;
-    padding-top: 30px;
-    border-top: 1px solid var(--line);
-  }
-
   .duo--balanced {
     align-items: start;
     gap: 24px;

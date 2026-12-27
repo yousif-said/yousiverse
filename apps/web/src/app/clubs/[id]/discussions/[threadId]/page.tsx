@@ -1,3 +1,4 @@
+import type { RouterOutputs } from "@yousiverse/api";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -8,6 +9,7 @@ import { ReportButton } from "@/components/safety/report-button";
 import { getMe } from "@/components/shell/viewer";
 import { DeletePostButton } from "@/components/together/delete-post-button";
 import { EditPostButton } from "@/components/together/edit-post-button";
+import { MessageReplies } from "@/components/together/message-replies";
 import { ReplyComposer } from "@/components/together/reply-composer";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
@@ -35,6 +37,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: `${thread.title} · ${thread.club.name}` };
 }
 
+type Reply = RouterOutputs["discussions"]["get"]["replies"][number];
+
 type MessageProps = {
   author: string | null;
   authorName: string | null;
@@ -43,7 +47,7 @@ type MessageProps = {
   edited: boolean;
   body: string;
   first?: boolean;
-  reactions?: React.ReactNode;
+  actions?: React.ReactNode;
   children?: React.ReactNode;
 };
 
@@ -55,7 +59,7 @@ function Message({
   edited,
   body,
   first,
-  reactions,
+  actions,
   children,
 }: MessageProps) {
   return (
@@ -74,18 +78,85 @@ function Message({
             {edited && " · edited"}
           </span>
           {first && <span className="chip">OP</span>}
-          <span className="ml-auto flex gap-2">{children}</span>
+          <span className="ml-auto flex gap-2">{actions}</span>
         </div>
         <p className="msg__body">{body}</p>
-        {reactions && <div className="msg__foot">{reactions}</div>}
+        {children}
       </div>
     </li>
+  );
+}
+
+function ReplyActions({ reply, answered }: { reply: Reply; answered?: boolean }) {
+  return (
+    <>
+      {reply.canEdit && <EditPostButton kind="reply" id={reply.id} body={reply.body} />}
+      {reply.canRemove && (
+        <DeletePostButton kind="reply" id={reply.id} author={reply.author} answered={answered} />
+      )}
+      {!reply.mine && (
+        <ReportButton
+          about={{
+            subject: "post",
+            postId: reply.id,
+            author: reply.authorName ?? reply.author ?? "A Yousiverse member",
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+function ReplyReactions({ reply }: { reply: Reply }) {
+  return (
+    <Reactions
+      kind="post"
+      id={reply.id}
+      likes={reply.likes}
+      dislikes={reply.dislikes}
+      liked={reply.liked}
+      mine={reply.mine}
+    />
+  );
+}
+
+function NestedReplies({ replies, canReact }: { replies: Reply[]; canReact: boolean }) {
+  if (replies.length === 0) return null;
+  return (
+    <ul className="replies__list">
+      {replies.map((reply) => (
+        <li key={reply.id} className="reply">
+          <Avatar
+            username={reply.author}
+            name={reply.authorName}
+            picture={reply.authorPicture}
+            size={28}
+            linked
+          />
+          <div className="min-w-0">
+            <div className="reply__who">
+              <MemberName username={reply.author} />
+              <span className="review__when">
+                {agoLabel(dayOf(new Date(reply.createdAt)))}
+                {reply.editedAt !== null && " · edited"}
+              </span>
+            </div>
+            <p className="reply__body">{reply.body}</p>
+            <div className="reply__acts">
+              {canReact && <ReplyReactions reply={reply} />}
+              <ReplyActions reply={reply} />
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
 
 export default async function DiscussionPage({ params }: Props) {
   const [thread, viewer] = await Promise.all([getThread(params), getMe()]);
   const started = midSentence(agoLabel(dayOf(new Date(thread.createdAt))));
+  const messages = thread.replies.filter((reply) => reply.parentId === null);
 
   return (
     <div className="page page--narrow">
@@ -111,8 +182,29 @@ export default async function DiscussionPage({ params }: Props) {
           edited={thread.editedAt !== null}
           body={thread.body}
           first
-          reactions={
-            thread.isMember && (
+          actions={
+            <>
+              {thread.canEdit && (
+                <EditPostButton
+                  kind="discussion"
+                  id={thread.id}
+                  title={thread.title}
+                  body={thread.body}
+                />
+              )}
+              {thread.canRemove && (
+                <DeletePostButton kind="discussion" id={thread.id} clubId={thread.club.id} />
+              )}
+              {!thread.mine && (
+                <ReportButton
+                  about={{ subject: "discussion", threadId: thread.id, name: thread.title }}
+                />
+              )}
+            </>
+          }
+        >
+          {thread.isMember && (
+            <div className="msg__foot">
               <Reactions
                 kind="discussion"
                 id={thread.id}
@@ -121,63 +213,38 @@ export default async function DiscussionPage({ params }: Props) {
                 liked={thread.liked}
                 mine={thread.mine}
               />
-            )
-          }
-        >
-          {thread.canEdit && (
-            <EditPostButton
-              kind="discussion"
-              id={thread.id}
-              title={thread.title}
-              body={thread.body}
-            />
-          )}
-          {thread.canRemove && (
-            <DeletePostButton kind="discussion" id={thread.id} clubId={thread.club.id} />
-          )}
-          {!thread.mine && (
-            <ReportButton
-              about={{ subject: "discussion", threadId: thread.id, name: thread.title }}
-            />
+            </div>
           )}
         </Message>
-        {thread.replies.map((reply) => (
-          <Message
-            key={reply.id}
-            author={reply.author}
-            authorName={reply.authorName}
-            authorPicture={reply.authorPicture}
-            at={reply.createdAt}
-            edited={reply.editedAt !== null}
-            body={reply.body}
-            reactions={
-              thread.isMember && (
-                <Reactions
-                  kind="post"
-                  id={reply.id}
-                  likes={reply.likes}
-                  dislikes={reply.dislikes}
-                  liked={reply.liked}
-                  mine={reply.mine}
-                />
-              )
-            }
-          >
-            {reply.canEdit && <EditPostButton kind="reply" id={reply.id} body={reply.body} />}
-            {reply.canRemove && (
-              <DeletePostButton kind="reply" id={reply.id} author={reply.author} />
-            )}
-            {!reply.mine && (
-              <ReportButton
-                about={{
-                  subject: "post",
-                  postId: reply.id,
-                  author: reply.authorName ?? reply.author ?? "A Yousiverse member",
-                }}
-              />
-            )}
-          </Message>
-        ))}
+        {messages.map((message) => {
+          const replies = thread.replies.filter((reply) => reply.parentId === message.id);
+          const nested = <NestedReplies replies={replies} canReact={thread.isMember} />;
+          return (
+            <Message
+              key={message.id}
+              author={message.author}
+              authorName={message.authorName}
+              authorPicture={message.authorPicture}
+              at={message.createdAt}
+              edited={message.editedAt !== null}
+              body={message.body}
+              actions={<ReplyActions reply={message} answered={replies.length > 0} />}
+            >
+              {thread.isMember ? (
+                <MessageReplies
+                  threadId={thread.id}
+                  messageId={message.id}
+                  author={message.author}
+                  reactions={<ReplyReactions reply={message} />}
+                >
+                  {nested}
+                </MessageReplies>
+              ) : (
+                nested
+              )}
+            </Message>
+          );
+        })}
       </ol>
       {thread.isMember ? (
         <div className="thread-composer">

@@ -15,7 +15,7 @@ describe("questionBefore", () => {
     expect(questionBefore("finished", null, "movie", reviewed)?.body).toBe(
       "Your rating and review will be deleted too.",
     );
-    expect(questionBefore("finished", "in_progress", "book", rated)?.body).toBe(
+    expect(questionBefore("finished", "want", "book", rated)?.body).toBe(
       "Your rating will be deleted too.",
     );
   });
@@ -31,6 +31,15 @@ describe("questionBefore", () => {
     expect(questionBefore("finished", "dropped", "tv", reviewed)?.body).toBe(
       "Your rating and review will stay.",
     );
+  });
+
+  it("says the rating and review stay when a finished title is gone back to", () => {
+    expect(questionBefore("finished", "in_progress", "book", reviewed)).toEqual({
+      title: "Change to “Reading”?",
+      body: "Your rating and review will stay.",
+      confirm: "Change",
+    });
+    expect(questionBefore("dropped", "in_progress", "movie", rated)).toBeNull();
   });
 
   it("treats a rated title they didn't finish the same way", () => {

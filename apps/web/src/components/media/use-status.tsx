@@ -25,6 +25,8 @@ type Title = {
 
 const codeOf = (error: unknown) => (error as { data?: { code?: string } }).data?.code;
 
+export const PRESS_AGAIN = "Press again to remove it from your library";
+
 /** Changes a title's status, from a card or from its own page, with the same questions either way. */
 export function useStatus({ mediaId, type, providerId, title, status: stored }: Title) {
   const trpc = useTRPC();
@@ -155,5 +157,5 @@ export function useStatus({ mediaId, type, providerId, title, status: stored }: 
     />
   );
 
-  return { status, busy, choose, takeOut, dialog };
+  return { status, busy, choose, dialog };
 }

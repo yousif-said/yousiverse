@@ -7,13 +7,17 @@ export type ClubAccess = Club["access"];
 
 type AccessInfo = {
   label: string;
-  choice: string;
+  hint: string;
   icon: IconName;
 };
 
 export const ACCESS: Record<ClubAccess, AccessInfo> = {
-  public: { label: "Public", choice: "Anyone", icon: "globe" },
-  invite_only: { label: "Invite only", choice: "Invite link only", icon: "lock" },
+  public: { label: "Public", hint: "Any user can find it and join", icon: "globe" },
+  invite_only: {
+    label: "Private",
+    hint: "Only members and people they invite can see it",
+    icon: "lock",
+  },
 };
 
 export const CLUB_ACCESS_LEVELS = Object.keys(ACCESS) as ClubAccess[];

@@ -170,7 +170,7 @@ export function ReorderRows({ listId, rows, rest }: Props) {
                   );
                 }}
               >
-                <Icon name="grip" size="sm" />
+                <Icon name="grip" />
               </button>
               <span className="rank__n">{index + 1}</span>
               {row.about}

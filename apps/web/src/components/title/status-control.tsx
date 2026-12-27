@@ -11,7 +11,7 @@ import {
 } from "@yousiverse/ui/components/dropdown-menu";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useStatus } from "@/components/media/use-status";
+import { PRESS_AGAIN, useStatus } from "@/components/media/use-status";
 import { useUsualVisibility } from "@/components/ui/first-save";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
@@ -33,7 +33,7 @@ export function StatusControl({ mediaId, type, title, entry, unreleased, childre
   const trpc = useTRPC();
   const router = useRouter();
   const usual = useUsualVisibility();
-  const { status, busy, choose, takeOut, dialog } = useStatus({
+  const { status, busy, choose, dialog } = useStatus({
     mediaId,
     type,
     title,
@@ -71,6 +71,7 @@ export function StatusControl({ mediaId, type, title, entry, unreleased, childre
             key={option}
             type="button"
             aria-pressed={status === option}
+            title={status === option ? PRESS_AGAIN : undefined}
             disabled={busy}
             onClick={() => void choose(option)}
           >
@@ -82,44 +83,33 @@ export function StatusControl({ mediaId, type, title, entry, unreleased, childre
       <div className="hero__more">
         {children}
         {status && (
-          <>
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                className="btn btn--ghost btn--sm hero__vis"
-                aria-label={`Who can see this in your library: ${VISIBILITY[visibility].label}`}
-              >
-                <Icon name={VISIBILITY[visibility].icon} size="sm" />
-                {VISIBILITY[visibility].label}
-                <Icon name="chev-d" size="sm" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start">
-                <DropdownMenuLabel>Who can see this in your library</DropdownMenuLabel>
-                <DropdownMenuRadioGroup
-                  value={visibility}
-                  onValueChange={(value) => {
-                    if (isVisibility(value)) void showTo(value);
-                  }}
-                >
-                  {VISIBILITIES.map((option) => (
-                    <DropdownMenuRadioItem key={option} value={option}>
-                      <Icon name={VISIBILITY[option].icon} />
-                      {VISIBILITY[option].label}
-                      {option === visibility && <Icon name="check" />}
-                    </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuRadioGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
-            <button
-              type="button"
-              className="btn btn--ghost btn--sm"
-              aria-label="Remove from your library"
-              disabled={busy}
-              onClick={() => void takeOut()}
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              className="btn btn--ghost btn--sm hero__vis"
+              aria-label={`Who can see this in your library: ${VISIBILITY[visibility].label}`}
             >
-              Remove
-            </button>
-          </>
+              <Icon name={VISIBILITY[visibility].icon} size="sm" />
+              {VISIBILITY[visibility].label}
+              <Icon name="chev-d" size="sm" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuLabel>Who can see this in your library</DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                value={visibility}
+                onValueChange={(value) => {
+                  if (isVisibility(value)) void showTo(value);
+                }}
+              >
+                {VISIBILITIES.map((option) => (
+                  <DropdownMenuRadioItem key={option} value={option}>
+                    <Icon name={VISIBILITY[option].icon} />
+                    {VISIBILITY[option].label}
+                    {option === visibility && <Icon name="check" />}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
       </div>
       {dialog}

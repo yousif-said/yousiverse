@@ -3,11 +3,9 @@
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@yousiverse/ui/components/dropdown-menu";
 import { Icon } from "@/components/ui/icon";
@@ -20,7 +18,7 @@ import {
   statusLabel,
 } from "@/lib/library";
 import type { MediaType } from "@/lib/media";
-import { useStatus } from "./use-status";
+import { PRESS_AGAIN, useStatus } from "./use-status";
 
 type Props = {
   mediaId?: string;
@@ -43,7 +41,7 @@ export function StatusMenu({
   releaseYear,
   variant = "card",
 }: Props) {
-  const { status, busy, choose, takeOut, dialog } = useStatus({
+  const { status, busy, choose, dialog } = useStatus({
     mediaId,
     type,
     providerId,
@@ -82,22 +80,17 @@ export function StatusMenu({
             }}
           >
             {statusesFor(isAwaited({ type, releaseDate, releaseYear }), status).map((option) => (
-              <DropdownMenuRadioItem key={option} value={option}>
+              <DropdownMenuRadioItem
+                key={option}
+                value={option}
+                title={option === status ? PRESS_AGAIN : undefined}
+              >
                 <Icon name={STATUS_ICONS[option]} />
                 {statusLabel(option, type)}
                 {option === status && <Icon name="check" />}
               </DropdownMenuRadioItem>
             ))}
           </DropdownMenuRadioGroup>
-          {status && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => void takeOut()}>
-                <Icon name="trash" />
-                Remove from library
-              </DropdownMenuItem>
-            </>
-          )}
         </DropdownMenuContent>
       </DropdownMenu>
       {dialog}

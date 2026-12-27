@@ -34,6 +34,11 @@
   .tmain > .tabs {
     margin-bottom: -20px;
   }
+  .tmain > :is(section, .verdict) + section {
+    margin-top: -20px;
+    padding-top: 36px;
+    border-top: var(--rule);
+  }
   .hero__more {
     flex-basis: 100%;
     display: flex;

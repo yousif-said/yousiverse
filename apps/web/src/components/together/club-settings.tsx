@@ -118,7 +118,7 @@ export function ClubSettings({ club, inviteLink }: Props) {
             />
             <span className="hint">
               {club.access === "invite_only"
-                ? "Anyone with the link can see and join the club."
+                ? "The club is private. Anyone with this link can join it."
                 : "The club is public and can be viewed without the link."}
             </span>
             <button

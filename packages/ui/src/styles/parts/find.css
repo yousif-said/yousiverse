@@ -218,6 +218,23 @@
     min-height: 36px;
     padding: 5px 14px;
   }
+  .choose .n {
+    font: 500 var(--fs-note) / 1 var(--mono);
+    color: var(--fg-3);
+  }
+  @media (max-width: 760px) {
+    .choose--media {
+      position: relative;
+      flex-wrap: nowrap;
+      margin-inline: -16px;
+      padding-inline: 16px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .choose--media .choose__one {
+      flex: none;
+    }
+  }
 
   .creators {
     display: grid;
@@ -599,6 +616,18 @@
     display: flex;
     align-items: center;
     gap: 6px;
+    margin-left: auto;
+  }
+  .fy-row__actions .sh__more {
+    margin-right: 10px;
+  }
+  @media (max-width: 760px) {
+    .fy-row__actions:has(.sh__more) {
+      width: 100%;
+    }
+    .fy-row__actions .sh__more {
+      margin-right: auto;
+    }
   }
 
   .creator-spot {

@@ -179,9 +179,13 @@
       --art-h: 190px;
     }
     .tabs--parts :is(button, a) {
-      flex: 1;
+      flex: 1 0 auto;
       min-width: 0;
-      padding: 0 10px;
+      padding: 0 9px;
+      font-size: var(--fs-body);
+    }
+    .tabs--parts {
+      gap: 0;
     }
     .hero__tag {
       font-size: var(--fs-lead);
@@ -425,7 +429,8 @@
 
   @supports (animation-timeline: scroll()) {
     .seg,
-    .tabs {
+    .tabs,
+    .choose--media {
       animation: more-this-way linear both;
       animation-timeline: scroll(self inline);
     }

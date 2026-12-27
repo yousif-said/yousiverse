@@ -6,7 +6,7 @@ import { StatusMenu } from "@/components/media/status-menu";
 import { TitleCard, Wall } from "@/components/media/title-card";
 import { TitleRow } from "@/components/media/title-row";
 import { Avatar } from "@/components/ui/avatar";
-import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
+import { LinkSegmented, MediumPills } from "@/components/ui/link-tabs";
 import { Crumb } from "@/components/ui/page-header";
 import { ShowMore } from "@/components/ui/show-more";
 import { SortMenu } from "@/components/ui/sort-menu";
@@ -166,8 +166,7 @@ export function CreatorPage({ creator, type, role, sort, view, show }: Props) {
       ) : (
         <>
           {media.length > 1 && (
-            <LinkTabs
-              label="Medium"
+            <MediumPills
               choices={[
                 {
                   href: href(undefined, chosenRole),

@@ -9,7 +9,7 @@ import { useTRPC } from "@/trpc/client";
 
 type Props =
   | { kind: "discussion"; id: string; clubId: string }
-  | { kind: "reply"; id: string; author: string | null };
+  | { kind: "reply"; id: string; author: string | null; answered?: boolean };
 
 export function DeletePostButton(props: Props) {
   const trpc = useTRPC();
@@ -21,7 +21,9 @@ export function DeletePostButton(props: Props) {
     const title =
       props.kind === "discussion"
         ? "Delete this discussion and all its replies?"
-        : "Delete this reply?";
+        : props.answered
+          ? "Delete this message and the replies under it?"
+          : "Delete this message?";
     if (!(await confirmAction({ title, body: "This can't be undone.", confirm: "Delete" }))) {
       return;
     }
@@ -32,7 +34,7 @@ export function DeletePostButton(props: Props) {
       } else {
         await removeReply.mutateAsync({ id: props.id });
       }
-      toast(props.kind === "discussion" ? "Discussion deleted" : "Reply deleted");
+      toast(props.kind === "discussion" ? "Discussion deleted" : "Message deleted");
       router.refresh();
     } catch {
       toast("Couldn't delete it. Try again.", { failed: true });
@@ -48,7 +50,7 @@ export function DeletePostButton(props: Props) {
       aria-label={
         props.kind === "discussion"
           ? "Delete this discussion"
-          : `Delete the reply by ${props.author ?? "a Yousiverse member"}`
+          : `Delete the message by ${props.author ?? "a Yousiverse member"}`
       }
     >
       Delete

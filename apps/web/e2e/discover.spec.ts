@@ -22,7 +22,7 @@ test("shows what is trending and acclaimed, narrowed by medium and genre", async
   ).toBeVisible();
 
   await page
-    .getByRole("navigation", { name: "Medium" })
+    .getByRole("navigation", { name: "Filter by medium" })
     .getByRole("link", { name: "Movies" })
     .click();
   await expect(page).toHaveURL("/discover?type=movie");

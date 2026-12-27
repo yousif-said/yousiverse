@@ -2,18 +2,18 @@ import type { Page } from "@playwright/test";
 import { chooseUsername, confirm, rate, signIn } from "./session";
 import { expect, test } from "./test";
 
-async function startClub(page: Page, name: string, covers: string[], inviteOnly = false) {
+async function startClub(page: Page, name: string, covers: string[], isPrivate = false) {
   await page.getByRole("button", { name: "Start a club" }).click();
   const dialog = page.getByRole("dialog", { name: "Start a club" });
   await dialog.getByLabel("Name").fill(name);
   for (const kind of covers) {
     await dialog.getByRole("button", { name: kind, exact: true }).click();
   }
-  await dialog.getByRole("button", { name: inviteOnly ? "Invite link only" : "Anyone" }).click();
+  await dialog.getByRole("button", { name: isPrivate ? "Private" : "Public", exact: true }).click();
   return dialog;
 }
 
-test("starts an invite-only club that only people with its link can see and join", async ({
+test("starts a private club that only people with its link can see and join", async ({
   page,
   browser,
 }) => {
@@ -34,7 +34,7 @@ test("starts an invite-only club that only people with its link can see and join
   await expect(page).toHaveURL(/\/clubs\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { level: 1, name: clubName })).toBeVisible();
   const head = page.getByRole("main");
-  await expect(head.getByText("Invite only", { exact: true }).first()).toBeVisible();
+  await expect(head.getByText("Private", { exact: true }).first()).toBeVisible();
   await expect(head.getByText("Movies", { exact: true })).toBeVisible();
   await expect(head.getByText("TV", { exact: true })).toBeVisible();
   await expect(head.getByText("1 member · Admin: you")).toBeVisible();
@@ -251,13 +251,13 @@ test("members discuss in a club: start a discussion, reply, and delete", async (
     .getByRole("region", { name: "Discussions" })
     .getByRole("link", { name: "Chapter one" })
     .click();
-  await guest.getByLabel("Your reply").fill("Unsettling, in a good way.");
-  await guest.getByRole("button", { name: "Reply", exact: true }).click();
+  await guest.getByLabel("Your message").fill("Unsettling, in a good way.");
+  await guest.getByRole("button", { name: "Post", exact: true }).click();
   await expect(guest.getByText("1 reply")).toBeVisible();
   await expect(guest.getByText("Unsettling, in a good way.")).toBeVisible();
-  await guest.getByRole("button", { name: "Edit your reply" }).click();
-  const editing = guest.getByRole("dialog", { name: "Edit reply" });
-  await editing.getByLabel("Your reply").fill("Unsettling, in the best way.");
+  await guest.getByRole("button", { name: "Edit your message" }).click();
+  const editing = guest.getByRole("dialog", { name: "Edit message" });
+  await editing.getByLabel("Your message").fill("Unsettling, in the best way.");
   const edited = guest.waitForResponse(/discussions\.editReply/);
   await editing.getByRole("button", { name: "Save" }).click();
   await edited;
@@ -266,14 +266,20 @@ test("members discuss in a club: start a discussion, reply, and delete", async (
   await expect(guest.getByRole("button", { name: "Edit this discussion" })).toHaveCount(0);
   await expect(guest.getByRole("button", { name: "Delete this discussion" })).toHaveCount(0);
   await expect(
-    guest.getByRole("button", { name: `Delete the reply by talk_guest_${stamp}` }),
+    guest.getByRole("button", { name: `Delete the message by talk_guest_${stamp}` }),
   ).toBeVisible();
   await guest.close();
 
   await page.goto(clubUrl);
   await expect(discussions.getByText(`talk_host_${stamp} ·`)).toContainText("last reply");
   await discussions.getByRole("link", { name: "Chapter one" }).click();
-  await page.getByRole("button", { name: `Delete the reply by talk_guest_${stamp}` }).click();
+  const message = page.getByRole("listitem").filter({ hasText: "Unsettling, in the best way." });
+  await message.getByRole("button", { name: `Reply to talk_guest_${stamp}` }).click();
+  await message.getByLabel(`Your reply to talk_guest_${stamp}`).fill("How so?");
+  await message.getByRole("button", { name: "Reply", exact: true }).click();
+  await expect(message.getByRole("listitem").filter({ hasText: "How so?" })).toBeVisible();
+  await expect(page.getByText("2 replies")).toBeVisible();
+  await page.getByRole("button", { name: `Delete the message by talk_guest_${stamp}` }).click();
   await confirm(page, "Delete");
   await expect(page.getByText("0 replies")).toBeVisible();
   await page.getByRole("button", { name: "Delete this discussion" }).click();

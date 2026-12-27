@@ -20,15 +20,15 @@ export function ClubMembership({ club, isMember, invite }: Props) {
   const router = useRouter();
   const join = useMutation(trpc.clubs.join.mutationOptions());
   const leave = useMutation(trpc.clubs.leave.mutationOptions());
-  const inviteOnly = club.access === "invite_only";
+  const isPrivate = club.access === "invite_only";
 
   async function change() {
     if (
       isMember &&
-      inviteOnly &&
+      isPrivate &&
       !(await confirmAction({
         title: `Leave ${club.name}?`,
-        body: "It is invite only, so you would need a new invite to come back.",
+        body: "It is private, so you would need a new invite to come back.",
         confirm: "Leave",
       }))
     ) {
@@ -38,7 +38,7 @@ export function ClubMembership({ club, isMember, invite }: Props) {
       if (isMember) {
         await leave.mutateAsync({ id: club.id });
         toast(`You left ${club.name}`);
-        if (inviteOnly) router.push("/clubs");
+        if (isPrivate) router.push("/clubs");
       } else {
         await join.mutateAsync({ id: club.id, invite });
         toast(`You joined ${club.name}`);

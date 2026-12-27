@@ -15,7 +15,7 @@ import { ReorderRows } from "@/components/together/list-reorder";
 import { Ambient } from "@/components/ui/ambient";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
-import { LinkTabs } from "@/components/ui/link-tabs";
+import { MediumPills } from "@/components/ui/link-tabs";
 import { Crumb, PageHeader } from "@/components/ui/page-header";
 import { ShowMore } from "@/components/ui/show-more";
 import { SortMenu } from "@/components/ui/sort-menu";
@@ -223,8 +223,7 @@ export default async function ListPage({ params, searchParams }: Props) {
         </div>
 
         {held.length > 1 && (
-          <LinkTabs
-            label="Filter by medium"
+          <MediumPills
             className="section--tight"
             choices={[
               {

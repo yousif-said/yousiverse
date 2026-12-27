@@ -13,11 +13,10 @@ const RELEASE_WORDS: Record<MediaType, string> = {
   book: "Out",
 };
 
-function waitingFor({ kind, targetCents }: MyAlert): string {
-  if (kind === "on_my_subscriptions") return "Not on your subscriptions yet";
-  if (kind === "streamable") return "Not streaming yet";
-  return targetCents === null ? "Price drop" : `Alert at ${formatPrice(targetCents)}`;
-}
+const WAITING_WORDS: Partial<Record<MyAlert["kind"], string>> = {
+  on_my_subscriptions: "Not on your subscriptions yet",
+  streamable: "Not streaming yet",
+};
 
 function comingOn({ title }: MyAlert): string | null {
   const today = usToday();
@@ -29,7 +28,7 @@ function comingOn({ title }: MyAlert): string | null {
 
 export function WaitingRow({ alert }: { alert: MyAlert }) {
   const { title, kind, targetCents, price } = alert;
-  const coming = comingOn(alert);
+  const about = [WAITING_WORDS[kind], comingOn(alert)].filter(Boolean).join(" · ");
 
   return (
     <li className="alert-card">
@@ -38,11 +37,21 @@ export function WaitingRow({ alert }: { alert: MyAlert }) {
         <Link className="row__title block truncate" href={mediaPath(title.type, title.providerId)}>
           {title.title}
         </Link>
-        <div className="row__sub">
-          {[waitingFor(alert), price && `now ${formatPrice(price.nowCents)}`, coming]
-            .filter(Boolean)
-            .join(" · ")}
-        </div>
+        {about && <div className="row__sub">{about}</div>}
+        {kind === "price_at_most" && (
+          <dl className="alert-prices">
+            {price && (
+              <div>
+                <dt>Price now</dt>
+                <dd>{formatPrice(price.nowCents)}</dd>
+              </div>
+            )}
+            <div>
+              <dt>Alert me at</dt>
+              <dd>{targetCents === null ? "Any drop" : `${formatPrice(targetCents)} or less`}</dd>
+            </div>
+          </dl>
+        )}
       </div>
       <RemoveAlertButton
         alertId={alert.id}

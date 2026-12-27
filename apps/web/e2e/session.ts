@@ -119,6 +119,8 @@ export async function openReviews(page: Page): Promise<void> {
 export async function finish(page: Page, word: string, quartersUnderTen = 8): Promise<void> {
   await page.getByRole("button", { name: word, exact: true }).click();
   const dialog = page.getByRole("dialog");
+  // The page has a dial of its own, which is the one found until the dialog opens.
+  await expect(dialog).toBeVisible();
   await setDial(page, quartersUnderTen);
   const stored = page.waitForResponse(/library\.save/);
   await dialog.getByRole("button", { name: "Save", exact: true }).click();

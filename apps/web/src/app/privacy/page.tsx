@@ -27,7 +27,7 @@ const SEEN = [
   "A poster used as your picture names its title, even when your library is private",
   "Each library entry, review, and list: everyone, friends only, or only you, as you choose",
   "Your ratings count in the averages everyone sees, without your name. A rating of a title you keep private is left out",
-  "A public club’s members, picks, and discussions: everyone, even outside the club. An invite-only club’s: its members",
+  "A public club’s members, picks, and discussions: everyone, even outside the club. A private club’s: its members",
   "A reply under a review: everyone who can read that review",
   "A like or dislike: only how many there are, never who gave them",
   "A title you recommend, and your note: the friend you sent it to",

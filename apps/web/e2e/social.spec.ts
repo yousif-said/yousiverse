@@ -123,7 +123,7 @@ test("a club's admin sets its current pick, which leads the club's page", async 
   const form = page.getByRole("dialog", { name: "Start a club" });
   await form.getByLabel("Name").fill(`Now Showing ${stamp}`);
   await form.getByRole("button", { name: "Movies", exact: true }).click();
-  await form.getByRole("button", { name: "Anyone" }).click();
+  await form.getByRole("button", { name: "Public", exact: true }).click();
   await form.getByRole("button", { name: "Start club" }).click();
   await expect(page).toHaveURL(/\/clubs\/[0-9a-f-]{36}$/);
   const clubUrl = page.url();
@@ -143,6 +143,7 @@ test("a club's admin sets its current pick, which leads the club's page", async 
     /clubs\.setCurrentPick/,
     page.getByRole("button", { name: "Make The Matrix the current pick" }).click(),
   );
+  await expect(page.getByRole("article").getByText("Current pick")).toBeVisible();
   await page.goto(clubUrl);
   const current = page.getByRole("region", { name: "Current pick" });
   await expect(current.getByRole("link", { name: "The Matrix", exact: true })).toBeVisible();

@@ -46,7 +46,7 @@ function Place({ where }: { where: Reported["where"] }) {
     );
   }
   if (!club) return null;
-  if (club.access === "invite_only") return <>in {club.name}, an invite-only club</>;
+  if (club.access === "invite_only") return <>in {club.name}, a private club</>;
   return (
     <>
       in{" "}

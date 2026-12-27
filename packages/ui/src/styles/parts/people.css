@@ -137,6 +137,20 @@
     min-width: 0;
   }
 
+  .alert-prices {
+    display: flex;
+    gap: 20px;
+    margin-top: 8px;
+  }
+  .alert-prices dt {
+    color: var(--fg-3);
+    font-size: var(--fs-note);
+  }
+  .alert-prices dd {
+    font: 600 var(--fs-ui) / 1.4 var(--mono);
+    white-space: nowrap;
+  }
+
   .reply-groups {
     display: flex;
     flex-direction: column;

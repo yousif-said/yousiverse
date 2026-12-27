@@ -273,9 +273,22 @@
     min-width: 0;
   }
   .card__art {
+    position: relative;
     width: 100%;
     height: var(--art-h);
     flex: none;
+  }
+  .card__tag {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    padding: 4px 8px;
+    border-radius: var(--r-xs);
+    background: var(--fg);
+    color: var(--on-fg);
+    font-size: var(--fs-note);
+    font-weight: 600;
+    pointer-events: none;
   }
   .card .art {
     width: 100%;

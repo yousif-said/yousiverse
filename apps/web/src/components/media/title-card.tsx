@@ -11,6 +11,8 @@ type Props = {
   meta?: React.ReactNode;
   why?: React.ReactNode;
   status?: LibraryStatus | null;
+  /** What sets this one apart from the titles around it, over its artwork. */
+  tag?: string;
 };
 
 export function YearMeta({ title }: { title: TitleArt }) {
@@ -22,12 +24,13 @@ export function YearMeta({ title }: { title: TitleArt }) {
   );
 }
 
-export function TitleCard({ title, meta, why, status }: Props) {
+export function TitleCard({ title, meta, why, status, tag }: Props) {
   const isShow = title.type === "tv";
   return (
     <article className="card" style={{ "--ratio": ratioOf(title) } as CSSProperties}>
       <div className="card__art">
         <Artwork title={title} status={status} decorative={!isShow} />
+        {tag && <span className="card__tag">{tag}</span>}
       </div>
       <div className="card__body">
         {!isShow && (

@@ -160,14 +160,14 @@
   .nav__label {
     margin-top: 12px;
     padding: 14px 11px 7px;
-    border-top: 1px solid var(--line-mid);
+    border-top: var(--rule);
     color: var(--fg-2);
   }
 
   .nav__rule {
     margin: 0 0 7px;
     border: 0;
-    border-top: 1px solid var(--line-mid);
+    border-top: var(--rule);
   }
   .nav__dot {
     width: 18px;
@@ -380,7 +380,7 @@
   }
   .foot p {
     padding-top: 20px;
-    border-top: 1px solid var(--line);
+    border-top: var(--rule);
     text-align: center;
   }
 }

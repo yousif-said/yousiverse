@@ -3,7 +3,6 @@ import { Medium } from "@/components/media/medium";
 import { StatusMenu } from "@/components/media/status-menu";
 import { TitleRow } from "@/components/media/title-row";
 import { type CalendarDay as Day, dayOfMonth, entryDetail, shortWeekday } from "@/lib/calendar";
-import { untilLabel } from "@/lib/days";
 import type { LibraryStatus } from "@/lib/library";
 
 type Props = {
@@ -36,18 +35,15 @@ export function CalendarDay({ day, today, statuses }: Props) {
                 </>
               }
               end={
-                <>
-                  <span className="chip chip--line">{untilLabel(day.date, today)}</span>
-                  <StatusMenu
-                    mediaId={title.mediaId}
-                    type={title.type}
-                    title={title.title}
-                    releaseDate={title.releaseDate}
-                    releaseYear={title.releaseYear}
-                    status={status}
-                    variant="button"
-                  />
-                </>
+                <StatusMenu
+                  mediaId={title.mediaId}
+                  type={title.type}
+                  title={title.title}
+                  releaseDate={title.releaseDate}
+                  releaseYear={title.releaseYear}
+                  status={status}
+                  variant="button"
+                />
               }
             />
           );

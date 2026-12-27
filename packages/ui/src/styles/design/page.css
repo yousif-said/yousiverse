@@ -149,10 +149,15 @@
     margin-top: 4px;
   }
 
-  /* A line under a section's heading, across the page. A box of its own, and the Library's
-     status groups, are already set apart. */
-  .sh:not(:is(.lgroup, .panel, .home-panel, .fy-studio) .sh) {
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--line-mid);
+  /* One line under each whole section, midway to the next. A box of its own already ends. */
+  :is(section, .section):not(.panel, .fy-studio)
+    + :is(.section, .lgroup, .cal__week):not(.panel, .fy-studio, .empty, .note, :has(> .tabs)) {
+    margin-top: 36px;
+    padding-top: 36px;
+    border-top: var(--rule);
+  }
+  /* A shelf keeps room under it for its cards' shadows, which would push the line down. */
+  :is(section, .fy-row__body):not(.panel, .fy-studio) > .shelf-wrap:last-child {
+    margin-bottom: -20px;
   }
 }

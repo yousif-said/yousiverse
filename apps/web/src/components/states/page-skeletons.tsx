@@ -4,6 +4,7 @@ import {
   HeaderBones,
   LoadingPage,
   PanelBones,
+  PillBones,
   RowBones,
   ShelfBones,
   TabsBones,
@@ -14,7 +15,7 @@ export function LibrarySkeleton() {
   return (
     <LoadingPage>
       <HeaderBones lede={false} />
-      <TabsBones />
+      <PillBones />
       <div className="toolbar">
         <Bone as="seg" width={380} />
         <Bone as="seg" width={120} />
@@ -33,7 +34,7 @@ export function CalendarSkeleton() {
   return (
     <LoadingPage>
       <HeaderBones />
-      <TabsBones count={4} />
+      <PillBones count={4} />
       <div className="cal section--tight">
         <div>
           <div className="cal__weekhead">

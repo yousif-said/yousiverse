@@ -35,6 +35,7 @@
   --surface-2: rgba(19, 19, 22, 0.075);
   --surface-3: rgba(19, 19, 22, 0.13);
   --line: rgba(19, 19, 22, 0.1);
+  --rule: 1.5px solid var(--line-strong);
   --line-mid: rgba(19, 19, 22, 0.15);
   --line-strong: rgba(19, 19, 22, 0.22);
   --fg: #131316;

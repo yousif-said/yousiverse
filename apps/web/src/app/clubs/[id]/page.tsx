@@ -29,7 +29,7 @@ import { StartDiscussionButton } from "@/components/together/start-discussion-bu
 import { Ambient } from "@/components/ui/ambient";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
-import { LinkTabs } from "@/components/ui/link-tabs";
+import { LinkTabs, MediumPills } from "@/components/ui/link-tabs";
 import { Crumb, PageHeader } from "@/components/ui/page-header";
 import { SectionHead } from "@/components/ui/section-head";
 import { ShowMore } from "@/components/ui/show-more";
@@ -174,7 +174,7 @@ export default async function ClubPage(props: Props) {
   const filtered = only ? picks.filter((pick) => pick.type === only) : picks;
   const sorted =
     sort === "recent"
-      ? filtered
+      ? [...filtered].sort((a, b) => Number(b.isCurrent) - Number(a.isCurrent))
       : [...filtered].sort(
           (a, b) =>
             (sort === "title" ? 0 : byRating(sort, a.clubRating?.average, b.clubRating?.average)) ||
@@ -436,8 +436,7 @@ export default async function ClubPage(props: Props) {
                     }
                   />
                   {picks.length > 0 && club.mediaTypes.length > 1 && (
-                    <LinkTabs
-                      label="Filter by medium"
+                    <MediumPills
                       choices={[
                         {
                           href: picksOf({ sort }),
@@ -487,6 +486,7 @@ export default async function ClubPage(props: Props) {
                             key={pick.mediaId}
                             title={pick}
                             status={marks.status.get(pick.mediaId)}
+                            tag={pick.isCurrent ? "Current pick" : undefined}
                             meta={
                               <>
                                 {!only && club.mediaTypes.length > 1 && (
@@ -515,7 +515,6 @@ export default async function ClubPage(props: Props) {
                                   </>
                                 )}
                                 picked by {pickedBy(pick)}
-                                {pick.isCurrent && " · current pick"}
                                 {club.isOwner && !pick.isCurrent && (
                                   <>
                                     {" · "}

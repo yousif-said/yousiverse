@@ -12,15 +12,10 @@
     flex-direction: column;
     gap: 22px;
   }
-  .cal__week + .cal__week {
-    margin-top: 44px;
-  }
   .cal__weekhead {
     display: flex;
     align-items: baseline;
     gap: 12px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--line);
   }
   .day {
     display: grid;

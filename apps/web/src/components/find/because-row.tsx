@@ -95,26 +95,25 @@ export function BecauseRow({ seed, allHref, children }: Props) {
           )}
           <button
             type="button"
-            className="btn btn--soft btn--sm"
+            className="iconbtn iconbtn--sm"
             aria-expanded={!folded}
             aria-label={
               folded ? `Expand ${seed.title} suggestions` : `Collapse ${seed.title} suggestions`
             }
+            title={folded ? "Expand" : "Collapse"}
             onClick={toggle}
           >
             <Icon name={folded ? "chev-r" : "chev-d"} size="sm" />
-            {folded ? "Show" : "Collapse"}
           </button>
           <button
             type="button"
-            className="btn btn--ghost btn--sm"
+            className="iconbtn iconbtn--sm"
             aria-label={`Hide row of suggestions based on ${seed.title}`}
             title="Hide this row"
             disabled={hideSeed.isPending}
             onClick={onHideRow}
           >
             <Icon name="x" size="sm" />
-            Hide row
           </button>
         </div>
       </div>

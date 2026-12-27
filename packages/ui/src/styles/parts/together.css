@@ -120,9 +120,12 @@
     place-items: center;
     height: 44px;
     border-radius: var(--r-sm);
-    color: var(--fg-3);
+    color: var(--fg-2);
     cursor: grab;
     touch-action: none;
+  }
+  .rank__grip .i {
+    stroke-width: 3.6;
   }
   @media (hover: hover) {
     .rank__grip:hover {

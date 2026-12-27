@@ -147,6 +147,7 @@ export async function ProfileView({
       <section className="section">
         <LinkTabs
           label="Profile sections"
+          className="tabs--parts"
           choices={PROFILE_TABS.map((option) => ({
             href: profilePath(username, { tab: option, asOthers }),
             label: TAB_LABELS[option],

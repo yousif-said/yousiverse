@@ -11,7 +11,7 @@ import { EraFilter } from "@/components/ui/era-filter";
 import { FilterToggle } from "@/components/ui/filter-toggle";
 import { GenreFilter, genreNamed } from "@/components/ui/genre-filter";
 import { Icon } from "@/components/ui/icon";
-import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
+import { LinkSegmented, MediumPills } from "@/components/ui/link-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { SectionHead } from "@/components/ui/section-head";
 import { daysBetween, shortDate, usToday } from "@/lib/days";
@@ -245,8 +245,7 @@ export default async function DiscoverPage({ searchParams }: PageProps<"/discove
   return (
     <div className="page">
       <PageHeader title="Discover" />
-      <LinkTabs
-        label="Medium"
+      <MediumPills
         choices={[
           {
             href: discoverPath({ ...chosen, type: undefined }),

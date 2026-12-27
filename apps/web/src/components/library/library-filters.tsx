@@ -1,7 +1,7 @@
 import { ERAS } from "@yousiverse/api/words";
 import { EraFilter } from "@/components/ui/era-filter";
 import { GenreFilter, genreNamed } from "@/components/ui/genre-filter";
-import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
+import { LinkSegmented, MediumPills } from "@/components/ui/link-tabs";
 import { SortMenu } from "@/components/ui/sort-menu";
 import { eraHrefs } from "@/lib/eras";
 import { LIBRARY_STATUSES, type LibraryStatus, STATUS_LABELS } from "@/lib/library";
@@ -31,8 +31,7 @@ export function LibraryFilters({ chosen, hrefFor, types, statuses, genres, ratin
 
   return (
     <>
-      <LinkTabs
-        label="Filter by medium"
+      <MediumPills
         choices={[
           {
             href: hrefFor({ type: undefined, genre: undefined }),

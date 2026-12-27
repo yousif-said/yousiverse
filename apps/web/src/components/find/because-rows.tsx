@@ -10,7 +10,7 @@ import { HideSuggestion, type Suggested } from "@/components/suggest/hide-sugges
 import { EraFilter } from "@/components/ui/era-filter";
 import { GenreFilter, genreNamed } from "@/components/ui/genre-filter";
 import { Icon } from "@/components/ui/icon";
-import { LinkTabs } from "@/components/ui/link-tabs";
+import { MediumPills } from "@/components/ui/link-tabs";
 import { PageHeader } from "@/components/ui/page-header";
 import { Pager } from "@/components/ui/pager";
 import { SectionHead } from "@/components/ui/section-head";
@@ -182,8 +182,7 @@ export async function BecauseRows({ type, genre: genreAsked, era }: ForYouFilter
   return (
     <>
       {(types.length > 1 || filtered) && (
-        <LinkTabs
-          label="Medium"
+        <MediumPills
           choices={[
             { href: forYouPath({ genre, era }), label: "Everything", current: !type },
             ...types.map((medium) => ({
