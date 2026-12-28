@@ -116,7 +116,7 @@ export function ClubSettings({ club, inviteLink }: Props) {
           Edit
         </button>
       </DialogTrigger>
-      <DialogContent className="dialog--form">
+      <DialogContent className="dialog--form dialog--parts">
         <DialogTitle>Edit club</DialogTitle>
         <Segmented label="Part of the club" options={PARTS} value={part} onChange={setPart} />
         <ClubForm

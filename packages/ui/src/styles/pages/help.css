@@ -377,6 +377,11 @@
     place-items: center;
     border-radius: var(--r-sm);
   }
+  @media (pointer: coarse) {
+    .tour__dot {
+      height: 44px;
+    }
+  }
   .tour__dot::before {
     content: "";
     width: 6px;

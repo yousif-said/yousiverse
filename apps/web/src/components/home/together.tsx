@@ -114,7 +114,7 @@ function NoteGroup({
           <Icon name={icon} size="sm" />
           {title}
         </span>
-        <Link className="chip hover:opacity-80" href={href}>
+        <Link className="chip chip--link hover:opacity-80" href={href}>
           {count}
         </Link>
       </div>

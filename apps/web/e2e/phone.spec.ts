@@ -233,21 +233,20 @@ test("turns the featured titles with a swipe", async ({ page, browserName }) => 
 
 test("opens a movie from its picture behind the best match", async ({ page }) => {
   await signIn(page);
-  await page.goto("/search?type=movie&q=matrix");
-  const deck = page.locator(".spot-deck");
-  const slide = deck.getByRole("group", { name: /^\d+ of \d+$/ });
-  const title = (await slide.or(deck).first().getByRole("heading").first().innerText()).trim();
-  const box = await deck.locator(".spot__pic").first().boundingBox();
-  if (!box) throw new Error("The best match has no picture.");
-  await page.touchscreen.tap(box.x + box.width / 2, box.y + 60);
-  await expect(page).toHaveURL(/\/movies\/\d+$/);
-  await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
+  await page.goto("/search?q=matrix");
+  const best = page.locator(".spot-deck").getByRole("group", { name: /^1 of/ });
+  await expect(best.getByRole("heading", { name: "The Matrix", exact: true })).toBeVisible();
+  const picture = await best.locator(".spot__pic").boundingBox();
+  if (!picture) throw new Error("The best match has no picture.");
+  await page.touchscreen.tap(picture.x + picture.width - 30, picture.y + 40);
+  await expect(page).toHaveURL("/movies/603");
 });
 
 test("keeps every row of choices on one line that only moves sideways", async ({ page }) => {
   await signIn(page);
   await page.goto("/movies/603");
   await finish(page, "Watched");
+  await page.waitForLoadState("networkidle");
   for (const path of ["/library", "/recommendations", "/discover", "/calendar", "/search"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeAttached();
@@ -273,6 +272,7 @@ test("a medium on a profile leads down to the library under it", async ({ page }
   await signIn(page, undefined, { username, name: "Box Presser" });
   await page.goto("/movies/603");
   await finish(page, "Watched");
+  await page.waitForLoadState("networkidle");
   await page.goto(`/u/${username}`);
   await page
     .getByRole("link", { name: /^Movies/ })

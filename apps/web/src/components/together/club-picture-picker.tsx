@@ -104,14 +104,16 @@ export function ClubPicturePicker({ clubId, currentPicture, canUpload }: Props) 
 
   return (
     <div className="field">
-      <div className="flex items-center justify-between gap-2">
-        <span>Banner</span>
-        {selected && (
-          <button type="button" className="link text-xs" disabled={busy} onClick={resetBanner}>
-            Reset to default
-          </button>
-        )}
-      </div>
+      {selected && (
+        <button
+          type="button"
+          className="link self-end text-xs"
+          disabled={busy}
+          onClick={resetBanner}
+        >
+          Reset to default
+        </button>
+      )}
 
       <ClubSceneGrid
         chosen={CLUB_SCENES.find((scene) => selected === `${DRAWN_PREFIX}${scene}`)}
