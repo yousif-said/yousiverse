@@ -41,6 +41,8 @@ export function PhoneBar() {
     document.addEventListener("keydown", onKey);
     side.addEventListener("click", onClick);
     return () => {
+      document.body.removeAttribute("data-nav-open");
+      main?.removeAttribute("inert");
       document.removeEventListener("keydown", onKey);
       side.removeEventListener("click", onClick);
     };

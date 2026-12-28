@@ -227,11 +227,15 @@ describe("creators.featured", () => {
   it("stops listing a creator a reviewer removes, and keeps their page", async () => {
     const { caller: asReviewer } = await reviewer();
     await asReviewer.creators.feature({ kind: "person", id: LANA });
+    expect(await signedIn.creators.get({ kind: "person", id: LANA })).toMatchObject({
+      isFeatured: true,
+    });
 
     await asReviewer.creators.unfeature({ kind: "person", id: LANA });
 
     expect(await signedIn.creators.featured()).toEqual([]);
     expect(await signedIn.creators.get({ kind: "person", id: LANA })).toMatchObject({
+      isFeatured: false,
       name: "Lana Wachowski",
     });
   });

@@ -2,7 +2,7 @@ import { StatusMenu } from "@/components/media/status-menu";
 import { TitleCard, YearMeta } from "@/components/media/title-card";
 import { SectionHead } from "@/components/ui/section-head";
 import { pluralize } from "@/lib/format";
-import { relationTo, universePath, universeProgress, universeTitle } from "@/lib/links";
+import { universePath, universeProgress, universeTitle } from "@/lib/links";
 import { getMarks } from "@/lib/marks";
 import { getUniverseOfTitle } from "@/lib/universes";
 
@@ -10,7 +10,7 @@ export async function UniverseStrip({ mediaId }: { mediaId: string }) {
   const universe = await getUniverseOfTitle(mediaId);
   if (!universe) return null;
 
-  const { titles, links } = universe;
+  const { titles } = universe;
   const { status } = await getMarks(titles.map((title) => title.mediaId));
   const mediums = new Set(titles.map((title) => title.type)).size;
   const summary = `${pluralize(titles.length, "title")} across ${pluralize(mediums, "medium", "mediums")}.`;
@@ -33,10 +33,8 @@ export async function UniverseStrip({ mediaId }: { mediaId: string }) {
               key={title.mediaId}
               className={here ? "uni__node here" : "uni__node"}
               role="listitem"
+              aria-current={here ? "true" : undefined}
             >
-              <span className="label uni__rel">
-                {here ? "You are here" : relationTo(links, mediaId, title.mediaId)}
-              </span>
               <span className="uni__rail" />
               <TitleCard
                 title={title}

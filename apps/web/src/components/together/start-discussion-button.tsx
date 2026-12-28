@@ -54,7 +54,7 @@ export function StartDiscussionButton({ clubId, picks }: Props) {
           Start a discussion
         </button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="dialog--form">
         <form onSubmit={submit} className="contents">
           <DialogTitle>Start a discussion</DialogTitle>
           <div className="field">

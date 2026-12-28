@@ -13,12 +13,11 @@ export function Suspended({ onRefresh }: { onRefresh: () => Promise<unknown> }) 
     <View style={{ flex: 1, backgroundColor: theme.bg }}>
       <Screen title="Your account is suspended" onRefresh={onRefresh}>
         <Text tone="fg2">
-          A moderator suspended it. Nobody else can see your profile or anything you wrote, and you
-          can't use the app.
+          You can't use the app, and nobody else can see your profile or anything you wrote.
         </Text>
         <Section title="Your data">
           <Text tone="fg2">
-            It is still yours to keep or delete. Downloading it is done on the website.
+            You can delete your account here, or download your data on the website.
           </Text>
         </Section>
         <Button label="Open the website" onPress={() => void openWebSignedIn("/suspended")} />

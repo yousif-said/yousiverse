@@ -233,37 +233,21 @@
     gap: 10px;
     padding-top: 4px;
   }
-  .picks {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
+  .dialog--form {
+    gap: 24px;
   }
-  .picks button {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    padding: 14px 6px;
-    border-radius: var(--r);
-    border: 1px solid var(--line);
-    background: var(--surface);
-    font-size: var(--fs-meta);
-    font-weight: 600;
-    color: var(--fg-2);
-    transition:
-      background 0.15s,
-      color 0.15s;
+  /* Its parts differ in length; one height keeps the tabs still under a finger. */
+  .dialog--parts {
+    height: min(700px, calc(100dvh - 40px - var(--keyboard, 0px)));
   }
-  @media (hover: hover) {
-    .picks button:hover {
-      color: var(--fg);
-      background: var(--surface-2);
-    }
-  }
-  .picks button[aria-pressed="true"] {
-    border-color: var(--fg);
-    color: var(--fg);
-    background: var(--surface-2);
+  .dialog--form .dialog__foot {
+    position: sticky;
+    bottom: -26px;
+    z-index: 2;
+    margin: auto -26px -26px;
+    padding: 14px 26px;
+    border-top: 1px solid var(--line);
+    background: var(--bg-raised);
   }
 
   .toasts {
@@ -274,6 +258,13 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
+  }
+  /* On a phone a dialog's buttons are at the bottom, where a message would cover them. */
+  @media (max-width: 760px) {
+    body:has(> .modal) .toasts {
+      top: max(12px, env(safe-area-inset-top));
+      bottom: auto;
+    }
   }
   .toast {
     display: flex;

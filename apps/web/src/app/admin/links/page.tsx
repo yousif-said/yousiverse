@@ -105,10 +105,7 @@ export default async function YouniverseLinksPage({ searchParams }: PageProps<"/
   return (
     <div className="page page--narrow">
       <Crumb href="/admin">Moderation</Crumb>
-      <PageHeader
-        title="Youniverse links"
-        lede="A suggestion stays hidden until a reviewer approves it. A rejected one is not raised again."
-      />
+      <PageHeader title="Youniverse links" lede="Suggestions stay hidden until approved" />
       <LinkTabs
         label="Youniverse links"
         choices={[
@@ -130,7 +127,7 @@ export default async function YouniverseLinksPage({ searchParams }: PageProps<"/
             <SectionHead
               id="by-hand-h"
               title="Link two titles yourself"
-              sub="Open each title's page and copy its URL from the browser"
+              sub="Paste the URL of each title's page"
             />
             <LinkForm />
           </section>

@@ -33,7 +33,7 @@ function SearchToAdd({ heading, small, types, added, onAdd }: SearchProps) {
           {heading}
         </button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="dialog--form">
         <DialogTitle>{heading}</DialogTitle>
         <AddBySearch
           types={types}

@@ -8,8 +8,8 @@ import { ComingUp } from "./coming-up";
 import { FirstRun } from "./first-run";
 import { Hello } from "./hello";
 import { Ready } from "./ready";
-import { Resume } from "./resume";
-import { Together } from "./together";
+import { AlsoInProgress, Resume } from "./resume";
+import { FromFollowing, Notifications } from "./together";
 
 export async function Dashboard({ name }: { name: string }) {
   const queryClient = getQueryClient();
@@ -24,9 +24,11 @@ export async function Dashboard({ name }: { name: string }) {
       <div className="page home">
         <Hello name={name} today={today} />
         <Resume inProgress={inProgress} today={today} />
+        <Notifications summary={summary} />
+        <AlsoInProgress inProgress={inProgress} today={today} />
         {comingUp.length > 0 && <ComingUp entries={comingUp} />}
         {ready.length > 0 && <Ready titles={ready} />}
-        <Together summary={summary} />
+        <FromFollowing summary={summary} />
         <Suspense fallback={<BecauseRowsPlaceholder />}>
           <BecauseYouRated />
         </Suspense>

@@ -107,43 +107,45 @@ export function Sidebar({ me, viewer }: { me: Me } & Waiting) {
         <span>Yousiverse</span>
       </Link>
       <SearchTrigger />
-      <nav className="nav" aria-label="Yours">
-        <Suspense fallback={<Items items={YOURS} />}>
-          <YourItems viewer={viewer} />
-        </Suspense>
-      </nav>
-      <div className="label nav__label">Together</div>
-      <nav className="nav" aria-label="Together">
-        <Suspense fallback={<Items items={TOGETHER} />}>
-          <TogetherItems viewer={viewer} />
-        </Suspense>
-      </nav>
-      <div className="side__foot">
-        <hr className="nav__rule" />
-        <nav className="nav" aria-label="More">
-          <NavLink href="/notifications">
-            <Icon name="bell" />
-            <span>Notifications</span>
-            <Suspense>
-              <News viewer={viewer} />
-            </Suspense>
-          </NavLink>
-          <NavLink href="/import">
-            <Icon name="import" />
-            <span>Import</span>
-          </NavLink>
-          {me.isReviewer && (
-            <NavLink href="/admin">
-              <Icon name="shield" />
-              <span>Moderation</span>
+      <div className="side__places">
+        <nav className="nav" aria-label="Yours">
+          <Suspense fallback={<Items items={YOURS} />}>
+            <YourItems viewer={viewer} />
+          </Suspense>
+        </nav>
+        <div className="label nav__label">Together</div>
+        <nav className="nav" aria-label="Together">
+          <Suspense fallback={<Items items={TOGETHER} />}>
+            <TogetherItems viewer={viewer} />
+          </Suspense>
+        </nav>
+        <div className="side__foot">
+          <hr className="nav__rule" />
+          <nav className="nav" aria-label="More">
+            <NavLink href="/notifications">
+              <Icon name="bell" />
+              <span>Notifications</span>
               <Suspense>
-                <OpenReports viewer={viewer} />
+                <News viewer={viewer} />
               </Suspense>
             </NavLink>
-          )}
-        </nav>
-        <MeMenu name={me.name} username={me.username} picture={me.picture} />
+            <NavLink href="/import">
+              <Icon name="import" />
+              <span>Import</span>
+            </NavLink>
+            {me.isReviewer && (
+              <NavLink href="/admin">
+                <Icon name="shield" />
+                <span>Moderation</span>
+                <Suspense>
+                  <OpenReports viewer={viewer} />
+                </Suspense>
+              </NavLink>
+            )}
+          </nav>
+        </div>
       </div>
+      <MeMenu name={me.name} username={me.username} picture={me.picture} />
     </aside>
   );
 }

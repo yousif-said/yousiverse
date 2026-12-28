@@ -229,7 +229,7 @@ export function RatingDialControl({
             ? keptBy === "review"
               ? "To clear your rating, delete your review first"
               : "To clear your rating, change the status first"
-            : "Drag or click, then save"}
+            : "Drag to rate, then save"}
         </span>
       </div>
     </section>

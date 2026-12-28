@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
 import { formatAverage, pluralize } from "@/lib/format";
 import { MEDIA } from "@/lib/media";
-import { histogramLabel, profilePath } from "@/lib/profile";
+import { histogramLabel, LIBRARY_ID, profilePath } from "@/lib/profile";
 
 type Props = {
   stats: RouterOutputs["profiles"]["stats"];
@@ -20,7 +20,10 @@ export function TasteStrip({ stats, rater, username, asOthers }: Props) {
   return (
     <div className="taste">
       {stats.media.map((medium) => (
-        <Link key={medium.type} href={profilePath(username, { type: medium.type, asOthers })}>
+        <Link
+          key={medium.type}
+          href={`${profilePath(username, { type: medium.type, asOthers })}#${LIBRARY_ID}`}
+        >
           <span className={`med med--${medium.type}`}>
             <Icon name={MEDIA[medium.type].icon} size="sm" />
             {MEDIA[medium.type].label}

@@ -199,5 +199,12 @@
     .door__col {
       animation: none;
     }
+    .door__again {
+      display: none;
+    }
+    .door__wall {
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
   }
 }

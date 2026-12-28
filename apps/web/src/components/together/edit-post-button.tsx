@@ -60,7 +60,7 @@ export function EditPostButton(props: Props) {
           Edit
         </button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="dialog--form">
         <form onSubmit={submit} className="contents">
           <DialogTitle>
             {props.kind === "discussion" ? "Edit discussion" : "Edit message"}

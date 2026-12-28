@@ -7,13 +7,19 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import type { PaletteLead } from "@/components/find/palette-items";
-import { SearchKinds } from "@/components/find/search-kinds";
+import { pointToKinds, SearchKinds } from "@/components/find/search-kinds";
 import { usePaletteResults } from "@/components/find/use-palette-results";
 import { Thumb } from "@/components/media/artwork";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { isSearchView, type SearchView, searchPath, userSearchPath } from "@/lib/media";
-import { SEARCH_PLACEHOLDERS, type SearchKind, searchingFor, USERS_BOX } from "@/lib/searching-for";
+import {
+  CHOOSE_FIRST,
+  SEARCH_PLACEHOLDERS,
+  type SearchKind,
+  searchingFor,
+  USERS_BOX,
+} from "@/lib/searching-for";
 
 type Search = { typed: string; view: SearchView; scroll: number };
 
@@ -204,8 +210,10 @@ function Results({ fieldRef }: { fieldRef: React.RefObject<HTMLInputElement | nu
         </div>
         <SearchKinds chosen={view} onChoose={choose} labelledBy={`${id}-ask`} />
       </div>
-      <div className="pal__in">
-        <Icon name="search" size="lg" />
+      {/* biome-ignore lint/a11y/noStaticElementInteractions: a shortcut for the pointer; the keyboard reaches the choices themselves. */}
+      {/* biome-ignore lint/a11y/useKeyWithClickEvents: as above. */}
+      <div className="pal__in" onClick={view ? undefined : pointToKinds}>
+        <Icon name={view ? "search" : "lock"} size="lg" />
         <label className="sr-only" htmlFor={`${id}-field`}>
           Search
         </label>
@@ -218,7 +226,7 @@ function Results({ fieldRef }: { fieldRef: React.RefObject<HTMLInputElement | nu
           aria-controls={`${id}-list`}
           aria-autocomplete="list"
           aria-activedescendant={items[active] ? optionId(active) : undefined}
-          placeholder={view ? SEARCH_PLACEHOLDERS[view] : "Choose one first"}
+          placeholder={view ? SEARCH_PLACEHOLDERS[view] : CHOOSE_FIRST}
           disabled={!view}
           autoComplete="off"
           spellCheck={false}

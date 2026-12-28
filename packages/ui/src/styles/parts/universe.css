@@ -1,7 +1,7 @@
 @layer components {
   .map {
     position: relative;
-    overflow-x: auto;
+    overflow: auto hidden;
     border: 1px solid var(--line);
     border-radius: var(--r-xl);
     background: var(--surface);

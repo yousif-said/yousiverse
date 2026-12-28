@@ -219,7 +219,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/admin/re
   return (
     <div className="page page--narrow">
       <Crumb href="/admin">Moderation</Crumb>
-      <PageHeader title="Reports" lede="Nobody is told that they were reported, or by whom" />
+      <PageHeader title="Reports" lede="Users aren't told they were reported" />
       <LinkTabs
         label="Reports"
         choices={[

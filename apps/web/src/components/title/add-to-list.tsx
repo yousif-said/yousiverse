@@ -10,15 +10,13 @@ import {
   DialogTrigger,
 } from "@yousiverse/ui/components/dialog";
 import { useRouter } from "next/navigation";
-import { useEffect, useId, useRef, useState } from "react";
-import { MediaPicks } from "@/components/together/media-picks";
-import { useUsualVisibility } from "@/components/ui/first-save";
+import { useEffect, useRef, useState } from "react";
+import { useListFields } from "@/components/together/list-fields";
 import { Icon } from "@/components/ui/icon";
-import { Segmented } from "@/components/ui/segmented";
 import { toast } from "@/components/ui/toast";
 import { pluralize } from "@/lib/format";
 import { MEDIA, type MediaType } from "@/lib/media";
-import { VISIBILITY, VISIBILITY_CHOICES, type Visibility } from "@/lib/visibility";
+import { VISIBILITY, type Visibility } from "@/lib/visibility";
 import { useTRPC } from "@/trpc/client";
 import { AboutHead } from "./about-head";
 import { CheckRow } from "./check-row";
@@ -108,7 +106,7 @@ export function AddToList({ mediaId, title, type, lists: stored, art }: Props) {
           Add to a list
         </button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="dialog--form">
         {creating ? (
           <NewList onCreated={created} onCancel={() => setCreating(false)} />
         ) : (
@@ -177,31 +175,20 @@ type NewListProps = { onCreated: (list: OwnList) => void; onCancel: () => void }
 
 function NewList({ onCreated, onCancel }: NewListProps) {
   const trpc = useTRPC();
-  const nameId = useId();
-  const descriptionId = useId();
-  const visId = useId();
-  const typesId = useId();
-  const usual = useUsualVisibility();
-  const [visibility, setVisibility] = useState<Visibility>(usual);
-  const [mediaTypes, setMediaTypes] = useState<MediaType[]>([]);
+  const { fields, read } = useListFields();
   const [failed, setFailed] = useState(false);
   const create = useMutation(trpc.lists.create.mutationOptions());
-  const nameField = useRef<HTMLInputElement>(null);
-  useEffect(() => nameField.current?.focus(), []);
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => formRef.current?.querySelector("input")?.focus(), []);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const name = String(form.get("name")).trim();
-    if (!name) return;
+    const details = read(event.currentTarget);
+    if (!details.name) return;
     setFailed(false);
     try {
-      const { id } = await create.mutateAsync({
-        name,
-        description: String(form.get("description")),
-        visibility,
-        mediaTypes,
-      });
+      const { id } = await create.mutateAsync(details);
+      const { name, visibility, mediaTypes } = details;
       onCreated({ id, name, visibility, itemCount: 0, mediaTypes, contains: false });
     } catch {
       setFailed(true);
@@ -209,46 +196,9 @@ function NewList({ onCreated, onCancel }: NewListProps) {
   }
 
   return (
-    <form onSubmit={submit} className="contents">
+    <form ref={formRef} onSubmit={submit} className="contents">
       <DialogTitle>New list</DialogTitle>
-      <div className="field">
-        <label htmlFor={nameId}>Name</label>
-        <input
-          className="input"
-          id={nameId}
-          ref={nameField}
-          name="name"
-          required
-          maxLength={100}
-          placeholder="Rainy-day rewatches"
-        />
-      </div>
-      <div className="field">
-        <label htmlFor={descriptionId}>
-          Description <span className="hint">(optional)</span>
-        </label>
-        <textarea
-          className="textarea textarea--short"
-          id={descriptionId}
-          name="description"
-          maxLength={500}
-        />
-      </div>
-      <div className="field">
-        <span id={visId}>Who can see it</span>
-        <Segmented
-          labelledBy={visId}
-          options={VISIBILITY_CHOICES}
-          value={visibility}
-          onChange={setVisibility}
-        />
-      </div>
-      <div className="field">
-        <span id={typesId}>
-          Media types <span className="hint">(optional)</span>
-        </span>
-        <MediaPicks labelledBy={typesId} value={mediaTypes} onChange={setMediaTypes} />
-      </div>
+      {fields}
       {failed && (
         <p role="alert" className="error">
           Couldn't create the list. Try again.

@@ -20,6 +20,7 @@ import { RatingDial } from "./rating-dial";
 import { RatingDraft } from "./rating-draft";
 import { RatingsPanel } from "./ratings-panel";
 import { Reviews } from "./reviews";
+import { Seasons } from "./seasons";
 import { WhereToBuy } from "./where-to-buy";
 import { WhereToWatch } from "./where-to-watch";
 
@@ -91,6 +92,9 @@ export function TitlePage({ title, meta, by, tagline, facts, tab, season }: Prop
                     <Reviews target={target} />
                   </div>
                 </RatingDraft>
+              )}
+              {type === "tv" && (
+                <Seasons show={{ mediaId, providerId: title.providerId, title: title.title }} />
               )}
               {(type === "movie" || type === "tv") && (
                 <section aria-labelledby="watch-h">

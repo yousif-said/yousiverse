@@ -57,7 +57,7 @@ export function ProfilePeopleCount({ username, side, count, viewer, initiallyOpe
   return (
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogTrigger asChild>
-        <button type="button">
+        <button type="button" className="count-link">
           <b className="mono">{count.toLocaleString("en-US")}</b>{" "}
           {side === "following" ? "following" : count === 1 ? "follower" : "followers"}
         </button>

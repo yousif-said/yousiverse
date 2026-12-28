@@ -95,7 +95,7 @@ export function SuggestionGroup({ suggestions }: { suggestions: LinkSuggestion[]
       decision === "approve"
         ? {
             title: `Approve all ${all.length}?`,
-            body: `Each one is linked to ${title}. Wikidata can be wrong, so look through them first.`,
+            body: `Each one is linked to ${title}. Wikidata can be wrong, so check them first.`,
             confirm: "Approve all",
           }
         : {

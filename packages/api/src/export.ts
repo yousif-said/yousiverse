@@ -24,6 +24,7 @@ import {
   reports,
   reviewReplies,
   reviews,
+  seasonRanks,
   seasonRatings,
   seasons,
   streamingServices,
@@ -366,6 +367,18 @@ export async function exportOf(db: Database, userId: string) {
     .where(eq(seasonRatings.userId, userId))
     .orderBy(asc(media.title), asc(seasons.seasonNumber));
 
+  const seasonsRanked = await db
+    .select({
+      ...titleFields,
+      season: seasons.seasonNumber,
+      place: sql<number>`${seasonRanks.position} + 1`,
+    })
+    .from(seasonRanks)
+    .innerJoin(seasons, eq(seasons.id, seasonRanks.seasonId))
+    .innerJoin(media, eq(media.id, seasons.mediaId))
+    .where(eq(seasonRanks.userId, userId))
+    .orderBy(asc(media.title), asc(media.id), asc(seasonRanks.position));
+
   const [
     [clubsJoined, picked, discussions, posts],
     imported,
@@ -382,6 +395,7 @@ export async function exportOf(db: Database, userId: string) {
     library: library.map((entry) => ({ ...entry, rating: outOfTen(entry.rating) })),
     episodeRatings: episodeRatings.map((row) => ({ ...row, rating: outOfTen(row.rating) })),
     seasonRatings: seasonsRated.map((row) => ({ ...row, rating: outOfTen(row.rating) })),
+    seasonRankings: seasonsRanked,
     episodesWatched: watched,
     reviews: written,
     lists: [...listsById.values()],

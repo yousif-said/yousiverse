@@ -60,33 +60,26 @@ export function withToggled(
   );
 }
 
-export function namesOf(usernames: string[]): string {
-  return new Intl.ListFormat("en-US", { type: "conjunction" }).format(usernames);
-}
-
-export function wantedByLabel(wantedBy: string[], everyone: boolean, viewer: string): string {
+/** Who wants a title: the usernames to name, the viewer first, and the words after them. */
+export function wantedByWords(
+  wantedBy: string[],
+  everyone: boolean,
+  viewer: string,
+): { usernames: string[]; words: string } {
   if (everyone && wantedBy.includes(viewer)) {
-    return wantedBy.length === 2 ? "You both want it" : "All of you want it";
+    return {
+      usernames: [],
+      words: wantedBy.length === 2 ? "You both want it" : "All of you want it",
+    };
   }
   if (everyone && wantedBy.length > 1) {
-    return wantedBy.length === 2 ? "They both want it" : "They all want it";
+    return {
+      usernames: [],
+      words: wantedBy.length === 2 ? "They both want it" : "They all want it",
+    };
   }
   const others = wantedBy.filter((username) => username !== viewer);
-  const names = wantedBy.includes(viewer) ? ["You", ...others] : others;
-  const wants = names.length === 1 && names[0] !== "You" ? "wants" : "want";
-  return `${namesOf(names)} ${wants} it`;
-}
-
-export function alreadyLabel(
-  { finishedBy, droppedBy }: { finishedBy: string[]; droppedBy: string[] },
-  viewer: string,
-): string {
-  const named = (usernames: string[]) =>
-    namesOf(usernames.map((username) => (username === viewer ? "you" : username)));
-  const said = [
-    finishedBy.length > 0 && `${named(finishedBy)} finished it`,
-    droppedBy.length > 0 && `${named(droppedBy)} didn't finish it`,
-  ].filter((part) => part !== false);
-  const label = said.join(" and ");
-  return label.startsWith("you ") ? `You${label.slice(3)}` : label;
+  const usernames = wantedBy.includes(viewer) ? [viewer, ...others] : others;
+  const wants = usernames.length === 1 && usernames[0] !== viewer ? "wants" : "want";
+  return { usernames, words: ` ${wants} it` };
 }

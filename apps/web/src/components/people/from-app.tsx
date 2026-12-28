@@ -53,7 +53,7 @@ export function FromApp() {
     return (
       <Notice
         title="This link no longer works"
-        text="It works once, for two minutes. Open the page from the app again, or sign in here."
+        text="Open the page from the app again, or sign in here."
       >
         <Link className="btn btn--primary" href={`/sign-in?next=${encodeURIComponent(to)}`}>
           Sign in
@@ -71,7 +71,7 @@ export function FromApp() {
   return (
     <Notice
       title={state.username ? `Continue as @${state.username}` : "Continue to Yousiverse"}
-      text="You came here from the Yousiverse app. If this isn't your account, close this page."
+      text="If this isn't your account, close this page."
     >
       <Button type="button" disabled={busy} onClick={() => void goOn(state)}>
         Continue

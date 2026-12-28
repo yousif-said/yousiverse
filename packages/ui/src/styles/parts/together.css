@@ -415,7 +415,7 @@
       padding: 16px 14px;
     }
     .list-banner__mosaic {
-      overflow-x: auto;
+      overflow: auto hidden;
       scrollbar-width: none;
     }
     .list-banner__mosaic .thumb {

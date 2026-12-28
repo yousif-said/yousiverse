@@ -1,20 +1,10 @@
 @layer components {
-  .duo--balanced {
-    align-items: start;
-    gap: 24px;
-  }
-  .home-panel {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-lg);
-    padding: 20px;
-  }
   .home-feed > .home-act + .home-act {
     border-top: 1px solid var(--line);
   }
   .notes__grid {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
     gap: 12px;
   }
   .notes__card {
@@ -37,6 +27,11 @@
     font-size: var(--fs-meta);
     font-weight: 600;
     color: var(--fg);
+  }
+  @media (max-width: 760px) {
+    .notes__list li:nth-child(n + 2) {
+      display: none;
+    }
   }
   .notes__list {
     display: flex;
@@ -267,10 +262,5 @@
   }
   .card:has(.card__menu--status) .art__check {
     display: none;
-  }
-  @media (max-width: 760px) {
-    .home-panel {
-      padding: 16px 14px;
-    }
   }
 }

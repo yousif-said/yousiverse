@@ -355,12 +355,6 @@
     gap: 14px;
     padding: 56px 32px 24px;
   }
-  .tour__count {
-    font: 500 var(--fs-note) / 1 var(--mono);
-    letter-spacing: 0.06em;
-    color: var(--fg-3);
-    font-variant-numeric: tabular-nums;
-  }
   .tour__try {
     margin-top: 10px;
   }
@@ -382,6 +376,11 @@
     display: grid;
     place-items: center;
     border-radius: var(--r-sm);
+  }
+  @media (pointer: coarse) {
+    .tour__dot {
+      height: 44px;
+    }
   }
   .tour__dot::before {
     content: "";

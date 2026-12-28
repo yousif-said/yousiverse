@@ -10,19 +10,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@yousiverse/ui/components/dialog";
-import { Input } from "@yousiverse/ui/components/input";
-import { Textarea } from "@yousiverse/ui/components/textarea";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useState } from "react";
 import { confirmAction } from "@/components/ui/confirm";
-import { useUsualVisibility } from "@/components/ui/first-save";
 import { Icon } from "@/components/ui/icon";
-import { Segmented } from "@/components/ui/segmented";
 import { toast } from "@/components/ui/toast";
-import type { MediaType } from "@/lib/media";
-import { VISIBILITY_CHOICES, type Visibility } from "@/lib/visibility";
 import { useTRPC } from "@/trpc/client";
-import { MediaPicks } from "./media-picks";
+import { useListFields } from "./list-fields";
 import { problemFrom } from "./problem";
 
 type List = Pick<
@@ -38,10 +32,7 @@ type FormProps = {
 function ListForm({ list, onSaved }: FormProps) {
   const trpc = useTRPC();
   const router = useRouter();
-  const id = useId();
-  const usual = useUsualVisibility();
-  const [visibility, setVisibility] = useState<Visibility>(list?.visibility ?? usual);
-  const [mediaTypes, setMediaTypes] = useState<MediaType[]>(list?.mediaTypes ?? []);
+  const { fields, read } = useListFields(list);
   const [problem, setProblem] = useState<string>();
   const create = useMutation(trpc.lists.create.mutationOptions());
   const update = useMutation(trpc.lists.update.mutationOptions());
@@ -49,13 +40,7 @@ function ListForm({ list, onSaved }: FormProps) {
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const details = {
-      name: String(form.get("name")),
-      description: String(form.get("description")),
-      visibility,
-      mediaTypes,
-    };
+    const details = read(event.currentTarget);
     setProblem(undefined);
     try {
       if (list) {
@@ -94,63 +79,23 @@ function ListForm({ list, onSaved }: FormProps) {
   return (
     <form onSubmit={submit} className="contents">
       <DialogTitle>{list ? "Edit list" : "New list"}</DialogTitle>
-      <div className="field">
-        <label htmlFor={`${id}-name`}>Name</label>
-        <Input
-          id={`${id}-name`}
-          name="name"
-          required
-          maxLength={100}
-          autoComplete="off"
-          defaultValue={list?.name}
-          placeholder="Rainy-day rewatches"
-        />
-      </div>
-      <div className="field">
-        <label htmlFor={`${id}-description`}>
-          Description <span className="hint">(optional)</span>
-        </label>
-        <Textarea
-          id={`${id}-description`}
-          name="description"
-          maxLength={500}
-          defaultValue={list?.description ?? ""}
-          style={{ minHeight: 80 }}
-        />
-      </div>
-      <div className="field">
-        <span id={`${id}-visibility`}>Who can see it</span>
-        <Segmented
-          labelledBy={`${id}-visibility`}
-          options={VISIBILITY_CHOICES}
-          value={visibility}
-          onChange={setVisibility}
-        />
-      </div>
-      <div className="field">
-        <span id={`${id}-for`}>
-          Media types <span className="hint">(optional)</span>
-        </span>
-        <MediaPicks labelledBy={`${id}-for`} value={mediaTypes} onChange={setMediaTypes} />
-      </div>
-      {list && (
-        <div className="field">
-          <button
-            type="button"
-            className="btn btn--soft btn--danger btn--sm self-start"
-            onClick={() => deleteList(list.id, list.name)}
-          >
-            <Icon name="trash" size="sm" />
-            Delete list
-          </button>
-        </div>
-      )}
+      {fields}
       {problem && (
         <p className="error" role="alert">
           {problem}
         </p>
       )}
       <DialogFooter>
+        {list && (
+          <button
+            type="button"
+            className="btn btn--soft btn--danger mr-auto"
+            aria-label="Delete list"
+            onClick={() => deleteList(list.id, list.name)}
+          >
+            Delete
+          </button>
+        )}
         <DialogClose asChild>
           <button type="button" className="btn btn--ghost">
             Cancel
@@ -185,7 +130,7 @@ export function ListDialog({ list }: { list?: List }) {
           </button>
         )}
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="dialog--form">
         <ListForm list={list} onSaved={() => setOpen(false)} />
       </DialogContent>
     </Dialog>

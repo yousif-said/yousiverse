@@ -1,18 +1,33 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { Dialog, DialogContent, DialogTrigger } from "@yousiverse/ui/components/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogTitle,
+  DialogTrigger,
+} from "@yousiverse/ui/components/dialog";
 import { Input } from "@yousiverse/ui/components/input";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { PersonRow } from "@/components/people/person-row";
 import { confirmAction } from "@/components/ui/confirm";
 import { Icon } from "@/components/ui/icon";
+import { Segmented } from "@/components/ui/segmented";
 import { toast } from "@/components/ui/toast";
 import type { Club } from "@/lib/clubs";
 import { useTRPC } from "@/trpc/client";
 import { type ClubDetails, ClubForm } from "./club-form";
 import { ClubPicturePicker } from "./club-picture-picker";
+
+type Part = "details" | "banner" | "members";
+
+const PARTS: { value: Part; label: string }[] = [
+  { value: "details", label: "Details" },
+  { value: "banner", label: "Banner" },
+  { value: "members", label: "Members" },
+];
 
 type Props = {
   club: Club;
@@ -24,7 +39,8 @@ export function ClubSettings({ club, inviteLink }: Props) {
   const router = useRouter();
   const inviteId = useId();
   const [open, setOpen] = useState(false);
-  const [problem, setProblem] = useState<string>();
+  const formId = useId();
+  const [part, setPart] = useState<Part>("details");
   const update = useMutation(trpc.clubs.update.mutationOptions());
   const resetInvite = useMutation(trpc.clubs.resetInvite.mutationOptions());
   const removeMember = useMutation(trpc.clubs.removeMember.mutationOptions());
@@ -39,11 +55,10 @@ export function ClubSettings({ club, inviteLink }: Props) {
   }
 
   async function attempt(change: () => Promise<void>, failure: string) {
-    setProblem(undefined);
     try {
       await change();
     } catch {
-      setProblem(`${failure} Try again.`);
+      toast(`${failure} Try again.`, { failed: true });
     }
   }
 
@@ -92,7 +107,7 @@ export function ClubSettings({ club, inviteLink }: Props) {
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
-        setProblem(undefined);
+        setPart("details");
       }}
     >
       <DialogTrigger asChild>
@@ -101,72 +116,77 @@ export function ClubSettings({ club, inviteLink }: Props) {
           Edit
         </button>
       </DialogTrigger>
-      <DialogContent>
-        <ClubForm heading="Edit club" club={club} submitLabel="Save" save={save}>
+      <DialogContent className="dialog--form dialog--parts">
+        <DialogTitle>Edit club</DialogTitle>
+        <Segmented label="Part of the club" options={PARTS} value={part} onChange={setPart} />
+        <ClubForm
+          club={club}
+          submitLabel="Save"
+          save={save}
+          formId={formId}
+          hidden={part !== "details"}
+          onProblem={() => setPart("details")}
+          onDelete={deleteClub}
+        />
+        {part === "banner" && (
           <ClubPicturePicker
             clubId={club.id}
             currentPicture={club.picture}
             canUpload={club.canUploadPictures}
           />
-          <div className="field">
-            <label htmlFor={inviteId}>Invite link</label>
-            <Input
-              id={inviteId}
-              readOnly
-              value={inviteLink}
-              onFocus={(event) => event.currentTarget.select()}
-            />
-            <span className="hint">
-              {club.access === "invite_only"
-                ? "The club is private. Anyone with this link can join it."
-                : "The club is public and can be viewed without the link."}
-            </span>
-            <button
-              type="button"
-              className="btn btn--soft btn--sm self-start"
-              onClick={newInviteLink}
-            >
-              Make a new invite link
-            </button>
-          </div>
-          {others.length > 0 && (
+        )}
+        {part === "members" && (
+          <>
+            <div className="field">
+              <label htmlFor={inviteId}>Invite link</label>
+              <Input
+                id={inviteId}
+                readOnly
+                value={inviteLink}
+                onFocus={(event) => event.currentTarget.select()}
+              />
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="hint">Anyone with this link can join</span>
+                <button type="button" className="link text-xs" onClick={newInviteLink}>
+                  Make a new invite link
+                </button>
+              </div>
+            </div>
             <div className="field">
               <span>Members</span>
-              <ul>
-                {others.map((member) => (
-                  <PersonRow key={member.username} person={member}>
-                    <button
-                      type="button"
-                      className="iconbtn iconbtn--sm"
-                      onClick={() => takeOut(member.username)}
-                      aria-label={`Remove ${member.username}`}
-                    >
-                      <Icon name="x" size="sm" />
-                    </button>
-                  </PersonRow>
-                ))}
-              </ul>
+              {others.length === 0 ? (
+                <p className="hint">Only you so far</p>
+              ) : (
+                <ul>
+                  {others.map((member) => (
+                    <PersonRow key={member.username} person={member}>
+                      <button
+                        type="button"
+                        className="iconbtn iconbtn--sm"
+                        onClick={() => takeOut(member.username)}
+                        aria-label={`Remove ${member.username}`}
+                      >
+                        <Icon name="x" size="sm" />
+                      </button>
+                    </PersonRow>
+                  ))}
+                </ul>
+              )}
             </div>
-          )}
-          <div className="field">
-            <span className="hint">
-              Deleting the club removes its picks and discussions for every member
-            </span>
+          </>
+        )}
+        {part !== "details" && (
+          <DialogFooter>
             <button
-              type="button"
-              className="btn btn--soft btn--danger btn--sm self-start"
-              onClick={deleteClub}
+              type="submit"
+              form={formId}
+              className="btn btn--primary"
+              disabled={update.isPending}
             >
-              <Icon name="trash" size="sm" />
-              Delete club
+              Done
             </button>
-          </div>
-          {problem && (
-            <p className="error" role="alert">
-              {problem}
-            </p>
-          )}
-        </ClubForm>
+          </DialogFooter>
+        )}
       </DialogContent>
     </Dialog>
   );

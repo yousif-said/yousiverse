@@ -40,6 +40,7 @@ test("starts a private club that only people with its link can see and join", as
   await expect(head.getByText("1 member · Admin: you")).toBeVisible();
   const clubUrl = page.url();
   await page.getByRole("button", { name: "Edit club" }).click();
+  await page.getByRole("button", { name: "Members", exact: true }).click();
   const inviteLink = await page.getByLabel("Invite link", { exact: true }).inputValue();
   expect(inviteLink).toContain(`${new URL(clubUrl).pathname}?invite=`);
 
@@ -84,6 +85,7 @@ test("starts a private club that only people with its link can see and join", as
   expect((await guest.goto(clubUrl))?.status()).toBe(404);
   await guest.close();
 
+  await page.getByRole("button", { name: "Details", exact: true }).click();
   await page.getByRole("button", { name: "Delete club" }).click();
   await confirm(page, "Delete club");
   await expect(page).toHaveURL("/clubs");
@@ -318,6 +320,9 @@ test("a member invites a friend, who accepts from their alerts", async ({ page, 
 
   await page.getByRole("button", { name: "Invite friends" }).click();
   const friends = page.getByRole("dialog", { name: "Invite friends" });
+  await friends.getByRole("searchbox").fill("nobody by that name");
+  await expect(friends.getByRole("button", { name: `Invite ${friend}` })).toHaveCount(0);
+  await friends.getByRole("searchbox").fill(friend);
   const invited = page.waitForResponse(/clubs\.invite/);
   await friends.getByRole("button", { name: `Invite ${friend}` }).click();
   await invited;

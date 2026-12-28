@@ -15,9 +15,6 @@
       grid-template-columns: minmax(0, 1fr) 280px;
       gap: 36px;
     }
-    .duo {
-      gap: 36px;
-    }
   }
   @media (max-width: 1080px) {
     :root {
@@ -211,7 +208,6 @@
     .ep__end {
       grid-column: 2 / -1;
     }
-    .duo,
     .formrow,
     .sources,
     .counts {
@@ -390,6 +386,8 @@
       .choose__one,
       .react,
       .crumb,
+      .count-link,
+      .chip--link,
       button.link,
       .sh__more,
       .switch,
@@ -398,7 +396,18 @@
     ) {
       position: relative;
     }
-    :is(.btn--sm, .choose__one, .react, .crumb, button.link, .sh__more, .tick, .card__menu)::after,
+    :is(
+      .btn--sm,
+      .choose__one,
+      .react,
+      .crumb,
+      .count-link,
+      .chip--link,
+      button.link,
+      .sh__more,
+      .tick,
+      .card__menu
+    )::after,
     .switch::before {
       content: "";
       position: absolute;
@@ -421,6 +430,10 @@
     .card__menu {
       --reach: -8px;
     }
+    .chip--link {
+      --reach: -10px;
+    }
+    .count-link,
     button.link,
     .sh__more {
       --reach: -11px -4px;

@@ -91,7 +91,7 @@ export function PickForClub({ mediaId, title, type, clubs, art }: Props) {
           Pick for a club
         </button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="dialog--form">
         {clubs.length === 0 ? (
           <>
             <AboutHead heading="Pick for a club" title={title} art={art} />

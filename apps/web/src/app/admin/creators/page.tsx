@@ -101,10 +101,7 @@ export default async function ChooseCreatorsPage({ searchParams }: PageProps<"/a
   return (
     <div className="page page--narrow">
       <Crumb href="/admin">Moderation</Crumb>
-      <PageHeader
-        title="Creators"
-        lede="Whoever you add is shown to everyone on the Youniverses page"
-      />
+      <PageHeader title="Creators" lede="Shown to everyone on the Youniverses page" />
       <form action="/admin/creators" className="field askbar">
         <label htmlFor="creator-q">Add a creator</label>
         <div className="askbar__row">

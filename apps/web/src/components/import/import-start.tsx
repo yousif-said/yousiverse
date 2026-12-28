@@ -23,11 +23,11 @@ const STARTING: Record<"files" | "steam" | "trakt", { busy: string; failed: stri
   },
   steam: {
     busy: "Asking Steam…",
-    failed: "Couldn't reach Steam. Try again in a little while.",
+    failed: "Couldn't reach Steam. Try again later.",
   },
   trakt: {
     busy: "Asking Trakt…",
-    failed: "Couldn't reach Trakt. Try again in a little while.",
+    failed: "Couldn't reach Trakt. Try again later.",
   },
 };
 

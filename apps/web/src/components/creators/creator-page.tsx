@@ -5,6 +5,8 @@ import { Meter, Score } from "@/components/media/score";
 import { StatusMenu } from "@/components/media/status-menu";
 import { TitleCard, Wall } from "@/components/media/title-card";
 import { TitleRow } from "@/components/media/title-row";
+import { CreatorToggle } from "@/components/review/creator-choice";
+import { getMe } from "@/components/shell/viewer";
 import { Avatar } from "@/components/ui/avatar";
 import { LinkSegmented, MediumPills } from "@/components/ui/link-tabs";
 import { Crumb } from "@/components/ui/page-header";
@@ -41,7 +43,8 @@ const WORKS_STEP = 60;
 const whenOut = (credit: Creator["credits"][number]) =>
   credit.releaseDate ?? (credit.releaseYear ? `${credit.releaseYear}-01-01` : "9999");
 
-export function CreatorPage({ creator, type, role, sort, view, show }: Props) {
+export async function CreatorPage({ creator, type, role, sort, view, show }: Props) {
+  const me = await getMe();
   const { credits } = creator;
   const media = MEDIA_TYPES.filter((one) => credits.some((credit) => credit.type === one));
   const roles = ROLES.filter(({ slug }) =>
@@ -123,6 +126,16 @@ export function CreatorPage({ creator, type, role, sort, view, show }: Props) {
               <span className="chip">{tradeOf(creator.knownFor) ?? "Creator"}</span>
               <span className="hint">{pluralize(credits.length, "title")}</span>
             </div>
+            {me?.isOwner && (
+              <div className="mt-3">
+                <CreatorToggle
+                  kind={creator.kind}
+                  id={creator.id}
+                  name={creator.name}
+                  featured={creator.isFeatured}
+                />
+              </div>
+            )}
           </div>
         </div>
         {credits.length > 0 && (

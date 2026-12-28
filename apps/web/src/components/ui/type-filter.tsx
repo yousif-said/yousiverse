@@ -13,7 +13,7 @@ type Props = {
 export function TypeFilter({ offered, chosen, hrefFor, label }: Props) {
   if (offered.length < 2) return null;
   return (
-    <nav className="choose" aria-label={label}>
+    <nav className="choose choose--media" aria-label={label}>
       <Link
         className="choose__one choose__one--type"
         href={hrefFor([])}

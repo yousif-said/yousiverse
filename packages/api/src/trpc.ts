@@ -77,7 +77,7 @@ const ASKS_PER_MINUTE = 180;
 const slowDown = () =>
   new TRPCError({
     code: "TOO_MANY_REQUESTS",
-    message: "Slow down. Wait a minute and try again.",
+    message: "Too many requests. Try again in a minute.",
   });
 
 export const SUSPENDED_MESSAGE =

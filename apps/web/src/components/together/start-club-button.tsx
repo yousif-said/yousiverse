@@ -1,7 +1,12 @@
 "use client";
 
 import { useMutation } from "@tanstack/react-query";
-import { Dialog, DialogContent, DialogTrigger } from "@yousiverse/ui/components/dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from "@yousiverse/ui/components/dialog";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Icon } from "@/components/ui/icon";
@@ -32,8 +37,9 @@ export function StartClubButton() {
           Start a club
         </button>
       </DialogTrigger>
-      <DialogContent>
-        <ClubForm heading="Start a club" submitLabel="Start club" save={start} />
+      <DialogContent className="dialog--form">
+        <DialogTitle>Start a club</DialogTitle>
+        <ClubForm submitLabel="Start club" save={start} />
       </DialogContent>
     </Dialog>
   );

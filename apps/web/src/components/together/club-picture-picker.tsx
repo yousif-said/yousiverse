@@ -7,7 +7,7 @@ import { useId, useState } from "react";
 import { Icon } from "@/components/ui/icon";
 import { toast } from "@/components/ui/toast";
 import { useTRPC } from "@/trpc/client";
-import { CLUB_SCENE_LABELS, ClubSceneArt } from "./club-scenes";
+import { ClubSceneGrid } from "./club-scene-grid";
 
 const UPLOAD_SIDE = 512;
 const UPLOAD_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -104,35 +104,22 @@ export function ClubPicturePicker({ clubId, currentPicture, canUpload }: Props) 
 
   return (
     <div className="field">
-      <div className="flex items-center justify-between gap-2">
-        <span>Club banner</span>
-        {selected && (
-          <button type="button" className="link text-xs" disabled={busy} onClick={resetBanner}>
-            Reset to default
-          </button>
-        )}
-      </div>
+      {selected && (
+        <button
+          type="button"
+          className="link self-end text-xs"
+          disabled={busy}
+          onClick={resetBanner}
+        >
+          Reset to default
+        </button>
+      )}
 
-      <fieldset className="club-scene-grid" aria-label="Club banner scenes">
-        {CLUB_SCENES.map((scene) => {
-          const active = selected === `${DRAWN_PREFIX}${scene}`;
-          return (
-            <button
-              key={scene}
-              type="button"
-              className={active ? "club-scene-opt is-active" : "club-scene-opt"}
-              title={CLUB_SCENE_LABELS[scene]}
-              aria-label={CLUB_SCENE_LABELS[scene]}
-              aria-pressed={active}
-              disabled={busy}
-              onClick={() => chooseDrawing(scene)}
-            >
-              <ClubSceneArt scene={scene} />
-              <span className="club-scene-opt__label">{CLUB_SCENE_LABELS[scene]}</span>
-            </button>
-          );
-        })}
-      </fieldset>
+      <ClubSceneGrid
+        chosen={CLUB_SCENES.find((scene) => selected === `${DRAWN_PREFIX}${scene}`)}
+        onChoose={chooseDrawing}
+        disabled={busy}
+      />
 
       {canUpload && (
         <div>

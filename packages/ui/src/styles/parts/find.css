@@ -84,12 +84,23 @@
       color: var(--fg);
     }
   }
-  .searchbar:has(input:disabled),
-  .pal__in input:disabled {
-    cursor: not-allowed;
+  /* Until something is chosen the box is shut, and the choices above it are what stands out. */
+  .pal__in:has(input:disabled) {
+    color: var(--fg-3);
+    cursor: pointer;
   }
   .searchbar:has(input:disabled) {
-    opacity: 0.6;
+    border-style: dashed;
+    background: none;
+  }
+  .pal__in input:disabled {
+    pointer-events: none;
+    opacity: 1;
+  }
+  .search-kinds--asking .choose__one {
+    border-color: var(--fg-3);
+    background: var(--surface-2);
+    color: var(--fg);
   }
 
   .search-kinds {
@@ -185,6 +196,15 @@
     width: 1px;
     background: var(--line-strong);
   }
+  /* A finger's reach takes the line's place, and on a phone the group wraps anyway. */
+  @media (pointer: coarse) {
+    .choose__one--me {
+      margin-right: 0;
+    }
+    .choose__one--me::after {
+      background: none;
+    }
+  }
   .choose__one[aria-disabled] {
     opacity: 0.45;
   }
@@ -226,9 +246,9 @@
     .choose--media {
       position: relative;
       flex-wrap: nowrap;
-      margin-inline: -16px;
-      padding-inline: 16px;
-      overflow-x: auto;
+      margin: -4px -16px;
+      padding: 4px 16px;
+      overflow: auto hidden;
       scrollbar-width: none;
     }
     .choose--media .choose__one {
@@ -369,6 +389,18 @@
     filter: blur(38px) saturate(1.2);
     opacity: 0.5;
   }
+  .spot__pic {
+    position: absolute;
+    inset: 0 0 0 auto;
+    aspect-ratio: 16 / 9;
+  }
+  /* What is written over the picture lets a press through to it, all but its own controls. */
+  .spot__pic ~ .spot__in {
+    pointer-events: none;
+  }
+  .spot__pic ~ .spot__in :is(a, button) {
+    pointer-events: auto;
+  }
   .spot__scrim {
     position: absolute;
     inset: 0;
@@ -431,17 +463,6 @@
     margin-top: 4px;
   }
   @media (max-width: 760px) {
-    .search-kinds--chosen {
-      position: relative;
-      flex-wrap: nowrap;
-      margin-inline: -16px;
-      padding-inline: 16px;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .search-kinds--chosen .choose__one {
-      flex: none;
-    }
     .spot__in {
       flex-direction: column;
       align-items: flex-start;
@@ -460,6 +481,9 @@
       height: auto;
       opacity: 0.6;
       mask-image: linear-gradient(#000 40%, transparent);
+    }
+    .spot__pic {
+      inset: 0 0 auto;
     }
     .spot__art {
       width: 96px;

@@ -48,7 +48,7 @@ test("a reviewer links two titles, which then point at each other, and removes t
 
   await page.goto("/movies/603?tab=related");
   const universe = page.getByRole("region", { name: "The Matrix Youniverse" });
-  const sequel = universe.getByRole("listitem").filter({ hasText: "After this" });
+  const sequel = universe.getByRole("listitem").filter({ hasText: "The Matrix Reloaded" });
   await expect(sequel).toContainText("The Matrix Reloaded");
   await sequel.getByRole("link", { name: /The Matrix Reloaded/ }).click();
   await expect(page).toHaveURL("/movies/604");
@@ -56,7 +56,7 @@ test("a reviewer links two titles, which then point at each other, and removes t
   const predecessor = page
     .getByRole("region", { name: /Youniverse$/ })
     .getByRole("listitem")
-    .filter({ hasText: "Before this" });
+    .first();
   await expect(predecessor.getByRole("link", { name: /The Matrix/ })).toHaveAttribute(
     "href",
     "/movies/603",

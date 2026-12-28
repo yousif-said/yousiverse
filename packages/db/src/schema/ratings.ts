@@ -57,3 +57,19 @@ export const seasonRatings = pgTable(
     ),
   ],
 );
+
+/** A person's order for a show's seasons, favorite first. Only the seasons they placed have a row. */
+export const seasonRanks = pgTable(
+  "season_ranks",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: text()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    seasonId: uuid()
+      .notNull()
+      .references(() => seasons.id, { onDelete: "cascade" }),
+    position: integer().notNull(),
+  },
+  (table) => [unique().on(table.userId, table.seasonId), index().on(table.seasonId)],
+);

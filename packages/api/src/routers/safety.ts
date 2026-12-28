@@ -99,7 +99,7 @@ export const safetyRouter = router({
     if (open >= MAX_OPEN_REPORTS_PER_PERSON) {
       throw new TRPCError({
         code: "TOO_MANY_REQUESTS",
-        message: "You have too many open reports. Wait until some are reviewed.",
+        message: "You have too many open reports. Try again once some are reviewed.",
       });
     }
     await addReport(ctx.db, input, reporterId);

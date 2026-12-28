@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { finish, signIn } from "./session";
 import { expect, test } from "./test";
 
@@ -163,4 +163,121 @@ test("keeps the search palette's rows above a phone's keyboard", async ({ page }
   await last.scrollIntoViewIfNeeded();
   const row = await last.boundingBox();
   expect((row?.y ?? 0) + (row?.height ?? 0)).toBeLessThanOrEqual(seen);
+});
+
+/** Moves one finger across the screen, which only Chromium lets a test do. */
+async function drag(page: Page, from: { x: number; y: number }, by: { x: number; y: number }) {
+  const touch = await page.context().newCDPSession(page);
+  const at = (part: number) => [{ x: from.x + by.x * part, y: from.y + by.y * part }];
+  await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: at(0) });
+  for (let step = 1; step <= 10; step++) {
+    await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: at(step / 10) });
+  }
+  await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+}
+
+async function middleOf(target: Locator) {
+  await target.evaluate((element) => element.scrollIntoView({ block: "center" }));
+  const box = await target.boundingBox();
+  if (!box) throw new Error("There is nothing to touch.");
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+test("leaves the sign-in page free to scroll after signing out from the menu", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/library");
+  await menu(page).click();
+  await drawer(page)
+    .getByRole("button", { name: /your profile, settings, and more/ })
+    .click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page.getByLabel("Email")).toBeVisible();
+  await expect(page.locator("body")).not.toHaveAttribute("data-nav-open");
+  await expect(page.locator("#main")).not.toHaveAttribute("inert");
+  await expect(page.locator("body")).not.toHaveCSS("overflow-y", "hidden");
+});
+
+test("scrolls past the rating dial without rating, and rates with a finger across it", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "Only Chromium lets a test move a finger.");
+  await signIn(page);
+  await page.goto("/movies/603");
+  const dial = page.getByRole("slider", { name: "Your rating" });
+  await expect(dial).toHaveAttribute("aria-valuetext", "Not rated");
+  const top = () => page.evaluate(() => window.scrollY);
+
+  const start = await middleOf(dial);
+  const before = await top();
+  await drag(page, start, { x: 4, y: -160 });
+  await expect.poll(top).toBeGreaterThan(before + 50);
+  await expect(dial).toHaveAttribute("aria-valuetext", "Not rated");
+
+  await drag(page, await middleOf(dial), { x: 80, y: 6 });
+  await expect(dial).toHaveAttribute("aria-valuetext", /out of 10/);
+});
+
+test("turns the featured titles with a swipe", async ({ page, browserName }) => {
+  test.skip(browserName !== "chromium", "Only Chromium lets a test move a finger.");
+  await signIn(page);
+  await page.goto("/discover");
+  const deck = page.getByRole("region", { name: "Featured today" });
+  const slide = deck.getByRole("group", { name: /^\d+ of \d+$/ });
+  await expect(slide).toHaveAccessibleName(/^1 of/);
+  await drag(page, await middleOf(deck), { x: -140, y: 5 });
+  await expect(slide).toHaveAccessibleName(/^2 of/);
+  await drag(page, await middleOf(deck), { x: 140, y: 5 });
+  await expect(slide).toHaveAccessibleName(/^1 of/);
+});
+
+test("opens a movie from its picture behind the best match", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/search?q=matrix");
+  const best = page.locator(".spot-deck").getByRole("group", { name: /^1 of/ });
+  await expect(best.getByRole("heading", { name: "The Matrix", exact: true })).toBeVisible();
+  const picture = await best.locator(".spot__pic").boundingBox();
+  if (!picture) throw new Error("The best match has no picture.");
+  await page.touchscreen.tap(picture.x + picture.width - 30, picture.y + 40);
+  await expect(page).toHaveURL("/movies/603");
+});
+
+test("keeps every row of choices on one line that only moves sideways", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/movies/603");
+  await finish(page, "Watched");
+  await page.reload();
+  for (const path of ["/library", "/recommendations", "/discover", "/calendar", "/search"]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { level: 1 }).first()).toBeAttached();
+    const loose = await page
+      .locator(".seg, .tabs, .choose--media")
+      .evaluateAll((rows) =>
+        rows
+          .filter(
+            (row) =>
+              getComputedStyle(row).overflowY !== "hidden" ||
+              new Set(
+                [...row.children].map((child) => Math.round(child.getBoundingClientRect().top)),
+              ).size > 1,
+          )
+          .map((row) => row.className),
+      );
+    expect(loose, `${path} has a row that wraps or moves up and down`).toEqual([]);
+  }
+});
+
+test("a medium on a profile leads down to the library under it", async ({ page }) => {
+  const username = `boxes_${Date.now().toString(36)}`;
+  await signIn(page, undefined, { username, name: "Box Presser" });
+  await page.goto("/movies/603");
+  await finish(page, "Watched");
+  await page.reload();
+  await page.goto(`/u/${username}`);
+  await page
+    .getByRole("link", { name: /^Movies/ })
+    .first()
+    .click();
+  await expect(page).toHaveURL(/#library$/);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
 });

@@ -40,7 +40,12 @@ async function Wall() {
         <div key={index} className="door__col">
           {["first", "again"].flatMap((pass) =>
             column.map((title) => (
-              <Artwork key={`${pass}:${title.mediaId}`} title={title} link={false} />
+              <Artwork
+                key={`${pass}:${title.mediaId}`}
+                title={title}
+                link={false}
+                className={pass === "again" ? "door__again" : undefined}
+              />
             )),
           )}
         </div>

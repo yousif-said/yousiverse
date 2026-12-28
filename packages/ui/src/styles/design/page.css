@@ -110,6 +110,15 @@
   .section--tight {
     margin-top: 30px;
   }
+  /* A section a link leads to stops clear of the phone's top bar. */
+  .jump {
+    scroll-margin-top: 16px;
+  }
+  @media (max-width: 1080px) {
+    .jump {
+      scroll-margin-top: calc(64px + env(safe-area-inset-top));
+    }
+  }
 
   .crumb + :is(.ph, .episode) {
     margin-top: 14px;

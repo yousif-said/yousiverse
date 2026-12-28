@@ -6,7 +6,13 @@ import { LinkSegmented, LinkTabs } from "@/components/ui/link-tabs";
 import { SectionHead } from "@/components/ui/section-head";
 import type { filtersFrom } from "@/lib/library-view";
 import { getMarks } from "@/lib/marks";
-import { PROFILE_TABS, type ProfilePeopleSide, type ProfileTab, profilePath } from "@/lib/profile";
+import {
+  LIBRARY_ID,
+  PROFILE_TABS,
+  type ProfilePeopleSide,
+  type ProfileTab,
+  profilePath,
+} from "@/lib/profile";
 import { getQueryClient, orNotFound, trpc } from "@/trpc/server";
 import { ProfileHeader } from "./profile-header";
 import {
@@ -144,7 +150,7 @@ export async function ProfileView({
         </section>
       )}
 
-      <section className="section">
+      <section className="section jump" id={LIBRARY_ID}>
         <LinkTabs
           label="Profile sections"
           className="tabs--parts"
