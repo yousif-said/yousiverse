@@ -79,7 +79,7 @@ export function ReportDialog({ about, open, onOpenChange }: Props) {
       const tooMany = (error as { data?: { code?: string } }).data?.code === "TOO_MANY_REQUESTS";
       setProblem(
         tooMany
-          ? "You have many reports waiting. Wait until some have been reviewed."
+          ? "You have too many open reports. Try again once some are reviewed."
           : "Couldn't send the report. Try again.",
       );
     }
@@ -87,7 +87,7 @@ export function ReportDialog({ about, open, onOpenChange }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="dialog--form">
         <form onSubmit={submit} className="contents">
           <DialogTitle>Report {reportedThing(about)}</DialogTitle>
           <DialogDescription>

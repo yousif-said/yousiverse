@@ -221,7 +221,7 @@
     position: relative;
     display: flex;
     gap: 8px;
-    overflow-x: auto;
+    overflow: auto hidden;
     padding: 4px 0 12px;
     scrollbar-width: thin;
   }
@@ -252,6 +252,9 @@
     border-color: var(--fg);
     color: var(--on-fg);
   }
+  .season-card.is-active .score {
+    color: inherit;
+  }
   .season-card__top {
     display: flex;
     align-items: center;
@@ -265,6 +268,90 @@
   .season-card__meta {
     font-size: var(--fs-note);
     opacity: 0.72;
+  }
+  .season-rows {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+    gap: 10px;
+  }
+  .season-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--surface);
+  }
+  .season-row > .min-w-0 {
+    flex: 1;
+  }
+  .season-row__n {
+    min-width: 26px;
+    font: 400 var(--fs-head) / 1 var(--display);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+  .season-row__sub {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 3px;
+    font-size: var(--fs-meta);
+    color: var(--fg-3);
+  }
+
+  .order__row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+    border-top: 1px solid var(--line);
+  }
+  .order__row:first-child {
+    border-top: 0;
+  }
+  .order__row > .rank__grip {
+    width: 32px;
+    flex: none;
+  }
+  .order__name {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+  }
+  .order__moves {
+    display: inline-flex;
+    gap: 2px;
+  }
+  .order--moving {
+    user-select: none;
+  }
+  .order--moving .order__row {
+    transition: transform 0.16s;
+  }
+  .order--moving .order__row--held {
+    z-index: 2;
+    border-color: transparent;
+    border-radius: var(--r-md);
+    background: var(--bg-raised);
+    box-shadow: var(--shadow-pop);
+    transition: none;
+  }
+  .order__left {
+    display: grid;
+    gap: 10px;
+  }
+  /* On a phone the grip does the moving; the buttons stay for a screen reader. */
+  @media (max-width: 520px) {
+    .order__moves:not(:focus-within) {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
   }
   .season-head--card {
     margin: 8px 0 14px;
@@ -448,7 +535,7 @@
     gap: 4px;
     margin-inline: -8px;
     padding: 2px 0 10px;
-    overflow-x: auto;
+    overflow: auto hidden;
     scrollbar-width: thin;
   }
   .maker {

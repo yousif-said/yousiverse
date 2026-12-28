@@ -60,3 +60,22 @@ export function RemoveCreatorButton(props: Props) {
     </button>
   );
 }
+
+/** On a creator's own page: whether they are on the Youniverses page, changed with a press. */
+export function CreatorToggle({ featured, ...props }: Props & { featured: boolean }) {
+  const { change, busy } = useChoice(props);
+  return (
+    <button
+      type="button"
+      className="btn btn--soft btn--sm"
+      data-held={featured || undefined}
+      aria-pressed={featured}
+      disabled={busy}
+      title={featured ? "Press to remove" : undefined}
+      onClick={() => (featured ? change("removed", () => change("added")) : change("added"))}
+    >
+      <Icon name={featured ? "check" : "plus"} size="sm" />
+      {featured ? "On the Youniverses page" : "Add to Youniverses"}
+    </button>
+  );
+}

@@ -21,6 +21,17 @@ function moveFocus(event: React.KeyboardEvent<HTMLFieldSetElement>) {
   kinds[(from + step + kinds.length) % kinds.length]?.focus();
 }
 
+/** Pressing the search box before choosing sends the eye, and the focus, to the choices. */
+export function pointToKinds(event: React.MouseEvent<HTMLElement>) {
+  const row = event.currentTarget.closest(".search-box, .pal")?.querySelector(".search-kinds");
+  row?.querySelector("button")?.focus();
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  row?.animate(
+    { transform: ["none", "translateX(8px)", "translateX(-6px)", "translateX(3px)", "none"] },
+    { duration: 380, easing: "ease-out" },
+  );
+}
+
 export function SearchKinds({ chosen, onChoose, labelledBy }: Props) {
   const rowRef = useRef<HTMLFieldSetElement>(null);
 
@@ -35,7 +46,7 @@ export function SearchKinds({ chosen, onChoose, labelledBy }: Props) {
   return (
     <fieldset
       ref={rowRef}
-      className={cn("choose search-kinds", chosen && "search-kinds--chosen")}
+      className={cn("choose choose--media search-kinds", !chosen && "search-kinds--asking")}
       aria-label={labelledBy ? undefined : "What are you searching for?"}
       aria-labelledby={labelledBy}
       onKeyDown={moveFocus}

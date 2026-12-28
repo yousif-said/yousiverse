@@ -24,7 +24,7 @@ export default async function SuspendedPage() {
       </Link>
       <PageHeader
         title="Your account is suspended"
-        lede="A moderator suspended it. Nobody else can see your profile or anything you wrote, and you can't use the app."
+        lede="You can't use the app, and nobody else can see your profile or anything you wrote."
       />
       {contactEmail && (
         <p className="dim">
@@ -35,7 +35,11 @@ export default async function SuspendedPage() {
         </p>
       )}
       <section className="section" aria-labelledby="yours-h">
-        <SectionHead id="yours-h" title="Your data" sub="It is still yours to keep or delete" />
+        <SectionHead
+          id="yours-h"
+          title="Your data"
+          sub="You can still download your data or delete your account"
+        />
         <div className="flex flex-wrap gap-3">
           <a className="btn btn--soft" href="/settings/export?format=json" download>
             <Icon name="upload" />

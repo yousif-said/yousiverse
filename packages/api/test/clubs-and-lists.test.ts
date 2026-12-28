@@ -52,15 +52,18 @@ describe("inviting friends to a club", () => {
     const club = await ada.caller.clubs.create(CLOSED);
     await befriend(ada, grace);
 
-    expect(await ada.caller.clubs.friendsToInvite({ id: club.id })).toEqual([
-      { username: "grace", name: "Grace", picture: null, isMember: false, invited: false },
-    ]);
+    expect(await ada.caller.clubs.friendsToInvite({ id: club.id })).toEqual({
+      friends: [
+        { username: "grace", name: "Grace", picture: null, isMember: false, invited: false },
+      ],
+      more: false,
+    });
     await ada.caller.clubs.invite({ id: club.id, username: "grace" });
     await ada.caller.clubs.invite({ id: club.id, username: "grace" });
     expect(await db.$count(clubInvites)).toBe(1);
-    expect(await ada.caller.clubs.friendsToInvite({ id: club.id })).toMatchObject([
-      { username: "grace", invited: true },
-    ]);
+    expect(await ada.caller.clubs.friendsToInvite({ id: club.id })).toMatchObject({
+      friends: [{ username: "grace", invited: true }],
+    });
 
     expect(await grace.caller.home.shell()).toMatchObject({ clubInvitations: 1 });
     expect(await grace.caller.clubs.invitations()).toEqual([
@@ -97,9 +100,9 @@ describe("inviting friends to a club", () => {
     });
     expect(await db.$count(clubInvites)).toBe(0);
     expect(await grace.caller.home.shell()).toMatchObject({ clubInvitations: 0 });
-    expect(await ada.caller.clubs.friendsToInvite({ id: club.id })).toMatchObject([
-      { username: "grace", isMember: true, invited: false },
-    ]);
+    expect(await ada.caller.clubs.friendsToInvite({ id: club.id })).toMatchObject({
+      friends: [{ username: "grace", isMember: true, invited: false }],
+    });
   });
 
   it("lets an invitation be declined, which closes the club to them again", async () => {
@@ -129,8 +132,36 @@ describe("inviting friends to a club", () => {
         code: "FORBIDDEN",
       });
     }
-    expect(await ada.caller.clubs.friendsToInvite({ id: club.id })).toEqual([]);
+    expect(await ada.caller.clubs.friendsToInvite({ id: club.id })).toEqual({
+      friends: [],
+      more: false,
+    });
     expect(await db.$count(clubInvites)).toBe(0);
+  });
+
+  it("offers a few friends, those still to invite first, and finds the rest by name", async () => {
+    const club = await ada.caller.clubs.create(CLOSED);
+    const names = ["Abel", "Bea", "Cleo", "Dev", "Elif", "Finn", "Gus"];
+    for (const name of names) await befriend(ada, await signedInAs(name));
+    await ada.caller.clubs.invite({ id: club.id, username: "abel" });
+
+    const offered = await ada.caller.clubs.friendsToInvite({ id: club.id });
+    expect(offered.friends.map((friend) => friend.username)).toEqual([
+      "bea",
+      "cleo",
+      "dev",
+      "elif",
+      "finn",
+      "gus",
+    ]);
+    expect(offered.more).toBe(true);
+    expect(await ada.caller.clubs.friendsToInvite({ id: club.id, search: "AB" })).toMatchObject({
+      friends: [{ username: "abel", invited: true }],
+      more: false,
+    });
+    expect(await ada.caller.clubs.friendsToInvite({ id: club.id, search: "%" })).toMatchObject({
+      friends: [],
+    });
   });
 
   it("lets any member invite, and nobody who is not one", async () => {

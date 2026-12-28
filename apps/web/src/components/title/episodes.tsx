@@ -8,7 +8,8 @@ import { formatDate, formatRuntime, pluralize } from "@/lib/format";
 import { mediaPath } from "@/lib/media";
 import { getQueryClient, trpc } from "@/trpc/server";
 import { RatingInDialog } from "./episode-rating";
-import { hasAired, openingSeason, seasonsToShow } from "./episodes-season";
+import { hasAired, openingSeason, seasonLabel, seasonsOut, seasonsToShow } from "./episodes-season";
+import { RankSeasonsButton } from "./rank-seasons";
 
 type Props = {
   show: { mediaId: string; providerId: string; title: string };
@@ -16,16 +17,14 @@ type Props = {
   linkTo?: "show" | "season";
 };
 
-const seasonLabel = (seasonNumber: number) =>
-  seasonNumber === 0 ? "Specials" : `Season ${seasonNumber}`;
-
 export async function Episodes({ show, season, linkTo = "show" }: Props) {
   const queryClient = getQueryClient();
   const { mediaId } = show;
-  const [stored, ratings, seasonRatings, entry] = await Promise.all([
+  const [stored, ratings, seasonRatings, ranking, entry] = await Promise.all([
     queryClient.fetchQuery(trpc.media.episodes.queryOptions({ mediaId })),
     queryClient.fetchQuery(trpc.ratings.forShow.queryOptions({ mediaId })),
     queryClient.fetchQuery(trpc.ratings.forSeasons.queryOptions({ mediaId })),
+    queryClient.fetchQuery(trpc.ratings.seasonRanking.queryOptions({ mediaId })),
     queryClient.fetchQuery(trpc.library.entry.queryOptions({ mediaId })),
   ]);
 
@@ -55,6 +54,8 @@ export async function Episodes({ show, season, linkTo = "show" }: Props) {
   const seasonRating = seasonOut
     ? (seasonRatingOf.get(selected.id) ?? { average: null, mine: null })
     : null;
+  const rankable = seasonsOut(stored, today);
+  const place = ranking.indexOf(selected.id) + 1;
   const stayAt = linkTo === "show" ? seasonPath(selected.seasonNumber) : undefined;
 
   return (
@@ -63,6 +64,19 @@ export async function Episodes({ show, season, linkTo = "show" }: Props) {
         title="Seasons & episodes"
         id="episodes-h"
         sub={`${pluralize(counted.length, "season")} · ${pluralize(episodeCount, "episode")}`}
+        action={
+          rankable.length > 1 && (
+            <RankSeasonsButton
+              show={show}
+              ranking={ranking}
+              seasons={rankable.map(({ id, seasonNumber }) => ({
+                id,
+                name: seasonLabel(seasonNumber),
+                rating: seasonRatingOf.get(id)?.mine ?? null,
+              }))}
+            />
+          )
+        }
       />
 
       <nav className="season-cards" aria-label="Seasons">
@@ -93,6 +107,12 @@ export async function Episodes({ show, season, linkTo = "show" }: Props) {
             <div className="season-head__name">{seasonName}</div>
             <div className="ep__sub">
               <span>{pluralize(selected.episodes.length, "episode")}</span>
+              {place > 0 && (
+                <>
+                  <span aria-hidden="true">·</span>
+                  <span>Number {place} in your ranking</span>
+                </>
+              )}
               {seasonRating.average !== null && (
                 <>
                   <span aria-hidden="true">·</span>

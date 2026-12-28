@@ -14,9 +14,9 @@ const KEPT = [
   "Email address, first name, last name (optional), and username",
   "From Google sign-in: your name and email address only",
   "Your picture: initials, one of the app’s drawings, a poster from your library, or an upload. An upload is shrunk on your device and stored under a random name",
-  "Your library, ratings, reviews and replies, likes and dislikes, lists, clubs and posts, alerts, subscriptions, follows, blocks, reports, connections you suggested between titles, titles you recommended to friends, and titles you chose not to be suggested",
+  "Your library, ratings, season rankings, reviews and replies, likes and dislikes, lists, clubs and posts, alerts, subscriptions, follows, blocks, reports, connections you suggested between titles, titles you recommended to friends, and titles you chose not to be suggested",
   "Titles matched from an import",
-  "Which sections you folded away, so they stay folded wherever you sign in",
+  "Which sections you folded",
   "For each sign-in: the internet address and browser",
   "If you enable notifications in the iPhone app: your device push token",
 ];

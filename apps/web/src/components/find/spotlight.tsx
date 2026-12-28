@@ -42,6 +42,15 @@ export function Spotlight({ label, titles }: Props) {
               />
             )}
             <div className="spot__scrim" />
+            {wide && (
+              <Link
+                className="spot__pic"
+                href={mediaPath(title.type, title.providerId)}
+                prefetch={false}
+                aria-hidden="true"
+                tabIndex={-1}
+              />
+            )}
             <p className="spot__flag">
               <Icon name="spark" size="sm" />
               {label}

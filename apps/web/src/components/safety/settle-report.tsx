@@ -14,7 +14,7 @@ type Props = {
 };
 
 export const SUSPENDING =
-  "Nobody else will see their profile or anything they wrote, and they can't use the app. Every open report about them is closed. You can lift this later.";
+  "They can't use the app, and nobody else can see what they wrote. Open reports about them are closed. You can lift this later.";
 
 export function SettleReport({ reported }: Props) {
   const { id, subject, gone, name } = reported;

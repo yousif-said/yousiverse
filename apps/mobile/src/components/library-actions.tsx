@@ -194,7 +194,7 @@ export function LibraryActions({ mediaId, type, awaited }: Props) {
           "This is your default setting for your library, reviews, and lists. Change anytime in Settings, under Privacy.",
       }
     : optional
-      ? { title: "Rate it anyway?", description: "A rating and a review are both optional" }
+      ? { title: "Rate it anyway?", description: "Rating and review are optional" }
       : rating?.next
         ? { title: `Rate to mark as ${finished}` }
         : {

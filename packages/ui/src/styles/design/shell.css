@@ -11,8 +11,24 @@
     border-right: 1px solid var(--line);
     -webkit-backdrop-filter: blur(28px) saturate(1.4);
     backdrop-filter: blur(28px) saturate(1.4);
-    overflow-y: auto;
+  }
+  /* The search and the account stay put at either end; only the places between them scroll. */
+  .side > * {
+    flex: none;
+  }
+  .side > .side__places {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    margin-inline: -4px;
+    padding-inline: 4px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
     scrollbar-width: none;
+  }
+  .side__places > * {
+    flex: none;
   }
   .brand {
     display: flex;

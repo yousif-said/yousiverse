@@ -8,12 +8,12 @@ import {
   DropdownMenuTrigger,
 } from "@yousiverse/ui/components/dropdown-menu";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { openTour } from "@/components/tour/tour";
 import { Avatar } from "@/components/ui/avatar";
 import { Icon } from "@/components/ui/icon";
 import { profilePath } from "@/lib/profile";
+import { signOut } from "@/lib/sign-out";
 
 type Props = {
   name: string;
@@ -22,16 +22,8 @@ type Props = {
 };
 
 export function MeMenu({ name, username, picture }: Props) {
-  const router = useRouter();
   const { resolvedTheme, setTheme } = useTheme();
   const isNight = resolvedTheme !== "light";
-
-  async function signOut() {
-    const { authClient } = await import("@/lib/auth-client");
-    await authClient.signOut();
-    router.push("/");
-    router.refresh();
-  }
 
   return (
     <DropdownMenu>

@@ -98,38 +98,42 @@ function LeadTitle({ lead, today, first }: { lead: Lead; today: string; first: b
 }
 
 export function Resume({ inProgress, today }: { inProgress: InProgress; today: string }) {
-  const { lead, others, total } = inProgress;
+  const { lead, others } = inProgress;
   if (!lead) return null;
 
   return (
-    <>
-      <Deck className="resume" label="Pick up where you left off">
-        {[lead, ...others].map((entry, index) => (
-          <LeadTitle key={entry.mediaId} lead={entry} today={today} first={index === 0} />
-        ))}
-      </Deck>
-      {others.length > 0 && (
-        <section className="section" aria-labelledby="under-way-h">
-          <SectionHead
-            id="under-way-h"
-            title="Also in progress"
-            more={{
-              href: libraryViewPath({ status: "in_progress" }),
-              label: `See all ${total.toLocaleString("en-US")}`,
-            }}
+    <Deck className="resume" label="Pick up where you left off">
+      {[lead, ...others].map((entry, index) => (
+        <LeadTitle key={entry.mediaId} lead={entry} today={today} first={index === 0} />
+      ))}
+    </Deck>
+  );
+}
+
+export function AlsoInProgress({ inProgress, today }: { inProgress: InProgress; today: string }) {
+  const { others, total } = inProgress;
+  if (others.length === 0) return null;
+
+  return (
+    <section className="section" aria-labelledby="under-way-h">
+      <SectionHead
+        id="under-way-h"
+        title="Also in progress"
+        more={{
+          href: libraryViewPath({ status: "in_progress" }),
+          label: `See all ${total.toLocaleString("en-US")}`,
+        }}
+      />
+      <Shelf>
+        {others.map((entry) => (
+          <TitleCard
+            key={entry.mediaId}
+            title={entry}
+            meta={<Where entry={entry} today={today} />}
           />
-          <Shelf>
-            {others.map((entry) => (
-              <TitleCard
-                key={entry.mediaId}
-                title={entry}
-                meta={<Where entry={entry} today={today} />}
-              />
-            ))}
-          </Shelf>
-        </section>
-      )}
-    </>
+        ))}
+      </Shelf>
+    </section>
   );
 }
 

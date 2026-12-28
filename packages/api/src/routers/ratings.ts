@@ -9,6 +9,7 @@ import {
   profiles,
   ratings,
   reviews,
+  seasonRanks,
   seasonRatings,
   seasons,
 } from "@yousiverse/db/schema";
@@ -22,6 +23,7 @@ import { protectedProcedure, router } from "../trpc";
 import { countsInAverage, visibleToOthers } from "../visibility";
 
 const MAX_TITLES_ASKED = 300;
+const MAX_SEASONS_RANKED = 200;
 const HALF_POINTS = MAX_RATING / 2 + 1;
 
 function ratingsOf(target: Target) {
@@ -104,6 +106,15 @@ async function unrateSeason(db: Database, userId: string, seasonId: string) {
       );
   });
 }
+
+const ranksOf = (db: Pick<Database, "select">, userId: string, mediaId: string) =>
+  and(
+    eq(seasonRanks.userId, userId),
+    inArray(
+      seasonRanks.seasonId,
+      db.select({ id: seasons.id }).from(seasons).where(eq(seasons.mediaId, mediaId)),
+    ),
+  );
 
 export const ratingsRouter = router({
   save: protectedProcedure
@@ -294,5 +305,47 @@ export const ratingsRouter = router({
         .innerJoin(episodes, eq(episodes.id, ratings.episodeId))
         .where(eq(episodes.seasonId, input.seasonId))
         .groupBy(episodes.id);
+    }),
+
+  seasonRanking: protectedProcedure
+    .input(z.object({ mediaId: z.uuid() }))
+    .query(async ({ ctx, input }) => {
+      const ranked = await ctx.db
+        .select({ seasonId: seasonRanks.seasonId })
+        .from(seasonRanks)
+        .where(ranksOf(ctx.db, ctx.session.user.id, input.mediaId))
+        .orderBy(asc(seasonRanks.position));
+      return ranked.map(({ seasonId }) => seasonId);
+    }),
+
+  rankSeasons: protectedProcedure
+    .input(z.object({ mediaId: z.uuid(), seasonIds: z.array(z.uuid()).max(MAX_SEASONS_RANKED) }))
+    .mutation(async ({ ctx, input }) => {
+      const userId = ctx.session.user.id;
+      const seasonIds = [...new Set(input.seasonIds)];
+      const out = await ctx.db
+        .selectDistinct({ id: seasons.id })
+        .from(seasons)
+        .innerJoin(episodes, eq(episodes.seasonId, seasons.id))
+        .where(
+          and(
+            eq(seasons.mediaId, input.mediaId),
+            inArray(seasons.id, seasonIds),
+            lte(episodes.airDate, usToday()),
+          ),
+        );
+      if (out.length < seasonIds.length) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Only seasons of this show that have aired can be ranked",
+        });
+      }
+      await ctx.db.transaction(async (tx) => {
+        await tx.delete(seasonRanks).where(ranksOf(tx, userId, input.mediaId));
+        if (seasonIds.length === 0) return;
+        await tx
+          .insert(seasonRanks)
+          .values(seasonIds.map((seasonId, position) => ({ userId, seasonId, position })));
+      });
     }),
 });

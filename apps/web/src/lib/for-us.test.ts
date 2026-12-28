@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { chosenFrom, forUsPath, seenFrom, wantedByLabel, withMeFrom, withToggled } from "./for-us";
+import { chosenFrom, forUsPath, seenFrom, wantedByWords, withMeFrom, withToggled } from "./for-us";
 
 describe("chosenFrom", () => {
   it("reads the friends named in the address, each once, in lowercase", () => {
@@ -49,19 +49,23 @@ describe("forUsPath and withToggled", () => {
   });
 });
 
-describe("wantedByLabel", () => {
+describe("wantedByWords", () => {
   it("says when everyone wants it", () => {
-    expect(wantedByLabel(["ada", "me"], true, "me")).toBe("You both want it");
-    expect(wantedByLabel(["ada", "grace", "me"], true, "me")).toBe("All of you want it");
-    expect(wantedByLabel(["ada", "grace"], true, "me")).toBe("They both want it");
-    expect(wantedByLabel(["ada", "grace", "linus"], true, "me")).toBe("They all want it");
-    expect(wantedByLabel(["ada"], true, "me")).toBe("ada wants it");
+    const all = (words: string) => ({ usernames: [], words });
+    expect(wantedByWords(["ada", "me"], true, "me")).toEqual(all("You both want it"));
+    expect(wantedByWords(["ada", "grace", "me"], true, "me")).toEqual(all("All of you want it"));
+    expect(wantedByWords(["ada", "grace"], true, "me")).toEqual(all("They both want it"));
+    expect(wantedByWords(["ada", "grace", "linus"], true, "me")).toEqual(all("They all want it"));
   });
 
-  it("names who wants it otherwise, the viewer as You", () => {
-    expect(wantedByLabel(["me"], false, "me")).toBe("You want it");
-    expect(wantedByLabel(["ada"], false, "me")).toBe("ada wants it");
-    expect(wantedByLabel(["ada", "me"], false, "me")).toBe("You and ada want it");
-    expect(wantedByLabel(["ada", "grace"], false, "me")).toBe("ada and grace want it");
+  it("names who wants it otherwise, the viewer first", () => {
+    const named = (usernames: string[], words: string) => ({ usernames, words });
+    expect(wantedByWords(["ada"], true, "me")).toEqual(named(["ada"], " wants it"));
+    expect(wantedByWords(["me"], false, "me")).toEqual(named(["me"], " want it"));
+    expect(wantedByWords(["ada"], false, "me")).toEqual(named(["ada"], " wants it"));
+    expect(wantedByWords(["ada", "me"], false, "me")).toEqual(named(["me", "ada"], " want it"));
+    expect(wantedByWords(["ada", "grace"], false, "me")).toEqual(
+      named(["ada", "grace"], " want it"),
+    );
   });
 });

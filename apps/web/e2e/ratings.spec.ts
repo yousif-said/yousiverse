@@ -177,3 +177,23 @@ test("asks once who should see what a person adds, at their first save", async (
     "true",
   );
 });
+
+test("ranks a show's seasons from its page, and changes the order", async ({ page }) => {
+  await signIn(page);
+  await page.goto("/tv/95396");
+  const seasons = page.getByRole("region", { name: "Seasons" });
+  await expect(seasons.getByRole("button", { name: "Rate season 1" })).toBeVisible();
+  await seasons.getByRole("button", { name: "Rank seasons" }).click();
+  const dialog = page.getByRole("dialog", { name: "Rank the seasons" });
+  await dialog.getByRole("button", { name: "Season 2" }).click();
+  await dialog.getByRole("button", { name: "Season 1" }).click();
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dialog).toBeHidden();
+
+  const ranked = page.getByRole("region", { name: "Your season ranking" });
+  await expect(ranked.getByRole("listitem").first()).toContainText("Season 2");
+  await ranked.getByRole("button", { name: "Edit ranking" }).click();
+  await dialog.getByRole("button", { name: "Move Season 2 down" }).click();
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(ranked.getByRole("listitem").first()).toContainText("Season 1");
+});

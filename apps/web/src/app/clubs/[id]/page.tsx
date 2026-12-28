@@ -140,7 +140,7 @@ function DiscussionRow({ clubId, discussion }: { clubId: string; discussion: Dis
               size={20}
             />
             <span>
-              {discussion.author ?? "A Yousiverse member"} ·{" "}
+              <b className="who">{discussion.author ?? "A Yousiverse member"}</b> ·{" "}
               {discussion.replyCount > 0 ? `last reply ${lastActive}` : "no replies yet"}
             </span>
           </div>

@@ -28,7 +28,7 @@ export function ClubMembership({ club, isMember, invite }: Props) {
       isPrivate &&
       !(await confirmAction({
         title: `Leave ${club.name}?`,
-        body: "It is private, so you would need a new invite to come back.",
+        body: "You'll need a new invite to rejoin.",
         confirm: "Leave",
       }))
     ) {

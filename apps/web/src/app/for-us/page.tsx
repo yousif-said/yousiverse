@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { BecauseRowsPlaceholder } from "@/components/find/because-rows";
 import { StatusMenu } from "@/components/media/status-menu";
 import { Shelf, TitleCard, Wall, YearMeta } from "@/components/media/title-card";
+import { UserNames } from "@/components/people/user-names";
 import { getMe } from "@/components/shell/viewer";
 import { FriendPicker } from "@/components/suggest/friend-picker";
 import { HideSuggestion } from "@/components/suggest/hide-suggestion";
@@ -18,15 +19,13 @@ import { SectionHead } from "@/components/ui/section-head";
 import { TypeFilter } from "@/components/ui/type-filter";
 import { eraHrefs } from "@/lib/eras";
 import {
-  alreadyLabel,
   chosenFrom,
   type ForUsFilters,
   type ForUsPart,
   forUsPath,
-  namesOf,
   partFrom,
   seenFrom,
-  wantedByLabel,
+  wantedByWords,
   withMeFrom,
 } from "@/lib/for-us";
 import { formatRating } from "@/lib/format";
@@ -133,7 +132,45 @@ export default async function ForUsPage({ searchParams }: PageProps<"/for-us">) 
   );
 }
 
-const whose = (username: string, me: string) => (username === me ? "you" : username);
+type Seen = { finishedBy: string[]; droppedBy: string[] };
+
+function Already({ title: { finishedBy, droppedBy }, me }: { title: Seen; me: string }) {
+  return (
+    <>
+      {finishedBy.length > 0 && (
+        <>
+          <UserNames usernames={finishedBy} me={me} opening /> finished it
+        </>
+      )}
+      {finishedBy.length > 0 && droppedBy.length > 0 && " and "}
+      {droppedBy.length > 0 && (
+        <>
+          <UserNames usernames={droppedBy} me={me} opening={finishedBy.length === 0} /> didn't
+          finish it
+        </>
+      )}
+      .
+    </>
+  );
+}
+
+function WantedBy({
+  wantedBy,
+  everyone,
+  me,
+}: {
+  wantedBy: string[];
+  everyone: boolean;
+  me: string;
+}) {
+  const { usernames, words } = wantedByWords(wantedBy, everyone, me);
+  return (
+    <>
+      <UserNames usernames={usernames} me={me} opening />
+      {words}
+    </>
+  );
+}
 
 function reasonFor(because: { title: string; username: string; rating: number }[], me: string) {
   const [first, second] = because;
@@ -141,14 +178,14 @@ function reasonFor(because: { title: string; username: string; rating: number }[
   if (!second) {
     return (
       <>
-        Like <cite>{first.title}</cite>, which {whose(first.username, me)} rated{" "}
-        {formatRating(first.rating)}
+        Like <cite>{first.title}</cite>, which <UserNames usernames={[first.username]} me={me} />{" "}
+        rated {formatRating(first.rating)}
       </>
     );
   }
   const one = ({ title, username, rating }: typeof first) => (
     <>
-      <cite>{title}</cite> ({whose(username, me)}, {formatRating(rating)})
+      <cite>{title}</cite> (<UserNames usernames={[username]} me={me} />, {formatRating(rating)})
     </>
   );
   return (
@@ -198,7 +235,11 @@ async function Together({
     </div>
   );
   const seenBy = (finishedBy: string[]) =>
-    finishedBy.length > 0 && <div>{alreadyLabel({ finishedBy, droppedBy: [] }, me)}.</div>;
+    finishedBy.length > 0 && (
+      <div>
+        <Already title={{ finishedBy, droppedBy: [] }} me={me} />
+      </div>
+    );
   const me = viewer?.username ?? "";
   const group = withMe ? [me, ...chosen] : chosen;
   const words = withMe
@@ -215,12 +256,12 @@ async function Together({
               : "They might all like",
         wantLists: group.length === 1 ? `On ${chosen[0]}'s want list` : "On their want lists",
       };
-  const unheard = namesOf(withoutFavourites.map((username) => whose(username, me)));
-  const heard = namesOf(
-    group
-      .filter((username) => !withoutFavourites.includes(username))
-      .map((username) => whose(username, me)),
+  const nothingYet = (
+    <>
+      Nothing yet for <UserNames usernames={group} me={me} />
+    </>
   );
+  const heard = group.filter((username) => !withoutFavourites.includes(username));
 
   if (wanted.length + behind.length + suggested.length === 0) {
     return (
@@ -234,7 +275,7 @@ async function Together({
                 ? "Nothing matches these filters"
                 : filters.genre
                   ? "Nothing in this genre"
-                  : `Nothing yet for ${namesOf(group.map((username) => whose(username, me)))}`}
+                  : nothingYet}
           </p>
         </div>
       </>
@@ -247,7 +288,7 @@ async function Together({
       {all && (
         <Link className="btn btn--soft btn--sm mt-4" href={pathTo({})}>
           <Icon name="arrow-l" size="sm" />
-          Everything for {namesOf(group.map((username) => whose(username, me)))}
+          Everything for <UserNames usernames={group} me={me} linked={false} />
         </Link>
       )}
       {suggested.length > 0 && (
@@ -290,8 +331,15 @@ async function Together({
             <p className="note mt-5">
               <Icon name="info" size="sm" />
               <span>
-                Nothing rated 7 or higher by {unheard} yet.
-                {heard && ` Suggestions are based on what ${heard} rated highly.`}
+                Nothing rated 7 or higher by <UserNames usernames={withoutFavourites} me={me} />{" "}
+                yet.
+                {heard.length > 0 && (
+                  <>
+                    {" "}
+                    Suggestions are based on what <UserNames usernames={heard} me={me} /> rated
+                    highly.
+                  </>
+                )}
               </span>
             </p>
           )}
@@ -327,7 +375,7 @@ async function Together({
                 }
                 why={
                   <>
-                    {wantedByLabel(title.wantedBy, title.everyone, me)}
+                    <WantedBy wantedBy={title.wantedBy} everyone={title.everyone} me={me} />
                     {seenBy(title.finishedBy)}
                   </>
                 }
@@ -353,7 +401,12 @@ async function Together({
                     </span>
                   </>
                 }
-                why={`${wantedByLabel(title.wantedBy, false, me)}. ${alreadyLabel(title, me)}.`}
+                why={
+                  <>
+                    <WantedBy wantedBy={title.wantedBy} everyone={false} me={me} />.{" "}
+                    <Already title={title} me={me} />
+                  </>
+                }
               />
             ))}
           </Cards>

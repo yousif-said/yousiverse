@@ -88,7 +88,7 @@ export function FinishDialog({ title, status, onClose }: Props) {
             <DialogTitle>{optional ? "Rate it anyway?" : `Rate to mark as ${done}`}</DialogTitle>
             <DialogDescription>
               <cite>{title.title}</cite>
-              {optional && ": a rating and a review are both optional"}
+              {optional && ": rating and review are optional"}
             </DialogDescription>
           </div>
           <div className="finish">

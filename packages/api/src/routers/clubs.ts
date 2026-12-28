@@ -15,11 +15,25 @@ import {
   profiles,
   ratings,
 } from "@yousiverse/db/schema";
-import { and, asc, count, desc, eq, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  or,
+  sql,
+} from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { ensureImported } from "../catalog/import";
 import { findCurrentPickNews } from "../club-news";
+import { containing } from "../containing";
 import { CLUB_DRAWINGS, DRAWN_PREFIX } from "../drawings";
 import { genresOf } from "../genres";
 import { listedName, shownClubPicture, shownName, shownPicture } from "../people";
@@ -46,6 +60,7 @@ import {
 const MAX_CLUBS_LISTED = 50;
 const TILE_PICKS = 4;
 const TILE_MEMBERS = 4;
+const FRIENDS_OFFERED = 6;
 
 const clubId = z.uuid();
 const mediaId = z.uuid();
@@ -400,12 +415,14 @@ export const clubsRouter = router({
       });
     }),
 
+  /** A few friends at a time: those who can still be invited come first, and a search finds the rest. */
   friendsToInvite: protectedProcedure
-    .input(z.object({ id: clubId }))
+    .input(z.object({ id: clubId, search: z.string().trim().max(50).optional() }))
     .query(async ({ ctx, input }) => {
       const userId = ctx.session.user.id;
       const club = await requireMembership(ctx.db, input.id, userId);
-      return ctx.db
+      const pattern = input.search ? containing(input.search) : null;
+      const found = await ctx.db
         .select({
           username: profiles.username,
           name: shownName,
@@ -430,8 +447,23 @@ export const clubsRouter = router({
           clubInvites,
           and(eq(clubInvites.clubId, club.id), eq(clubInvites.userId, follows.followedId)),
         )
-        .where(and(eq(follows.followerId, userId), notBlocked(userId, follows.followedId)))
-        .orderBy(asc(profiles.username));
+        .where(
+          and(
+            eq(follows.followerId, userId),
+            notBlocked(userId, follows.followedId),
+            pattern ? or(ilike(profiles.username, pattern), ilike(listedName, pattern)) : undefined,
+          ),
+        )
+        .orderBy(
+          sql`${clubMembers.id} is not null`,
+          sql`${clubInvites.id} is not null`,
+          asc(profiles.username),
+        )
+        .limit(FRIENDS_OFFERED + 1);
+      return {
+        friends: found.slice(0, FRIENDS_OFFERED),
+        more: found.length > FRIENDS_OFFERED,
+      };
     }),
 
   invite: protectedProcedure

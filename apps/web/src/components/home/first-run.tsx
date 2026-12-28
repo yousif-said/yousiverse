@@ -2,7 +2,7 @@ import Link from "next/link";
 import { TakeTourButton } from "@/components/tour/tour";
 import { Icon } from "@/components/ui/icon";
 import { greeting, type HomeSummary, longDay } from "@/lib/home";
-import { Together } from "./together";
+import { FromFollowing, Notifications } from "./together";
 
 export function FirstRun({ name, summary }: { name: string; summary: HomeSummary }) {
   const hasOthers =
@@ -29,7 +29,12 @@ export function FirstRun({ name, summary }: { name: string; summary: HomeSummary
         </div>
       </header>
 
-      {hasOthers && <Together summary={summary} />}
+      {hasOthers && (
+        <>
+          <Notifications summary={summary} />
+          <FromFollowing summary={summary} />
+        </>
+      )}
     </div>
   );
 }

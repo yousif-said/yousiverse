@@ -31,9 +31,6 @@ export function TourStep({ index, onGo, onTry, finish, nextRef }: StepProps) {
           aria-live="polite"
           aria-label={`Step ${index + 1} of ${TOUR_STEPS.length}`}
         >
-          <span className="tour__count" aria-hidden="true">
-            {index + 1} / {TOUR_STEPS.length}
-          </span>
           <h2 className="d2">{step.title}</h2>
           {step.text && <p className="lede">{step.text}</p>}
           {step.tryIt && onTry && (

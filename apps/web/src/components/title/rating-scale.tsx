@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { formatRating } from "@/lib/format";
 import { MAX_RATING, ratingAfterKey, ratingAlong } from "./rating-dial-scale";
 
@@ -13,6 +13,9 @@ function ratingUnder(event: React.PointerEvent<HTMLElement>): number {
   const box = event.currentTarget.getBoundingClientRect();
   return ratingAlong((event.clientX - box.left) / box.width);
 }
+
+/** A finger that has moved less than this has not said yet whether it means to rate or to scroll. */
+const TOUCH_SLOP_PX = 8;
 
 function Ruler() {
   return (
@@ -62,11 +65,23 @@ export function RatingScale({
   above,
 }: Props) {
   const [dragging, setDragging] = useState(false);
+  const touchedAt = useRef<{ x: number; y: number }>(null);
   const rated = value !== null;
 
-  function startDragging(event: React.PointerEvent<HTMLDivElement>) {
+  // A mouse rates where it is pressed. A finger may only be scrolling past, so it rates once it
+  // moves sideways, or lifts where it landed; when it moves up or down the browser cancels it.
+  function press(event: React.PointerEvent<HTMLDivElement>) {
     if (event.button !== 0) return;
+    if (event.pointerType === "touch") {
+      touchedAt.current = { x: event.clientX, y: event.clientY };
+      return;
+    }
     event.preventDefault();
+    startDragging(event);
+  }
+
+  function startDragging(event: React.PointerEvent<HTMLDivElement>) {
+    touchedAt.current = null;
     event.currentTarget.setPointerCapture(event.pointerId);
     event.currentTarget.focus({ preventScroll: true });
     setDragging(true);
@@ -74,9 +89,29 @@ export function RatingScale({
   }
 
   function drag(event: React.PointerEvent<HTMLDivElement>) {
+    const { current: from } = touchedAt;
+    if (from) {
+      const across = Math.abs(event.clientX - from.x);
+      const sideways = across > Math.abs(event.clientY - from.y);
+      if (sideways && across >= TOUCH_SLOP_PX) startDragging(event);
+      return;
+    }
     if (!dragging) return;
     if ((event.buttons & 1) === 0) setDragging(false);
     else onChange(ratingUnder(event));
+  }
+
+  function lift(event: React.PointerEvent<HTMLDivElement>) {
+    const { current: from } = touchedAt;
+    if (from && Math.hypot(event.clientX - from.x, event.clientY - from.y) < TOUCH_SLOP_PX) {
+      startDragging(event);
+    }
+    letGo();
+  }
+
+  function letGo() {
+    touchedAt.current = null;
+    setDragging(false);
   }
 
   function pressKey(event: React.KeyboardEvent) {
@@ -108,10 +143,10 @@ export function RatingScale({
       aria-valuemax={10}
       aria-valuenow={rated ? value / 4 : 0}
       aria-valuetext={rated ? `${formatRating(value)} out of 10` : "Not rated"}
-      onPointerDown={startDragging}
+      onPointerDown={press}
       onPointerMove={drag}
-      onPointerUp={() => setDragging(false)}
-      onPointerCancel={() => setDragging(false)}
+      onPointerUp={lift}
+      onPointerCancel={letGo}
       onLostPointerCapture={() => setDragging(false)}
       onKeyDown={pressKey}
     >

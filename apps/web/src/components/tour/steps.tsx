@@ -15,7 +15,7 @@ import {
 export type TourStep = {
   id: string;
   title: string;
-  text?: string;
+  text?: React.ReactNode;
   figure: React.ReactNode;
   tryIt?: { href: string; label: string };
 };
@@ -24,21 +24,21 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: "find",
     title: "Find anything",
-    text: "Choose what you are searching for: a movie, show, game, book, creator, or user. Then type its name.",
+    text: "Search for movies, shows, games, books, creators, or users.",
     figure: <SearchFigure />,
     tryIt: { href: "/search", label: "Search the catalog" },
   },
   {
     id: "library",
     title: "Your library",
-    text: "Mark any title Want, In progress, Finished, or Didn't finish. A title that isn't out yet can only be wanted.",
+    text: "Mark any title Want, In progress, Finished, or Didn't finish.",
     figure: <LibraryFigure />,
     tryIt: { href: "/library", label: "Open your library" },
   },
   {
     id: "rate",
     title: "Rate what you finish",
-    text: "Finishing a title takes a rating, and rating one marks it finished. A review is optional, even for what you didn't finish.",
+    text: "Finishing a title requires a rating. Reviews are optional.",
     figure: <RatingFigure />,
   },
   {
@@ -51,21 +51,25 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: "lists",
     title: "Lists",
-    text: "Group titles into your own lists. Choose who can see each one.",
+    text: "Group titles into your own lists.",
     figure: <ListFigure />,
     tryIt: { href: "/lists", label: "See your lists" },
   },
   {
     id: "youniverses",
     title: "Youniverses",
-    text: "One map for every movie, show, game, and book in a franchise. Track your progress. Creators have one too.",
+    text: "One map for every movie, show, game, and book in a franchise. Track your progress.",
     figure: <UniverseFigure />,
     tryIt: { href: "/youniverses", label: "Explore Youniverses" },
   },
   {
     id: "suggestions",
     title: "For you, and for us",
-    text: "Get suggestions just for you, or for you and your friends. Discover shows what is popular now.",
+    text: (
+      <>
+        Get suggestions for yourself, or for you <em>and</em> your friends.
+      </>
+    ),
     figure: <SuggestFigure />,
     tryIt: { href: "/recommendations", label: "Open For you" },
   },
@@ -86,7 +90,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: "watch",
     title: "Where to watch",
-    text: "See which titles are included in your subscriptions, and what they cost elsewhere.",
+    text: "See which titles are included in your subscriptions, and their prices on other services.",
     figure: <WatchFigure />,
     tryIt: { href: "/settings/subscriptions", label: "Select your subscriptions" },
   },

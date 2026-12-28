@@ -38,6 +38,7 @@ export const creatorsRouter = router({
           name: creators.name,
           knownFor: creators.knownFor,
           photoUrl: creators.photoUrl,
+          isFeatured: sql<boolean>`${creators.featuredAt} is not null`,
         })
         .from(creators)
         .where(eq(creators.id, creatorId)),

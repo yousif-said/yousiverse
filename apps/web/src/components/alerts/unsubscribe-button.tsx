@@ -22,9 +22,7 @@ export function UnsubscribeButton({ token }: { token: string }) {
   if (state === "done") {
     return (
       <div className="note" role="status">
-        <span>
-          Alert emails turned off. Your alerts stay active and you can re-enable emails anytime.
-        </span>
+        <span>Alert emails turned off. Your alerts stay active.</span>
       </div>
     );
   }

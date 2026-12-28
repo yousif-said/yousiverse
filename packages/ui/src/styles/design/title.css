@@ -167,7 +167,7 @@
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
     max-width: 100%;
-    overflow-x: auto;
+    overflow: auto hidden;
     scrollbar-width: none;
   }
   .status :is(button, a) {
@@ -332,7 +332,7 @@
     height: 118px;
     margin: 0 12px;
     cursor: ew-resize;
-    touch-action: none;
+    touch-action: pan-y pinch-zoom;
     user-select: none;
     -webkit-user-select: none;
     outline: none;
@@ -749,7 +749,7 @@
   .uni {
     position: relative;
     display: flex;
-    overflow-x: auto;
+    overflow: auto hidden;
     padding: 4px var(--pad) 12px;
     margin: 0 calc(var(--pad) * -1);
     scrollbar-width: none;
@@ -762,9 +762,6 @@
     align-items: flex-start;
     gap: 12px;
     padding-right: 30px;
-  }
-  .uni__rel {
-    height: 14px;
   }
   .uni__rail {
     position: relative;

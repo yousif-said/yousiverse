@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { hasAired, openingSeason, seasonsToShow } from "./episodes-season";
+import {
+  hasAired,
+  inRankOrder,
+  openingSeason,
+  rankedByRating,
+  seasonsToShow,
+} from "./episodes-season";
 
 const TODAY = "2026-11-26";
 
@@ -78,5 +84,28 @@ describe("openingSeason", () => {
 
   it("has nothing to open for a show with no seasons", () => {
     expect(openingSeason([], { asked: undefined, upTo: undefined, today: TODAY })).toBeUndefined();
+  });
+});
+
+describe("inRankOrder", () => {
+  it("puts the placed seasons first, then the rest as they were", () => {
+    const seasons = [{ id: "one" }, { id: "two" }, { id: "three" }];
+    expect(inRankOrder(seasons, ["three", "gone"])).toEqual([
+      { season: { id: "three" }, place: 1 },
+      { season: { id: "one" }, place: null },
+      { season: { id: "two" }, place: null },
+    ]);
+  });
+});
+
+describe("rankedByRating", () => {
+  it("starts from the rated seasons, best first", () => {
+    expect(
+      rankedByRating([
+        { id: "one", rating: 20 },
+        { id: "two", rating: null },
+        { id: "three", rating: 36 },
+      ]),
+    ).toEqual(["three", "one"]);
   });
 });

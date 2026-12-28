@@ -21,7 +21,7 @@ import { CheckRow } from "./check-row";
 
 const MAX_NOTE_LENGTH = 280;
 const MAX_FRIENDS_AT_ONCE = 10;
-const SEARCH_FROM = 8;
+const FRIENDS_OFFERED = 6;
 
 type Props = {
   mediaId: string;
@@ -44,9 +44,13 @@ export function RecommendButton({ mediaId, title, art }: Props) {
 
   const text = typed.trim().toLowerCase();
   const everyone = friends.data ?? [];
-  const shown = everyone.filter(
+  const matching = everyone.filter(
     ({ username, name }) => username.includes(text) || (name ?? "").toLowerCase().includes(text),
   );
+  const shown = [
+    ...everyone.filter(({ username }) => chosen.includes(username)),
+    ...matching.filter(({ username }) => !chosen.includes(username)).slice(0, FRIENDS_OFFERED),
+  ];
   const choosable = everyone.length > 0;
   const full = chosen.length >= MAX_FRIENDS_AT_ONCE;
 
@@ -88,7 +92,7 @@ export function RecommendButton({ mediaId, title, art }: Props) {
           Recommend
         </button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="dialog--form">
         <form onSubmit={submit} className="contents">
           <AboutHead heading="Recommend to a friend" title={title} art={art} />
           {friends.isError || sent.isError ? (
@@ -101,7 +105,7 @@ export function RecommendButton({ mediaId, title, art }: Props) {
             </p>
           ) : everyone.length === 0 ? (
             <p className="dim">
-              You have no friends here yet. Two people who follow each other are friends.{" "}
+              No friends yet. Users who follow each other are friends.{" "}
               <Link className="link" href="/people">
                 Find users
               </Link>
@@ -109,7 +113,7 @@ export function RecommendButton({ mediaId, title, art }: Props) {
           ) : (
             <>
               <p className="hint">Shows up in their notifications</p>
-              {everyone.length > SEARCH_FROM && (
+              {everyone.length > FRIENDS_OFFERED && (
                 <div className="field">
                   <label className="sr-only" htmlFor={searchId}>
                     Search your friends
@@ -148,7 +152,7 @@ export function RecommendButton({ mediaId, title, art }: Props) {
                   );
                 })}
               </ul>
-              {shown.length === 0 && <p className="dim">No friend by that name</p>}
+              {matching.length === 0 && <p className="dim">No friend by that name</p>}
               <div className="field">
                 <label htmlFor={noteId}>
                   Note <span className="hint">(optional)</span>

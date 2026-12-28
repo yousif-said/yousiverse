@@ -177,7 +177,7 @@ export function SuggestUniverseDialog() {
           Suggest a Youniverse
         </button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="dialog--form">
         <form onSubmit={submit} className="contents">
           <div>
             <DialogTitle>Suggest a Youniverse</DialogTitle>
@@ -186,7 +186,7 @@ export function SuggestUniverseDialog() {
           <TitlePicker label="First title" picked={from} onPick={setFrom} />
           <TitlePicker label="Connected title" picked={to} onPick={setTo} />
           <div className="field">
-            <span id={kindId}>Relationship</span>
+            <span id={kindId}>How they connect</span>
             <Segmented labelledBy={kindId} options={KIND_OPTIONS} value={kind} onChange={setKind} />
           </div>
           <div className="field">

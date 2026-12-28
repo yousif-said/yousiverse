@@ -5,8 +5,14 @@ import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from
 import { flushSync } from "react-dom";
 import { Icon } from "@/components/ui/icon";
 import { searchPath, userSearchPath } from "@/lib/media";
-import { SEARCH_PLACEHOLDERS, type SearchKind, searchingFor, USERS_BOX } from "@/lib/searching-for";
-import { SearchKinds } from "./search-kinds";
+import {
+  CHOOSE_FIRST,
+  SEARCH_PLACEHOLDERS,
+  type SearchKind,
+  searchingFor,
+  USERS_BOX,
+} from "@/lib/searching-for";
+import { pointToKinds, SearchKinds } from "./search-kinds";
 
 const DEBOUNCE_MS = 300;
 
@@ -99,8 +105,10 @@ export function SearchBox({ initialQuery, kind: asked }: Props) {
         <label htmlFor="search-q" className="sr-only">
           {kind ? SEARCH_PLACEHOLDERS[kind] : "Search"}
         </label>
-        <div className="pal__in searchbar">
-          <Icon name="search" size="lg" />
+        {/* biome-ignore lint/a11y/noStaticElementInteractions: a shortcut for the pointer; the keyboard reaches the choices themselves. */}
+        {/* biome-ignore lint/a11y/useKeyWithClickEvents: as above. */}
+        <div className="pal__in searchbar" onClick={kind ? undefined : pointToKinds}>
+          <Icon name={kind ? "search" : "lock"} size="lg" />
           <input
             ref={inputRef}
             id="search-q"
@@ -108,7 +116,7 @@ export function SearchBox({ initialQuery, kind: asked }: Props) {
             type="search"
             value={value}
             disabled={!kind}
-            placeholder={kind ? SEARCH_PLACEHOLDERS[kind] : "Choose one first"}
+            placeholder={kind ? SEARCH_PLACEHOLDERS[kind] : CHOOSE_FIRST}
             autoComplete="off"
             maxLength={people ? 50 : 100}
             aria-busy={isPending}

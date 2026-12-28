@@ -307,5 +307,17 @@ test("lists the creators a reviewer chose among the Youniverses, for everyone", 
   await expect(remove).toHaveCount(0);
   await page.reload();
   await expect(chosen).toHaveCount(0);
+
+  await owner.goto("/creators/person/9340");
+  await owner.getByRole("button", { name: "Add to Youniverses" }).click();
+  const added = owner.getByRole("button", { name: "On the Youniverses page" });
+  await expect(added).toBeVisible();
+  await page.reload();
+  await expect(chosen).toBeVisible();
+  await added.click();
+  await expect(owner.getByRole("button", { name: "Add to Youniverses" })).toBeVisible();
+  await page.goto("/creators/person/9340");
+  await expect(page.getByRole("heading", { level: 1, name: "Lana Wachowski" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add to Youniverses" })).toHaveCount(0);
   await ownerContext.close();
 });

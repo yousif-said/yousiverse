@@ -86,6 +86,20 @@
 
   .deck {
     position: relative;
+    overflow-x: clip;
+    touch-action: pan-y pinch-zoom;
+  }
+  .deck[data-from] > .deck__slide {
+    animation: deck-in 0.28s var(--ease);
+  }
+  .deck[data-from="left"] {
+    --from: -40px;
+  }
+  @keyframes deck-in {
+    from {
+      opacity: 0;
+      transform: translateX(var(--from, 40px));
+    }
   }
   .deck__nav {
     position: absolute;
@@ -112,17 +126,7 @@
       background: color-mix(in srgb, var(--ink-light) 16%, transparent);
     }
   }
-  .deck__count {
-    min-width: 44px;
-    text-align: center;
-    font-size: var(--fs-meta);
-  }
 
-  .duo {
-    display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    gap: 56px;
-  }
   .act {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) 78px;

@@ -29,7 +29,7 @@ function Activity({ item, today }: { item: ActivityItem; today: string }) {
       <div className="min-w-0">
         <p className="act__line">
           <Link href={profilePath(item.username)} className="who">
-            <b>{item.username}</b>
+            {item.username}
           </Link>{" "}
           {item.kind === "review" ? "reviewed" : activityPhrase(item.status, item.title.type)}{" "}
           <Link
@@ -63,10 +63,10 @@ function Activity({ item, today }: { item: ActivityItem; today: string }) {
   );
 }
 
-function FromFollowing({ summary }: { summary: HomeSummary }) {
+export function FromFollowing({ summary }: { summary: HomeSummary }) {
   const { activity, followingCount, today } = summary;
   return (
-    <div className="home-panel">
+    <section className="section">
       <SectionHead
         title="From users you follow"
         more={activity.length > 0 ? { href: "/people", label: "All activity" } : undefined}
@@ -90,7 +90,7 @@ function FromFollowing({ summary }: { summary: HomeSummary }) {
           ))}
         </ul>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -130,7 +130,7 @@ function NoteItem({
 }: {
   href: string;
   primary: string;
-  secondary: string;
+  secondary: React.ReactNode;
 }) {
   return (
     <li>
@@ -142,7 +142,7 @@ function NoteItem({
   );
 }
 
-export function Together({ summary }: { summary: HomeSummary }) {
+export function Notifications({ summary }: { summary: HomeSummary }) {
   const {
     cameThrough,
     discussions,
@@ -159,131 +159,125 @@ export function Together({ summary }: { summary: HomeSummary }) {
   const hasFollowers = newFollowers.length > 0;
   const hasOther = newRecommendations.length + newReplies.length + newLikes.length > 0;
 
-  if (!hasAlerts && !hasClubNews && !hasFollowers && !hasOther) {
-    return (
-      <section className="section">
-        <FromFollowing summary={summary} />
-      </section>
-    );
-  }
+  if (!hasAlerts && !hasClubNews && !hasFollowers && !hasOther) return null;
 
   return (
-    <section className="section duo duo--balanced">
-      <FromFollowing summary={summary} />
-      <div className="home-panel notes">
-        <SectionHead title="Notifications" more={{ href: "/notifications", label: "See all" }} />
-        <div className="notes__grid">
-          {hasAlerts && (
-            <NoteGroup
-              title={cameThroughHeading(cameThrough)}
-              icon="bell"
-              count={news.alerts}
-              href="/notifications?show=alerts"
-            >
-              {cameThrough.slice(0, 2).map((alert) => (
-                <NoteItem
-                  key={alert.id}
-                  href="/notifications?show=alerts"
-                  primary={alert.title.title}
-                  secondary={alert.kind === "price_at_most" ? "Price dropped" : "Now streaming"}
-                />
-              ))}
-            </NoteGroup>
-          )}
-          {hasFollowers && (
-            <NoteGroup
-              title="New followers"
-              icon="user"
-              count={news.followers}
-              href="/notifications?show=followers"
-            >
-              {newFollowers.slice(0, 2).map((follower) => (
-                <NoteItem
-                  key={follower.username}
-                  href={profilePath(follower.username)}
-                  primary={follower.name ?? follower.username}
-                  secondary={`@${follower.username}`}
-                />
-              ))}
-            </NoteGroup>
-          )}
-          {newRecommendations.length > 0 && (
-            <NoteGroup
-              title="Recommended"
-              icon="spark"
-              count={news.recommended}
-              href="/notifications?show=recommended"
-            >
-              {newRecommendations.slice(0, 2).map((each) => (
-                <NoteItem
-                  key={each.id}
-                  href="/notifications?show=recommended"
-                  primary={each.title}
-                  secondary={`From ${each.from}`}
-                />
-              ))}
-            </NoteGroup>
-          )}
-          {newReplies.length > 0 && (
-            <NoteGroup
-              title="Replies"
-              icon="msg"
-              count={news.replies}
-              href="/notifications?show=replies"
-            >
-              {newReplies.slice(0, 2).map((reply) => (
-                <NoteItem
-                  key={reply.id}
-                  href="/notifications?show=replies"
-                  primary={reply.title}
-                  secondary={`${reply.author ?? "A Yousiverse member"} replied`}
-                />
-              ))}
-            </NoteGroup>
-          )}
-          {newLikes.length > 0 && (
-            <NoteGroup
-              title="Likes"
-              icon="thumb-up"
-              count={news.likes}
-              href="/notifications?show=likes"
-            >
-              {newLikes.slice(0, 2).map((liked) => (
-                <NoteItem
-                  key={`${liked.kind}:${liked.id}`}
-                  href="/notifications?show=likes"
-                  primary={"threadTitle" in liked ? liked.threadTitle : liked.title}
-                  secondary={likesLine(liked)}
-                />
-              ))}
-            </NoteGroup>
-          )}
-          {hasClubNews && (
-            <NoteGroup
-              title="Clubs"
-              icon="clubs"
-              count={news.clubs}
-              href="/notifications?show=clubs"
-            >
-              {newCurrentPicks.slice(0, 1).map((pick) => (
-                <NoteItem
-                  key={pick.club.id}
-                  href={clubPath(pick.club.id)}
-                  primary={pick.title}
-                  secondary={`${pick.club.name} · current pick`}
-                />
-              ))}
-              {discussions.slice(0, 2).map((thread) => (
-                <NoteItem
-                  key={thread.id}
-                  href={discussionPath(thread.club.id, thread.id)}
-                  primary={thread.title}
-                  secondary={`${thread.club.name} · ${midSentence(agoLabel(dayOf(new Date(thread.activeAt)), today))}`}
-                />
-              ))}
-            </NoteGroup>
-          )}
-        </div>
+    <section className="section">
+      <SectionHead title="Notifications" more={{ href: "/notifications", label: "See all" }} />
+      <div className="notes__grid">
+        {hasAlerts && (
+          <NoteGroup
+            title={cameThroughHeading(cameThrough)}
+            icon="bell"
+            count={news.alerts}
+            href="/notifications?show=alerts"
+          >
+            {cameThrough.slice(0, 2).map((alert) => (
+              <NoteItem
+                key={alert.id}
+                href="/notifications?show=alerts"
+                primary={alert.title.title}
+                secondary={alert.kind === "price_at_most" ? "Price dropped" : "Now streaming"}
+              />
+            ))}
+          </NoteGroup>
+        )}
+        {hasFollowers && (
+          <NoteGroup
+            title="New followers"
+            icon="user"
+            count={news.followers}
+            href="/notifications?show=followers"
+          >
+            {newFollowers.slice(0, 2).map((follower) => (
+              <NoteItem
+                key={follower.username}
+                href={profilePath(follower.username)}
+                primary={follower.name ?? follower.username}
+                secondary={`@${follower.username}`}
+              />
+            ))}
+          </NoteGroup>
+        )}
+        {newRecommendations.length > 0 && (
+          <NoteGroup
+            title="Recommended"
+            icon="spark"
+            count={news.recommended}
+            href="/notifications?show=recommended"
+          >
+            {newRecommendations.slice(0, 2).map((each) => (
+              <NoteItem
+                key={each.id}
+                href="/notifications?show=recommended"
+                primary={each.title}
+                secondary={
+                  <>
+                    From <b className="who">{each.from}</b>
+                  </>
+                }
+              />
+            ))}
+          </NoteGroup>
+        )}
+        {newReplies.length > 0 && (
+          <NoteGroup
+            title="Replies"
+            icon="msg"
+            count={news.replies}
+            href="/notifications?show=replies"
+          >
+            {newReplies.slice(0, 2).map((reply) => (
+              <NoteItem
+                key={reply.id}
+                href="/notifications?show=replies"
+                primary={reply.title}
+                secondary={
+                  <>
+                    <b className="who">{reply.author ?? "A Yousiverse member"}</b> replied
+                  </>
+                }
+              />
+            ))}
+          </NoteGroup>
+        )}
+        {newLikes.length > 0 && (
+          <NoteGroup
+            title="Likes"
+            icon="thumb-up"
+            count={news.likes}
+            href="/notifications?show=likes"
+          >
+            {newLikes.slice(0, 2).map((liked) => (
+              <NoteItem
+                key={`${liked.kind}:${liked.id}`}
+                href="/notifications?show=likes"
+                primary={"threadTitle" in liked ? liked.threadTitle : liked.title}
+                secondary={likesLine(liked)}
+              />
+            ))}
+          </NoteGroup>
+        )}
+        {hasClubNews && (
+          <NoteGroup title="Clubs" icon="clubs" count={news.clubs} href="/notifications?show=clubs">
+            {newCurrentPicks.slice(0, 1).map((pick) => (
+              <NoteItem
+                key={pick.club.id}
+                href={clubPath(pick.club.id)}
+                primary={pick.title}
+                secondary={`${pick.club.name} · current pick`}
+              />
+            ))}
+            {discussions.slice(0, 2).map((thread) => (
+              <NoteItem
+                key={thread.id}
+                href={discussionPath(thread.club.id, thread.id)}
+                primary={thread.title}
+                secondary={`${thread.club.name} · ${midSentence(agoLabel(dayOf(new Date(thread.activeAt)), today))}`}
+              />
+            ))}
+          </NoteGroup>
+        )}
       </div>
     </section>
   );

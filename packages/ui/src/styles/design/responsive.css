@@ -15,9 +15,6 @@
       grid-template-columns: minmax(0, 1fr) 280px;
       gap: 36px;
     }
-    .duo {
-      gap: 36px;
-    }
   }
   @media (max-width: 1080px) {
     :root {
@@ -211,7 +208,6 @@
     .ep__end {
       grid-column: 2 / -1;
     }
-    .duo,
     .formrow,
     .sources,
     .counts {

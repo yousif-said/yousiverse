@@ -258,7 +258,7 @@ export async function BecauseRows({ type, genre: genreAsked, era }: ForYouFilter
           <SectionHead
             id="linked-h"
             title="Across media"
-            sub="Movies, shows, games, and books from what you loved in another"
+            sub="Based on your favorites in other media"
             more={moreLinked ? seeAll("across") : undefined}
           />
           <Shelf>

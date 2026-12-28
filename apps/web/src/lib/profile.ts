@@ -1,5 +1,8 @@
 import { addFilters, type LibraryFilters } from "./library-view";
 
+/** Where a profile's tabs begin, so a link can lead straight to its library. */
+export const LIBRARY_ID = "library";
+
 export const PROFILE_STEP = 60;
 export const MAX_SHOWN = 3000;
 

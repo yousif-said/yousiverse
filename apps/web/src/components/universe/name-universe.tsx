@@ -65,7 +65,7 @@ export function NameUniverse({ mediaId, name, description }: Props) {
           Edit
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent className="dialog--form">
         <form onSubmit={submit} style={{ display: "contents" }}>
           <DialogTitle>Edit this Youniverse</DialogTitle>
           <div className="field">
