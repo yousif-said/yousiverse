@@ -38,7 +38,7 @@ export function LibraryFigure() {
         <Artwork title={SALT_ROAD} link={false} status="finished" />
         <Artwork title={LANTERNS} link={false} status="in_progress" />
         <Artwork title={EMBER} link={false} status="want" />
-        <Artwork title={QUIET_HOUSE} link={false} />
+        <Artwork title={QUIET_HOUSE} link={false} status="dropped" />
       </div>
       <div className="fig__pills">
         {LIBRARY_STATUSES.map((status) => (
@@ -246,7 +246,7 @@ export function RatingFigure() {
   return (
     <Figure>
       <div className="fig__dial">
-        <div className="fig__foot">
+        <div className="flex items-end gap-3">
           <span className="fig__num">{formatRating(RATED)}</span>
           <Medium type="movie" />
         </div>
@@ -284,7 +284,7 @@ export function RatingFigure() {
           </span>
           <span className="fig__row">
             <small>Following</small>
-            <span className="score score--mine fig__end">
+            <span className="score score--all fig__end">
               <Meter value={90} />
               9.0
             </span>

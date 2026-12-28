@@ -416,6 +416,9 @@
       zoom: 1;
       min-height: 240px;
     }
+    .tour__fig .fig > .fig__shelf {
+      margin-top: 24px;
+    }
     .tour__body {
       padding: 22px 20px 8px;
     }
