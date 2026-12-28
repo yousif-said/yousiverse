@@ -281,3 +281,61 @@ test("a medium on a profile leads down to the library under it", async ({ page }
   await expect(page).toHaveURL(/#library$/);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
 });
+
+test("opens the search for users with its box in sight", async ({ page }) => {
+  await signIn(page);
+  const inSight = async () => {
+    const box = page.getByRole("searchbox", { name: "Search users" });
+    await expect(box).toBeFocused();
+    await expect(page.getByRole("heading", { name: "People", level: 1 })).toBeInViewport();
+    await expect(box).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  };
+
+  await page.goto("/search");
+  await page.getByRole("button", { name: "Users" }).tap();
+  await expect(page).toHaveURL(/\/people/);
+  await inSight();
+
+  await page.goto("/discover");
+  await page.evaluate(() => window.scrollTo(0, 600));
+  await page.getByRole("button", { name: "Search", exact: true }).first().tap();
+  await page.getByRole("dialog").getByRole("button", { name: "Users" }).tap();
+  await expect(page).toHaveURL(/\/people/);
+  await inSight();
+});
+
+test("keeps the tour's drawings clear of its close button", async ({ page }) => {
+  await signIn(page);
+  await page.getByRole("button", { name: "Take the tour" }).tap();
+  const tour = page.getByRole("dialog", { name: "Tour of Yousiverse" });
+  const next = tour.getByRole("button", { name: "Next" });
+  for (let step = 1; ; step++) {
+    const covered = await tour.evaluate((dialog) => {
+      const close = dialog.querySelector(".tour__close")?.getBoundingClientRect();
+      const drawing = dialog.querySelector(".fig");
+      if (!close || !drawing) throw new Error("The tour has no close button or no drawing.");
+      const drawn: (Element | Range)[] = [...drawing.querySelectorAll(".art")];
+      const words = document.createTreeWalker(drawing, NodeFilter.SHOW_TEXT);
+      while (words.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(words.currentNode);
+        drawn.push(range);
+      }
+      return drawn
+        .filter((part) => {
+          const box = part.getBoundingClientRect();
+          return (
+            box.right > close.left &&
+            box.left < close.right &&
+            box.bottom > close.top &&
+            box.top < close.bottom
+          );
+        })
+        .map((part) => (part instanceof Range ? part.toString() : part.textContent));
+    });
+    expect.soft(covered, `step ${step} has something under the close button`).toEqual([]);
+    if (!(await next.isVisible())) break;
+    await next.tap();
+  }
+});

@@ -23,8 +23,8 @@ export const SEARCH_PLACEHOLDERS: Record<SearchKind, string> = {
 /** What the search box says while it is shut. */
 export const CHOOSE_FIRST = "Pick one above to start";
 
-/** Leads to the People page with its search box ready to type in. */
-export const USERS_BOX = "#search-q";
+/** Leads to the top of the People page, with its search box ready to type in. */
+export const USERS_BOX = "#top";
 
 const KEY = "yousiverse:searching-for";
 const listeners = new Set<() => void>();

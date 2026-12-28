@@ -51,7 +51,7 @@ export const TOUR_STEPS: TourStep[] = [
   {
     id: "lists",
     title: "Lists",
-    text: "Group titles into your own lists.",
+    text: "Group titles into custom lists.",
     figure: <ListFigure />,
     tryIt: { href: "/lists", label: "See your lists" },
   },

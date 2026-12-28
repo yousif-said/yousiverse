@@ -57,7 +57,9 @@ export function SearchBox({ initialQuery, kind: asked }: Props) {
     if (ready && !inputRef.current?.value) inputRef.current?.focus({ preventScroll: true });
   }, [ready]);
   useEffect(() => {
-    if (people && window.location.hash === USERS_BOX) inputRef.current?.focus();
+    if (people && window.location.hash === USERS_BOX) {
+      inputRef.current?.focus({ preventScroll: true });
+    }
   }, [people]);
 
   function search(query: string, delay: number, to = kind) {
