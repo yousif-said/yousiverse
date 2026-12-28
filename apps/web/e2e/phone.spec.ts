@@ -246,7 +246,7 @@ test("keeps every row of choices on one line that only moves sideways", async ({
   await signIn(page);
   await page.goto("/movies/603");
   await finish(page, "Watched");
-  await page.waitForLoadState("networkidle");
+  await page.reload();
   for (const path of ["/library", "/recommendations", "/discover", "/calendar", "/search"]) {
     await page.goto(path);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeAttached();
@@ -272,7 +272,7 @@ test("a medium on a profile leads down to the library under it", async ({ page }
   await signIn(page, undefined, { username, name: "Box Presser" });
   await page.goto("/movies/603");
   await finish(page, "Watched");
-  await page.waitForLoadState("networkidle");
+  await page.reload();
   await page.goto(`/u/${username}`);
   await page
     .getByRole("link", { name: /^Movies/ })
